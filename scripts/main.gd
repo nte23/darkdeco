@@ -38,8 +38,9 @@ const SCENES := {
 	"charsheet": "res://charsheet/scene.gd",   ## dev: the figure's character sheet (no key)
 	"cornertest": "res://cornertest/scene.gd",   ## throwaway test: scene 1 with a travelling camera (key 6)
 	"openworld": "res://openworld/scene.gd",   ## the open city at true scale, free fly (key 7)
+	"casino_exterior": "res://casino_exterior/scene.gd",   ## one full-scale casino tower (key 8)
 }
-const SCENE_KEYS := ["city", "rooftops", "undercity", "interior", "casino", "cornertest", "openworld"]   ## keys 1, 2, ...
+const SCENE_KEYS := ["city", "rooftops", "undercity", "interior", "casino", "cornertest", "openworld", "casino_exterior"]   ## keys 1, 2, ...
 const FADE_TIME := 0.45
 
 var opts: Dictionary = {}
