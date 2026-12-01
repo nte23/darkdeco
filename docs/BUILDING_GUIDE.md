@@ -1,5 +1,10 @@
 # Building guide: a new single building from `blank/`
 
+> `blank` is now the casino exterior study requested on 2026-12-01, not an empty
+> template. Its current parts are documented in `blank/README.md`. For the original
+> empty starting point, copy `blank/` from commit `7344a83` into a new folder; do not
+> overwrite the current casino study. The construction and style guidance below still applies.
+
 For an AI coding agent (Codex, Claude Code) that has not seen how the casino tower (`tower/`) and
 the newspaper house THE COURIER (`press/`) were made, and for the person who types the prompt.
 Read `AGENTS.md` first (git rules, ownership, never start Godot visibly on the Windows machine).

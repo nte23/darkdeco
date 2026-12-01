@@ -6,7 +6,7 @@ usage:
                               [--post "caption" [--agent NAME]] [--extra=--ow-layer_gap=90 ...]
                               [--layer-gap 80] [--depth 450] [--size 1672x941]
 
-The template copy of press/tools/views.py. The scene name is the name of the folder this tools/
+The casino study's copy of press/tools/views.py. The scene name is the name of the folder this tools/
 folder sits in (SCENE below), so a copied building folder works without edits as long as its
 folder name is also its scene name in scripts/main.gd SCENES. Keep the size constants below in
 step with that folder's plan.gd (they only aim the cameras).
@@ -14,7 +14,7 @@ step with that folder's plan.gd (they only aim the cameras).
 Rendering: on Windows every view goes through tools/shot.py (hidden desktop), so nothing
 appears on screen. Anywhere else (macOS, Linux) it runs Godot directly from the GODOT
 environment variable (default /Applications/Godot.app/Contents/MacOS/Godot); a window opens
-for each frame. That branch is UNTESTED (written on Windows).
+for each frame. macOS uses Metal with the project's installed-runtime fallback.
 Frames land in screenshots/<scene>_work/views/<name>_<view>.png, the sheet in <name>_sheet.png.
 --inside-check renders every selected view with the back faces painted magenta (game arg
 --inside-check, handled by tower/regions/env.gd): any magenta pixel is an open shell or an
@@ -40,11 +40,11 @@ W, F, U0 = 1672.0, 1000.0, 530.0                     # = scripts/builder.gd
 # = <scene>/plan.gd (only used to aim the cameras)
 HALF_FOOT = 58.0
 HALF_A = 52.0
-HALF_C = 38.0
+HALF_C = 36.0
 HALF_TOP = 26.0
-BODY_LAYER = 1
-TOP_LAYER = 6
-TOP_SPAN = 80.0 + 34.0 + 70.0      # TOP_H + CAP_H + MAST_H
+BODY_LAYER = 0
+TOP_LAYER = 7
+TOP_SPAN = 182.0                 # crown base to mast
 
 
 def layer_y(i, gap):
@@ -71,7 +71,7 @@ def views(gap, depth):
     top0 = layer_y(TOP_LAYER, gap)
     mast = top0 + TOP_SPAN
     mid = 0.5 * (ground + mast)
-    far = (mast - ground) * 1.12
+    far = (mast - ground) * 1.3
     tp = pose_for((0, top0 + 60, 0), 38, 380)
     tp = (tp[0], top0 + 20, tp[2], tp[3], -9)
     return [
@@ -81,8 +81,10 @@ def views(gap, depth):
         ("east_full", pose_for((0, mid, 0), -90, far), "from the east"),
         ("north_full", pose_for((0, mid, 0), 180, far), "from the north"),
         ("mid_front", pose_for((0, layer_y(4, gap), 0), 0, HALF_A + 250), "the body's front from ~250 m at L5"),
-        ("top", tp, "the top part from the south-west, slightly below"),
-        ("foot", pose_for((0, body0 + 10, 0), 30, HALF_FOOT + 220), "the foot | body seam at L2, ~220 m"),
+        ("top", tp, "the vaulted crown and lantern"),
+        ("guest", pose_for((0, layer_y(6, gap) + 32, -32), 0, 170), "guest arch at L7; no exterior platform"),
+        ("service", pose_for((52, layer_y(1, gap) + 12, 0), -70, 65), "east service door at L2; no dock yet"),
+        ("foot", pose_for((0, body0 + 10, 0), 30, HALF_FOOT + 220), "the foot | body seam at L1, ~220 m"),
         ("down", (0.0, layer_y(5, gap) + EYE, HALF_A + 110.0, 0, 38), "L6 height, lens down the front"),
         ("up", (0.0, layer_y(1, gap) + EYE, HALF_FOOT + 45.0, 0, -42), "from L2 looking up the front"),
     ]
@@ -99,9 +101,14 @@ def render(out, pose, extra=(), size="1672x941", gap=80.0, depth=450.0, scene=SC
         p = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
         log = p.stdout or ""
     else:
-        # macOS / Linux (untested): Godot directly, same game args as tools/shot.py passes
-        godot = os.environ.get("GODOT", "/Applications/Godot.app/Contents/MacOS/Godot")
-        cmd = [godot, "--path", ROOT, "--resolution", size, "--",
+        # macOS / Linux: Godot directly, same game args as tools/shot.py passes
+        # Reuse local executable discovery; keep the Windows hidden-desktop path untouched.
+        sys.path.insert(0, os.path.join(ROOT, "cornertest_b", "tools"))
+        from capture import find_godot
+        godot = find_godot()
+        drivers = ["--rendering-driver", "metal", "--rendering-method", "forward_plus"] if sys.platform == "darwin" else []
+        cmd = [godot, "--path", ROOT, "--audio-driver", "Dummy", *drivers,
+               "--resolution", size, "--log-file", os.path.abspath(out) + ".engine.log", "--",
                "--shot=" + os.path.abspath(out), "--shot-time=0", "--shot-frames=8", "--size=" + size,
                "--scene=" + scene] + game
         try:
@@ -109,6 +116,8 @@ def render(out, pose, extra=(), size="1672x941", gap=80.0, depth=450.0, scene=SC
             log = (p.stdout or "") + "\n" + (p.stderr or "")
         except subprocess.TimeoutExpired:
             log = "ERROR: Godot timed out"
+        with open(out + ".log", "w", encoding="utf-8") as stream:
+            stream.write(log)
     bad = [l for l in log.splitlines() if "ERROR" in l or "Parse Error" in l or "WARNING" in l]
     return (out if os.path.exists(out) else None), bad
 
@@ -132,6 +141,8 @@ def main():
     tag = a.name + ("_inside" if a.inside_check else "")
     done = []
     errors = 0
+    failed = 0
+    total = 0
     for name, pose, label in views(a.layer_gap, a.depth):
         if only and name not in only:
             continue
@@ -141,13 +152,14 @@ def main():
         print("%-12s %s%s" % (name, "ok" if out else "FAILED", "  " + bad[0] if bad else ""))
         if out:
             done.append((name, out, label))
+        else:
+            failed += 1
 
     try:
         import numpy as np
         from PIL import Image, ImageDraw
     except ImportError:
-        print("Pillow/NumPy missing: frames rendered, no sheet and no pixel counts")
-        return
+        raise SystemExit("Pillow/NumPy missing: review incomplete")
 
     if a.inside_check:
         total = 0
@@ -161,7 +173,7 @@ def main():
     print("log errors/warnings: %d" % errors)
 
     if not done:
-        return
+        raise SystemExit("No review frames rendered")
     tw, th, cols = 836, 470, 3
     rows = (len(done) + cols - 1) // cols
     sheet = Image.new("RGB", (cols * tw, rows * (th + 26)), (14, 21, 27))
@@ -174,7 +186,9 @@ def main():
     sheet.save(out)
     print(out)
     if a.post:
-        subprocess.run([sys.executable, POST, out, a.agent, a.post])
+        subprocess.run([sys.executable, POST, out, a.agent, a.post], check=True)
+    if errors or failed or total:
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

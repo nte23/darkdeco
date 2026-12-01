@@ -40,7 +40,7 @@ const SCENES := {
 	"openworld": "res://openworld/scene.gd",   ## the open city at true scale, free fly (key 7)
 	"tower": "res://tower/scene.gd",   ## WIP: one building, the casino tower, free fly (key 8)
 	"press": "res://press/scene.gd",   ## WIP: one building, the newspaper house, free fly (key 9)
-	"blank": "res://blank/scene.gd",   ## template: an empty building to copy (no key: --scene=blank)
+	"blank": "res://blank/scene.gd",   ## casino exterior design study (no key: --scene=blank)
 }
 const SCENE_KEYS := ["city", "rooftops", "undercity", "interior", "casino", "cornertest", "openworld", "tower", "press"]   ## keys 1, 2, ...
 const FADE_TIME := 0.45

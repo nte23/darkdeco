@@ -17,7 +17,7 @@ Read this file, then `docs/SCENES.md`, before changing anything.
 | openworld | `openworld/` (concept: `docs/OFFENE_STADT.html`) | the new foundation: a to-scale skeleton city to fly through (key 7) |
 | tower | `tower/` | WIP: one building, the casino tower (key 8) |
 | press | `press/` | WIP: one building, the newspaper house (key 9) |
-| blank | `blank/` | template: an empty building to copy for a new building (no key, `--scene=blank`; `docs/BUILDING_GUIDE.md`) |
+| blank | `blank/` | casino exterior design study: one full-height building, no external walks (no key, `--scene=blank`; `blank/README.md`) |
 - **Shared framework** (be careful, both people depend on it): `scripts/*.gd`,
   `scripts/actors/*` (player, person_rig, people, mocap gait clips), `shaders/`.
 - **Docs:**
