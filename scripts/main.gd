@@ -32,6 +32,7 @@ const Sim = preload("res://scripts/sim.gd")
 const Builder = preload("res://scripts/builder.gd")
 
 const SCENES := {
+	"vale": "res://vale/scene.gd",
 	"city": "res://scripts/scenes/city.gd",
 	"cornertest_b": "res://cornertest_b/junction/scene.gd",
 	"rooftops": "res://rooftops/scene.gd",
@@ -39,7 +40,7 @@ const SCENES := {
 	"interior": "res://interior/scene.gd",
 	"casino": "res://casino/scene.gd",
 	"charsheet": "res://charsheet/scene.gd",   ## dev: the figure's character sheet (no key)
-	"cornertest": "res://cornertest/scene.gd",   ## throwaway test: scene 1 with a travelling camera (key 6)
+	"cornertest": "res://cornertest/scene.gd",   ## the city vignette with a travelling camera (key 6)
 	"openworld": "res://openworld/scene.gd",   ## the open city at true scale, free fly (key 7)
 	"tower": "res://tower/scene.gd",   ## WIP: one building, the casino tower, free fly (menu, no key)
 	"press": "res://press/scene.gd",   ## WIP: one building, the newspaper house, free fly (menu, no key)
@@ -49,7 +50,7 @@ const SCENES := {
 	"powerplant": "res://powerplant/scene.gd",   ## WIP: the power plant, a megastructure on the outskirts, free fly (menu, no key)
 	"station_hall": "res://station_hall/scene.gd",   ## WIP: inside STATION WEST, walkable, a rail camera (menu, no key)
 }
-const SCENE_KEYS := ["city", "rooftops", "undercity", "interior", "casino", "cornertest", "openworld"]   ## keys 1-7; every scene is in the menu (M)
+const SCENE_KEYS := ["vale", "rooftops", "undercity", "interior", "casino", "cornertest", "openworld"]   ## keys 1-7; every scene is in the menu (M)
 ## The scene menu (scripts/scene_menu.gd): its headings, and per scene [group, one-line description].
 ## A scene of SCENES missing here still appears, under "Other", with its config TITLE only.
 const SCENE_GROUPS := [["game", "The game"], ["world", "The open world and its buildings"], ["dev", "Tests and dev"]]
@@ -61,13 +62,14 @@ const SCENE_INFO := {
 	"casino": ["game", "The grand hall and the poker table, a rail camera"],
 	"station_hall": ["game", "Inside STATION WEST: platforms, trains, a rail camera"],
 	"openworld": ["world", "The whole city at true scale, free fly"],
+	"vale": ["world", "Private Art Deco residence with party terraces and a vaulted penthouse"],
 	"tower": ["world", "The casino tower alone, crown to ground, free fly"],
 	"press": ["world", "THE COURIER, the newspaper house, free fly"],
 	"blank": ["world", "An empty building: the template to copy"],
 	"backdrop": ["world", "Five plain background buildings in a row, free fly"],
 	"station": ["world", "MERIDIAN: a department store, a train station at its foot"],
 	"powerplant": ["world", "The power plant: a megastructure on the outskirts"],
-	"cornertest": ["dev", "Scene 1 as closed solids, a travelling camera"],
+	"cornertest": ["dev", "The city vignette as closed solids, a travelling camera"],
 	"cornertest_b": ["dev", "Spike: the junction as solids, a hand-over camera"],
 	"charsheet": ["dev", "The detective's character sheet"],
 }

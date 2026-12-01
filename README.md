@@ -20,7 +20,8 @@ Open the folder in Godot 4.7 (Forward+) and press F5, or from a terminal:
 | mouse wheel / + - | zoom in on the walker (up to 5x; the view follows them) |
 | middle mouse | reset zoom to the full composition |
 | M | scene menu: every scene, grouped, with its key (W / S choose, Enter or a click switches, M / Esc close) |
-| 1 - 7 | switch scene: city, rooftops, undercity, interior, casino, cornertest, openworld (the rest: the menu) |
+| 1 | Vale House |
+| 2 - 7 | rooftops, undercity, interior, casino, cornertest, openworld |
 | F1 | split-screen compare with the concept art (move the mouse to slide) |
 | F2 | crossfade compare with the concept art (mouse x = blend) |
 | F12 | screenshot to `user://screenshots` |

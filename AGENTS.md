@@ -18,6 +18,7 @@ Read this file, then `docs/SCENES.md`, before changing anything.
 | tower | `tower/` | WIP: one building, the casino tower (scene menu, M) |
 | press | `press/` | WIP: one building, the newspaper house (scene menu, M) |
 | blank | `blank/` | template: an empty building to copy for a new building (no key, `--scene=blank`; `docs/BUILDING_GUIDE.md`) |
+| vale | `vale/` | private Art Deco residence, Vale House (key 1, `--scene=vale`, `vale/README.md`) |
 | backdrop | `backdrop/` | five plain background buildings in a lineup (scene menu, M) |
 | station | `station/` | WIP: one building, the department store MERIDIAN with STATION WEST at its foot; installed in open-world lot F4 (scene menu, M) |
 | station_hall | `station_hall/` (notes: `station_hall/DESIGN.md`) | WIP: inside STATION WEST, walkable, a rail camera (scene menu, M) |

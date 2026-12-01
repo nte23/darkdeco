@@ -183,11 +183,10 @@ func _current_index() -> int:
 ## [[heading, [scene names]], ...]: the groups in SCENE_GROUPS order, each in SCENE_INFO order,
 ## then every scene of SCENES that SCENE_INFO does not list, under "Other".
 func _groups() -> Array:
-	var c: Dictionary = _main.get_script().get_script_constant_map()
-	var scenes: Dictionary = c.get("SCENES", {})
-	var info: Dictionary = c.get("SCENE_INFO", {})
+	var scenes: Dictionary = _main.SCENES
+	var info: Dictionary = _main.SCENE_INFO
 	var out: Array = []
-	for g in c.get("SCENE_GROUPS", []):
+	for g in _main.SCENE_GROUPS:
 		var names: Array = []
 		for n in info:
 			if scenes.has(n) and String(info[n][0]) == String(g[0]):
@@ -281,10 +280,9 @@ func _build() -> void:
 	list.add_theme_constant_override("separation", 0)
 	_scroll.add_child(list)
 
-	var c: Dictionary = _main.get_script().get_script_constant_map()
-	var scenes: Dictionary = c.get("SCENES", {})
-	var info: Dictionary = c.get("SCENE_INFO", {})
-	var keys: Array = c.get("SCENE_KEYS", [])
+	var scenes: Dictionary = _main.SCENES
+	var info: Dictionary = _main.SCENE_INFO
+	var keys: Array = _main.SCENE_KEYS
 	var letter := 0
 	for grp in _groups():
 		list.add_child(_heading(String(grp[0])))
@@ -501,7 +499,7 @@ func _run_selftest() -> void:
 	var pl := get_tree().get_first_node_in_group("player")
 	if pl != null and "_active" in pl:
 		pl.set("_active", true)
-	var keys: Array = _main.get_script().get_script_constant_map()["SCENE_KEYS"]
+	var keys: Array = _main.SCENE_KEYS
 	print("[menu-test] scene %s, walker %s, camera rig %s" % [Sim.scene, "yes" if pl != null else "no",
 		_main.rig.get_script().resource_path if _main.rig != null else "none"])
 
@@ -548,7 +546,7 @@ func _run_selftest() -> void:
 	_tap(KEY_9)
 	await _frames(1)
 	_check(reqs.is_empty() and is_open, "8 and 9 do nothing while open (requests: %s)" % str(reqs))
-	var other := "rooftops" if Sim.scene != "rooftops" else "city"
+	var other := String(keys[1] if Sim.scene == keys[0] else keys[0])
 	reqs.clear()
 	_tap(KEY_1 + keys.find(other))
 	await _frames(1)
