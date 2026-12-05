@@ -152,9 +152,10 @@ and `--start-flight` are capture helpers; a normal scene starts on foot.
 ## Verification
 
 The native Godot 4.7.2 check instantiates the real city and exercises input, roll,
-collision, boarding, assisted docking and safe exits. The promoted controller
-passes 594 native city checks and 109 headless landing/lifecycle checks, including
-the connected manoeuvres. On macOS:
+collision, boarding, assisted docking and safe exits. With the city from GitHub
+revision `92d03cf`, the unchanged flight controller passes 524 native city checks
+and 109 headless landing/lifecycle checks, including the connected manoeuvres.
+On macOS:
 
 ```sh
 "$GODOT" --path . --position -2500,-2500 --script res://openworld/speeder/check.gd -- --scene=openworld --no-hud --buildings-watch=0
@@ -163,9 +164,11 @@ the connected manoeuvres. On macOS:
 A native display is needed for captured-input tests. Windows must use the existing
 hidden-desktop runner as required by `AGENTS.md`.
 
-`check.gd` covers the original 16 platform locations from four incoming
+`check.gd` covers all 14 registered platform locations from four incoming
 headings, actual keyboard input, full A/D rotations with self-righting under
-thrust, seat/scale preservation and safe exits. The separate
+thrust, seat/scale preservation and safe exits. Floor and exit-clearance probes
+include both authored navigation and exact architectural collision, so the new
+Mail Yard pad is checked along with the existing destinations. The separate
 `free_landing_check.gd` exercises previously unregistered generated roofs, casino
 roofs and low-city decor, narrow hover berths, direct W/E takeoff, supported
 walking, visibility/rebuild changes and pitched world collisions:

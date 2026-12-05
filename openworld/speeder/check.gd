@@ -6,6 +6,7 @@ extends SceneTree
 
 const Sim = preload("res://scripts/sim.gd")
 const Vehicle = preload("res://speeder/actors/vehicle.gd")
+const Collisions = preload("res://openworld/speeder/collisions.gd")
 const Roll = preload("res://speeder/roll.gd")
 const Plan = preload("res://openworld/plan.gd")
 const DT := 1.0 / 60.0
@@ -104,6 +105,9 @@ func run() -> void:
 
 func _check_berths() -> void:
 	var space := root.world_3d.direct_space_state
+	# New destinations such as the Mail Yard use exact architectural collision
+	# instead of authored walk navigation; both can support a safe exit.
+	var surface_mask := Collisions.WALK_LAYER | Collisions.FLIGHT_LAYER
 	var hull := CylinderShape3D.new()
 	hull.height = 6.7
 	hull.radius = 1.31
@@ -118,7 +122,7 @@ func _check_berths() -> void:
 		var basis := Basis(Vector3.UP, float(berth.heading) - PI / 2.0)
 		var query := PhysicsShapeQueryParameters3D.new()
 		query.shape = hull
-		query.collision_mask = 9
+		query.collision_mask = surface_mask
 		query.margin = .025
 		query.exclude = [vehicle.get_rid()]
 		query.transform = Transform3D(basis * Basis(Vector3.BACK, PI / 2.0),
@@ -127,13 +131,13 @@ func _check_berths() -> void:
 		var safe_exits := 0
 		for exit: Vector3 in registry.exit_points(berth, berth.heading):
 			var ray := PhysicsRayQueryParameters3D.create(exit + Vector3.UP * .15,
-				exit - Vector3.UP * .25, 1)
+				exit - Vector3.UP * .25, surface_mask)
 			var hit := space.intersect_ray(ray)
 			if hit.is_empty() or absf(hit.position.y - float(berth.deck_y)) > .06:
 				continue
 			var q := PhysicsShapeQueryParameters3D.new()
 			q.shape = capsule
-			q.collision_mask = 1
+			q.collision_mask = surface_mask
 			q.margin = .01
 			q.transform = Transform3D(Basis.IDENTITY, exit + Vector3.UP * .92)
 			if space.intersect_shape(q, 4).is_empty():
