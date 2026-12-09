@@ -48,6 +48,10 @@ static func hall_k(p: Vector3, n: Vector3) -> float:
 	var c := S.core_x() + 0.6
 	if absf(p.x) > c or p.y < S.deck_y() - 0.6 or p.y > S.hall_top() + 0.6 or d > S.HALL_N + 0.6 or d < S.FRONT_OUT - 0.6:
 		return 0.0
+	# outside the hall, in front of the colonnade: side faces beyond the pylons' inner faces (the
+	# pylons' outer sides, the tower's side in the notch by the terrace) look away from the hall
+	if d < S.FRONT_IN - 0.05 and absf(p.x) > S.HALL_HX + 0.1 and absf(n.x) > 0.5:
+		return 0.0
 	var k := Light.k_at(hall_srcs(), p, n)
 	var in_hall := absf(p.x) <= S.HALL_HX + 0.05 and d >= S.FRONT_IN - 0.05
 	if in_hall:
