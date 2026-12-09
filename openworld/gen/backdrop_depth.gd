@@ -303,6 +303,19 @@ const LIT_P_CANYON := 1.0
 ## Layer gaps (above layer k) a group may stand in, with weights.
 const LIT_GAPS := {1: 0.7, 2: 1.0, 3: 0.8, 4: 1.2, 5: 0.8}
 const LIT_COL := Color("#d08e4d")
+## CORNER GROUPS (judging round 2: the main canyon was dead, its towers' canyon faces are edge-on
+## to every down-canyon view): on the main canyon's rows, columns B..H, the group stands on the
+## face that looks ALONG the canyon (west from C on, so the views from the canyon's west end see
+## it face-on across each side-canyon mouth; east on B, too near those views, seen from the east),
+## at the corner
+## next to the canyon, where that face shows past the neighbouring lot. Smaller than a shaft group
+## (strips 1.0-1.3 m, 16-26 m tall) so no one group outweighs the heroes.
+## The canyon's FREE TOWERS (most of what stands in the canyon's length) get one too, at FREE_LIT_P,
+## under their heads on the face looking along the canyon (west east of FREE_LIT_SPLIT, else east).
+const FREE_LIT_P := 0.6
+const FREE_LIT_SPLIT := -250.0
+const CORNER_H := Vector2(16.0, 26.0)
+const CORNER_W := Vector2(1.0, 1.3)
 
 
 static func _lit_group(b, spec: Dictionary, slots: Array, bands: Array) -> void:
@@ -310,12 +323,15 @@ static func _lit_group(b, spec: Dictionary, slots: Array, bands: Array) -> void:
 	var r := int(spec["r"])
 	var rng := _rng(c, r, 0x4C17A5E3)
 	# (the canyon's end columns stand beside the down-canyon views: a group there fills the frame)
-	var canyon_row := (r == Plan.MAIN_AFTER_ROW - 1 or r == Plan.MAIN_AFTER_ROW) and c > 0 and c < Plan.COLS - 1
+	var canyon_row := (r == Plan.MAIN_AFTER_ROW - 1 or r == Plan.MAIN_AFTER_ROW) and c > 0
 	var mid_col := c == Plan.COLS / 2 - 1 or c == Plan.COLS / 2
 	if rng.randf() > (LIT_P_CANYON if canyon_row else (LIT_P_SEEN if mid_col else LIT_P)):
 		return
 	var face: int
-	if r == Plan.MAIN_AFTER_ROW - 1:
+	var corner := canyon_row
+	if canyon_row:
+		face = 3 if c >= 2 else 2
+	elif r == Plan.MAIN_AFTER_ROW - 1:
 		face = 1
 	elif r == Plan.MAIN_AFTER_ROW:
 		face = 0
@@ -338,7 +354,9 @@ static func _lit_group(b, spec: Dictionary, slots: Array, bands: Array) -> void:
 		var g_lo := Plan.layer_y(k) + 20.0
 		var g_hi := Plan.layer_y(k + 1) - 8.0
 		var hh := minf(h, g_hi - g_lo)
-		if hh < 22.0:
+		if corner:
+			hh = minf(lerpf(CORNER_H.x, CORNER_H.y, rng.randf()), g_hi - g_lo)
+		if hh < (CORNER_H.x if corner else 22.0):
 			continue
 		var y0 := g_lo + (g_hi - g_lo - hh) * rng.randf()
 		var y1 := y0 + hh
@@ -348,6 +366,10 @@ static func _lit_group(b, spec: Dictionary, slots: Array, bands: Array) -> void:
 			if float(s["y0"]) <= y0 and float(s["y1"]) >= y1 + 4.0 and (sh == null or _face_len(s, face) > _face_len(sh, face)):
 				sh = s
 		if sh == null:
+			continue
+		if corner:
+			if _corner_group(b, rng, spec, sh, face, y0, y1, n, r == Plan.MAIN_AFTER_ROW - 1, bands):
+				return
 			continue
 		if _place_group(b, rng, spec, sh, face, y0, y1, n, slots, bands):
 			return
@@ -437,6 +459,44 @@ static func _place_group(b, rng: RandomNumberGenerator, spec: Dictionary, sh: Di
 	if not stats.has("lit_at"):
 		stats["lit_at"] = []
 	stats["lit_at"].append("%s f%d y%d-%d%s" % [String(spec["name"]), face, int(y0), int(y1), " slots" if lift > 0.0 else ""])
+	return true
+
+
+## A corner group of n strips on solid sh's east / west face (face 2 / 3) between y0 and y1, at the
+## end next to the main canyon (north_row: the canyon lies south of the lot, at the face's d0 end).
+## The strips stand proud of the piers they cross, so the piers never hide them; false if
+## something stands on the face there.
+static func _corner_group(b, rng: RandomNumberGenerator, spec: Dictionary, sh: Dictionary, face: int, y0: float, y1: float, n: int, north_row: bool, bands: Array) -> bool:
+	var f := [float(sh["x0"]), float(sh["x1"]), float(sh["d0"]), float(sh["d1"])]
+	var fo := DK.face_of(f, face)
+	var plane: float = fo[0]
+	var out_s := 1.0 if (face == 0 or face == 2) else -1.0
+	var sw := lerpf(CORNER_W.x, CORNER_W.y, rng.randf())
+	var gap := sw * rng.randf_range(0.8, 1.1)
+	var tot := n * sw + (n - 1) * gap
+	if float(fo[2]) - float(fo[1]) < tot + 10.0:
+		return false
+	var inset := rng.randf_range(1.2, 2.0)
+	var t0: float = float(fo[1]) + inset if north_row else float(fo[2]) - inset - tot
+	for bd in bands:
+		if int(bd[0]) == face and absf(float(bd[1]) - plane) < 0.5 and float(bd[4]) < y1 + 2.0 and float(bd[5]) > y0 - 2.0 \
+				and t0 + tot + 1.0 > float(bd[2]) and t0 - 1.0 < float(bd[3]):
+			return false
+	var lift := 0.0
+	var key := Vector2i(int(spec["c"]), int(spec["r"]))
+	for pi in DK.piers.get(key, []):
+		if int(pi[0]) == face and absf(float(pi[1]) - plane) < 0.05 and float(pi[2]) < t0 + tot and float(pi[3]) > t0 \
+				and float(pi[4]) < y1 and float(pi[5]) > y0:
+			lift = maxf(lift, float(pi[6]) + 0.1)
+	var col := DK.c_fw(LIT_COL, 0.8)
+	for k in n:
+		var a := t0 + k * (sw + gap)
+		DK.pane(b, face, plane + out_s * lift, a, a + sw, y0, y1, col, 1, 1, 0.0, 1.0)
+	stats["lit_groups"] += 1
+	stats["lit_strips"] += n
+	if not stats.has("lit_at"):
+		stats["lit_at"] = []
+	stats["lit_at"].append("%s f%d y%d-%d corner" % [String(spec["name"]), face, int(y0), int(y1)])
 	return true
 
 
@@ -680,9 +740,46 @@ static func _free_towers(b, vias: Array, by := {}) -> Array:
 			for face in 4:
 				var res := DK.dress_face(b, drng, face, pt[0], pt[1], pt[2], st)
 				stats["panes"] += int(res[1])
+		_free_group(b, _rng(-92, out.size(), 0x51A7C0DE), parts, xc)
 		out.append([f[0], f[1], minf(top + wx * 1.3, cap), row])
 		stats["free"] += 1
 	return out
+
+
+## One small lit group on a free tower's face looking along the canyon, under its head (parts:
+## DK.tower()'s stacked parts; the group stands on the highest one tall enough).
+static func _free_group(b, rng: RandomNumberGenerator, parts: Array, xc: float) -> void:
+	if parts.is_empty() or rng.randf() > FREE_LIT_P:
+		return
+	var face := 3 if xc > FREE_LIT_SPLIT else 2
+	var n := rng.randi_range(2, 3)
+	var hh := lerpf(CORNER_H.x, CORNER_H.y, rng.randf()) * 0.85
+	for i in range(parts.size() - 1, -1, -1):
+		var pt: Array = parts[i]
+		var f: Array = pt[0]
+		var y1 := float(pt[2]) - rng.randf_range(5.0, 10.0)
+		var y0 := y1 - hh
+		if y0 < float(pt[1]) + 4.0:
+			continue
+		var fo := DK.face_of(f, face)
+		var L: float = float(fo[2]) - float(fo[1])
+		var sw := lerpf(CORNER_W.x, CORNER_W.y, rng.randf())
+		var gap := sw * rng.randf_range(0.8, 1.1)
+		var tot := n * sw + (n - 1) * gap
+		if L < tot + 4.0:
+			continue
+		var t0: float = float(fo[1]) + (L - tot) * 0.5
+		var out_s := 1.0 if face == 2 else -1.0
+		var col := DK.c_fw(LIT_COL, 0.8)
+		for k in n:
+			var a := t0 + k * (sw + gap)
+			DK.pane(b, face, float(fo[0]) + out_s * 0.15, a, a + sw, y0, y1, col, 1, 1, 0.0, 1.0)
+		stats["lit_groups"] += 1
+		stats["lit_strips"] += n
+		if not stats.has("lit_at"):
+			stats["lit_at"] = []
+		stats["lit_at"].append("free x%d f%d y%d-%d" % [int(xc), face, int(y0), int(y1)])
+		return
 
 
 # ---------------------------------------------------------------------------------------------
