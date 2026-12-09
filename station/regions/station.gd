@@ -66,12 +66,10 @@ func _colonnade() -> void:
 	var ys := S.sill_y()
 	var yh := S.head_y()
 	# the pylons (on up the tall front)
-	var usc := Callable(self, "upper_col")
 	for sx in [-1.0, 1.0]:
 		var xa: float = hx if sx > 0 else -px
 		var xb: float = px if sx > 0 else -hx
-		sbox(xa, xb, y0, S.upper_top(), S.FRONT_OUT, S.FRONT_IN, usc, 2.0)
-		_edges(xa, xb, S.FRONT_OUT, y0, S.upper_top())
+		_edged_box(xa, xb, y0, S.upper_top(), S.FRONT_OUT, S.FRONT_IN, "upper_col", 2.0)
 	# the parapet under the openings and the head band over them; at THE GATE (opening S.GATE)
 	# it is cut down to the platform's top: a threshold flush with the platform and the terrace,
 	# with a lighter kerb line on both its edges
@@ -92,8 +90,7 @@ func _colonnade() -> void:
 		if i + 1 < ops.size():
 			var x0 := o.y
 			var x1: float = (ops[i + 1] as Vector2).x
-			sbox(x0, x1, ys, yh, S.FRONT_PIER, S.FRONT_IN, psh, 1.5)
-			_edges(x0, x1, S.FRONT_PIER, ys, yh)
+			_edged_box(x0, x1, ys, yh, S.FRONT_PIER, S.FRONT_IN, "pier_col", 1.5)
 		for k in 2:
 			# step k: HEAD_STEP_W x (k + 1) in from each side, from (2 - k) step heights below the head
 			var w := HEAD_STEP_W * float(k + 1)
@@ -102,13 +99,26 @@ func _colonnade() -> void:
 			sbox(o.y - w, o.y, ya, yh, S.FRONT_PIER + 0.4, S.FRONT_IN, psh, 1.5)
 
 
-## The lighter edge strips on a front's two corners (x0, x1 at the front d), as closed thin boxes
-## 4 cm proud (base.gd pier_edges draws single quads: from inside the hall one looked past a
-## reveal's far edge at their backs).
-func _edges(x0: float, x1: float, d: float, y0: float, y1: float) -> void:
-	var sh := Callable(self, "edge_col")
-	sbox(x0, x0 + EDGE_W, y0, y1, d - 0.04, d, sh, 50.0)
-	sbox(x1 - EDGE_W, x1, y0, y1, d - 0.04, d, sh, 50.0)
+## A closed solid x0..x1, y0..y1, d0 (its front) .. d1 whose FRONT carries the lighter edge strips
+## on both corners (EDGE_W wide), built as three closed boxes side by side: the corner boxes' fronts
+## take edge_col, all else the shade `fn`. Nothing stands proud of the front (base.gd pier_edges'
+## quads 4 cm proud, and thin boxes there, showed their backs past a reveal's far edge from inside).
+func _edged_box(x0: float, x1: float, y0: float, y1: float, d0: float, d1: float, fn: String, step: float) -> void:
+	_edge_fn = fn
+	var ec := Callable(self, "edged_col")
+	var sh := Callable(self, fn)
+	sbox(x0, x0 + EDGE_W, y0, y1, d0, d1, ec, step)
+	sbox(x0 + EDGE_W, x1 - EDGE_W, y0, y1, d0, d1, sh, step)
+	sbox(x1 - EDGE_W, x1, y0, y1, d0, d1, ec, step)
+
+
+var _edge_fn := "pier_col"
+
+
+func edged_col(p: Vector3, n: Vector3) -> Color:
+	if n.z > 0.5:
+		return edge_col(p, n)
+	return call(_edge_fn, p, n)
 
 
 # -------------------------------------------------------------------------------------------
@@ -152,8 +162,7 @@ func _upper() -> void:
 	for st in S.UPPER_CROWN:
 		var hw: float = st[0]
 		var hh: float = st[1]
-		sbox(-hw, hw, y, y + hh, S.FRONT_OUT, dco, usc, 3.0)
-		_edges(-hw, hw, S.FRONT_OUT, y, y + hh)
+		_edged_box(-hw, hw, y, y + hh, S.FRONT_OUT, dco, "upper_col", 3.0)
 		y += hh
 	# the bays (owner, 2026-12-09: the view down through THE BRIDGE's opening stays calm; "giant
 	# windows" rejected): dark glass on the core face, ONE narrow lit strip in each, a small warm
