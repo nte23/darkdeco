@@ -37,14 +37,15 @@ EYE = 1.7
 LAYER_STEPS = [1.0, 0.8, 1.25, 0.9, 1.2, 0.85, 1.1]   # = openworld/plan.gd
 W, F, U0 = 1672.0, 1000.0, 530.0                     # = scripts/builder.gd
 
-# = <scene>/plan.gd (only used to aim the cameras)
-HALF_FOOT = 58.0
-HALF_A = 52.0
-HALF_C = 38.0
-HALF_TOP = 26.0
-BODY_LAYER = 1
-TOP_LAYER = 6
-TOP_SPAN = 80.0 + 34.0 + 70.0      # TOP_H + CAP_H + MAST_H
+# = hotel/plan.gd (only used to aim the cameras)
+HALF_PODIUM = 58.0
+HALF_A = HALF_PODIUM
+TOP_Y = 674.0          # Plan.tank_y1() at the default layer stack (L8 + 106)
+HOLE_MID = 592.0       # the middle of the sky hole (556 .. 628)
+BLADE_DC = -26.0       # the blade's mid depth (d -46 .. -6)
+STAFF_X = 30.0
+DOCK_D = 23.0
+DECK_D = -64.0         # the landing deck's mid depth
 
 
 def layer_y(i, gap):
@@ -67,24 +68,32 @@ def pose_for(target, yaw, dist, pitch=0.0, centre=True):
 
 def views(gap, depth):
     ground = -depth
-    body0 = layer_y(BODY_LAYER, gap)
-    top0 = layer_y(TOP_LAYER, gap)
-    mast = top0 + TOP_SPAN
-    mid = 0.5 * (ground + mast)
-    far = (mast - ground) * 1.12
-    tp = pose_for((0, top0 + 60, 0), 38, 380)
-    tp = (tp[0], top0 + 20, tp[2], tp[3], -9)
+    top = layer_y(7, gap) + (TOP_Y - 568.0)
+    hole = layer_y(7, gap) + (HOLE_MID - 568.0)
+    l1, l2, l4, l6 = layer_y(0, gap), layer_y(1, gap), layer_y(3, gap), layer_y(5, gap)
+    mid = 0.5 * (ground + top) + 50.0
+    far = (top - ground) * 1.22
+    tp = pose_for((0, hole, BLADE_DC), 30, 300)
+    tp = (tp[0], hole - 20, tp[2], tp[3], -5)
+    land = pose_for((0, l4 + 6, DECK_D), 35, 95)
+    land = (land[0], l4 + 22, land[2], land[3], 10)
     return [
         # name, pose (x, y, z, yaw deg right of north, pitch deg down), label
-        ("front_full", pose_for((0, mid, 0), 0, far), "the whole building from far south"),
+        ("front_full", pose_for((0, mid, 0), 0, far), "the whole building from far south (local front)"),
         ("corner_full", pose_for((0, mid, 0), 45, far), "from the south-west, 45 deg"),
-        ("east_full", pose_for((0, mid, 0), -90, far), "from the east"),
-        ("north_full", pose_for((0, mid, 0), 180, far), "from the north"),
-        ("mid_front", pose_for((0, layer_y(4, gap), 0), 0, HALF_A + 250), "the body's front from ~250 m at L5"),
-        ("top", tp, "the top part from the south-west, slightly below"),
-        ("foot", pose_for((0, body0 + 10, 0), 30, HALF_FOOT + 220), "the foot | body seam at L2, ~220 m"),
-        ("down", (0.0, layer_y(5, gap) + EYE, HALF_A + 110.0, 0, 38), "L6 height, lens down the front"),
-        ("up", (0.0, layer_y(1, gap) + EYE, HALF_FOOT + 45.0, 0, -42), "from L2 looking up the front"),
+        ("east_full", pose_for((0, mid, 0), -90, far), "from the east (local; world west)"),
+        ("north_full", pose_for((0, mid, 0), 180, far), "from the north (the back)"),
+        ("west_full", pose_for((0, mid, 0), 90, far), "from the west (local; world east: lift, dock, VESPER column)"),
+        ("mid_front", pose_for((0, layer_y(6, gap), 0), 0, HALF_A + 250), "the blade's front from ~250 m at L7"),
+        ("top", tp, "the hole, the Starlight Room and the cap from the south-west"),
+        ("hole", pose_for((0, hole, BLADE_DC), 0, 200), "the sky hole, straight on, ~180 m"),
+        ("entry", pose_for((0, l4 + 36, -58), 0, 150), "the rich door at L4: arch, wings, canopy, deck"),
+        ("landing", land, "the landing deck under the canopy, from the south-west, above"),
+        ("staff", pose_for((STAFF_X, l2 + 8, -62), -20, 90), "the staff entrance at L2 on its ledge"),
+        ("dock", pose_for((-64, l1 + 25, DOCK_D), 90, 150), "the L1 kitchen and laundry dock, local west face"),
+        ("foot", pose_for((0, l1 + 10, 0), 30, HALF_PODIUM + 220), "the trunk and L1 base course, ~220 m"),
+        ("down", (0.0, l6 + EYE, HALF_A + 110.0, 0, 38), "L6 height, lens down the front"),
+        ("up", (0.0, l2 + EYE, HALF_PODIUM + 45.0, 0, -42), "from L2 looking up the front"),
     ]
 
 

@@ -7,7 +7,7 @@ extends RefCounted
 ## ["env", "foot", "body", "front", "top"]. A listed file that does not exist yet is skipped
 ## silently by scripts/world.gd, so you may list the parts before they are written.
 
-const TITLE := "HOTEL"
+const TITLE := "HOTEL VESPER"
 
 const REGION_DIR := "res://hotel/regions/"
 const REGIONS := ["env", "massing"]
