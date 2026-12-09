@@ -40,11 +40,12 @@ W, F, U0 = 1672.0, 1000.0, 530.0                     # = scripts/builder.gd
 # = hotel/plan.gd (only used to aim the cameras)
 HALF_PODIUM = 58.0
 HALF_A = HALF_PODIUM
-TOP_Y = 674.0          # Plan.tank_y1() at the default layer stack (L8 + 106)
+TOP_Y = 676.0          # Plan.tank_y1() at the default layer stack (L8 + 108)
 HOLE_MID = 592.0       # the middle of the sky hole (556 .. 628)
-BLADE_DC = -26.0       # the blade's mid depth (d -46 .. -6)
+BLADE_DC = -31.0       # the blade's mid depth (d -46 .. -16)
 STAFF_X = 30.0
-DOCK_D = 23.0
+DOCK_D = -6.0          # the dock composition's middle (apron d -28 .. 17)
+LIFT_D = -22.0         # the lift slot on the local west face
 DECK_D = -64.0         # the landing deck's mid depth
 
 
@@ -91,6 +92,12 @@ def views(gap, depth):
         ("landing", land, "the landing deck under the canopy, from the south-west, above"),
         ("staff", pose_for((STAFF_X, l2 + 8, -62), -20, 90), "the staff entrance at L2 on its ledge"),
         ("dock", pose_for((-64, l1 + 25, DOCK_D), 90, 150), "the L1 kitchen and laundry dock, local west face"),
+        ("lift", pose_for((-58, l1 + 140, LIFT_D), 90, 330), "the lift slot on the local west face, L1 .. L4: apron, staff landing, gallery"),
+        ("gallery", pose_for((-40, l4 + 12, -50), 40, 130), "the west gallery at L4 round the west wing into the court"),
+        ("balcony", pose_for((-56, hole + 36, LIFT_D), 70, 170), "the sky balcony at the Starlight Room's floor, the lift's top stop"),
+        ("front600", pose_for((0, l6 + 48, 0), 0, 600), "the front from 600 m"),
+        ("side600", pose_for((0, l6 + 48, 0), -90, 600), "from along the canyon (local east), 600 m"),
+        ("corner600", pose_for((0, l6 + 48, 0), 45, 600), "from the south-west, 45 deg, 600 m"),
         ("foot", pose_for((0, l1 + 10, 0), 30, HALF_PODIUM + 220), "the trunk and L1 base course, ~220 m"),
         ("down", (0.0, l6 + EYE, HALF_A + 110.0, 0, 38), "L6 height, lens down the front"),
         ("up", (0.0, l2 + EYE, HALF_PODIUM + 45.0, 0, -42), "from L2 looking up the front"),
