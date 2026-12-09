@@ -381,7 +381,13 @@ plays fullscreen on this machine. Render only through `tools/shot.py` or the wra
 **The render cap is shared with two other sessions: at most 8 Godot processes on the machine.**
 Before every render: `tasklist | grep -ci godot`; if it prints more than 8, wait 20 s and look
 again; render anyway after 5 minutes. One render at a time per agent. The wrappers do this
-for you (`getaway/tools/gwrender.py`).
+for you (`getaway/tools/gwrender.py`): since 2026-12-10 they take one of the machine's four
+render slots through the queue all sessions share (`C:/code/darkdeco/screenshots/_tools/godot_slot.py`)
+and end dead Godot processes of this checkout that are older than 30 minutes. For a raw
+`tools/shot.py` call use the queue too:
+`python C:/code/darkdeco/screenshots/_tools/godot_slot.py -- python tools/shot.py OUT.png ...`.
+A render that hangs keeps two of the machine's eight places: never leave one behind (give
+every call a timeout that fits, and check `tasklist` if a call of yours was cut off).
 ```
 python getaway/tools/at.py 12.5 [26.6 ...] [--owner OWNER] [--out DIR] [--name PREFIX] [--extra=--gw-...]   # stills at screen times
 python getaway/tools/sheet.py --times 0,3,6 | --from 26 --to 34 --n 12 [--cols 4] --out OUT.png [--title "..."] [--owner OWNER] [--extra=...]

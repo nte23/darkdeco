@@ -22,6 +22,12 @@ SHOT = os.path.join(ROOT, "tools", "shot.py")
 CAP = 8
 WAIT_S = 20
 GIVE_UP_S = 300
+# The machine-wide render queue shared by all sessions on this machine (4 slots = 8 Godot
+# processes; it lives in the main checkout, outside git). If it is there every render goes
+# through it; if not (another machine), the tasklist cap below is used.
+SLOT_TOOL = "C:/code/darkdeco/screenshots/_tools/godot_slot.py"
+SLOT_WAIT_S = 1500
+ORPHAN_MIN = 30          # a Godot of THIS checkout older than this is a dead render: end it
 
 INFO_RE = re.compile(r"\[getaway\] t (?P<t>[-\d.]+) s (?P<s>[-\d.]+) rate (?P<rate>[-\d.]+) beat (?P<beat>\S*) \([-\d.]+\) "
                      r"shot (?P<shot>\S*) \([-\d.]+ s\) set (?P<set>\S+)")
@@ -50,15 +56,48 @@ def wait_for_cap(quiet=False):
         time.sleep(WAIT_S)
 
 
+def reap_orphans():
+    """End Godot processes started from THIS checkout more than ORPHAN_MIN minutes ago (a render
+    whose caller was killed keeps running unseen and holds two of the machine's eight places).
+    Only processes whose command line has `--path <this checkout> ` are touched."""
+    root = ROOT.replace("/", "\\")
+    ps = ("$r = '--path %s '; $lim = (Get-Date).AddMinutes(-%d); "
+          "Get-CimInstance Win32_Process -Filter \"Name like '%%odot%%'\" | "
+          "Where-Object { $_.CommandLine -and $_.CommandLine.Contains($r) -and $_.CreationDate -lt $lim } | "
+          "ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue; $_.ProcessId }"
+          % (root, ORPHAN_MIN))
+    try:
+        out = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", ps],
+                             capture_output=True, text=True, errors="replace", timeout=60).stdout
+    except Exception:
+        return []
+    pids = [l.strip() for l in out.splitlines() if l.strip().isdigit()]
+    if pids:
+        print("[cap] ended %d dead Godot process(es) of this checkout (older than %d min): %s"
+              % (len(pids), ORPHAN_MIN, ", ".join(pids)))
+    return pids
+
+
 def render(out_png, t, extra=(), timeout=480, frames=8):
     out_png = os.path.abspath(out_png)
     os.makedirs(os.path.dirname(out_png), exist_ok=True)
-    wait_for_cap()
     cmd = [sys.executable, SHOT, out_png, "--scene", "getaway", "--time", "%.4f" % t,
            "--frames", str(frames), "--timeout", str(timeout), "--verbose"]
     cmd += ["--extra=" + e for e in extra]
+    reap_orphans()
     t0 = time.time()
-    p = subprocess.run(cmd, capture_output=True, text=True, cwd=ROOT, errors="replace")
+    p = None
+    if os.path.exists(SLOT_TOOL):
+        # the shared queue: waits for one of the machine's 4 render slots, runs, frees it
+        p = subprocess.run([sys.executable, SLOT_TOOL, "--wait", str(SLOT_WAIT_S), "--"] + cmd,
+                           capture_output=True, text=True, cwd=ROOT, errors="replace")
+        if p.returncode == 3 and "no free slot" in (p.stdout or ""):
+            print("[cap] no render slot after %d s: falling back to the tasklist cap" % SLOT_WAIT_S)
+            p = None
+    if p is None:
+        wait_for_cap()
+        t0 = time.time()
+        p = subprocess.run(cmd, capture_output=True, text=True, cwd=ROOT, errors="replace")
     dt = time.time() - t0
     log = (p.stdout or "") + "\n" + (p.stderr or "")
     with open(os.path.splitext(out_png)[0] + ".log", "w", encoding="utf-8") as f:
