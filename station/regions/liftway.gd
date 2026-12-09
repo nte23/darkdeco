@@ -27,6 +27,8 @@ const STRIP_COL := Color("#f2b56c")
 const PLATE_OFF := Color("#2a2420")
 
 var _dsrcs: Array = []
+var _dlow: Array = []
+var _dhigh: Array = []
 var _wsrcs: Array = []
 
 
@@ -48,6 +50,8 @@ func build(p_b) -> void:
 		var yb: float = y + float(S.LIFT_STRIP[2])
 		_dsrcs.append(Light.area(Vector3(S.LIFT_X, (ya + yb) * 0.5, face + 0.08), Vector3(0, 0, 1),
 			Vector3(st_w * 0.5, 0, 0), Vector3(0, (yb - ya) * 0.5, 0), 0.85, 4.5, Vector2(0.5, 0.85), 0.5))
+	_dlow = _dsrcs.slice(0, 2)
+	_dhigh = _dsrcs.slice(2, 4)
 	Lift.draw_slot(b, spec, Callable(self, "cheek_col"))
 	_mouth_seal(spec)
 	var i := 0
@@ -62,7 +66,8 @@ func build(p_b) -> void:
 func door_k(p: Vector3, n: Vector3) -> float:
 	if absf(p.x - S.LIFT_X) > 9.0:
 		return 0.0
-	return Light.k_at(_dsrcs, p, n)
+	# each stop's two sources (door, strip) only light its own portal
+	return Light.k_at(_dlow if p.y < (S.plat_y() + S.store_y()) * 0.5 else _dhigh, p, n)
 
 
 ## The portal's stone: faces looking up stay dark (no lit tops), the rest takes the painted light.
@@ -140,7 +145,7 @@ func _portal(y: float, plate: String, up: bool) -> void:
 		var e: float = fr[1]
 		var proud: float = fr[2]
 		var top: float = y + float(fr[3])
-		var step := 1.0 if i < 2 else 2.0
+		var step := 1.0 if i == 0 else (1.6 if i == 1 else 2.5)
 		for sx in [-1.0, 1.0]:
 			var xa: float = x + sx * a
 			var xe: float = x + sx * e

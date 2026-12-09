@@ -100,23 +100,31 @@ func _colonnade() -> void:
 
 
 ## A closed solid x0..x1, y0..y1, d0 (its front) .. d1 whose FRONT carries the lighter edge strips
-## on both corners (EDGE_W wide), built as three closed boxes side by side: the corner boxes' fronts
-## take edge_col, all else the shade `fn`. Nothing stands proud of the front (base.gd pier_edges'
-## quads 4 cm proud, and thin boxes there, showed their backs past a reveal's far edge from inside).
+## on both corners (EDGE_W wide), painted into the front's own grid (extra x cuts at the strip
+## lines, plus a 5 cm cell beside each that takes the colour step). Nothing stands proud of the
+## front (base.gd pier_edges' quads 4 cm proud showed their backs past a reveal's far edge from
+## inside the hall).
 func _edged_box(x0: float, x1: float, y0: float, y1: float, d0: float, d1: float, fn: String, step: float) -> void:
 	_edge_fn = fn
-	var ec := Callable(self, "edged_col")
-	var sh := Callable(self, fn)
-	sbox(x0, x0 + EDGE_W, y0, y1, d0, d1, ec, step)
-	sbox(x0 + EDGE_W, x1 - EDGE_W, y0, y1, d0, d1, sh, step)
-	sbox(x1 - EDGE_W, x1, y0, y1, d0, d1, ec, step)
+	_edge_x = Vector2(x0 + EDGE_W, x1 - EDGE_W)
+	var sh := Callable(self, "edged_col")
+	var xs := _steps(x0, x1, step, [x0 + EDGE_W, x0 + EDGE_W + 0.05, x1 - EDGE_W - 0.05, x1 - EDGE_W])
+	var ds := _steps(d0, d1, step)
+	var ys := _steps(y0, y1, step, cuts)
+	_grid(func(u, v): return Vector3(u, v, -d1), xs, ys, sh, Kit.N_NORTH)
+	_grid(func(u, v): return Vector3(u, v, -d0), xs, ys, sh, Kit.N_SOUTH)
+	_grid(func(u, v): return Vector3(x1, v, -u), ds, ys, sh, Kit.N_EAST)
+	_grid(func(u, v): return Vector3(x0, v, -u), ds, ys, sh, Kit.N_WEST)
+	_grid(func(u, v): return Vector3(u, y1, -v), xs, ds, sh, Kit.N_UP)
+	_grid(func(u, v): return Vector3(u, y0, -v), xs, ds, sh, Kit.N_DOWN)
 
 
 var _edge_fn := "pier_col"
+var _edge_x := Vector2.ZERO
 
 
 func edged_col(p: Vector3, n: Vector3) -> Color:
-	if n.z > 0.5:
+	if n.z > 0.5 and (p.x <= _edge_x.x + 0.001 or p.x >= _edge_x.y - 0.001):
 		return edge_col(p, n)
 	return call(_edge_fn, p, n)
 

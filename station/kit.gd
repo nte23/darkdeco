@@ -19,6 +19,7 @@ const Light = preload("res://tower/light.gd")
 const FILL := 0.022          ## warm fill everywhere inside the hall (slate stays slate)
 
 static var _srcs: Array = []
+static var _lsrcs: Array = []
 static var _fsrcs: Array = []
 
 
@@ -40,16 +41,22 @@ static func hall_srcs() -> Array:
 		# the back wall (dark glass with a few lit strips since 2026-12-09: a weaker, shorter source)
 		_srcs = [Light.area(Vector3(0.0, (y0 + y1) * 0.5, -S.HALL_N + 0.1), Vector3(0, 0, 1),
 			Vector3(S.HALL_HX, 0, 0), Vector3(0, (y1 - y0) * 0.5, 0), 0.75, 11.0, Vector2(0.75, 0.6), 0.6)]
-		# the hall's lanterns (regions/hall.gd): a warm pool on the floor and on the piers near them
+	return _srcs
+
+
+## The hall's lanterns (regions/hall.gd): a warm pool on the floor round each, and from the one by
+## the colonnade light on the pier behind it and the gate's reveal. Only near the platform's floor
+## (hall_k asks them low down only: cost).
+static func lantern_srcs() -> Array:
+	if _lsrcs.is_empty():
 		for l in S.HALL_LANTERNS:
 			var c := Vector3(float(l[0]), S.plat_y() + 3.0, -float(l[1]))
-			_srcs.append(Light.area(c, Vector3(0, -1, 0), Vector3(0.3, 0, 0), Vector3(0, 0, 0.3), 0.42, 3.5, Vector2.ZERO, 0.5))
+			_lsrcs.append(Light.area(c, Vector3(0, -1, 0), Vector3(0.3, 0, 0), Vector3(0, 0, 0.3), 0.42, 3.5, Vector2.ZERO, 0.5))
 			if absf(float(l[1]) - S.FRONT_IN) > 8.0:
-				continue   # the piers' light only from the lantern by the colonnade (cost)
-			# toward the colonnade only: the pier behind it and the gate's reveal
-			_srcs.append(Light.area(c + Vector3(0, 0.6, 0.3), Vector3(0, 0, 1), Vector3(0.3, 0, 0), Vector3(0, 0.5, 0),
+				continue
+			_lsrcs.append(Light.area(c + Vector3(0, 0.6, 0.3), Vector3(0, 0, 1), Vector3(0.3, 0, 0), Vector3(0, 0.5, 0),
 				0.3, 3.5, Vector2.ZERO, 0.6))
-	return _srcs
+	return _lsrcs
 
 
 ## Painted light k (0..~1.5) at a point p with normal n.
@@ -63,6 +70,8 @@ static func hall_k(p: Vector3, n: Vector3) -> float:
 	if d < S.FRONT_IN - 0.05 and absf(p.x) > S.HALL_HX + 0.1 and absf(n.x) > 0.5:
 		return 0.0
 	var k := Light.k_at(hall_srcs(), p, n)
+	if p.y < S.plat_y() + 7.0 and d < S.TRACK_DS[0] and absf(p.x) <= S.HALL_HX + 1.0 and (n.y > 0.5 or d < S.FRONT_IN + 5.0):
+		k += Light.k_at(lantern_srcs(), p, n)
 	var in_hall := absf(p.x) <= S.HALL_HX + 0.05 and d >= S.FRONT_IN - 0.05
 	if in_hall:
 		k += FILL if n.y <= 0.5 else FILL * 0.3   # floors take almost no fill: no lit decks
