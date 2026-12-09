@@ -15,15 +15,18 @@ extends RefCounted
 ## the house is). Invented houses of this world; no real brands and none of the hand-built
 ## buildings' names (COURIER, MERIDIAN, VALMONT, AUREL RESERVE, CENTRAL, STATION WEST, PLAZA).
 ## Change a name here; a lot that is not a generated tower (hand-built, plaza) is skipped.
+## WHERE (judging fix round 1): no more than one generated sign in any canyon view, and none
+## beside a hero's own sign: at least one lot away from THE COURIER (F3) and the casino (D3).
+## The main canyon carries ONE blade, at its far east end (H4: smaller on screen than THE COURIER
+## from the west, behind the camera in the views from the bridge and the flying car); the other
+## two stand beside hand-built lots off the canyon (F5 behind MERIDIAN, E1 behind VALMONT); the
+## clocks stand on B4 (the canyon's west end, high under its head) and D5 (behind the Kreuzung).
 const HOUSES := [
-	{"lot": "C3", "kind": "blade", "name": "HALCYON", "what": "an air line (the casino's neighbour on the canyon)"},
-	{"lot": "B3", "kind": "blade", "name": "SENTINEL", "what": "an insurance house"},
-	{"lot": "A4", "kind": "blade", "name": "TRITON", "what": "a shipping line (the canyon's west gate)"},
-	{"lot": "C4", "kind": "blade", "name": "VOX", "what": "a radio house"},
-	{"lot": "G4", "kind": "blade", "name": "STRATOS", "what": "an air freight line (the Hangar district)"},
-	{"lot": "F5", "kind": "blade", "name": "VOLTA", "what": "the power utility (south of the station)"},
+	{"lot": "H4", "kind": "blade", "name": "STRATOS", "what": "an air freight line (the canyon's east end)"},
+	{"lot": "F5", "kind": "blade", "name": "VOLTA", "what": "the power utility (behind MERIDIAN)"},
+	{"lot": "E1", "kind": "blade", "name": "HALCYON", "what": "an air line (behind VALMONT)"},
 	{"lot": "B4", "kind": "clock", "name": "", "what": "the canyon's clock"},
-	{"lot": "D2", "kind": "clock", "name": "", "what": "a trust's clock, north of the casino"},
+	{"lot": "D5", "kind": "clock", "name": "", "what": "a trust's clock, behind the Kreuzung"},
 ]
 
 const Plan = preload("res://openworld/plan.gd")
@@ -125,56 +128,88 @@ static func _blade(b, sp: Dictionary, name: String, lit_face: int) -> bool:
 		var plane: float = fo[0]
 		# the corner away from the lit group's side face (west group: east corner)
 		var t := float(fo[2]) - BLADE_INSET if lit_face == 3 else float(fo[1]) + BLADE_INSET
-		if not _clear(sp, face, plane, t - BLADE_T, t + BLADE_T, y0, y1, bands):
+		if not _clear(sp, face, plane, t - BLADE_T, t + BLADE_T, y0 - 3.0, y1 + 6.0, bands):
 			t = float(fo[1]) + BLADE_INSET if lit_face == 3 else float(fo[2]) - BLADE_INSET
-			if not _clear(sp, face, plane, t - BLADE_T, t + BLADE_T, y0, y1, bands):
+			if not _clear(sp, face, plane, t - BLADE_T, t + BLADE_T, y0 - 3.0, y1 + 6.0, bands):
 				continue
 		_draw_blade(b, face, plane, t, y0, y1, out, name, h)
 		return true
 	return false
 
 
-## The blade: a slab across the face at along-coordinate t, from the plane out `out` m, y0..y1;
-## letters on both broad sides; its panel and the wall at its root take the letters' light.
+## The blade (judging fix round 1: a brown lit panel with no head read as the cheap copy of THE
+## COURIER's): a slab across the face at along-coordinate t, from the plane out `out` m, y0..y1,
+## at a smaller scale of THE COURIER's (press/regions/front.gd _blade): the panel DEEP stone
+## (teal-black, unlit: the letters' light stays on the letters and a thin lit outline), a stepped
+## head of three steps and a stepped foot of two, each a little thinner and shorter toward the
+## wall, a thin lit lip on each step and a lit edge down the blade's outer narrow face; the
+## letters on both broad sides. A faint wash on the wall at its root, close in.
+const STEPS_HEAD := [[0.5, 0.3, 1.8], [-1.0, 0.12, 1.5], [-2.4, -0.05, 2.2]]   # [out offset, extra half thickness, height]
+const STEPS_FOOT := [[0.5, 0.3, 1.3], [-1.4, 0.1, 1.6]]
+const LINE_W := 0.22
+const LINE_IN := 0.45
+
+
 static func _draw_blade(b, face: int, plane: float, t: float, y0: float, y1: float, out: float, name: String, h: float) -> void:
 	var os := 1.0 if (face == 0 or face == 2) else -1.0
-	var p0 := plane - os * DK.EMBED
-	var p1 := plane + os * out
-	var top := y1 - BLADE_PAD
-	var mid_o := plane + os * (out * 0.5 + 0.2)
-	# the blade's two broad sides look along the face (+-t); their sources: the letter stack
-	var srcs: Array = []
-	var side_faces: Array = [2, 3] if face < 2 else [0, 1]
-	for sf in side_faces:
-		var pl := t + BLADE_T * 0.5 if (sf == 0 or sf == 2) else t - BLADE_T * 0.5
-		var lo := minf(p0, p1)
-		var hi := maxf(p0, p1)
-		srcs.append(Paint.src(sf, pl, lo + BLADE_PAD * 0.6, hi - BLADE_PAD * 0.6, y0 + BLADE_PAD, top, 0.1, 1.6))
-	var ex := [y0 + BLADE_PAD, top]
-	# panel (the blade), its foot and head a little broader
-	if face < 2:
-		Paint.box_dk(t - BLADE_T * 0.5, t + BLADE_T * 0.5, y0, y1, minf(p0, p1), maxf(p0, p1), "pier", DK.F_ALL, srcs, ex)
-		Paint.box_dk(t - BLADE_T, t + BLADE_T, y0 - 2.4, y0, minf(p0, p1), maxf(p0, p1) - os * 0.0, "pier", DK.F_ALL)
-		Paint.box_dk(t - BLADE_T, t + BLADE_T, y1, y1 + 1.6, minf(p0, p1), maxf(p0, p1), "pier", DK.F_ALL)
-	else:
-		Paint.box_dk(minf(p0, p1), maxf(p0, p1), y0, y1, t - BLADE_T * 0.5, t + BLADE_T * 0.5, "pier", DK.F_ALL, srcs, ex)
-		Paint.box_dk(minf(p0, p1), maxf(p0, p1), y0 - 2.4, y0, t - BLADE_T, t + BLADE_T, "pier", DK.F_ALL)
-		Paint.box_dk(minf(p0, p1), maxf(p0, p1), y1, y1 + 1.6, t - BLADE_T, t + BLADE_T, "pier", DK.F_ALL)
+	var hw := BLADE_T * 0.5
+	var P := func(tt: float, o: float, y: float) -> Vector3:
+		var pl := plane + os * o
+		return Vector3(tt, y, -pl) if face < 2 else Vector3(pl, y, -tt)
+	var BX := func(o0: float, o1: float, th: float, ya: float, yb: float, kind: String) -> void:
+		var pa := plane + os * o0
+		var pb := plane + os * o1
+		if face < 2:
+			Paint.box_dk(t - th, t + th, ya, yb, minf(pa, pb), maxf(pa, pb), kind, DK.F_ALL)
+		else:
+			Paint.box_dk(minf(pa, pb), maxf(pa, pb), ya, yb, t - th, t + th, kind, DK.F_ALL)
+	# the panel
+	BX.call(-DK.EMBED, out, hw, y0, y1, "deep")
+	# head and foot steps: [o1, th, y0, y1]
+	var steps: Array = []
+	var y := y1
+	for st in STEPS_HEAD:
+		steps.append([out + float(st[0]), hw + float(st[1]), y, y + float(st[2]), true])
+		y += float(st[2])
+	y = y0
+	for st in STEPS_FOOT:
+		steps.append([out + float(st[0]), hw + float(st[1]), y - float(st[2]), y, false])
+		y -= float(st[2])
+	for st in steps:
+		BX.call(-DK.EMBED, float(st[0]), float(st[1]), float(st[2]), float(st[3]), "pier")
 	DK.flush(b)
 	var fw0: float = b.fog
 	b.fog = 0.8
-	for sf in side_faces:
-		var nrm := DK.face_normal(sf)
-		var pl := t + BLADE_T * 0.5 if (sf == 0 or sf == 2) else t - BLADE_T * 0.5
-		var anchor: Vector3
-		if face < 2:
-			anchor = Vector3(pl, top, -mid_o)
-		else:
-			anchor = Vector3(mid_o, top, -pl)
-		Letters.emit_column(b, name, anchor + nrm * 0.04, nrm, h, LIT_HOT, {"wide": BLADE_WIDE, "gap": BLADE_GAP})
+	var side_n: Array = [DK.N_EAST, DK.N_WEST] if face < 2 else [DK.N_NORTH, DK.N_SOUTH]
+	var side_s := [1.0, -1.0]   # along-axis sign of each side normal (east = +x, north = +d)
+	for i in 2:
+		var nrm: Vector3 = side_n[i]
+		var sg: float = side_s[i]
+		# the lit lips: a thin line near the top of each head step, near the bottom of each foot step
+		for st in steps:
+			var th: float = float(st[1]) + 0.02
+			var ly0: float = float(st[3]) - 0.32 if bool(st[4]) else float(st[2]) + 0.12
+			var tt := t + sg * th
+			b.quad(P.call(tt, 0.4, ly0), P.call(tt, float(st[0]) - 0.2, ly0), P.call(tt, float(st[0]) - 0.2, ly0 + 0.2), P.call(tt, 0.4, ly0 + 0.2), LIT_HOT, nrm)
+		# the outline on the panel
+		var tl := t + sg * (hw + 0.02)
+		var oa := 0.9
+		var ob := out - LINE_IN
+		var ya := y0 + LINE_IN
+		var yb := y1 - LINE_IN
+		for r in [[oa, ob, ya, ya + LINE_W], [oa, ob, yb - LINE_W, yb], [oa, oa + LINE_W, ya, yb], [ob - LINE_W, ob, ya, yb]]:
+			b.quad(P.call(tl, r[0], r[2]), P.call(tl, r[1], r[2]), P.call(tl, r[1], r[3]), P.call(tl, r[0], r[3]), LIT_HOT, nrm)
+		# the letters
+		var anchor: Vector3 = P.call(t + sg * (hw + 0.04), out * 0.5 + 0.35, y1 - BLADE_PAD)
+		Letters.emit_column(b, name, anchor, nrm, h, LIT_HOT, {"wide": BLADE_WIDE, "gap": BLADE_GAP})
+	# the lit edge down the outer narrow face
+	var en := DK.face_normal(face)
+	var eo := out + 0.02
+	b.quad(P.call(t - 0.22, eo, y0), P.call(t + 0.22, eo, y0), P.call(t + 0.22, eo, y1), P.call(t - 0.22, eo, y1), LIT_HOT, en)
 	b.fog = fw0
-	# the wall the blade stands on takes its light either side of the root
-	Paint.spill(b, Paint.src(face, plane, t - BLADE_T * 0.5, t + BLADE_T * 0.5, y0 + 2.0, y1 - 2.0, 0.35, 4.5))
+	# a faint wash on the wall at the root, close in and falling down (no halo)
+	Paint.spill(b, Paint.src(face, plane, t - hw, t + hw, y0, y1, 0.18, 1.4, 0.35, 3.0, 1.2))
+	stats["at"] = (stats.get("at", []) as Array) + [[name, P.call(t, out, (y0 + y1) * 0.5)]]
 
 
 ## A clock dial on the main face under the tower's head (the top solid that is tall enough).
@@ -218,9 +253,10 @@ static func _draw_clock(b, face: int, plane: float, tc: float, yc: float) -> voi
 	var P := func(t: float, y: float, o: float) -> Vector3:
 		var pl := plane + os * o
 		return Vector3(t, y, -pl) if face < 2 else Vector3(pl, y, -t)
-	var src := Paint.src(face, plane, tc - R, tc + R, yc - R, yc + R, 0.5, 3.0)
-	# the surround: a square stone panel 1 m proud, lit by the dial
-	Paint.fbox(face, plane, tc - R - 2.2, tc + R + 2.2, -DK.EMBED, 0.9, yc - R - 2.2, yc + R + 2.2, "pier", [src], [yc - R, yc + R])
+	# the surround: a square DEEP stone panel 1 m proud (fix round 1: no warm wash on unlit stone),
+	# a stepped pier frame round it
+	Paint.fbox(face, plane, tc - R - 2.2, tc + R + 2.2, -DK.EMBED, 0.9, yc - R - 2.2, yc + R + 2.2, "deep", [], [yc - R, yc + R])
+	Paint.fbox(face, plane, tc - R - 3.4, tc + R + 3.4, -DK.EMBED, 0.5, yc - R - 3.4, yc + R + 3.4, "pier", [], [yc - R, yc + R])
 	DK.flush(b)
 	var fw0: float = b.fog
 	b.fog = 0.8
@@ -242,8 +278,7 @@ static func _draw_clock(b, face: int, plane: float, tc: float, yc: float) -> voi
 		b.quad(P.call(tc + c.x + q[0].x, yc + c.y + q[0].y, 1.05), P.call(tc + c.x + q[1].x, yc + c.y + q[1].y, 1.05),
 			P.call(tc + c.x + q[2].x, yc + c.y + q[2].y, 1.05), P.call(tc + c.x + q[3].x, yc + c.y + q[3].y, 1.05), dark, n)
 	b.fog = fw0
-	# the wall round the panel takes the dial's light
-	Paint.spill(b, Paint.src(face, plane, tc - R - 2.2, tc + R + 2.2, yc - R - 2.2, yc + R + 2.2, 0.35, 4.0))
+	stats["at"] = (stats.get("at", []) as Array) + [["clock", P.call(tc, yc, 1.0)]]
 
 
 ## A hand: a bar from the dial's centre at angle a (radians from 12 o'clock, clockwise) of length
