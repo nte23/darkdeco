@@ -32,6 +32,7 @@ static func emit(ctx: Dictionary) -> void:
 	b.fog = DK.FW_WALL   # the walls lag the aerial perspective a little (deco_kit.gd FOG WEIGHTS)
 	stats = {"tops": {}, "flat": 0, "steps": {}, "merged": 0}
 	Tops.counts = {}
+	Tops.halls = []
 	var forms := {}   # Vector2i(c, r) -> form of that lot
 	for spec in ctx["specs"]:
 		var res := _tops(spec, forms)
@@ -98,6 +99,7 @@ static func _tops(spec: Dictionary, forms: Dictionary) -> Array:
 			stats["flat"] += 1
 			continue
 		out[i] = prims
+		Tops.drawn(fm, f)
 		for q in range(keep, crowns.size()):
 			var ci: int = crowns[q]
 			skip[ci] = true

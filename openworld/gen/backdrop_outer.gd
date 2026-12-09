@@ -13,7 +13,7 @@ const Tops = preload("res://openworld/gen/tops.gd")
 const RINGS := 6
 
 static var stats := {}
-static var _forms := {}   # Vector2i(c, r) -> the blunt top of that lot (neighbours differ)
+static var _forms := {}   # Vector2i(c, r) -> the blunt tops drawn on that lot (neighbours differ)
 
 
 ## Half extents (x, d) of everything this file builds, for the far skyline to stay outside.
@@ -38,13 +38,21 @@ static func emit(ctx: Dictionary) -> void:
 			if rng.randf() < 0.05:
 				continue
 			stats["lots"] += 1
-			# the lot's top family: the grid quarter it lies off, never its west / north neighbour's
+			# the lot's top family: the grid quarter it lies off, never one its west, north-west, north
+			# or north-east neighbour carries (judging round 2: a row of like vaults)
 			var trng := Tops.rng_of(Plan.lot_seed(c, r) ^ 0x70B5EED1)
-			var avoid: Array = [_forms.get(Vector2i(c - 1, r), ""), _forms.get(Vector2i(c, r - 1), "")]
+			var avoid: Array = []
+			for nb in [Vector2i(c - 1, r), Vector2i(c - 1, r - 1), Vector2i(c, r - 1), Vector2i(c + 1, r - 1)]:
+				avoid.append_array(_forms.get(nb, []))
 			var form := Tops.pick(trng, Tops.table_for(c, r), avoid)
-			var got := {}
-			_lot(b, rng, Plan.lot_rect(c, r), ring, H, dep, gy, form, trng, Tops.table_for(c, r), avoid, got)
-			_forms[Vector2i(c, r)] = String(got.get("form", form))
+			var got := {"all": []}
+			# lots flanking the main canyon's line out to ring 3 carry the canyon's lit groups on
+			# (corner groups, gen/backdrop_depth.gd): +-1 = east / west of the grid, *2 on the south row
+			var canyon := 0
+			if ring <= 3 and (r == Plan.MAIN_AFTER_ROW - 1 or r == Plan.MAIN_AFTER_ROW):
+				canyon = (1 if c >= Plan.COLS else -1) * (2 if r == Plan.MAIN_AFTER_ROW else 1)
+			_lot(b, rng, Plan.lot_rect(c, r), ring, H, dep, gy, form, trng, Tops.table_for(c, r), avoid, got, canyon)
+			_forms[Vector2i(c, r)] = got["all"]
 	_canyon_ends(b, H, dep, gy)
 
 
@@ -72,10 +80,11 @@ static func _style(rng: RandomNumberGenerator, ring: int) -> Dictionary:
 
 
 ## form / trng / table / avoid: the lot's blunt top (gen/tops.gd), fitted per tower to its stack
-## (Tops.fit); got receives the form drawn. A broad roof below the top layer (seen from above)
-## gets a top that fills it (Tops WEIGHTS "wide").
+## (Tops.fit); got receives the form drawn ("all": every form drawn on the lot; the lot's own
+## towers avoid each other's too). A broad roof below the top layer (seen from above) gets a top
+## that fills it (Tops WEIGHTS "wide").
 static func _lot(b, rng: RandomNumberGenerator, rc: Rect2, ring: int, H: float, dep: float, gy: float, form := "attic", trng: RandomNumberGenerator = null,
-		table := {}, avoid := [], got := {}) -> void:
+		table := {}, avoid := [], got := {}, canyon := 0) -> void:
 	var p := DK.wall_pal()
 	var gpal := sky_pal(DK.wall_pal(), H)
 	var f := [rc.position.x + rng.randf_range(4.0, 14.0), rc.end.x - rng.randf_range(4.0, 14.0),
@@ -132,9 +141,12 @@ static func _lot(b, rng: RandomNumberGenerator, rc: Rect2, ring: int, H: float, 
 		# silhouettes (little fog weight above the top layer, the painting's #1e2831..#283641),
 		# with the maroon tip on their highest piece and sometimes tall lit strips
 		var giant := top > H * 1.1
+		var av: Array = avoid + (got.get("all", []) as Array)
 		var parts := DK.tower(b, rng, ft[0], y0, top, {"pal": gpal, "tip": giant,
 			"spire_p": 0.6 if giant else (0.45 if top > 0.0 else 0.6), "setback_p": 0.75 if giant else 0.55, "tiers_min": 2 if giant else 1,
-			"top": Tops.dk_top(b, form, gpal, trng if trng != null else Tops.rng_of(0), table, avoid, top < H, got)})
+			"top": Tops.dk_top(b, form, gpal, trng if trng != null else Tops.rng_of(0), table, av, top < H, got)})
+		if got.has("all") and got.has("form"):
+			(got["all"] as Array).append(String(got["form"]))
 		stats["towers"] += 1
 		var gst := st
 		if giant:
@@ -144,6 +156,44 @@ static func _lot(b, rng: RandomNumberGenerator, rc: Rect2, ring: int, H: float, 
 				stats["strips"] += DK.lit_strips(b, rng, parts, 0.3, 40.0, 100.0, 1, true)
 		for pp in parts:
 			_dress(b, rng, pp[0], pp[1], pp[2], gst)
+		if canyon != 0 and not parts.is_empty():
+			_canyon_group(b, Tops.rng_of(Plan.lot_seed(int(rc.position.x), int(rc.position.y)) ^ 0x3A7C11F5 ^ stats["towers"]), parts, canyon)
+
+
+## The outer canyon flank's lit group (canyon: +-1 east / west of the grid, x2 on the south row):
+## ONE small group of two or three tall strips on the face looking along the canyon toward the
+## grid, at its corner next to the canyon, somewhere between layers 2 and 5, at CANYON_LIT_P.
+const CANYON_LIT_P := 0.7
+const LIT_COL := Color("#d08e4d")
+
+
+static func _canyon_group(b, rng: RandomNumberGenerator, parts: Array, canyon: int) -> void:
+	if rng.randf() > CANYON_LIT_P:
+		return
+	var face := 3 if canyon > 0 else 2
+	var north_row := absi(canyon) == 1
+	var n := rng.randi_range(2, 3)
+	var hh := rng.randf_range(16.0, 26.0)
+	var yc := rng.randf_range(Plan.layer_y(2), Plan.layer_y(5))
+	for pt in parts:
+		var f: Array = pt[0]
+		if float(pt[1]) > yc - hh * 0.5 - 4.0 or float(pt[2]) < yc + hh * 0.5 + 6.0:
+			continue
+		var fo := DK.face_of(f, face)
+		var sw := rng.randf_range(1.0, 1.3)
+		var gap := sw * rng.randf_range(0.8, 1.1)
+		var tot := n * sw + (n - 1) * gap
+		if float(fo[2]) - float(fo[1]) < tot + 10.0:
+			return
+		var inset := rng.randf_range(1.2, 2.0)
+		var t0: float = float(fo[1]) + inset if north_row else float(fo[2]) - inset - tot
+		var out_s := 1.0 if face == 2 else -1.0
+		var col := DK.c_fw(LIT_COL, 0.8)
+		for k in n:
+			var a := t0 + k * (sw + gap)
+			DK.pane(b, face, float(fo[0]) + out_s * 1.0, a, a + sw, yc - hh * 0.5, yc + hh * 0.5, col, 1, 1, 0.0, 1.0)
+		stats["canyon_groups"] = int(stats.get("canyon_groups", 0)) + 1
+		return
 
 
 ## SKY RAMP of the outer city: a flat palette p (walls, piers) as it is up to 0.75 of the top

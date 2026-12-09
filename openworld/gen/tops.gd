@@ -10,10 +10,16 @@ extends RefCounted
 ##   sealed  a plain sealed block on a head band (ziggurat's vault block)
 ##   tiers   two or three big telescoping blunt tiers
 ##   stair   a slab whose roof climbs in three big steps along its long axis (THE CENTRAL EXCHANGE)
-##   fin     a single thick fin standing on the roof
+##   fin     a single thick fin standing on the roof (a flat bar: at least 0.28 x the roof's width
+##           thick; lot towers only)
 ##   drum    a short attic with a blunt octagonal beacon drum on it (THE BEACON TOWER)
-##   hall    a round hall roof (a barrel vault along the long axis) with two stacks (THE STEAM WORKS)
-##   gear    working roof gear sized to the building: one mast, or a group of two or three
+##   hall    a round hall roof (a barrel vault along the long axis; only on broad roofs, WIDE_W,
+##           at most one in any HALL_SPACING; no stacks: short stacks read as ears / teeth)
+##   gear    working roof gear sized to the building: a plant house with a dish and a short,
+##           thick antenna group (never a lone rod, never a mast with a crossarm)
+## FAR AND DECO TOWERS (outer city, far skyline, free towers; everything seen against the sky)
+## carry only blunt mass forms (DECO_BAN: no gear, fin or hall there), except a broad roof below
+## the top layer seen from above (WEIGHTS "wide").
 ## Weights per district (a district reads as one family); callers keep neighbours apart (pick()
 ## avoids the forms in `avoid`). A top never rises above the old top (crown + spire) it replaces.
 ## Everything here draws from the rng it is given: callers pass a SEPARATE generator seeded from
@@ -41,11 +47,12 @@ const WEIGHTS := {
 	"Hangar": {"gear": 3.0, "stair": 2.0, "sealed": 1.5, "attic": 1.0},
 	"Mordhaus": {"sealed": 3.0, "attic": 2.0, "tiers": 1.0},
 	"Kreuzung": {"tiers": 2.0, "attic": 2.0, "stair": 1.5, "sealed": 1.0},
-	"canyon": {"attic": 3.0, "sealed": 2.0, "tiers": 2.0, "drum": 1.5, "fin": 1.0},
-	"far": {"attic": 2.5, "tiers": 1.5, "stair": 1.0, "fin": 2.0, "drum": 0.4, "sealed": 2.5, "hall": 0.8},
+	"canyon": {"attic": 3.0, "sealed": 2.0, "tiers": 2.5, "drum": 1.5},
+	# (judging round 2: slim far towers had all become plain sticks: more tiers and stair heads)
+	"far": {"attic": 2.0, "tiers": 2.5, "stair": 1.5, "drum": 0.4, "sealed": 2.0},
 	# broad low roofs seen from above (outer city, footprint >= WIDE_W): the top fills the plan,
-	# no big empty deck (the owner: "too open and empty")
-	"wide": {"hall": 1.8, "attic": 1.8, "gear": 1.2},
+	# no big empty deck (the owner: "too open and empty"); neighbours differ, few vaults
+	"wide": {"hall": 1.0, "attic": 1.8, "gear": 1.0, "sealed": 1.4},
 }
 
 ## STEP LIMIT (judging round 1: long telescoping stacks read as the rejected stepped pyramid /
@@ -57,6 +64,14 @@ const WIDE_W := 40.0
 ## Working gear only on roofs at least this wide (short side, m): on a slender tower one mast
 ## reads as the rejected needle.
 const GEAR_MIN_W := 25.0
+## Forms never on deco towers (outer, far, free; their tops stand against the sky), except on a
+## broad low roof (WEIGHTS "wide"): seen edge-on or from afar a fin or a mast reads as a needle.
+const DECO_BAN := ["gear", "fin", "hall"]
+## At most one hall vault within this distance (m, between centres): a row of vaults read as a
+## heap of loaves (judging round 2).
+const HALL_SPACING := 320.0
+## Vault segments (a painted curve, no visible facets near the camera).
+const VAULT_SEGS := 20
 ## Stair top only on a slab: long side at least this, and this many times the short side.
 const STAIR_MIN_L := 40.0
 const STAIR_RATIO := 1.4
@@ -75,12 +90,16 @@ static func steps_of(form: String, steps_below := 0) -> int:
 
 
 ## May `form` stand on footprint f over a stack with steps_below setbacks?
-static func legal(form: String, f: Array, steps_below: int, wide := false) -> bool:
+## deco: a deco tower (DECO_BAN applies unless it is a broad low roof).
+static func legal(form: String, f: Array, steps_below: int, wide := false, deco := false) -> bool:
 	var wx: float = f[1] - f[0]
 	var wd: float = f[3] - f[2]
 	var w := minf(wx, wd)
 	var L := maxf(wx, wd)
-	if wide and w >= WIDE_W and not (WEIGHTS["wide"] as Dictionary).has(form):
+	var broad := wide and w >= WIDE_W
+	if broad and not (WEIGHTS["wide"] as Dictionary).has(form):
+		return false
+	if deco and not broad and DECO_BAN.has(form):
 		return false
 	if steps_below + steps_of(form, steps_below) > STEP_LIMIT and form != "attic" and form != "sealed" and form != "fin":
 		return false
@@ -90,22 +109,41 @@ static func legal(form: String, f: Array, steps_below: int, wide := false) -> bo
 		"gear":
 			return w >= GEAR_MIN_W
 		"hall":
-			return w >= 10.0
+			return w >= WIDE_W and not _hall_near(f)
 	return true
 
 
+## Centres of the hall vaults drawn in this build (reset with counts, gen/emit_towers.gd).
+static var halls: Array = []
+
+
+static func _hall_near(f: Array) -> bool:
+	var c := Vector2((f[0] + f[1]) * 0.5, (f[2] + f[3]) * 0.5)
+	for h: Vector2 in halls:
+		if h.distance_to(c) < HALL_SPACING:
+			return true
+	return false
+
+
+## Note what was drawn on footprint f (a hall keeps the next ones away).
+static func drawn(form: String, f: Array) -> void:
+	if form == "hall":
+		halls.append(Vector2((f[0] + f[1]) * 0.5, (f[2] + f[3]) * 0.5))
+
+
 ## `form` if it is legal here, else a legal one from table (weighted, not in avoid); attic last.
-static func fit(rng: RandomNumberGenerator, form: String, table: Dictionary, avoid: Array, f: Array, steps_below: int, wide := false) -> String:
-	if wide and minf(f[1] - f[0], f[3] - f[2]) >= WIDE_W and not (WEIGHTS["wide"] as Dictionary).has(form):
+static func fit(rng: RandomNumberGenerator, form: String, table: Dictionary, avoid: Array, f: Array, steps_below: int, wide := false, deco := false) -> String:
+	var broad := wide and minf(f[1] - f[0], f[3] - f[2]) >= WIDE_W
+	if broad:
 		table = WEIGHTS["wide"]
-	if legal(form, f, steps_below, wide):
+	if legal(form, f, steps_below, wide, deco) and not (broad and avoid.has(form)):
 		return form
 	var t2 := {}
 	for k in table:
-		if legal(String(k), f, steps_below, wide):
+		if legal(String(k), f, steps_below, wide, deco):
 			t2[k] = table[k]
 	if t2.is_empty():
-		for k in ["sealed", "fin", "attic"]:
+		for k in ["sealed", "attic"]:
 			t2[k] = 1.0
 	return pick(rng, t2, avoid + [form])
 
@@ -126,7 +164,7 @@ static func pick(rng: RandomNumberGenerator, table: Dictionary, avoid: Array) ->
 		if not avoid.has(k):
 			tot += float(table[k])
 	if tot <= 0.0:
-		return String(table.keys()[0])
+		return pick(rng, table, []) if not avoid.is_empty() else String(table.keys()[0])
 	var u := rng.randf() * tot
 	for k in table:
 		if avoid.has(k):
@@ -233,7 +271,11 @@ static func plan(form: String, f: Array, y0: float, y_roof: float, y_lim: float,
 			var fh := clampf(0.55 * H, 8.0, 0.8 * H)
 			var base_top := y1 - fh
 			out.append(_box(f, y0, base_top))
-			var t := clampf(0.1 * w, 2.5, 6.0)
+			# a flat bar, never a blade: thick enough that edge-on it is a block, not a rod
+			var t := maxf(0.28 * w, 3.0)
+			fh = minf(fh, 2.2 * t)
+			base_top = y1 - fh
+			out[0] = _box(f, y0, base_top)
 			var L := (wx if along_x else wd) * rng.randf_range(0.45, 0.6)
 			var cx: float = (f[0] + f[1]) * 0.5
 			var cd: float = (f[2] + f[3]) * 0.5
@@ -257,73 +299,58 @@ static func plan(form: String, f: Array, y0: float, y_roof: float, y_lim: float,
 			var r := 0.5 * w * 0.86
 			r = minf(r, 0.5 * H)
 			if r < 4.0:
-				return plan("attic", f, y0, y_roof, y_lim, rng, steps_below)
+				return plan("attic", f, y0, y_roof, y_lim, rng, steps_below, wide)
 			var base_top := y1 - r * 1.35
 			out.append(_box(f, y0, base_top))
 			var ins := 0.5 * (w - 2.0 * r)
 			var L := (wx if along_x else wd)
 			var vf: Array = [f[0] + L * 0.08, f[1] - L * 0.08, f[2] + ins, f[3] - ins] if along_x else [f[0] + ins, f[1] - ins, f[2] + L * 0.08, f[3] - L * 0.08]
 			out.append({"t": "vault", "f": vf, "y0": base_top, "r": r, "ax": 0 if along_x else 1})
-			# two stacks at the ends of the vault, on its axis, up to the top
-			var sw := clampf(0.1 * w, 2.5, 6.0)
-			var cx: float = (f[0] + f[1]) * 0.5
-			var cd: float = (f[2] + f[3]) * 0.5
-			for e: float in [-1.0, 1.0]:
-				if along_x:
-					var x := cx + e * (L * 0.42 - sw)
-					out.append(_box([x - sw * 0.5, x + sw * 0.5, cd - sw * 0.5, cd + sw * 0.5], base_top, y1))
-				else:
-					var d := cd + e * (L * 0.42 - sw)
-					out.append(_box([cx - sw * 0.5, cx + sw * 0.5, d - sw * 0.5, d + sw * 0.5], base_top, y1))
 		"gear":
 			# WORKING ROOF GEAR sized to the building (only on broad roofs, GEAR_MIN_W): the old flat
-			# roof stays; on it a plant house, and on that a group, never one bare rod (judging
-			# round 1: a lone mast on a flat top read as the rejected needle): two or three masts
-			# tied by a crossarm, or one mast with a crossarm and a dish platform. Masts at most
-			# 0.35 x the roof's short side and 15 m, 1.2 m thick.
-			var pw := clampf(0.14 * w, 4.0, 10.0)
-			var ph := clampf(0.1 * w, 3.0, 6.0)
-			var mh := minf(minf(0.35 * w, 15.0), budget - ph)
-			if mh < 6.0:
+			# roof stays; on it a plant house (the dominant piece), on that a dish on a short
+			# pedestal, and beside it a short, thick antenna group (judging round 2: a lone mast or a
+			# mast with a crossarm read as the rejected needle from afar and as a cross from near):
+			# masts 2.5 m to 0.15 x the roof's short side thick, the group at most twice as tall as
+			# it is wide, no crossarm.
+			var ph := clampf(0.12 * w, 3.5, 7.0)
+			if budget < ph + 3.0:
 				return plan("attic", f, y0, y_roof, y_lim, rng, steps_below, wide)
 			out.append(_box(f, y0, y_roof))
-			var cx: float = (f[0] + f[1]) * 0.5 + (wx * rng.randf_range(-0.15, 0.15))
-			var cd: float = (f[2] + f[3]) * 0.5 + (wd * rng.randf_range(-0.15, 0.15))
-			var ex := pw if along_x else pw * 0.7
-			var ed := pw * 0.7 if along_x else pw
+			var ex := clampf(0.17 * (wx if along_x else wd), 5.0, 14.0)
+			var ed := clampf(0.13 * (wd if along_x else wx), 4.0, 10.0)
+			if not along_x:
+				var tmp := ex
+				ex = ed
+				ed = tmp
+			var cx: float = (f[0] + f[1]) * 0.5 + wx * rng.randf_range(-0.12, 0.12)
+			var cd: float = (f[2] + f[3]) * 0.5 + wd * rng.randf_range(-0.12, 0.12)
 			out.append(_box([cx - ex, cx + ex, cd - ed, cd + ed], y_roof, y_roof + ph))
 			var yb := y_roof + ph
-			var mw := 0.6
-			if rng.randf() < 0.55:
-				var n := rng.randi_range(2, 3)
-				var sp := pw * 0.6
-				var lo_h := mh
-				for i in n:
-					var off := (float(i) - float(n - 1) * 0.5) * sp
-					var hh := mh * (1.0 if i == 0 else rng.randf_range(0.65, 0.85))
-					lo_h = minf(lo_h, hh)
-					var x := cx + (off if along_x else 0.0)
-					var d := cd + (0.0 if along_x else off)
-					out.append(_box([x - mw, x + mw, d - mw, d + mw], yb, yb + hh))
-				# the crossarm tying the group, a little under the shortest mast's head
-				var half := (float(n - 1) * 0.5) * sp + mw
-				var ya := yb + lo_h - 2.2
-				if along_x:
-					out.append(_box([cx - half, cx + half, cd - 0.6, cd + 0.6], ya, ya + 1.0))
-				else:
-					out.append(_box([cx - 0.6, cx + 0.6, cd - half, cd + half], ya, ya + 1.0))
-			else:
-				out.append(_box([cx - mw, cx + mw, cd - mw, cd + mw], yb, yb + mh))
-				var arm := clampf(0.12 * w, 3.0, 6.0)
-				var ya := yb + mh * 0.78
-				if along_x:
-					out.append(_box([cx - arm, cx + arm, cd - 0.6, cd + 0.6], ya, ya + 1.0))
-				else:
-					out.append(_box([cx - 0.6, cx + 0.6, cd - arm, cd + arm], ya, ya + 1.0))
-				# the dish platform half way up
-				var pr := clampf(0.07 * w, 2.2, 3.6)
-				var yp := yb + mh * 0.42
-				out.append({"t": "oct", "x": cx, "d": cd, "r": pr, "y0": yp, "y1": yp + 1.2, "bottom": true})
+			var room := minf(budget - ph, 0.5 * w)
+			var e := 1.0 if rng.randf() < 0.5 else -1.0
+			# the dish: a broad disc on a pedestal at one end of the plant house
+			var dr := clampf(0.1 * w, 3.0, 6.5)
+			dr = minf(dr, 0.9 * minf(ex, ed))
+			var dx := cx + (e * (ex - dr) if along_x else 0.0)
+			var dd := cd + (0.0 if along_x else e * (ed - dr))
+			var pd := minf(1.6, room * 0.3)
+			out.append({"t": "oct", "x": dx, "d": dd, "r": dr * 0.4, "y0": yb, "y1": yb + pd})
+			out.append({"t": "oct", "x": dx, "d": dd, "r": dr, "y0": yb + pd, "y1": yb + pd + minf(2.0, room * 0.3), "bottom": true})
+			# the antenna group at the other end: 2-3 thick masts, height <= 2 x the group's width
+			var mt := clampf(0.06 * w, 2.5, 0.15 * w)
+			var n := rng.randi_range(2, 3)
+			var gw := n * mt + (n - 1) * 0.6 * mt
+			var mh := minf(2.0 * gw, room)
+			if mh >= 4.0:
+				var ax := cx - (e * (ex - gw * 0.5) if along_x else 0.0)
+				var ad := cd - (0.0 if along_x else e * (ed - gw * 0.5))
+				for k in n:
+					var off := -gw * 0.5 + mt * 0.5 + float(k) * 1.6 * mt
+					var hh := mh * (1.0 if k == 0 else rng.randf_range(0.6, 0.85))
+					var x := ax + (off if along_x else 0.0)
+					var d := ad + (0.0 if along_x else off)
+					out.append(_box([x - mt * 0.5, x + mt * 0.5, d - mt * 0.5, d + mt * 0.5], yb, yb + hh))
 		_:
 			return []
 	return out
@@ -385,11 +412,14 @@ static func emit_dk(bld, prims: Array, p: Array, _tip := false) -> void:
 ## only on broad roofs, stair only on slabs; a replacement comes from `table`, never one in
 ## `avoid`); wide: a broad roof seen from above gets a top that fills it (WEIGHTS "wide").
 ## got (optional): receives "form" (what was drawn) and "steps" (setbacks + the top's steps).
+## Every deco tower is "deco" for legal(): no gear, fin or hall unless it is a broad low roof.
 static func dk_top(b, form: String, p: Array, trng: RandomNumberGenerator, table := {}, avoid := [], wide := false, got := {}) -> Callable:
 	return func(f: Array, y0: float, y_roof: float, y_lim: float, tip: bool, steps := 0) -> bool:
-		var fm := fit(trng, form, table if not table.is_empty() else {"attic": 1.0, "sealed": 1.0, "fin": 1.0}, avoid, f, steps, wide)
+		var fm := fit(trng, form, table if not table.is_empty() else {"attic": 1.0, "sealed": 1.0}, avoid, f, steps, wide, true)
 		var pr := plan(fm, f, y0, y_roof, y_lim, trng, steps, wide)
 		got["form"] = fm
+		if not pr.is_empty():
+			drawn(fm, f)
 		got["steps"] = steps + steps_of(fm, steps)
 		_count(fm, steps + steps_of(fm, steps))
 		if pr.is_empty():
@@ -449,7 +479,7 @@ static func _vault(pr: Dictionary, q: Callable, t: Callable) -> void:
 	var y0: float = pr["y0"]
 	var r: float = pr["r"]
 	var ax: int = pr["ax"]
-	var segs := 8
+	var segs := VAULT_SEGS
 	# cross-section points (u across the short side from its centre, v up), from one side over the top
 	var cs: Array = []
 	for i in segs + 1:
