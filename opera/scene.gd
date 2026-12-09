@@ -10,7 +10,7 @@ extends RefCounted
 const TITLE := "THE ORPHEON"
 
 const REGION_DIR := "res://opera/regions/"
-const REGIONS := ["env", "massing"]
+const REGIONS := ["env", "foot", "house", "fly", "front"]
 const OPTIONAL_REGIONS := []
 
 const LOOK := "res://tower/look_params.gd"   ## the tower scene's fog-free look and red sky

@@ -13,18 +13,24 @@ extends RefCounted
 ##                            (L2) and searches the scenery dock (L1) for the crate marked ACT III.
 ##   silhouette ............. ONE GREAT ARCH, A DRUM, A FLY TOWER. A broad low lot-wide stone SCREEN
 ##                            (L4 .. L6) that is one giant arch, framed by two blunt corner pylons;
-##                            behind it the half-hidden DRUM of the auditorium bulging out east and
+##                            behind it the DRUM of the auditorium, rising 28 m over the screen and bulging east and
 ##                            west; behind that the sheer flat-topped FLY TOWER (to 520) with ONE
 ##                            statue on its front edge. The only building whose tallest part is at
 ##                            the back. Below L4 a broad podium on pier rhythm, below L1 a heavy
 ##                            trunk on buttresses into the haze.
+##   pass 2 ................. the DRUM now rises 28 m clear of the screen (wall top 440, lid to 454
+##                            at the fly tower), so the three parts read from the front and the
+##                            corners: screen 412 / drum 440 / fly 520; the fly slit moved up to
+##                            458 .. 508 over the drum's lid; APOLLO re-cut in broad masses.
 ##   signature features ..... 1 the GREAT ARCH: clear 72 m wide, L4 .. 384, round head, three nested
 ##                              4 m reveals (outer frame 96 m), filled with clean glass, only the
 ##                              LOWER THIRD lit (brightest at the bottom); the reveals take the light.
 ##                            2 the MARQUEE across the arch's foot: 64 m, ORPHEON in 10 m lit capitals,
 ##                              a dot-matrix line of tonight's work under it (pass 3).
-##                            3 the FLY TOWER: 68 x 44 m, blind, one lit slit 4 x 90 m on its south
-##                              face right under the statue (axis: arch, marquee, slit, statue).
+##                            3 the FLY TOWER: 68 x 44 m, blind, corner piers and a head band, one
+##                              lit slit 4 x 50 m on its south face right under the statue (axis:
+##                              arch, marquee, drum, slit, statue); on its roof the winch house and
+##                              two smoke hatches.
 ##                            4 APOLLO raising his right arm, a lyre in the left: 32 m on a 6 m
 ##                              plinth on the fly tower's front parapet, bronze-dark, rim-lit.
 ##   human-scale places ..... THE RICH DOOR, south, L4: seven glass doors 6 x 12 m in the arch's foot
@@ -78,27 +84,36 @@ extends RefCounted
 ##             | stage  |  FLY TOWER   | stage  |  wings x 34..58: wall to 332, then a steep
 ##        d 14 | wing W |  x +-34      | wing E |  (61 deg) stone slope to 376 at the tower
 ##             +--.     +--------------+     .--+
-##             | talus  ( DRUM r 40, c -7 )  talus|  drum bulges to x +-40, lid pitched 372 -> 392
+##             | talus  ( DRUM r 40, c -7 )  talus|  drum bulges to x +-40, wall to 440, lid -> 454
 ##       d -28 +--------------------------------+
 ##             |  SCREEN: rings of the GREAT ARCH|  L4 .. L6, front pylons x +-48..58 to 424
 ##       d -58 +=[BOX]===[ marquee ]====[LIFT]==+  portals x +-(33..45) at the arch's foot
 ##       d -63    [arm  [ terrace +-24 ]  arm]      arms to the portals, 5 m
 ##       d -70          [ walk | car bay ]
 ##
-## PARTS AND SEAMS (massing.gd holds them all in pass 1, one marked section each; the later
-## passes split them into these files and list them in scene.gd REGIONS):
+## PARTS AND SEAMS (pass 2: the massing is split; each part is a region listed in scene.gd
+## REGIONS and extends the shared base opera/part.gd, which holds the helpers, the colours and the
+## painted light sources several parts use):
 ##   foot   regions/foot.gd    ground_y() .. door_y() (L4): trunk, podium, stage door, scenery dock,
-##                             the lift slot below L4, the front and back corner pylons below L4,
-##                             the L1 landing, the stage-door ledge and the L2 walk, the dock deck
-##   house  regions/house.gd   door_y() .. screen_top_y(): screen + arch rings + glass, drum and its
-##                             lid, the drum-flank taluses, the front pylons above L4
-##   fly    regions/fly.gd     door_y() .. fly_top_y() + statue: fly tower, stage-house wings,
-##                             slit, roof house, statue
+##                             the lift slot below L4, the four corner pylons below L4, the L1
+##                             landing, the stage-door ledge and the L2 walk, the dock deck
+##   house  regions/house.gd   door_y() .. drum_top_y() + lid: screen + arch rings + glass, the
+##                             DRUM (lower: clipped behind the screen; upper: the full circle, rising
+##                             28 m clear of the screen) with its cornice, lid and six slits, the
+##                             drum-flank taluses, the front pylons above L4, the screen's two side
+##                             faces (one window run each between two piers)
+##   fly    regions/fly.gd     door_y() .. fly_top_y() + statue: fly tower with its corner piers and
+##                             head band, the lit slit, stage-house wings and their window runs, the
+##                             back corner pylons above L4, roof gear (winch house, two smoke
+##                             hatches), APOLLO and his plinth
 ##   front  regions/front.gd   add-ons at L4: terrace + arms + consoles, marquee + letters, the two
-##                             portals (lift head, box office), doors, lamp pylons
-##   (later) promenade.gd, nav.gd (owner decision on THE PROMENADE; walk surfaces)
-## Seams: L4 (foot | house and fly). The drum meets the fly tower on the plane d = FLY_D0, and the
-## screen on d = SCREEN_D1. Build time target: under 3 s (light subdivision only near a source).
+##                             portals (lift head, box office); doors and lamps (pass 3)
+##   (later) promenade.gd (pass 3), nav.gd (walk surfaces)
+## Seams: L4 (foot | house, fly, front). The drum meets the fly tower on the plane d = FLY_D0 (the
+## upper drum's chord there is the tower's width), the screen's top from inside (its foot
+## DRUM_UPPER_FROM is inside the solid screen). Build time target: under 3 s.
+## KEEP-OUTS added in pass 2: nothing new in the arch, the portals or the terrace; the screen's
+## side faces carry only their one run (no more windows there); the drum's flanks only the slits.
 
 const OpenPlan = preload("res://openworld/plan.gd")
 const Light = preload("res://tower/light.gd")
@@ -168,8 +183,19 @@ const SCREEN_PITCH_D := 12.0     ## ... over its last 12 m (d -40 .. -28): a 61 
 ## The drum (auditorium): a circle in plan, clipped by the screen and the fly tower.
 const DRUM_C_D := -7.0
 const DRUM_R := 40.0             ## meets the fly tower's +-34 exactly at d FLY_D0 and the screen at d -28
-const DRUM_WALL_ABOVE := 128.0   ## the lid's low edge (at the screen): L4 + 128 = 372
-const DRUM_LID_RISE := 20.0      ## the lid rises toward the fly tower: 392 at d FLY_D0
+const DRUM_ABOVE_SCREEN := 28.0  ## pass 2: the drum's wall rises CLEAR of the screen: its top 28 m
+                                 ## over L6 (440), so the curve shows over the screen from the front
+                                 ## and between screen and fly tower from the corners and sides
+const DRUM_LID_RISE := 14.0      ## the lid (DEEP) rises toward the fly tower: 454 at d FLY_D0
+const DRUM_UPPER_FROM := 392.0 - 244.0   ## the upper drum (the full circle, clipped only by the fly
+                                 ## tower) starts this far above L4, inside the solid screen top;
+                                 ## below it the lower drum stays clipped at SCREEN_D1 (behind the glass)
+const DRUM_SLITS := [-21.0, 0.0, 21.0]   ## the box-corridor slits on each flank: angles (deg) from
+                                 ## due east / west; the middle one of each side lit
+const DRUM_SLIT_W := 3.0
+const DRUM_SLIT_Y := [338.0 - 244.0, 418.0 - 244.0]   ## above L4: 338 .. 418 (80 m)
+const DRUM_SLIT_PIER := 1.6      ## the slit's two flanking piers: 1.6 m wide, 1.2 m proud
+const DRUM_SLIT_PIER_OUT := 1.2
 const DRUM_CORNICE_OUT := 1.6    ## the drum's crowning band: proud of the wall ...
 const DRUM_CORNICE_H := 8.0      ## ... 8 m tall under the lid, 1 m above it
 const FLANK_OUT_H := 12.0        ## the drum-flank taluses: a wall to L4 + 12 at the face, then a steep
@@ -185,16 +211,36 @@ const PARAPET_H := 2.0
 const CHANNEL_HALF := 4.0        ## the one deep vertical channel on the fly tower's north face
 const CHANNEL_DEEP := 3.0
 const SLIT_HALF := 2.0           ## the lit fly slit on the south face: 4 m wide ...
-const SLIT_H := 90.0             ## ... from L6 up, 90 m ...
+const SLIT_TOP_BELOW := 12.0     ## ... from 4 m over the drum lid's back edge to 4 m under the head band
+                                 ## (pass 2: 458 .. 508, the drum now rises in front of its old foot) ...
 const SLIT_DEEP := 1.5           ## ... a real recess; its lit panel on the back plane lights the face round it
 const STAGE_EAVE := 16.0         ## the wings' outer eave: L5 + 16 = 332 ...
 const STAGE_RISE := 44.0         ## ... a steep stone slope (61 deg) rising to 376 at the fly tower
 const ROOF_HOUSE := [20.0, 34.0, 54.0, 10.0]   ## grid winch house on the fly roof: half x, d0, d1, h
+const HATCHES := [24.0, 32.0, 30.0, 55.0, 4.0, 7.0]   ## the two smoke hatches either side of it:
+                                 ## x from, x to (mirrored), d0, d1, eave h, ridge h (pitched, DEEP)
+const FLY_PIER_W := 5.0          ## pass 2: the fly tower's corner piers, 5 m wide, proud ...
+const FLY_PIER_OUT := 1.2
+const FLY_HEAD_H := 8.0          ## ... under a head band 8 m tall, proud 1 m, at the roof line
+const FLY_HEAD_OUT := 1.0
 
 ## The statue (fly).
 const PLINTH_H := 6.0
+const PLINTH_HALF := 10.0        ## pass 2: a plinth 20 m wide (the gate: the figure was spindly)
 const STATUE_H := 32.0
 const STATUE_D := 21.0           ## the figure's centre line (front parapet zone d 14 .. 26)
+
+## The screen's two side faces (x +-HALF, d -48 .. -28, behind the front pylons): one tall window
+## run each (the foyer stair), between two flanking piers; one stretch of it lit.
+const SIDE_RUN_D := -38.0
+const SIDE_RUN_W := 2.4
+const SIDE_PIERS := [[-46.5, -42.0], [-34.0, -29.5]]   ## the flanking piers (d), 1.2 m proud
+const SIDE_RUN_Y := [30.0, 150.0]        ## above L4
+const SIDE_LIT := {1: [56.0, 92.0], -1: [40.0, 70.0]}  ## the lit stretch above L4, east (1) / west (-1)
+## The stage-house wings' side walls (x +-HALF, d 14 .. 58): two tall runs each, one stretch lit.
+const WING_RUNS := [24.0, 44.0]
+const WING_RUN_Y := [20.0, 80.0]         ## above L4 (the wall's eave is L5 + 16 = 332, L4 + 88)
+const WING_LIT := {1: [44.0, 0, 30.0, 52.0], -1: [24.0, 0, 22.0, 46.0]}  ## side: [run d, unused, y0, y1 above L4]
 
 ## The rich door, terrace and marquee (front), measured from door_y() (L4).
 const TERRACE_HALF := 24.0
@@ -293,9 +339,25 @@ static func glass_lit_y() -> float:
 	return door_y() + GLASS_LIT_H
 
 
+## The drum's wall top (its lid's low edge, at the front of the circle).
+static func drum_top_y() -> float:
+	return screen_top_y() + DRUM_ABOVE_SCREEN
+
+
+## The drum's lid at depth d: rising from the circle's front (d DRUM_C_D - DRUM_R) to the fly tower.
 static func drum_lid_y(d: float) -> float:
-	var t := clampf((d - SCREEN_D1) / (FLY_D0 - SCREEN_D1), 0.0, 1.0)
-	return door_y() + DRUM_WALL_ABOVE + DRUM_LID_RISE * t
+	var d0 := DRUM_C_D - DRUM_R
+	var t := clampf((d - d0) / (FLY_D0 - d0), 0.0, 1.0)
+	return drum_top_y() + DRUM_LID_RISE * t
+
+
+## The lit fly slit on the fly tower's south face: from just over the drum lid to under the top.
+static func slit_y0() -> float:
+	return drum_lid_y(FLY_D0) + 4.0
+
+
+static func slit_y1() -> float:
+	return fly_top_y() - SLIT_TOP_BELOW
 
 
 static func stage_eave_y() -> float:
@@ -394,7 +456,7 @@ static func keepouts() -> Dictionary:
 		# foot.gd (below L4) / front.gd (the portal): the lift slot and 2 m round it, and the L1 landing
 		"lift_clear": AABB(Vector3(LIFT_X - LIFT_HW - 2.0, y1 - 2.0, -h - LANDING_OUT), Vector3(2.0 * LIFT_HW + 4.0, portal_top_y() - y1 + 2.0, LANDING_OUT + LIFT_DEPTH)),
 		# fly.gd: the fly slit's column and the statue's plinth zone
-		"fly_slit_clear": AABB(Vector3(-SLIT_HALF - 6.0, screen_top_y(), -FLY_D0 - 1.0), Vector3(2.0 * SLIT_HALF + 12.0, statue_top_y() + 12.0 - screen_top_y(), 14.0)),
+		"fly_slit_clear": AABB(Vector3(-SLIT_HALF - 6.0, slit_y0(), -FLY_D0 - 1.0), Vector3(2.0 * SLIT_HALF + 12.0, statue_top_y() + 12.0 - slit_y0(), 14.0)),
 	}
 	return out
 
@@ -423,10 +485,11 @@ static func wall_base(n: Vector3) -> Color:
 ## The arch glass at height y: brightest at the foot, the lower third lit, dark glass above.
 static func glass_col(y: float) -> Color:
 	var t := y - door_y()
-	if t <= 14.0:
-		return LIT_HOT.lerp(LIT, clampf(t / 14.0, 0.0, 1.0))
+	# pass 2: the warm part fades sooner (lit share at mid_front was 6.2 %, the casino's 2.7 %)
+	if t <= 10.0:
+		return LIT_HOT.lerp(LIT, clampf(t / 10.0, 0.0, 1.0))
 	if t <= 40.0:
-		return LIT.lerp(LIT_LOW, (t - 14.0) / 26.0)
+		return LIT.lerp(LIT_LOW, smoothstep(0.0, 1.0, (t - 10.0) / 30.0) * 0.6 + (t - 10.0) / 30.0 * 0.4)
 	if t <= GLASS_LIT_H:
 		return LIT_LOW.lerp(GLASS_DARK, (t - 40.0) / (GLASS_LIT_H - 40.0))
 	return GLASS_DARK.lerp(Color("#1d2a31"), clampf((t - GLASS_LIT_H) / 90.0, 0.0, 1.0))

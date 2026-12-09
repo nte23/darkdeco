@@ -5,6 +5,55 @@ constant or function there. The brief this follows is `screenshots/citypass/_dat
 (outside the repo, in the main checkout) and the row bible `BIBLE.md` next to it. Read
 `.agents/skills/darkdeco-style/SKILL.md` and `docs/BUILDING_GUIDE.md` before any pass.
 
+## State after pass 2 (body, side faces and top), 2026-12-10
+
+The massing region is gone; the building is four part regions listed in `scene.gd` REGIONS
+(`foot`, `house`, `fly`, `front`), each `extends "res://opera/part.gd"` and builds only its own
+section (`_part()`). `opera/part.gd` (not a region) holds the helpers (box, _pylon, _edges,
+_tbox, _run_on), the colours and the painted sources that several parts share. The pass-1 massing
+is in git (commit 601b52c, `regions/massing.gd`) for the BEFORE frames.
+
+Built in pass 2:
+- THE DRUM, made to read (the gate's finding): a LOWER drum (L4 .. 392, clipped at the screen's
+  back d -28, hidden behind the arch glass) and an UPPER drum (392 .. 440, the full circle,
+  clipped only by the fly tower), whose front bulges out over the screen's roof: its curved wall
+  stands 28 m clear of the screen from the front and more from the corners and sides; proud 8 m
+  cornice; the lid rises 440 -> 454 at the fly tower in a slate ROOF tone (`lid_col`, lighter
+  toward the tower), not DEEP: the first render of this pass showed a black disc from above.
+  Three box-corridor SLITS on each flank (angles -21, 0, 21 deg from due east / west), 3 x 80 m
+  (338 .. 418), each between two proud piers; the middle one of each side lit 344 .. 384 with its
+  falloff on the sill and the piers' inner sides. (The brief said five; six keep the two sides
+  symmetric.)
+- The FLY SLIT moved up over the drum's lid: 458 .. 508 (was 412 .. 502).
+- FLY TOWER: four corner piers 5 m wide, 1.2 m proud on both faces, L4 .. 512, a head band 8 m
+  (512 .. 520) 1 m proud with edge strips; the parapet as before. ROOF GEAR: the winch house
+  40 x 20 x 10 with a 3 m upper block, and two pitched SMOKE HATCHES 8 x 25 m either side of it.
+- APOLLO re-cut in broad masses (the gate: spindly): plinth 20 x 13.5 m with a step, robe and cloak
+  12 m at the hem, shoulders 13 m, head 4 m, the raised right arm a 3.6 m beam with a block hand
+  (top ~565), the left arm 3.2 m down to a LYRE 8 x 10 m held clear of the body (base 2 m, horns
+  2.5 m flaring, a crossbar), the glow strip in the parapet 24 m.
+- SIDE FACES, one composition each:
+  east / west = the screen's side face (behind the front pylon) with ONE tall run (the foyer
+  stair, d -38, L4+30 .. +150) between two proud piers, lit L4+56..92 east / +40..70 west; above
+  and behind it the drum's flank with its three slits; then the stage-house wing's wall with two
+  tall runs (d 24, 44; L4+20 .. +80), one stretch lit (east d 44 at +30..52, west d 24 at +22..46).
+  north = the fly tower's sheer back with its channel, now framed by the corner piers.
+- WINDOWS: every lit stretch is a clean glowing strip (one pane, brighter at the bottom), no
+  transoms (the first render had 5 m rungs and read as a ladder of dots).
+- The ledges below L4 (stage-door ledge, L2 walk, porters' landing, dock deck) moved from FRONT
+  to FOOT (they are below the seam).
+- Not touched (other passes): the arch, glass, marquee, terrace, portals, the podium and trunk.
+
+Checks (2026-12-10): design-scene views 0 log errors / warnings; inside check 0 magenta pixels
+(front_full, corner_full, east_full, north_full, corner_mid, east_mid, top); open-world build
+529 ms (foot 70, house 197, fly 93, front 37); tallest letter 10 m (ORPHEON, unchanged).
+LIT SHARE: mid_front 5.67 %, front_full 1.19 % (casino 2.71 / 1.27). mid_front is too high; the
+warm pixels are the arch's foot under and round the marquee, the letters, the reveals and the
+terrace floor (the slits and runs of this pass are not in that view; the fly slit adds ~0.4 %).
+The arch glass's warm part was already made to fade sooner (10 .. 40 m). PASS 3 (the door
+composition) must bring mid_front toward ~3 %: e.g. dim the reveal light (srcs[0]), a darker
+glass band right behind the marquee, a less bright terrace floor.
+
 ## State after pass 1 (plan and massing)
 
 One region, `regions/massing.gd`, with four marked sections (FOOT / HOUSE / FLY / FRONT). Built:
@@ -89,13 +138,16 @@ Checks after the fix round (2026-12-09): log 0 errors / warnings; build of the r
 - The brief's 36 m LAMP PYLONS at the terrace's outer corners would pierce the marquee (x +-32,
   from L4+16). Suggestion: lamp standards on the terrace stay under 14 m, and two tall lamp
   pylons stand on their own corbels in front of the front pylons (x +-52), above the marquee.
-- THE PROMENADE (bridge to HOTEL VESPER, owner decision): not built; the terrace's south rail
-  leaves the 14 m opening for it (Plan.PROMENADE_HALF).
-- MINOR, deferred (judges, fix round): APOLLO is spindly at 600 m (9.6 m robe, 2.2 m arm, 1.4 m
+- THE PROMENADE (pass 3, mine): not built; the terrace's south rail leaves the 14 m opening for it
+  (Plan.PROMENADE_HALF). The install's checker: the opening today leads out over the open canyon;
+  harmless until the terrace gets walk colliders. Pass 3 meets it with the promenade or closes it.
+  The hotel's landing deck edge: build to world d -33 unless hotel/NOTES.md states otherwise.
+- DONE in pass 2 (broad masses; the lyre's gap still to be checked against the sky from a city
+  view: no city view shows the head against open sky). Was: APOLLO is spindly at 600 m (9.6 m robe, 2.2 m arm, 1.4 m
   lyre horns) and with the raised arm reads close to a Liberty figure. Pass 6: shoulders and cloak
   12-14 m, arm 3.5-4 m thick, the lyre 8 x 10 m with 2.5 m horns held clear of the body at chest
   height (its gap must show against the sky), a plinth about 20 m wide; check from `street_600`.
-- MINOR, deferred: the DRUM barely shows: from the front not at all (its lid 372..392 is under the
+- DONE in pass 2 (the drum rises clear of the screen; see above). Was: the DRUM barely shows: from the front not at all (its lid 372..392 is under the
   412 screen), from the corners only as a small bulge, and its lid (DEEP) shows as a dark wedge
   between screen and fly tower in corner_mid / east_mid. Lowering the taluses (FLANK_IN_H) would
   make them shallower than 60 deg and DEEP again. Pass 2: either run the talus round the drum's
@@ -108,7 +160,7 @@ Checks after the fix round (2026-12-09): log 0 errors / warnings; build of the r
 
 ## What each later pass must do
 
-- PASS 2, body and side faces: split massing.gd into foot / house / fly / front (plan.gd PARTS);
+- PASS 2 (DONE 2026-12-10, see "State after pass 2"), body and side faces: split massing.gd into foot / house / fly / front (plan.gd PARTS);
   one composition per side face: east = the drum flank with its slits (the lift is on the front now), west =
   the dock below + drum slits, north = the fly tower's sheer back with its channel only. Drum:
   five tall box-corridor slits 3 x 80 m round the curve, two lit (seen from both sides). Screen
@@ -132,3 +184,16 @@ Checks after the fix round (2026-12-09): log 0 errors / warnings; build of the r
   terrace and at the stage door (press/actors/entry_people.gd).
 - PASS 6, polish: the statue's forms (keep it a few big planes, one raised arm, legible against
   the sky; no globe or orb on the lyre), open-world install check (build time under 3 s).
+
+## CITY VIEWS (pass 2)
+
+Six poses in the open world: `screenshots/citypass/_data/street/VIEWS_opera.md` (outside the repo).
+BEFORE (massing) frames `screenshots/opera_work/city/b3_far, b3_canyon, b2_sky, b2_side, b2_door,
+b2_low`; AFTER frames `a_*` with the same poses. There is no 500-700 m view of the building from a
+place the player stands: the casino is right east on the same front line, the hotel right across
+the 90 m canyon, the canyon closed west at about x -600. The far / sky views look east from the
+west end of the main canyon, so the opera stands against the casino, not the sky.
+
+## REQUESTS (shared files)
+
+- none in pass 2.
