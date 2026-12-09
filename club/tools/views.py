@@ -37,14 +37,14 @@ EYE = 1.7
 LAYER_STEPS = [1.0, 0.8, 1.25, 0.9, 1.2, 0.85, 1.1]   # = openworld/plan.gd
 W, F, U0 = 1672.0, 1000.0, 530.0                     # = scripts/builder.gd
 
-# = <scene>/plan.gd (only used to aim the cameras)
-HALF_FOOT = 58.0
+# = club/plan.gd (only used to aim the cameras)
+HALF_FOOT = 56.0
 HALF_A = 52.0
-HALF_C = 38.0
-HALF_TOP = 26.0
-BODY_LAYER = 1
-TOP_LAYER = 6
-TOP_SPAN = 80.0 + 34.0 + 70.0      # TOP_H + CAP_H + MAST_H
+HALF_CORNICE = 60.0
+CORNICE_ABOVE = 80.0     # cornice top = L5 + 80
+REVEAL_STEP = 3.0
+REVEALS = 3
+COURT_D = 24.0
 
 
 def layer_y(i, gap):
@@ -67,24 +67,31 @@ def pose_for(target, yaw, dist, pitch=0.0, centre=True):
 
 def views(gap, depth):
     ground = -depth
-    body0 = layer_y(BODY_LAYER, gap)
-    top0 = layer_y(TOP_LAYER, gap)
-    mast = top0 + TOP_SPAN
-    mid = 0.5 * (ground + mast)
-    far = (mast - ground) * 1.12
-    tp = pose_for((0, top0 + 60, 0), 38, 380)
-    tp = (tp[0], top0 + 20, tp[2], tp[3], -9)
+    top = layer_y(4, gap) + CORNICE_ABOVE           # the cornice's top
+    gate = layer_y(3, gap)                          # THE RICH DOOR (L4)
+    # the style lens' horizon sits above the frame's middle: aim a little high so the cornice fits
+    mid = ground + 0.535 * (top - ground)
+    far = (top - ground) * 1.16
+    tp = pose_for((0, top - 30, 0), 38, 300)
+    tp = (tp[0], top - 50, tp[2], tp[3], -9)
+    court_mid = -HALF_A + REVEAL_STEP * REVEALS + COURT_D * 0.5
     return [
         # name, pose (x, y, z, yaw deg right of north, pitch deg down), label
-        ("front_full", pose_for((0, mid, 0), 0, far), "the whole building from far south"),
-        ("corner_full", pose_for((0, mid, 0), 45, far), "from the south-west, 45 deg"),
-        ("east_full", pose_for((0, mid, 0), -90, far), "from the east"),
-        ("north_full", pose_for((0, mid, 0), 180, far), "from the north"),
-        ("mid_front", pose_for((0, layer_y(4, gap), 0), 0, HALF_A + 250), "the body's front from ~250 m at L5"),
-        ("top", tp, "the top part from the south-west, slightly below"),
-        ("foot", pose_for((0, body0 + 10, 0), 30, HALF_FOOT + 220), "the foot | body seam at L2, ~220 m"),
+        ("front_full", pose_for((0, mid, 0), 0, far), "the whole building from far south (world east, the avenue)"),
+        ("corner_full", pose_for((0, mid, 0), 45, far), "from the south-west, 45 deg (the Kreuzung place side)"),
+        ("east_full", pose_for((0, mid, 0), -90, far), "from the east (world north: the lift slot)"),
+        ("north_full", pose_for((0, mid, 0), 180, far), "from the north (world west: dock and flue)"),
+        ("mid_front", pose_for((0, gate + 60, 0), 0, HALF_A + 250), "the front from ~250 m: gate, pylons, loggia"),
+        ("top", tp, "the cornice and loggia from the south-west, slightly below"),
+        ("gate", pose_for((0, gate + 30, -HALF_A), 0, 120), "THE GATE at L4 from 120 m: arch, reveals, court glow"),
+        ("landing", (14.0, gate + 9.0, HALF_A + 40.0, -12, 6), "the landing: apron and court floor from a car's approach"),
+        ("shop_l2", pose_for((-40, layer_y(1, gap) + 12, -HALF_A), 15, 90), "L2: the tobacconist's ledge west of the gate"),
+        ("dock_l1", pose_for((0, layer_y(0, gap) + 20, HALF_A), 160, 110), "L1: the coal dock and the flue on the back"),
+        ("lift_east", pose_for((HALF_A, gate, -20), -70, 200), "the lift slot on the east face"),
+        ("foot", pose_for((0, layer_y(0, gap) - 60, 0), 30, HALF_FOOT + 260), "the trunk and buttresses from ~260 m"),
+        ("roof", (lambda q: (q[0], top + 130, q[2], q[3], 22))(pose_for((0, top, 0), 40, 330)), "the roof from above the south-west: planes falling inward, skylight"),
         ("down", (0.0, layer_y(5, gap) + EYE, HALF_A + 110.0, 0, 38), "L6 height, lens down the front"),
-        ("up", (0.0, layer_y(1, gap) + EYE, HALF_FOOT + 45.0, 0, -42), "from L2 looking up the front"),
+        ("up", (0.0, layer_y(1, gap) + EYE, HALF_A + 45.0, 0, -42), "from L2 looking up the front"),
     ]
 
 
