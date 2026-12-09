@@ -3,7 +3,9 @@ extends SceneTree
 ## Windows: python tools/hidden_run.py --timeout 500 -- GODOT --path . --script res://openworld/lift/ride_check.gd -- --scene=openworld --no-hud --buildings-watch=0 --dropin-actors=0
 ## Walker at the L2 door, key, ride up; he stands on the L4 floor and walks; ride down, the camera is
 ## back on its boom; a call from the other stop; the ride dropped by an R reset; a live rebuild of
-## the plaza mid-ride. Prints PASS / FAIL lines and a total.
+## the plaza mid-ride (no stale HUD prompt after it); a call made while the empty cab runs to the
+## other stop; he faces the stop's look after arriving; the ride camera's path is clear of
+## colliders at ten heights. Prints PASS / FAIL lines and a total.
 
 const Sim = preload("res://scripts/sim.gd")
 const PPlan = preload("res://plaza/plan.gd")
@@ -87,6 +89,7 @@ func run() -> void:
 	check(walker.is_on_floor() and walker._active, "on the floor and free to walk")
 	check(not vehicle.has_meta("lift_ride"), "the ride meta is gone")
 	check(int(L.cab_stop) == 1, "the cab stays at L4")
+	check(_facing(L, 1) > 0.95, "at L4 he faces the stop's look (dot %.2f)" % _facing(L, 1))
 	# walk: a second of input (west, along the landing to the deck)
 	var before := walker.global_position
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -114,12 +117,16 @@ func run() -> void:
 	await process_frame
 	await process_frame
 	p = walker.global_position
-	var stand2: Vector3 = L.to_global(L.stops[0]["stand"])
+	var stand2: Vector3 = L.to_global(L.arrive_spot(0))
 	check(absf(p.y - y2) < 0.2 and Vector2(p.x - stand2.x, p.z - stand2.z).length() < 0.2, "down: he stands on the L2 floor (dy %.3f)" % (p.y - y2))
 	var focus: Vector3 = walker.global_position + Vector3.UP * 1.05
 	var cd := camera.global_position.distance_to(focus)
 	check(not vehicle.has_meta("lift_ride") and cd > 3.0 and cd < 7.5, "the camera is back on the walking boom (%.2f m from his focus, boom %.1f)" % [cd, WALK_DISTANCE])
 	check(absf(camera.global_basis.y.dot(Vector3.UP) - 1.0) < 0.001, "the camera stays level (verticals vertical)")
+	check(_facing(L, 0) > 0.95, "at L2 he faces the stop's look, away from the camera (dot %.2f)" % _facing(L, 0))
+	var cam_fwd := -camera.global_basis.z
+	var look0: Vector3 = L.global_basis * (L.stops[0]["look"] as Vector3)
+	check(Vector2(cam_fwd.x, cam_fwd.z).normalized().dot(Vector2(look0.x, look0.z).normalized()) > 0.9, "at L2 the camera looks along the stop's look")
 
 	# ---- 3. a call: the cab at L2, the walker at L4
 	await _put(L, 1)
@@ -163,6 +170,45 @@ func run() -> void:
 	check(absf(p.y - y2) < 0.25 and walker._active and not vehicle.has_meta("lift_ride"), "a rebuild mid-ride sets him down on L2 and frees him (y %.2f)" % p.y)
 	await tick(30)
 	check(walker.is_on_floor(), "he stands after the rebuild")
+	await process_frame
+	var owner_ok: bool = not vehicle.has_meta("lift_prompt") or int(vehicle.get_meta("lift_prompt_owner", 0)) == L2.get_instance_id()
+	check(owner_ok, "no stale lift prompt from the old lift after the rebuild ('%s')" % String(vehicle.get_meta("lift_prompt", "")))
+
+	# ---- 6. a call made while the empty cab runs to the other stop is served when it gets there
+	L = L2
+	await _put(L, 0)
+	L.use()
+	await _ride_for(L, 12.0)
+	vehicle.reset_at_dock()
+	await tick(6)
+	await process_frame
+	await _put(L, 0)
+	check(not L.trip.is_empty() and int(L.trip["to"]) == 1, "the dropped ride's cab is still running empty to L4")
+	check(L.use() and int(L.called) == 0, "the key at L2 calls the cab while it runs away")
+	started = false
+	for i in 8000:
+		await tick(1)
+		if not L.ride.is_empty():
+			started = true
+			break
+	check(started, "the cab goes on from L4 to the call at L2 and the ride starts")
+	if started:
+		await _ride(L)
+		check(absf(walker.global_position.y - y4) < 0.2, "that ride ends on L4")
+
+	# ---- 7. the ride camera's path is clear of colliders (spec sanity, before the camera's own sweep)
+	var space := walker.get_world_3d().direct_space_state
+	var blocked := 0
+	for k in 11:
+		var yy := lerpf(y2, y4, k / 10.0)
+		var pts: Array = L.shot_points(yy - L.global_position.y, yy - L.global_position.y)
+		var q := PhysicsRayQueryParameters3D.create(pts[2], pts[0], 0xFFFFFFFF)
+		q.exclude = [walker.get_rid(), vehicle.get_rid()]
+		var hit := space.intersect_ray(q)
+		if not hit.is_empty():
+			blocked += 1
+			print("  camera path blocked at y %.1f by %s at %s" % [yy, hit.collider, hit.position])
+	check(blocked == 0, "the ride camera sees the cab from outside at 11 heights (%d blocked)" % blocked)
 
 	print("LIFT CHECKS ", checks, " / FAILURES ", failures.size())
 	for f in failures:
@@ -171,6 +217,14 @@ func run() -> void:
 	main.queue_free()
 	await process_frame
 	quit(0 if failures.is_empty() else 1)
+
+
+## How well the walker faces stop i's look (dot of his forward with it).
+func _facing(L: Node, i: int) -> float:
+	var f := Vector3(sin(float(walker.yaw)), 0, cos(float(walker.yaw)))
+	var l: Vector3 = L.global_basis * (L.stops[i]["look"] as Vector3)
+	l.y = 0.0
+	return f.dot(l.normalized())
 
 
 ## Put the walker on stop i's standing spot and let him settle.
