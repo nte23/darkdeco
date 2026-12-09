@@ -54,6 +54,22 @@ func setup(world, opts: Dictionary) -> void:
 		_own_material(rig, key, RIM_WARM if bool(src[1]) else RIM_FAINT)
 		_rigs.append([rig, key])
 		i += 1
+	# the walk-in: at the lift's doors, on the terrace, in the hall (S.walkin_figures())
+	for f in S.walkin_figures():
+		var feet := Vector3(float(f[0]), float(f[1]), float(f[2]))
+		var src := _light_for(feet)
+		var key: Vector3 = ((src[0] as Vector3) - (feet + Vector3(0, 1.3, 0))).normalized()
+		var rig: Node3D = PersonRig.new()
+		rig.name = "walkin_figure_%d" % i
+		rig.setup(world, (cfgs[i % cfgs.size()] as Dictionary).duplicate())
+		rig.position = feet
+		rig.rotation.y = float(f[3])
+		if float(f[4]) >= 0.0:
+			rig.pose_walk(float(f[4]), 1.0, 0.45)
+		add_child(rig)
+		_own_material(rig, key, RIM_WARM if bool(src[1]) else RIM_FAINT)
+		_rigs.append([rig, key])
+		i += 1
 	# the key directions are in the building's frame; the open world turns the building (front
 	# north), so they are turned into world space once this node is in the tree
 	_world_keys.call_deferred()
@@ -62,6 +78,11 @@ func setup(world, opts: Dictionary) -> void:
 
 ## The nearest light to feet: [its point, strong?]: the centre arch, the stand, else a lantern.
 func _light_for(feet: Vector3) -> Array:
+	if feet.y < S.store_y() - 50.0:
+		return _light_l2(feet)
+	var lift := Vector3(S.LIFT_X, S.store_y() + 1.8, S.lift_face_o())
+	if feet.distance_to(lift) < 6.0:
+		return [lift, true]
 	var y := S.store_y()
 	var arch := Vector3(0.0, y + 4.0, S.PAV_FRONT - 1.0)
 	var stand := Vector3(float(S.KIOSK[0]), y + 1.8, float(S.KIOSK[1]) + float(S.KIOSK_SIZE[1]) * 0.5)
@@ -78,6 +99,25 @@ func _light_for(feet: Vector3) -> Array:
 			bd = d
 			best = p
 	return [best, false]
+
+
+## At L2: the lift's lower door, the terrace lantern, the hall's glass wall (warm) and lanterns.
+func _light_l2(feet: Vector3) -> Array:
+	var y := S.plat_y()
+	if feet.z > -S.FRONT_IN:
+		var tl := Vector3(float(S.TERRACE_LANTERN[0]), y + S.LANTERN_H - 0.9, float(S.TERRACE_LANTERN[1]))
+		return [tl, false]
+	var best := Vector3(feet.x, y + 6.0, -S.HALL_N)
+	var strong := true
+	var bd := feet.distance_to(best)
+	for l in S.HALL_LANTERNS:
+		var p := Vector3(float(l[0]), y + 3.6, -float(l[1]))
+		var d := feet.distance_to(p)
+		if d < bd and d < 5.0:
+			bd = d
+			best = p
+			strong = false
+	return [best, strong]
 
 
 func _world_keys() -> void:

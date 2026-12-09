@@ -336,6 +336,21 @@ const HALL_BOARD_H := 3.2
 const HALL_LINES := ["STATION WEST", "21:40  CENTRAL     2", "21:55  HARBOUR     1", "22:10  NORTH HILL  2"]
 
 
+## The people of the walk-in (station/actors/plaza_people.gd, rig only, placed last):
+## [x, y, o, yaw (0 = facing +o), walk phase (-1 = standing)].
+static func walkin_figures() -> Array:
+	var y4 := store_y()
+	var y2 := plat_y()
+	return [
+		[-55.6, y4, 62.0, PI, -1.0],          # waiting by the lift's L4 door, facing the store
+		[-40.0, y2, 63.6, 0.15, -1.0],        # on the terrace at the parapet, looking out over the canyon
+		[-6.0, y2, 7.2, PI, -1.0],            # waiting behind the edge railing, facing the track
+		[-14.0, y2, 7.6, PI + 0.3, -1.0],
+		[1.6, y2, 41.0, PI - 0.2, -1.0],      # by the benches
+		[8.0, y2, 30.0, PI * 0.5, 0.4],       # crossing the platform
+	]
+
+
 ## The south platform's railing: from the west tunnel end along the platform's track edge to the
 ## east tunnel end, one joined run as (x, d) points (the corner posts shared).
 static func edge_rail_path() -> Array:
