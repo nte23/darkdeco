@@ -236,17 +236,17 @@ func _build_carriage(world) -> void:
 		above = clampf(float(spec["face_top"]) - top_stop - 0.1, 1.0, above)
 	for s in [-1.0, 1.0]:
 		Paint.spill(b, Vector3(s * sw, -below, -sd), Vector3(0, 0, sd), Vector3(0, below + above, 0), 4, 24,
-			Vector3(-s, 0, 0), srcs, 0.04, LIGHT_FOG)
+			Vector3(-s, 0, 0), srcs, 0.04, LIGHT_FOG, 0.45)
 		Paint.spill(b, Vector3(s * sw, -below, 0.0), Vector3(s * 7.5, 0, 0), Vector3(0, below + above, 0), 14, 28,
-			Vector3(0, 0, 1), srcs, 0.06, LIGHT_FOG)
-	b.glow(Vector3(0, h * 0.5, z0 + 0.6), 2.4, LIT, 0.45, 2.0, LIGHT_FOG, 0.85, 1.15)
+			Vector3(0, 0, 1), srcs, 0.06, LIGHT_FOG, 0.8)
+	b.glow(Vector3(0, h * 0.5, z0 + 0.6), 3.6, LIT, 0.55, 2.0, LIGHT_FOG, 0.8, 1.2)
 	b.commit()
 	var side_halo := Node3D.new()
 	carriage.add_child(side_halo)
 	side_halo.position = Vector3(0, h * 0.5, z0 + 0.6)
 	side_halo.rotation.y = PI * 0.5
 	var b2 = _builder(world, side_halo, "halo")
-	b2.glow(Vector3.ZERO, 2.4, LIT, 0.25, 2.0, LIGHT_FOG, 0.6, 1.15)
+	b2.glow(Vector3.ZERO, 3.6, LIT, 0.3, 2.0, LIGHT_FOG, 0.55, 1.2)
 	b2.commit()
 
 
@@ -292,7 +292,7 @@ func _build_gate(world, i: int) -> Dictionary:
 	root.add_child(sp)
 	var bf = _builder(world, sp, "door")
 	Paint.spill(bf, Vector3(-sw - 2.0, 0.03, 0.0), Vector3(2.0 * sw + 4.0, 0, 0), Vector3(0, 0, 5.5), 12, 10, Vector3.UP,
-		[Paint.point(Vector3(0, 1.7, -0.9), 6.5, 0.6, Light.WARM, 0.5)], 0.0, LIGHT_FOG)
+		[Paint.point(Vector3(0, 1.7, -0.9), 6.5, 0.45, Light.WARM, 0.5)], 0.0, LIGHT_FOG)
 	bf.commit()
 	g["spill"] = sp
 	return g
@@ -386,7 +386,7 @@ func _start_ride(from: int, to: int, p0_local: Vector3, start_yaw: float) -> voi
 	var t3 := t2 + PAUSE_S
 	var stand_b := _stand(to)
 	var t_out := clampf(Vector2(stand_b.x - spot_b.x, stand_b.z - spot_b.z).length() / WALK_SPEED, 0.6, 4.0)
-	ride = {"from": from, "to": to, "tau": 0.0, "p0": p0_local, "yaw0": start_yaw,
+	ride = {"from": from, "to": to, "tau": 0.0, "p0": p0_local, "yaw0": start_yaw, "active": walker._active,
 		"t_in": t_in, "t1": t1, "t2": t2, "t3": t3, "t4": t3 + t_out}
 	_start_yaw = null
 	cab_stop = from
@@ -469,8 +469,8 @@ func _finish_ride(place: bool) -> void:
 			walker._apply_pose(0.0)
 			if "_last_floor" in vehicle:
 				vehicle._last_floor = gp
-		if is_instance_valid(walker) and vehicle.is_walking() and vehicle.pilot.active:
-			walker._active = not Sim.shot_mode
+		if is_instance_valid(walker) and vehicle.is_walking() and vehicle.pilot.active and not ride.is_empty():
+			walker._active = bool(ride.get("active", not Sim.shot_mode))
 	ride.clear()
 	_expect = Vector3.INF
 
@@ -500,11 +500,17 @@ func boom_yaw(current: float) -> float:
 	if ride.is_empty():
 		return current
 	if _start_yaw == null:
-		_start_yaw = current
+		# a shot (--lift-ride) starts from the boom looking at the door
+		_start_yaw = current if _shot_ride.is_empty() else _cam_yaw_of(-nrm)
 	var tau: float = ride["tau"]
 	if tau < (float(ride["t1"]) + float(ride["t2"])) * 0.5:
 		return float(_start_yaw)
-	var look: Vector3 = global_basis * (stops[int(ride["to"])].get("look", -nrm) as Vector3)
+	return _cam_yaw_of(stops[int(ride["to"])].get("look", -nrm) as Vector3)
+
+
+## The camera's yaw (its view along -z) looking along a local direction.
+func _cam_yaw_of(dir_local: Vector3) -> float:
+	var look := global_basis * dir_local
 	return atan2(-look.x, -look.z)
 
 
@@ -566,13 +572,14 @@ func _step_ride(delta: float) -> void:
 	if _expect.is_finite() and walker.global_position.distance_to(_expect) > 0.5:
 		_drop_ride("he was moved")
 		return
-	ride["tau"] = Sim.t if Sim.shot_mode else float(ride["tau"]) + delta
+	ride["tau"] = Sim.t if not _shot_ride.is_empty() else float(ride["tau"]) + delta
 	var tau: float = ride["tau"]
 	cab_y = _ride_cab_y(tau)
 	cab_stop = -1 if tau > float(ride["t1"]) and tau < float(ride["t2"]) else (int(ride["from"]) if tau <= float(ride["t1"]) else int(ride["to"]))
 	_pose_walker(minf(tau, float(ride["t4"])))
-	_set_prompt("AUFZUG · nach " + String(stops[int(ride["to"])]["name"]))
-	if tau >= float(ride["t4"]) and not Sim.shot_mode:
+	var dest := String(stops[int(ride["to"])]["name"])
+	_set_prompt(("F · Aufzug nach " if tau < 0.0 else "AUFZUG · nach ") + dest)
+	if tau >= float(ride["t4"]) and _shot_ride.is_empty():
 		cab_stop = int(ride["to"])
 		cab_y = float(stops[cab_stop]["y"])
 		_finish_ride(true)
@@ -732,7 +739,8 @@ func _update_visuals() -> void:
 
 
 func _exit_tree() -> void:
-	if not ride.is_empty():
+	# a quit (not in the tree any more) or a shot needs nothing; a rebuild sets the rider down
+	if not ride.is_empty() and _shot_ride.is_empty() and is_inside_tree():
 		print("[lift] %s: removed mid-ride - the rider is set down at %s" % [lift_id, stops[int(ride["to"])]["name"]])
 		_finish_ride(true)
 	elif is_instance_valid(vehicle):

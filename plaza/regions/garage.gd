@@ -8,13 +8,14 @@ extends RefCounted
 ##   north arm's south face) a few giant HANGAR BAYS (Plan.BAYS, BAY_DEPTH deep): dark mouths, two
 ##   of them dimly lit inside with a parked car half seen. A cornice band under the deck's edge all
 ##   round, lighter strips on the outer corners. At the inner corner the LIFT TOWER, from the plaza
-##   up through the deck LIFT_TOP m, its doors on the plaza (south face) and on the deck (north).
+##   up through the deck LIFT_TOP m; a dark SLOT up its south face carries the lift's cab (the cab,
+##   its gates and its light: plaza/actors/lift.gd); a small LANDING at deck level in front of it.
 ##   The deck: dark paving, bay lines and the landing pad painted in thin dull lines, low marker
 ##   lamps at the pad's corners (short lit lines), solid parapets on every open edge (openings at
 ##   the two necks; the lift tower closes the inner corner).
 ## LIGHT (painted, tower/paint.gd): the lit bays light their own floor, cheeks and back wall from a
-##   strip under their lintel, and spill a little onto the plaza in front; the lift doors light the
-##   floor in front of them; the marker lamps light the deck round them.
+##   strip under their lintel, and spill a little onto the plaza in front; the lift's light travels
+##   with its cab (openworld/lift/lift.gd); the marker lamps light the deck round them.
 ## Axes: x east, d north (world z = -d), y up.
 
 const Plan = preload("res://plaza/plan.gd")
@@ -29,7 +30,6 @@ const Lift = preload("res://openworld/lift/lift.gd")
 const LIGHT_FOG := 0.45
 const BAY_BACK := Color("#0b1215")
 const BAY_LAMP := Color("#e6a560")
-const DOOR := Color("#b9844d")
 const MARKER := Color("#f2b56c")
 const CORNER_W := 0.9
 
