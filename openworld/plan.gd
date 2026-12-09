@@ -59,17 +59,27 @@ const SPAWN_X := -225.0
 ## right behind the rich quarter; those lots are generated towers again, as before.)
 const POLICE_COL := 9
 const POLICE_ROW := 1
-const HANDBUILT_LOTS := ["D4", "E4", "D3", "F3", "F4", "E2", "E3"]
+## THE HIGH-SOCIETY STREET (2026-12-09, a proposal: the owner has not signed it off yet): six
+## single-building scenes on their lots (openworld/lots/handbuilt.gd BUILDINGS): C4 the hotel (front
+## north) and C3 the opera (front south) facing each other across the main canyon on the spawn axis,
+## G3 the exchange (front south, main canyon), F2 the auction house (front west), D2 the club (front
+## east, onto the Kreuzung avenue), B2 the apartments (front south; B2 keeps its name "Mordhaus").
+## With C3 and C4 both hand-built the spawn bridges are planned but not built (spawn_bridge_built()):
+## the opera's footbridge THE PROMENADE (opera/regions/promenade.gd) takes the L4 one's place.
+const HANDBUILT_LOTS := ["D4", "E4", "D3", "F3", "F4", "E2", "E3", "C4", "C3", "G3", "F2", "D2", "B2"]
 ## Hand-built lots the depth dressing still rolls as their generated towers for the main canyon's
 ## viaducts and free towers (gen/backdrop_depth.gd by_gen), so adding them re-rolls nothing there.
-## Empty since the police left H1-H3 (2026-12-09); the mechanism stays for later hand-built lots.
-const DEPTH_AS_GENERATED := []
+## C3, C4, G3 (2026-12-09, the street above): a viaduct that would land on one of them is rolled but
+## not built, the free towers in front of their fronts are kept clear (TOWER_KEEP_CLEAR).
+const DEPTH_AS_GENERATED := ["C3", "C4", "G3"]
 ## CANYON KEEP-CLEAR (user decision, 2026-12-01): plan rectangles (x, d, width, depth) in which no
 ## free canyon tower (gen/backdrop_depth.gd _free_towers) may stand: the main canyon under the F3 /
 ## F4 bridge, where one looks down through the bridge's opening at STATION WEST's concourse (scene
 ## "station", regions/concourse.gd). A tower that would stand there is still rolled (same random
 ## draws, same place in the list), only not built, so the rest of the seed-1 city is unchanged.
-const TOWER_KEEP_CLEAR := [Rect2(190.0, -46.0, 70.0, 92.0)]
+## 2026-12-09 (the street, a proposal): the whole main canyon between the opera (C3) and the hotel
+## (C4), and its north half in front of the exchange (G3).
+const TOWER_KEEP_CLEAR := [Rect2(190.0, -46.0, 70.0, 92.0), Rect2(-285.0, -46.0, 120.0, 92.0), Rect2(315.0, 0.0, 120.0, 46.0)]
 
 
 ## True when a free canyon tower's footprint [x0, x1, d0, d1] touches a TOWER_KEEP_CLEAR rectangle.
@@ -270,6 +280,14 @@ static func police_lot(c: int, r: int) -> bool:
 static func is_handbuilt(c: int, r: int) -> bool:
 	var n := lot_name(c, r)
 	return HANDBUILT_LOTS.has(n) or extra_handbuilt.has(n)
+
+
+## False when both lots of the spawn bridge (SPAWN_X's column, either side of the main canyon) are
+## hand-built: the generator still plans it (same decisions everywhere else) but builds no mesh,
+## pole or figure for it (gen/emit_decks.gd, actors/figures.gd).
+static func spawn_bridge_built() -> bool:
+	var c := int(floor((SPAWN_X - X0) / PITCH))
+	return not (is_handbuilt(c, MAIN_AFTER_ROW - 1) and is_handbuilt(c, MAIN_AFTER_ROW))
 
 
 ## District name of a grid lot, "" if none.

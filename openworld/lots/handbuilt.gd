@@ -23,6 +23,13 @@ extends Node3D
 ##           the tower in the middle one, the motor pool north, the holding house south   front
 ##           west, onto the side canyon; --police-depot=0 builds the tower alone (its flank lots
 ##           then stay empty)
+##   the high-society street (2026-12-09, a proposal, not signed off; see Plan.HANDBUILT_LOTS):
+##   hotel   C4  scene "hotel"       front north, onto the main canyon (the opera across it)
+##   opera   C3  scene "opera"       front south, onto the main canyon (THE PROMENADE at L4 to the hotel)
+##   exchange G3 scene "exchange"    front south, onto the main canyon
+##   auction F2  scene "auction"     front west, onto the E|F side canyon
+##   club    D2  scene "club"        front east, onto the D|E side canyon (the Kreuzung avenue)
+##   apartments B2 scene "apartments"  front south, onto the side canyon north of row 3
 ## MOVABLE buildings (none at the moment; the code stays for later use): an entry with a list of
 ##   lots ("lots") stands in one of them. In game, key O moves it to the next lot of its list (the
 ##   city is regenerated: the lot it leaves gets its generated tower back, the one it takes is left
@@ -72,6 +79,13 @@ const BUILDINGS := [
 	# outskirts air (Plan.outskirts), which no longer lifts its dark colours the way the city fog
 	# does (TONE 0.7 made it too dark there)
 	{"name": "mailyard", "scene": "res://mailyard/scene.gd", "at": YARD_AT, "front": "south", "tone": 1.0},
+	# the high-society street (2026-12-09, a proposal, not signed off; Plan.HANDBUILT_LOTS)
+	{"name": "hotel", "scene": "res://hotel/scene.gd", "lot": "C4", "front": "north"},
+	{"name": "opera", "scene": "res://opera/scene.gd", "lot": "C3", "front": "south"},
+	{"name": "exchange", "scene": "res://exchange/scene.gd", "lot": "G3", "front": "south"},
+	{"name": "auction", "scene": "res://auction/scene.gd", "lot": "F2", "front": "west"},
+	{"name": "club", "scene": "res://club/scene.gd", "lot": "D2", "front": "east"},
+	{"name": "apartments", "scene": "res://apartments/scene.gd", "lot": "B2", "front": "south"},
 	# a movable building (keys O / P) adds "lots": [...] (where it may stand; "lot" is where it starts)
 ]
 const FRONT_ORDER := ["south", "west", "north", "east"]

@@ -317,13 +317,15 @@ static func _viaducts(b, by: Dictionary) -> Array:
 		var xc := rng.randf_range(xa, xb)
 		var ds: float = fs_hi[3]
 		var dn: float = fn_hi[2]
-		_viaduct(b, rng, xc - T * 0.5, xc + T * 0.5, ds, dn, yt, fh, yc)
+		# one that would land on a hand-built lot (Plan.DEPTH_AS_GENERATED) is rolled, not built
+		var hb := Plan.is_handbuilt(c, Plan.MAIN_AFTER_ROW - 1) or Plan.is_handbuilt(c, Plan.MAIN_AFTER_ROW)
+		_viaduct(b, rng, xc - T * 0.5, xc + T * 0.5, ds, dn, yt, fh, yc, not hb)
 		out.append([xc - T * 0.5, xc + T * 0.5, yt])
-		stats["viaducts"] += 1
+		stats["viaducts"] += 0 if hb else 1
 	return out
 
 
-static func _viaduct(b, rng: RandomNumberGenerator, x0: float, x1: float, ds: float, dn: float, yt: float, fh: float, yc: float) -> void:
+static func _viaduct(b, rng: RandomNumberGenerator, x0: float, x1: float, ds: float, dn: float, yt: float, fh: float, yc: float, build := true) -> void:
 	var gy := Plan.ground_y()
 	var S := dn - ds
 	var k := 2
@@ -339,6 +341,8 @@ static func _viaduct(b, rng: RandomNumberGenerator, x0: float, x1: float, ds: fl
 		k = 1
 		Wo = S - 2.0 * Pe
 	var r := clampf(Wo * rng.randf_range(0.18, 0.3), 4.0, (yc - gy) * 0.5)
+	if not build:
+		return   # every random draw above is taken, so the next viaducts stay as they were
 	var arch := DK.pal(Color("#18262d"), Color("#1d2c34"), DK.UNDER)
 	var deck := DK.pal(DK.FASCIA, DK.FASCIA, DK.ROOF)
 	# fascia band over the whole span, a little proud of the spandrel faces
