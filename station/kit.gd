@@ -16,7 +16,7 @@ extends "res://backdrop/base.gd"
 const S = preload("res://station/plan.gd")
 const Light = preload("res://tower/light.gd")
 
-const FILL := 0.04           ## warm fill everywhere inside the hall
+const FILL := 0.022          ## warm fill everywhere inside the hall (slate stays slate)
 
 static var _srcs: Array = []
 static var _fsrcs: Array = []
@@ -37,8 +37,18 @@ static func hall_srcs() -> Array:
 	if _srcs.is_empty():
 		var y0 := S.plat_y() + 0.5
 		var y1 := S.hall_top() - 4.0
+		# the back wall (dark glass with a few lit strips since 2026-12-09: a weaker, shorter source)
 		_srcs = [Light.area(Vector3(0.0, (y0 + y1) * 0.5, -S.HALL_N + 0.1), Vector3(0, 0, 1),
-			Vector3(S.HALL_HX, 0, 0), Vector3(0, (y1 - y0) * 0.5, 0), 1.35, 15.0, Vector2(0.75, 0.6), 0.6)]
+			Vector3(S.HALL_HX, 0, 0), Vector3(0, (y1 - y0) * 0.5, 0), 0.75, 11.0, Vector2(0.75, 0.6), 0.6)]
+		# the hall's lanterns (regions/hall.gd): a warm pool on the floor and on the piers near them
+		for l in S.HALL_LANTERNS:
+			var c := Vector3(float(l[0]), S.plat_y() + 3.0, -float(l[1]))
+			_srcs.append(Light.area(c, Vector3(0, -1, 0), Vector3(0.3, 0, 0), Vector3(0, 0, 0.3), 0.42, 3.5, Vector2.ZERO, 0.5))
+			if absf(float(l[1]) - S.FRONT_IN) > 8.0:
+				continue   # the piers' light only from the lantern by the colonnade (cost)
+			# toward the colonnade only: the pier behind it and the gate's reveal
+			_srcs.append(Light.area(c + Vector3(0, 0.6, 0.3), Vector3(0, 0, 1), Vector3(0.3, 0, 0), Vector3(0, 0.5, 0),
+				0.3, 3.5, Vector2.ZERO, 0.6))
 	return _srcs
 
 
@@ -62,7 +72,7 @@ static func hall_k(p: Vector3, n: Vector3) -> float:
 		var dep := clampf((d - S.FRONT_PIER) / (S.FRONT_IN - S.FRONT_PIER), 0.0, 1.0)
 		var yk := 1.0 - 0.45 * clampf((p.y - S.sill_y()) / (S.head_y() - S.sill_y()), 0.0, 1.0)
 		if absf(n.x) > 0.5:
-			k += (0.12 + 0.6 * pow(dep, 1.3)) * yk
+			k += (0.07 + 0.42 * pow(dep, 1.3)) * yk   # (softer since the glass wall is mostly dark)
 		elif n.y > 0.5:
 			k += 0.15 + 0.55 * dep
 		elif n.y < -0.5:
@@ -80,11 +90,10 @@ static func front_srcs() -> Array:
 			var y0: float = bay[2]
 			var y1: float = bay[3]
 			var xm := (x0 + x1) * 0.5
-			var hu := Vector3((x1 - x0) * 0.5, 0, 0)
-			_fsrcs.append(Light.area(Vector3(xm, (y0 + y1) * 0.5, z), Vector3(0, 0, 1), hu, Vector3(0, (y1 - y0) * 0.5, 0),
-				0.9, 7.0, Vector2(0.5, 0.9), 0.6))
-			_fsrcs.append(Light.area(Vector3(xm, y0 + 4.0, z), Vector3(0, 0, 1), hu, Vector3(0, 4.0, 0),
-				0.8, 6.0, Vector2(0.5, 0.8), 0.6))
+			# the bays are dark glass with ONE narrow lit strip each (station.gd _upper): a weak narrow source
+			var hu := Vector3(S.UPPER_STRIP_W * 0.5, 0, 0)
+			_fsrcs.append(Light.area(Vector3(xm, (y0 + y1) * 0.5, z), Vector3(0, 0, 1), hu, Vector3(0, (y1 - y0) * 0.5 - 2.5, 0),
+				0.45, 6.0, Vector2(0.5, 0.9), 0.6))
 	return _fsrcs
 
 

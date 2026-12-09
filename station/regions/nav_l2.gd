@@ -116,17 +116,23 @@ func _fittings() -> void:
 	_wall_box(kx - hw - 0.3, kx + hw + 0.35, -(kd + hd + 0.35), -(kd - hd - 0.2), 3.0)
 
 
-## The lift's door frames stand proud of the tower's front (on the plaza at L4, on the terrace at
-## L2): block their jambs.
+## The lift's portals stand proud of the tower's front (on the plaza at L4, on the terrace at
+## L2): block each stepped layer's jambs at its own drawn depth (S.LIFT_FRAME), so no invisible
+## strip stands in front of a shallower step.
 func _l4_frame() -> void:
 	var y_keep := ys
 	var face := S.lift_face_o()
-	var fr: Array = S.LIFT_FRAME[S.LIFT_FRAME.size() - 1]
-	var inner: Array = S.LIFT_FRAME[0]
 	for yy in [S.plat_y(), S.store_y()]:
 		ys = yy
-		for sx in [-1.0, 1.0]:
-			var a: float = S.LIFT_X + sx * float(inner[0])
-			var e: float = S.LIFT_X + sx * float(fr[1])
-			_wall_box(minf(a, e), maxf(a, e), face, face + float(inner[2]), WALL_H)
+		for fr in S.LIFT_FRAME:
+			for sx in [-1.0, 1.0]:
+				var a: float = S.LIFT_X + sx * float(fr[0])
+				var e: float = S.LIFT_X + sx * float(fr[1])
+				_wall_box(minf(a, e), maxf(a, e), face, face + float(fr[2]), WALL_H)
+	# the waymark on the plaza (its plinth)
+	ys = S.store_y()
+	var wm: Array = S.WAYMARK
+	var wx: float = wm[0]
+	var wo: float = wm[1]
+	_wall_box(wx - float(wm[2]) - 0.25, wx + float(wm[2]) + 0.25, wo - float(wm[3]) - 0.25, wo + float(wm[3]) + 0.25, WALL_H)
 	ys = y_keep

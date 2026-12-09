@@ -191,7 +191,7 @@ def main():
         for name, path, _ in done:
             rgb = np.asarray(Image.open(path).convert("RGB")).astype(int)
             r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
-            n = int(((r > 200) & (g < 70) & (b > 200)).sum())
+            n = int(((r > 150) & (g < 90) & (b > 150)).sum())   # also the anti-aliased magenta
             total += n
             print("inside check %-12s %6d magenta pixels %s" % (name, n, "(ok)" if n == 0 else "(OPEN SHELL / BACK FACES)"))
         print("inside check total: %d magenta pixels" % total)

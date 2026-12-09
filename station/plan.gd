@@ -175,6 +175,11 @@ const UPPER_SILL := 1.5        ## the bays' glass starts this far above the sign
 const UPPER_HEAD := 7.0        ## stone over the side bays under the top; the middle bay rises into it
 const UPPER_CROWN := [[24.0, 4.0], [13.0, 4.0]]   ## steps on top: [half width, height]
 const UPPER_WALL_O := 58.0     ## the wall face round the bays (o); the glass sits on the core face
+const UPPER_STRIP_W := 1.4     ## the ONE lit strip in each bay (2026-12-09: the bays are dark glass round it)
+## THE GATE PLATE: the station's name, small, in dot-matrix on the west pylon's front at the gate,
+## facing the terrace (2026-12-09: the big STATION WEST letters on the sign band are gone; the view
+## down through THE BRIDGE's opening stays calm). [centre x, foot above the platform, dot pitch]
+const GATE_PLATE := [-39.0, 2.6, 0.038]
 
 ## THE PORTALS (west and east mouths): rings around the clear opening, [grow t, grow y, proud].
 const PORTAL_RINGS := [[6.0, 6.0, 1.5], [12.0, 13.0, 3.0], [19.0, 21.0, 4.5]]
@@ -305,8 +310,24 @@ const LIFT_SLOT_TOP := 4.6             ## slot head above the upper stop
 const LIFT_CAB := [2.6, 3.1, 2.3]
 const LIFT_STAND := 1.6                ## the standing spot, m out from the face
 const LIFT_LOOK := Vector3(0.944, 0.0, -0.33)   ## after arriving: east along the front, a little in
-## The door frames round the slot mouth at each stop: [|dx| inner, |dx| outer, proud, height].
-const LIFT_FRAME := [[2.6, 3.8, 0.6, 8.0], [3.8, 4.8, 0.3, 9.5]]
+## THE LIFT PORTAL round the slot mouth at each stop (regions/liftway.gd), three nested stepped
+## layers at the tower's own scale (its front is 12.5 m wide): [|dx| inner, |dx| outer, proud,
+## height above the stop]. The inner layer's lintel sits over the slot head and carries a small
+## dot-matrix plate; the middle layer frames a tall narrow lit strip on the shaft line (LIFT_STRIP)
+## under its own head; the outer pylons rise to about the store's arch springing and carry a head
+## band and a crown block (LIFT_CROWN). Above it the tower's slim slot runs on (regions/body.gd).
+const LIFT_FRAME := [[2.6, 3.4, 0.9, 7.6], [3.4, 4.4, 0.6, 22.0], [4.4, 5.6, 0.35, 28.0]]
+const LIFT_HEADS := [[0.0, 7.6], [20.4, 22.0], [26.2, 28.0]]   ## per layer: [lintel foot (0: the slot head), top]
+const LIFT_CROWN := [3.0, 2.2, 0.25]   ## the crown block over the head band: |dx|, height, proud
+const LIFT_STRIP := [0.75, 8.6, 19.6]  ## the lit strip on the axis: width, foot, head above the stop
+const LIFT_PLATE_PITCH := 0.062        ## the plate's dot pitch (7 dots: 0.43 m letters)
+const LIFT_PLATES := ["MERIDIAN", "STATION WEST"]   ## per stop: where the lift goes from here
+## THE WAYMARK on the plaza (regions/liftway.gd, blocker nav_l2.gd): a slim stone pylon near the
+## plaza's west front, 23 m out from the lift's door, in the first frame of the open world's start (the berth looks out
+## over the plaza's front, the lift door is behind the camera). It carries the portal's lit strip
+## and, on both broad faces, a small dot-matrix STATION / WEST plate with a down chevron.
+## [x, o, half width (x), half depth (o), height]
+const WAYMARK := [-44.5, 81.5, 0.85, 0.35, 8.5]
 ## THE TERRACE at L2 (regions/terrace.gd, colliders regions/nav_l2.gd): a narrow stone ledge at the
 ## platform's height along the west tower's foot, the pylon and colonnade opening GATE, from the
 ## lift's lower door to the gate. Pieces [x0, x1, back o] (front at TERRACE_OUT).
@@ -323,16 +344,20 @@ const EDGE_RAIL_D := -6.35
 const TERRACE_LANTERN := [-44.5, 63.6]
 ## THE HALL's fittings on the south platform, ported from station_hall/ (plan.gd, regions/
 ## fittings.gd, signs.gd) at this hall's heights (theirs + plat_y()): (x, d).
-const HALL_LANTERNS := [[28.0, -15.0], [6.0, -15.0], [-14.0, -15.0]]
+## The lanterns: three along the track edge, one in front of the pier east of the gate (its light
+## falls on that pier and on the floor where one walks in).
+const HALL_LANTERNS := [[28.0, -15.0], [6.0, -15.0], [-14.0, -15.0], [-23.4, -48.4]]
 const HALL_BENCHES := [[24.0, -40.0], [0.0, -40.0], [-18.0, -40.0]]
 const HALL_BENCH_L := 4.2
 const HALL_KIOSK := [14.0, -42.0]               ## the ticket booth's centre (x, d)
 const HALL_KIOSK_SIZE := [6.0, 3.6, 3.6]        ## x, height, d
-const HALL_CLOCK := [10.0, 15.2, -17.0]         ## hanging clock centre (x, y above the platform, d)
-const HALL_CLOCK_R := 1.5
-const HALL_BOARD := [10.0, 9.0, -17.0]          ## the departure board's bottom edge centre (x, y above the platform, d)
-const HALL_BOARD_W := 7.0
-const HALL_BOARD_H := 3.2
+## THE FOCAL GROUP (as station_hall): the hanging clock over the departure board, ON THE GATE's AXIS
+## (x = the centre of opening GATE), facing south toward the gate: the first thing one sees walking in.
+const HALL_CLOCK := [-31.2, 12.9, -30.0]        ## hanging clock centre (x, y above the platform, d)
+const HALL_CLOCK_R := 2.0
+const HALL_BOARD := [-31.2, 5.2, -30.0]         ## the departure board's bottom edge centre (x, y above the platform, d)
+const HALL_BOARD_W := 8.0
+const HALL_BOARD_H := 3.7
 const HALL_LINES := ["STATION WEST", "21:40  CENTRAL     2", "21:55  HARBOUR     1", "22:10  NORTH HILL  2"]
 
 
@@ -395,7 +420,7 @@ static func lift_void() -> Array:
 
 ## The L4 frame's top (the tower's slim front slot starts above it).
 static func lift_frame_top() -> float:
-	return store_y() + float(LIFT_FRAME[1][3])
+	return store_y() + float(LIFT_FRAME[LIFT_FRAME.size() - 1][3]) + float(LIFT_CROWN[1])
 
 
 static func ground_y() -> float:

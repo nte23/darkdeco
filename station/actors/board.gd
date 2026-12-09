@@ -1,6 +1,6 @@
 extends Node3D
 ## The departure board's MOVING LINE (ported from station_hall/actors/board.gd): the bottom line
-## of the board (station/regions/hall.gd, which faces WEST) scrolls a notice slowly, one dot column
+## of the board (station/regions/hall.gd, which faces SOUTH toward the gate) scrolls a notice slowly, one dot column
 ## every STEP seconds (as press/actors/ticker.gd). The unlit dots of the line are drawn here too,
 ## so the line is complete with or without motion. Rebuilt when the column offset changes.
 ## --no-board-scroll keeps it still.
@@ -45,20 +45,20 @@ func _update() -> void:
 	var b = world.new_builder(holder, "board_line")
 	b.fog = Hall.LIGHT_FOG
 	b.light = 0.0
-	var xf: float = Hall.board_face_x() - 0.01
+	var zf: float = Hall.board_face_z() + 0.01
 	var y0: float = Hall.board_line_y(S.HALL_LINES.size())
-	var d0: float = Hall.board_left_d()
+	var x0: float = Hall.board_left_x()
 	var p: float = Hall.PITCH
 	var hd: float = 0.72 * p * 0.5
 	var on := {"all": Hall.DOT_ON, "fog": Hall.LIGHT_FOG, "light": 0.0}
 	var off := {"all": Hall.DOT_OFF, "fog": Hall.LIGHT_FOG, "light": 0.0}
-	var n := Vector3(-1, 0, 0)
+	var n := Vector3(0, 0, 1)
 	for c in Hall.board_cols():
 		var tc: int = (c + offset) % cols_total
 		for r in 7:
 			var lit: bool = Letters.dot_on(TEXT, tc, r)
-			var dd: float = d0 - (float(c) + 0.5) * p
+			var xx: float = x0 + (float(c) + 0.5) * p
 			var yy: float = y0 + (6.0 - float(r)) * p
-			var q := Vector3(xf, yy, -dd)
-			b.quad(q + Vector3(0, -hd, -hd), q + Vector3(0, -hd, hd), q + Vector3(0, hd, hd), q + Vector3(0, hd, -hd), on if lit else off, n)
+			var q := Vector3(xx, yy, zf)
+			b.quad(q + Vector3(-hd, -hd, 0), q + Vector3(hd, -hd, 0), q + Vector3(hd, hd, 0), q + Vector3(-hd, hd, 0), on if lit else off, n)
 	b.commit()

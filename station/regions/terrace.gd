@@ -9,8 +9,8 @@ extends "res://station/kit.gd"
 ##   to TERRACE_OUT; three corbel steps under its front (the plaza brackets' language, small); a
 ##   solid stone PARAPET on its three open edges, joined at the corners, with a lighter top. The
 ##   back edges are walls (no rail); the openings are the lift's door and the gate.
-## LIGHT (painted, no engine lights): ONE lantern (S.TERRACE_LANTERN) with a small pool on the floor
-##   and the parapet round it; the hall's light falling out of the gate over the threshold and onto
+## LIGHT (painted, no engine lights): ONE lantern (S.TERRACE_LANTERN) with a warm pool on the floor,
+##   its plinth and the parapet round it; the hall's light falling out of the gate over the threshold and onto
 ##   the floor near it (weak: nothing glows up toward THE BRIDGE's opening); the lift's lit door
 ##   (the actor's spill). Everything else dark stone.
 ## Axes: x east, o = -d out of the front (local z), y up.
@@ -44,14 +44,17 @@ func _light() -> void:
 	# the lantern head: a small soft pool
 	var lx: float = S.TERRACE_LANTERN[0]
 	var lo: float = S.TERRACE_LANTERN[1]
-	_tsrcs.append(Light.area(Vector3(lx, ys + 2.2, lo), Vector3(0, -1, 0), Vector3(0.3, 0, 0), Vector3(0, 0, 0.3),
-		0.22, 1.9, Vector2.ZERO, 0.5))
-	_tsrcs.append(Light.area(Vector3(lx, ys + S.LANTERN_H - 0.9, lo), Vector3(0, 0, 1), Vector3(0.26, 0, 0), Vector3(0, 0.4, 0),
-		0.25, 1.6, Vector2.ZERO, 0.5))
+	# the lantern: a warm pool on the floor, the parapet and its own plinth (rule 5: the light reaches
+	# the stone round it), from its head down and out on all four sides
+	_tsrcs.append(Light.area(Vector3(lx, ys + S.LANTERN_H - 0.9, lo), Vector3(0, -1, 0), Vector3(0.3, 0, 0), Vector3(0, 0, 0.3),
+		0.34, 4.0, Vector2.ZERO, 0.5))
+	for nn in [Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0, 0, -1)]:
+		_tsrcs.append(Light.area(Vector3(lx, ys + S.LANTERN_H - 0.9, lo) + nn * 0.3, nn, Vector3(nn.z, 0, nn.x) * 0.26,
+			Vector3(0, 0.4, 0), 0.3, 3.8, Vector2.ZERO, 0.6))
 	# the hall's light falling out of the gate (low and weak)
 	var g: Vector2 = S.openings()[S.GATE]
 	_tsrcs.append(Light.area(Vector3((g.x + g.y) * 0.5, ys + 2.5, -S.FRONT_PIER - 0.2), Vector3(0, 0, 1),
-		Vector3((g.y - g.x) * 0.5 - 0.6, 0, 0), Vector3(0, 2.5, 0), 0.32, 4.0, Vector2(0.5, 0.4), 0.5))
+		Vector3((g.y - g.x) * 0.5 - 0.6, 0, 0), Vector3(0, 2.5, 0), 0.2, 3.5, Vector2(0.5, 0.4), 0.5))
 
 
 func terrace_k(p: Vector3, n: Vector3) -> float:
@@ -148,8 +151,8 @@ func _lantern(x: float, o: float) -> void:
 	var psh := Callable(self, "stone_col")
 	var bsh := Callable(self, "bench_col")
 	var h := S.LANTERN_H
-	obox(x - 0.55, x + 0.55, ys, ys + 0.8, o - 0.55, o + 0.55, psh, 50.0)
-	obox(x - 0.4, x + 0.4, ys + 0.8, ys + 1.25, o - 0.4, o + 0.4, psh, 50.0)
+	obox(x - 0.55, x + 0.55, ys, ys + 0.8, o - 0.55, o + 0.55, psh, 0.4)
+	obox(x - 0.4, x + 0.4, ys + 0.8, ys + 1.25, o - 0.4, o + 0.4, psh, 0.4)
 	obox(x - 0.13, x + 0.13, ys + 1.25, ys + h - 1.45, o - 0.13, o + 0.13, bsh, 50.0)
 	obox(x - 0.24, x + 0.24, ys + h - 1.45, ys + h - 1.3, o - 0.24, o + 0.24, bsh, 50.0)
 	obox(x - 0.26, x + 0.26, ys + h - 1.3, ys + h - 0.42, o - 0.26, o + 0.26, Callable(self, "lamp_col"), 50.0)

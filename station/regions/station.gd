@@ -13,13 +13,14 @@ extends "res://station/kit.gd"
 ##              glowing bays (clean glass on the core face, a few thin bars, brighter low, deep
 ##              stone reveals that take their light), the middle bay with a stepped head; the
 ##              crown (UPPER_CROWN) on top. Seen through the bridge's opening from above.
-##   sign       STATION WEST in big lit block capitals (press/letters.gd) on the sign band, with a
-##              warm painted glow on the band round it; warm halos on the stone round the bays.
+##   sign band  plain stone since 2026-12-09 (the owner: no big letters; the view down through THE
+##              BRIDGE's opening stays calm); the bays are dark glass with ONE narrow lit strip
+##              each. The station's name is a small dot-matrix plate at the gate (_gate_plate).
 ##   platforms  two side platforms (S.platforms()) PLAT_H above the deck, between the colonnade
 ##              and the back wall; the tracks run between them (portals.gd lays the rails).
-##   back wall  the hall's north wall is one great glowing glass wall (clean glass, a few thin
-##              bars, brighter low) behind dark stone mullion piers: the building's ONE warm focal
-##              place; the train stands in front of it as a dark silhouette.
+##   back wall  the hall's north wall: dark glass bays behind dark stone mullion piers, ONE tall lit
+##              strip in each bay (2026-12-09, no continuous lit wall); the train stands in front
+##              of them as a dark silhouette.
 ##   railings   only at the platform ends that open onto the tunnel (wall to platform edge); no
 ##              rail along the track edges or across the track.
 ## LIGHT: kit.gd hall_k (the glass wall as a tower/light.gd area source, a warm fill and the
@@ -35,6 +36,7 @@ const HEAD_STEP_H := 3.2
 const MULL_X := [-24.0, -12.0, 0.0, 12.0, 24.0]
 const MULL_W := 1.4
 const MULL_OUT := 1.2
+const BACK_STRIP_W := 2.6       ## the one lit strip in each back-wall bay
 const GLASS_HEAD := 3.5          ## stone band above the glass under the ceiling
 const RAIL_COL := Color("#141b1f")
 
@@ -45,7 +47,7 @@ func build(p_b) -> void:
 	c = Vector2.ZERO
 	_colonnade()
 	_upper()
-	_sign()
+	_gate_plate()
 	_platforms()
 	_back_wall()
 	_railings()
@@ -69,7 +71,7 @@ func _colonnade() -> void:
 		var xa: float = hx if sx > 0 else -px
 		var xb: float = px if sx > 0 else -hx
 		sbox(xa, xb, y0, S.upper_top(), S.FRONT_OUT, S.FRONT_IN, usc, 2.0)
-		pier_edges(1, -xb, -xa, -S.FRONT_OUT, y0, S.upper_top())
+		_edges(xa, xb, S.FRONT_OUT, y0, S.upper_top())
 	# the parapet under the openings and the head band over them; at THE GATE (opening S.GATE)
 	# it is cut down to the platform's top: a threshold flush with the platform and the terrace,
 	# with a lighter kerb line on both its edges
@@ -91,13 +93,22 @@ func _colonnade() -> void:
 			var x0 := o.y
 			var x1: float = (ops[i + 1] as Vector2).x
 			sbox(x0, x1, ys, yh, S.FRONT_PIER, S.FRONT_IN, psh, 1.5)
-			pier_edges(1, -x1, -x0, -S.FRONT_PIER, ys, yh)
+			_edges(x0, x1, S.FRONT_PIER, ys, yh)
 		for k in 2:
 			# step k: HEAD_STEP_W x (k + 1) in from each side, from (2 - k) step heights below the head
 			var w := HEAD_STEP_W * float(k + 1)
 			var ya := yh - HEAD_STEP_H * float(2 - k)
 			sbox(o.x, o.x + w, ya, yh, S.FRONT_PIER + 0.4, S.FRONT_IN, psh, 1.5)
 			sbox(o.y - w, o.y, ya, yh, S.FRONT_PIER + 0.4, S.FRONT_IN, psh, 1.5)
+
+
+## The lighter edge strips on a front's two corners (x0, x1 at the front d), as closed thin boxes
+## 4 cm proud (base.gd pier_edges draws single quads: from inside the hall one looked past a
+## reveal's far edge at their backs).
+func _edges(x0: float, x1: float, d: float, y0: float, y1: float) -> void:
+	var sh := Callable(self, "edge_col")
+	sbox(x0, x0 + EDGE_W, y0, y1, d - 0.04, d, sh, 50.0)
+	sbox(x1 - EDGE_W, x1, y0, y1, d - 0.04, d, sh, 50.0)
 
 
 # -------------------------------------------------------------------------------------------
@@ -142,23 +153,28 @@ func _upper() -> void:
 		var hw: float = st[0]
 		var hh: float = st[1]
 		sbox(-hw, hw, y, y + hh, S.FRONT_OUT, dco, usc, 3.0)
-		pier_edges(1, -hw, hw, -S.FRONT_OUT, y, y + hh)
+		_edges(-hw, hw, S.FRONT_OUT, y, y + hh)
 		y += hh
-	# the glass on the core face, the hot low hearts, the warm halos on the stone round the bays
+	# the bays (owner, 2026-12-09: the view down through THE BRIDGE's opening stays calm; "giant
+	# windows" rejected): dark glass on the core face, ONE narrow lit strip in each, a small warm
+	# ring round the strip only
 	var zg := S.core_d() + 0.06
+	var gsh := Callable(self, "glass_col")
 	for bay in S.upper_bays():
 		var x0: float = bay[0]
 		var x1: float = bay[1]
 		var y0: float = bay[2]
 		var y1: float = bay[3]
-		b.view_origin = Vector3((x0 + x1) * 0.5, (y0 + y1) * 0.5, zg + 1000.0)
-		b.window(Vector3(x0, y0, zg), Vector3(x1, y0, zg), Vector3(x1, y1, zg), Vector3(x0, y1, zg), {
-			"color": Plan.LIT, "cols": 2, "rows": 3, "bar": 0.008, "intensity": 1.0,
-			"bottom_boost": 0.8, "top_dim": 0.4, "mullion": 0.12, "fog": 0.0})
-		_heart(x0, x1, y0, y1, zg + 0.08)
-		_ring(x0, x1, y0, y1, S.UPPER_WALL_O + 0.04, 4.5, 0.3)
-		# the light falling out over the sign band's top edge
-		_ring(x0, x1, ysg - 0.1, ysg, -S.FRONT_OUT - S.SIGN_BAND_OUT + 0.04, 5.0, 0.32, [false, false, true, false])
+		var xm := (x0 + x1) * 0.5
+		var hw := S.UPPER_STRIP_W * 0.5
+		b.view_origin = Vector3(xm, (y0 + y1) * 0.5, zg + 1000.0)
+		b.quad(Vector3(x0, y0, zg), Vector3(x1, y0, zg), Vector3(x1, y1, zg), Vector3(x0, y1, zg), gsh, Vector3(0, 0, 1))
+		var ys0 := y0 + 2.0
+		var ys1 := y1 - 3.0
+		b.window(Vector3(xm - hw, ys0, zg + 0.03), Vector3(xm + hw, ys0, zg + 0.03), Vector3(xm + hw, ys1, zg + 0.03),
+			Vector3(xm - hw, ys1, zg + 0.03), {"color": Plan.LIT, "cols": 1, "rows": 3, "bar": 0.01, "intensity": 0.85,
+			"bottom_boost": 0.4, "top_dim": 0.3, "mullion": 0.0, "fog": 0.0})
+		_ring(xm - hw, xm + hw, ys0, ys1, zg + 0.04, 1.6, 0.18)
 	b.view_origin = Vector3(0, ysg, 1000.0)
 
 
@@ -190,7 +206,32 @@ func _edge_out(i: int) -> Vector3:
 
 
 # -------------------------------------------------------------------------------------------
-# the sign
+# the gate plate (the station's name, small, where one walks in)
+
+## STATION WEST in small dot-matrix on a dark plate on the west pylon's front, beside the gate,
+## facing the terrace (S.GATE_PLATE), with a soft warm wash on the stone round it.
+func _gate_plate() -> void:
+	var gp: Array = S.GATE_PLATE
+	var x: float = gp[0]
+	var y: float = S.plat_y() + float(gp[1])
+	var pitch: float = gp[2]
+	var w := Letters.dots_width(S.SIGN_TEXT, pitch)
+	var zf := -S.FRONT_OUT
+	var m := pitch * 4.0
+	sbox(x - w * 0.5 - m, x + w * 0.5 + m, y - m, y + pitch * 7.0 + m, S.FRONT_OUT - 0.06, S.FRONT_OUT, Callable(self, "plate_col"), 50.0)
+	b.view_origin = Vector3(x, y, zf + 1000.0)
+	Letters.dots(b, S.SIGN_TEXT, Vector3(x, y, zf + 0.08), Vector3(0, 0, 1), pitch, Plan.LIT_HOT,
+		{"align": "center", "off": Color("#2a2420")})
+	var warm := Color(Plan.LIT.r, Plan.LIT.g, Plan.LIT.b, 0.16)
+	_ring(x - w * 0.5 - m, x + w * 0.5 + m, y - m, y + pitch * 7.0 + m, zf + 0.03, 1.2, warm.a)
+
+
+func plate_col(_p: Vector3, n: Vector3) -> Color:
+	return Plan.DEEP if absf(n.y) > 0.5 else Color("#151d22")
+
+
+# -------------------------------------------------------------------------------------------
+# the sign (unused since 2026-12-09: no big letters on the station front)
 
 ## STATION WEST in the middle of the sign band, as big as fits between the pylons.
 func _sign() -> void:
@@ -245,15 +286,21 @@ func _back_wall() -> void:
 		xs.append(x - MULL_W * 0.5)
 		xs.append(x + MULL_W * 0.5)
 	xs.append(hx)
+	# dark glass bay by bay, ONE tall lit strip in each (2026-12-09: no continuous lit wall); the
+	# train still stands against light, the strips read as the hall's few tall windows
 	var zg := -(dn - 0.06)
+	var gsh := Callable(self, "glass_col")
 	for i in range(0, xs.size(), 2):
 		var xa: float = xs[i]
 		var xb: float = xs[i + 1]
-		b.view_origin = Vector3((xa + xb) * 0.5, (y0 + y1) * 0.5, zg + 1000.0)
-		b.window(Vector3(xa, y0, zg), Vector3(xb, y0, zg), Vector3(xb, y1, zg), Vector3(xa, y1, zg), {
-			"color": Plan.LIT, "cols": 1, "rows": 2, "bar": 0.008, "intensity": 0.95,
-			"bottom_boost": 0.5, "top_dim": 0.35, "mullion": 0.15, "fog": 0.0})
-		_heart(xa, xb, y0, y1, zg + 0.08)
+		var xm := (xa + xb) * 0.5
+		var hw := BACK_STRIP_W * 0.5
+		b.view_origin = Vector3(xm, (y0 + y1) * 0.5, zg + 1000.0)
+		b.quad(Vector3(xa, y0, zg), Vector3(xb, y0, zg), Vector3(xb, y1, zg), Vector3(xa, y1, zg), gsh, Vector3(0, 0, 1))
+		b.window(Vector3(xm - hw, y0 + 0.4, zg + 0.03), Vector3(xm + hw, y0 + 0.4, zg + 0.03), Vector3(xm + hw, y1 - 2.0, zg + 0.03),
+			Vector3(xm - hw, y1 - 2.0, zg + 0.03), {"color": Plan.LIT, "cols": 1, "rows": 4, "bar": 0.006, "intensity": 0.9,
+			"bottom_boost": 0.5, "top_dim": 0.35, "mullion": 0.0, "fog": 0.0})
+		_heart(xm - hw, xm + hw, y0 + 0.4, y1 - 2.0, zg + 0.08)
 	b.view_origin = Vector3(0, y0, 1000.0)
 
 

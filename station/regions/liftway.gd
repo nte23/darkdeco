@@ -1,22 +1,33 @@
 extends "res://station/kit.gd"
 ## Part "liftway" of scene "station": the static half of THE LIFT between STATION WEST (the terrace
 ## at L2) and MERIDIAN's plaza (L4): the slot's lining on the west tower's front (the shared
-## module's Lift.draw_slot; regions/body.gd leaves the slot's volume out of the tower) and a
-## stepped stone DOOR FRAME round the slot's mouth at each stop. The cab, the gates, the call lamp
-## and every light that moves are the actor (station/actors/lift.gd, openworld/lift/lift.gd).
+## module's Lift.draw_slot; regions/body.gd leaves the slot's volume out of the tower) and THE LIFT
+## PORTAL round the slot's mouth at each stop. The cab, the gates, the call lamp and every light
+## that moves are the actor (station/actors/lift.gd, openworld/lift/lift.gd).
 ## Plan: station/plan.gd (LIFT_*, lift_spec()).
 ##
-## FORM: at each stop two stone layers in the arcade's portal vocabulary: jambs |dx| LIFT_FRAME[0]
-##   (proud 0.6) with a lintel over the slot's head height (stop + LIFT_SLOT_TOP), and an outer
-##   step |dx| LIFT_FRAME[1] (proud 0.3) a little higher, with its own lintel. The slot runs on up
-##   the face above the lower door (the cab is seen sliding in it between the stops).
-## LIGHT (painted): a warm area source in each doorway lights the frame's reveals (the inner faces
-##   of the jambs and the lintel's underside), brighter at L4 where the cab waits.
+## FORM (one giant composition per stop, at the tower's scale, no big letters): three nested
+##   stepped layers (S.LIFT_FRAME) in the arcade's portal vocabulary, each proud of the one behind:
+##   the inner jambs with a lintel over the slot's head, the middle layer up to S.LIFT_HEADS[1] with
+##   its own head, the outer pylons up to about the store's arch springing with a head band and a
+##   crown block on top (S.LIFT_CROWN). The slot runs on up the face above the lower portal (the cab
+##   is seen sliding in it between the stops); above the upper portal the tower's slim slot does.
+## LIGHT (painted): a tall narrow lit strip on the shaft line between the middle layer's jambs
+##   (S.LIFT_STRIP) - the lift's mark from afar, a warm accent beside the store's arches - lights
+##   the middle layer's reveals and the inner lintel; a warm area source in the doorway lights the
+##   inner reveals and the floor's edge (brighter at L4, where the cab waits); a small dot-matrix
+##   plate on the inner lintel says where the lift goes (S.LIFT_PLATES), with a chevron. Both stay
+##   lit when the cab is away, so the way back up is found from the terrace.
 ## Axes: x east, d north (world z = -d), o = -d out of the front, y up.
 
 const Lift = preload("res://openworld/lift/lift.gd")
+const Letters = preload("res://press/letters.gd")
+
+const STRIP_COL := Color("#f2b56c")
+const PLATE_OFF := Color("#2a2420")
 
 var _dsrcs: Array = []
+var _wsrcs: Array = []
 
 
 func build(p_b) -> void:
@@ -25,25 +36,57 @@ func build(p_b) -> void:
 	var spec := S.lift_spec()
 	_dsrcs = []
 	var face := S.lift_face_o()
+	var st_w: float = S.LIFT_STRIP[0]
 	for st in spec["stops"]:
 		var y: float = st["y"]
-		var inten := 0.75 if y > S.deck_y() + 100.0 else 0.5
+		var upper := y > S.deck_y() + 100.0
+		# the doorway (the cab's glow and the gates' slit behind it)
 		_dsrcs.append(Light.area(Vector3(S.LIFT_X, y + 1.8, face + 0.05), Vector3(0, 0, 1),
-			Vector3(1.3, 0, 0), Vector3(0, 1.7, 0), inten, 3.5, Vector2(0.5, 0.5), 0.5))
+			Vector3(1.3, 0, 0), Vector3(0, 1.7, 0), 0.75 if upper else 0.6, 4.0, Vector2(0.5, 0.5), 0.5))
+		# the strip on the shaft line
+		var ya: float = y + float(S.LIFT_STRIP[1])
+		var yb: float = y + float(S.LIFT_STRIP[2])
+		_dsrcs.append(Light.area(Vector3(S.LIFT_X, (ya + yb) * 0.5, face + 0.08), Vector3(0, 0, 1),
+			Vector3(st_w * 0.5, 0, 0), Vector3(0, (yb - ya) * 0.5, 0), 0.85, 4.5, Vector2(0.5, 0.85), 0.5))
 	Lift.draw_slot(b, spec, Callable(self, "cheek_col"))
+	_mouth_seal(spec)
+	var i := 0
 	for st in spec["stops"]:
-		_frame(float(st["y"]))
-	print("[station liftway] slot x %.2f, y %.1f..%.1f, doors at y %s" % [S.LIFT_X, float(spec["bottom"]), float(spec["top"]),
+		_portal(float(st["y"]), String(S.LIFT_PLATES[i]), i == 0)
+		i += 1
+	_waymark()
+	print("[station liftway] slot x %.2f, y %.1f..%.1f, portals at y %s" % [S.LIFT_X, float(spec["bottom"]), float(spec["top"]),
 		str(spec["stops"].map(func(s): return float(s["y"])))])
 
 
 func door_k(p: Vector3, n: Vector3) -> float:
+	if absf(p.x - S.LIFT_X) > 9.0:
+		return 0.0
 	return Light.k_at(_dsrcs, p, n)
 
 
+## The portal's stone: faces looking up stay dark (no lit tops), the rest takes the painted light.
 func frame_col(p: Vector3, n: Vector3) -> Color:
 	var base: Color = super.pier_col(p, n)
 	var k := door_k(p, n)
+	if n.y > 0.5:
+		k *= 0.25
+	return Light.add(base, k) if k > 0.0005 else base
+
+
+## The recessed panel behind the strip: deep stone that takes the strip's light.
+func panel_col(p: Vector3, n: Vector3) -> Color:
+	var base: Color = Plan.DEEP.lerp(Plan.WALL, 0.45)
+	var k := door_k(p, n) * 0.8
+	return Light.add(base, k) if k > 0.0005 else base
+
+
+## The waymark's stone: its strips light its own faces; tops stay dark.
+func waymark_col(p: Vector3, n: Vector3) -> Color:
+	var base: Color = super.pier_col(p, n)
+	if n.y > 0.5:
+		return base.lerp(Plan.DEEP, 0.5)
+	var k := Light.k_at(_wsrcs, p, n)
 	return Light.add(base, k) if k > 0.0005 else base
 
 
@@ -51,30 +94,172 @@ func cheek_col(p: Vector3, n: Vector3) -> Color:
 	return super.wall_col(p, n).lerp(Plan.DEEP, 0.35)
 
 
+func strip_col(p: Vector3, _n: Vector3) -> Color:
+	return STRIP_COL
+
+
+## The slot's void (S.lift_void()) is a few cm larger than the module's lining, so its cheeks and
+## soffit stand in front of the tower's own cut faces; close that gap on the face plane with thin
+## stone strips facing out (else one looks past the cheek's edge at its back).
+func _mouth_seal(spec: Dictionary) -> void:
+	var v: Array = S.lift_void()
+	var hw: float = (spec["slot"] as Vector2).x * 0.5
+	var x := S.LIFT_X
+	var o: float = float(v[5]) + 0.004
+	var sh := Callable(self, "frame_col")
+	var y0: float = v[2]
+	var y1: float = v[3]
+	var top: float = spec["top"]
+	var bot: float = spec["bottom"]
+	for sd in [-1.0, 1.0]:
+		var xa: float = x + sd * (hw - 0.01)
+		var xb: float = x + sd * (hw + 0.05)
+		b.quad(Vector3(minf(xa, xb), y0, o), Vector3(maxf(xa, xb), y0, o), Vector3(maxf(xa, xb), y1, o),
+			Vector3(minf(xa, xb), y1, o), sh, Vector3(0, 0, 1))
+	for yy in [[top - 0.01, y1 + 0.02], [y0 - 0.02, bot + 0.01]]:
+		b.quad(Vector3(x - hw - 0.05, yy[0], o), Vector3(x + hw + 0.05, yy[0], o), Vector3(x + hw + 0.05, yy[1], o),
+			Vector3(x - hw - 0.05, yy[1], o), sh, Vector3(0, 0, 1))
+
+
 ## A closed box in front coordinates: x0..x1, y0..y1, out o0..o1.
 func obox(x0: float, x1: float, y0: float, y1: float, o0: float, o1: float, sh, step := 1.0) -> void:
 	sbox(x0, x1, y0, y1, -o1, -o0, sh, step)
 
 
-## The stepped frame round the slot's mouth at a stop's floor y.
-func _frame(y: float) -> void:
+## THE PORTAL round the slot's mouth at a stop's floor y; plate: the dot-matrix text on the lintel;
+## up: the chevron points up (the lower stop) or down.
+func _portal(y: float, plate: String, up: bool) -> void:
 	var sh := Callable(self, "frame_col")
 	var face := S.lift_face_o()
-	var head := y + S.LIFT_SLOT_TOP
 	var x := S.LIFT_X
 	var y0 := y - 0.2
-	var prev_top := head
-	for i in S.LIFT_FRAME.size():
+	var n_l := S.LIFT_FRAME.size()
+	for i in n_l:
 		var fr: Array = S.LIFT_FRAME[i]
 		var a: float = fr[0]
 		var e: float = fr[1]
 		var proud: float = fr[2]
 		var top: float = y + float(fr[3])
+		var step := 1.0 if i < 2 else 2.0
 		for sx in [-1.0, 1.0]:
 			var xa: float = x + sx * a
 			var xe: float = x + sx * e
-			obox(minf(xa, xe), maxf(xa, xe), y0, top, face - 0.05, face + proud, sh)
-		# the lintel: over the slot's head (inner layer), over the inner layer (outer one)
-		var lb := head if i == 0 else prev_top
-		obox(x - a, x + a, lb, top, face - 0.05, face + proud, sh)
-		prev_top = top
+			obox(minf(xa, xe), maxf(xa, xe), y0, top, face - 0.05, face + proud, sh, step)
+			# a lighter edge on each layer's inner front corner: the steps read from afar
+			var xi: float = xa + sx * 0.3
+			obox(minf(xa, xi), maxf(xa, xi), y0, top, face + proud, face + proud + 0.04, Callable(self, "edge_col"), 50.0)
+		# the layer's head between its jambs
+		var hd: Array = S.LIFT_HEADS[i]
+		var lb: float = y + S.LIFT_SLOT_TOP if float(hd[0]) <= 0.0 else y + float(hd[0])
+		obox(x - a, x + a, lb, y + float(hd[1]), face - 0.05, face + proud, sh, step)
+	# the crown block over the outer head band
+	var cr: Array = S.LIFT_CROWN
+	var y_band: float = y + float(S.LIFT_FRAME[n_l - 1][3])
+	obox(x - float(cr[0]), x + float(cr[0]), y_band, y_band + float(cr[1]), face - 0.05, face + float(cr[2]), sh, 2.0)
+	# the strip: a lit slit on the axis in a shallow dark recess panel between the middle jambs
+	var st_w: float = S.LIFT_STRIP[0]
+	var ya: float = y + float(S.LIFT_STRIP[1])
+	var yb: float = y + float(S.LIFT_STRIP[2])
+	var pa: float = S.LIFT_FRAME[1][0]
+	var inner_top: float = y + float(S.LIFT_HEADS[0][1])
+	var mid_foot: float = y + float(S.LIFT_HEADS[1][0])
+	obox(x - pa, x + pa, inner_top, mid_foot, face - 0.05, face + 0.12, Callable(self, "panel_col"), 1.0)
+	var zs := face + 0.14
+	b.view_origin = Vector3(x, (ya + yb) * 0.5, zs + 1000.0)
+	b.window(Vector3(x - st_w * 0.5, ya, zs), Vector3(x + st_w * 0.5, ya, zs), Vector3(x + st_w * 0.5, yb, zs),
+		Vector3(x - st_w * 0.5, yb, zs), {"color": Plan.LIT, "cols": 1, "rows": 1, "bar": 0.0, "intensity": 1.0,
+		"bottom_boost": 0.6, "top_dim": 0.3, "mullion": 0.0, "fog": 0.0})
+	# a soft warm glow on the panel round the strip
+	var warm := Color(Plan.LIT.r, Plan.LIT.g, Plan.LIT.b, 0.28)
+	var clear := Color(Plan.LIT.r, Plan.LIT.g, Plan.LIT.b, 0.0)
+	var zg := zs - 0.01
+	var m := minf(1.4, pa - st_w * 0.5 - 0.05)
+	for sd in [-1.0, 1.0]:
+		var xi: float = x + sd * st_w * 0.5
+		var xo: float = x + sd * (st_w * 0.5 + m)
+		b.overlay_poly(PackedVector3Array([Vector3(xi, ya, zg), Vector3(xo, ya, zg), Vector3(xo, yb, zg), Vector3(xi, yb, zg)]),
+			[warm, clear, clear, warm], 1.0, 0.0)
+	# the plate on the inner lintel: the destination in small dot-matrix, a chevron beside it
+	var lint_o: float = face + float(S.LIFT_FRAME[0][2]) + 0.03
+	var pitch: float = S.LIFT_PLATE_PITCH
+	var ly0: float = y + S.LIFT_SLOT_TOP
+	var ly1: float = y + float(S.LIFT_HEADS[0][1])
+	var base_y := (ly0 + ly1) * 0.5 - pitch * 3.5
+	var w := Letters.dots_width(plate, pitch)
+	var chev := pitch * 7.0
+	var gap := pitch * 4.0
+	var x_text := x - (w + gap + chev) * 0.5
+	b.view_origin = Vector3(x, base_y, lint_o + 1000.0)
+	Letters.dots(b, plate, Vector3(x_text, base_y, lint_o), Vector3(0, 0, 1), pitch, Plan.LIT_HOT,
+		{"align": "left", "off": PLATE_OFF})
+	var cx := x_text + w + gap + chev * 0.5
+	var t := pitch * 0.9
+	var tip := base_y + (pitch * 7.0 if up else 0.0)
+	var wing := base_y + (0.0 if up else pitch * 7.0)
+	for sd in [-1.0, 1.0]:
+		var p0 := Vector3(cx, tip, lint_o)
+		var p1 := Vector3(cx + sd * chev * 0.5, wing, lint_o)
+		var dv := (p1 - p0).normalized()
+		var nv := Vector3(-dv.y, dv.x, 0.0) * t * 0.5
+		b.quad(p0 - nv, p1 - nv, p1 + nv, p0 + nv, Plan.LIT_HOT, Vector3(0, 0, 1))
+	b.view_origin = Vector3(x, y, face + 1000.0)
+
+
+## THE WAYMARK (S.WAYMARK) on the plaza at L4: plinth, a slim dark pylon with the lit strip on both
+## broad faces, a cap, the STATION / WEST plate with a down chevron at eye height on both faces,
+## and a small warm pool painted on the paving round its foot.
+func _waymark() -> void:
+	var wm: Array = S.WAYMARK
+	var x: float = wm[0]
+	var o: float = wm[1]
+	var hw: float = wm[2]
+	var hd: float = wm[3]
+	var h: float = wm[4]
+	var y := S.store_y()
+	_wsrcs = []
+	for sd in [-1.0, 1.0]:
+		_wsrcs.append(Light.area(Vector3(x, y + 5.0, o + sd * (hd + 0.05)), Vector3(0, 0, sd), Vector3(0.15, 0, 0),
+			Vector3(0, 2.6, 0), 0.5, 3.5, Vector2(0.5, 0.8), 0.5))
+	var sh := Callable(self, "waymark_col")
+	obox(x - hw - 0.25, x + hw + 0.25, y - 0.05, y + 0.6, o - hd - 0.25, o + hd + 0.25, sh, 0.6)
+	obox(x - hw, x + hw, y + 0.6, y + h, o - hd, o + hd, sh, 0.6)
+	obox(x - hw - 0.12, x + hw + 0.12, y + h, y + h + 0.45, o - hd - 0.12, o + hd + 0.12, sh, 1.0)
+	var pitch := 0.034
+	for sd in [-1.0, 1.0]:
+		var zf: float = o + sd * (hd + 0.02)
+		var n := Vector3(0, 0, sd)
+		# the strip
+		var ya := y + 2.6
+		var yb := y + h - 0.6
+		b.view_origin = Vector3(x, (ya + yb) * 0.5, zf + sd * 1000.0)
+		b.window(Vector3(x - 0.13, ya, zf), Vector3(x + 0.13, ya, zf), Vector3(x + 0.13, yb, zf), Vector3(x - 0.13, yb, zf),
+			{"color": Plan.LIT, "cols": 1, "rows": 1, "bar": 0.0, "intensity": 1.0, "bottom_boost": 0.5,
+			"top_dim": 0.3, "mullion": 0.0, "fog": 0.0})
+		# the plate: STATION over WEST, a chevron under them
+		var y2 := y + 1.62
+		var y1 := y2 + pitch * 9.5
+		for ln in [["STATION", y1], ["WEST", y2]]:
+			Letters.dots(b, String(ln[0]), Vector3(x, float(ln[1]), zf), n, pitch, Plan.LIT_HOT, {"align": "center"})
+		var cy := y2 - pitch * 3.0
+		var cw := pitch * 6.0
+		var t := pitch * 0.9
+		for sx in [-1.0, 1.0]:
+			var p0 := Vector3(x, cy - cw * 0.5, zf)
+			var p1 := Vector3(x + sx * cw * 0.5, cy, zf)
+			var dv := (p1 - p0).normalized()
+			var nv := Vector3(-dv.y, dv.x, 0.0) * t * 0.5
+			b.quad(p0 - nv, p1 - nv, p1 + nv, p0 + nv, Plan.LIT_HOT, n)
+	# the warm pool on the paving round the foot
+	var warm := Color(Plan.LIT.r, Plan.LIT.g, Plan.LIT.b, 0.22)
+	var clear := Color(Plan.LIT.r, Plan.LIT.g, Plan.LIT.b, 0.0)
+	var yf := y + 0.025
+	var ri := [Vector3(x - hw - 0.25, yf, o - hd - 0.25), Vector3(x + hw + 0.25, yf, o - hd - 0.25),
+		Vector3(x + hw + 0.25, yf, o + hd + 0.25), Vector3(x - hw - 0.25, yf, o + hd + 0.25)]
+	var m := 3.2
+	var ro := [Vector3(x - hw - m, yf, o - hd - m), Vector3(x + hw + m, yf, o - hd - m),
+		Vector3(x + hw + m, yf, o + hd + m), Vector3(x - hw - m, yf, o + hd + m)]
+	b.view_origin = Vector3(x, y + 1000.0, o)
+	for i in 4:
+		var j := (i + 1) % 4
+		b.overlay_poly(PackedVector3Array([ri[i], ri[j], ro[j], ro[i]]), [warm, warm, clear, clear], 1.0, 0.0)
+	b.view_origin = Vector3(x, y, o + 1000.0)

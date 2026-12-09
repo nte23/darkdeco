@@ -29,7 +29,7 @@ const MARK := Color("#2a2420")
 const AMBER := Color("#f2a04e")
 const DOT_OFF := Color("#18232a")
 const DOT_ON := Color("#f2b56a")
-const PITCH := 0.055
+const PITCH := 0.058
 const LINE := 10
 const CLOCK_TIME := [9, 41]
 const LIGHT_FOG := 0.45
@@ -240,52 +240,54 @@ func _clock() -> void:
 	var cd: float = S.HALL_CLOCK[2]
 	var r := S.HALL_CLOCK_R
 	var dark := Callable(self, "bench_col")
-	b.beam(Vector3(cx, cy + r + 0.4, -cd), Vector3(cx, S.hall_top(), -cd), 0.1, 0.1, _flat(Color("#0d141a")))
-	sbox(cx - 0.2, cx + 0.2, cy + r - 0.1, cy + r + 0.5, cd - 0.25, cd + 0.25, dark, 1.0)
+	b.beam(Vector3(cx, cy + r + 0.4, -cd), Vector3(cx, S.hall_top(), -cd), 0.12, 0.12, _flat(Color("#0d141a")))
+	sbox(cx - 0.25, cx + 0.25, cy + r - 0.1, cy + r + 0.5, cd - 0.25, cd + 0.25, dark, 1.0)
 	var ring := PackedVector2Array()
 	var dial := PackedVector2Array()
 	for i in 48:
 		var a := TAU * float(i) / 48.0
-		ring.append(Vector2(cd + cos(a) * (r + 0.18), cy + sin(a) * (r + 0.18)))
-		dial.append(Vector2(cd + cos(a) * r, cy + sin(a) * r))
-	b.prism_x(ring, cx - 0.3, cx + 0.3, dark)
-	for sx in [-1.0, 1.0]:
-		var xf: float = cx + sx * 0.31
+		ring.append(Vector2(cx + cos(a) * (r + 0.22), cy + sin(a) * (r + 0.22)))
+		dial.append(Vector2(cx + cos(a) * r, cy + sin(a) * r))
+	b.prism_z(ring, cd - 0.3, cd + 0.3, dark)
+	# a lit dial on both faces (south: toward the gate; north: toward the track)
+	for sz in [1.0, -1.0]:
+		var zf: float = -cd + sz * 0.31
 		var pts := PackedVector3Array()
 		for q in dial:
-			pts.append(Vector3(xf, q.y, -q.x))
+			pts.append(Vector3(q.x, q.y, zf))
 		var dsh := func(p: Vector3, _n: Vector3) -> Color:
-			var t: float = Vector2(-p.z - cd, p.y - cy).length() / r
+			var t: float = Vector2(p.x - cx, p.y - cy).length() / r
 			return DIAL.lerp(DIAL.darkened(0.18), t * t)
-		b.poly(pts, dsh, Vector3(sx, 0, 0))
-		var xm: float = xf + sx * 0.02
-		var rgt: float = sx
+		b.poly(pts, dsh, Vector3(0, 0, sz))
+		var zm: float = zf + sz * 0.02
 		for h in 12:
 			var a2 := TAU * float(h) / 12.0
-			var long: float = 0.28 if h % 3 == 0 else 0.16
-			var p0 := Vector2(sin(a2) * (r - 0.12 - long), cos(a2) * (r - 0.12 - long))
-			var p1 := Vector2(sin(a2) * (r - 0.12), cos(a2) * (r - 0.12))
-			_hand(xm, cd, cy, p0, p1, rgt, 0.07 if h % 3 == 0 else 0.045, sx)
+			var long: float = 0.36 if h % 3 == 0 else 0.2
+			var p0 := Vector2(sin(a2) * (r - 0.15 - long), cos(a2) * (r - 0.15 - long))
+			var p1 := Vector2(sin(a2) * (r - 0.15), cos(a2) * (r - 0.15))
+			_hand(zm, cx, cy, p0, p1, 0.09 if h % 3 == 0 else 0.055, sz)
 		var hh: float = (float(CLOCK_TIME[0]) + float(CLOCK_TIME[1]) / 60.0) / 12.0 * TAU
 		var mm: float = float(CLOCK_TIME[1]) / 60.0 * TAU
-		_hand(xm + sx * 0.01, cd, cy, Vector2(-sin(hh) * 0.2, -cos(hh) * 0.2), Vector2(sin(hh) * r * 0.55, cos(hh) * r * 0.55), rgt, 0.11, sx)
-		_hand(xm + sx * 0.02, cd, cy, Vector2(-sin(mm) * 0.25, -cos(mm) * 0.25), Vector2(sin(mm) * r * 0.85, cos(mm) * r * 0.85), rgt, 0.07, sx)
-	_halo(Vector3(cx, cy, -cd), r * 2.3, 0.22)
+		_hand(zm + sz * 0.01, cx, cy, Vector2(-sin(hh) * 0.25, -cos(hh) * 0.25), Vector2(sin(hh) * r * 0.55, cos(hh) * r * 0.55), 0.14, sz)
+		_hand(zm + sz * 0.02, cx, cy, Vector2(-sin(mm) * 0.3, -cos(mm) * 0.3), Vector2(sin(mm) * r * 0.85, cos(mm) * r * 0.85), 0.09, sz)
+	_halo(Vector3(cx, cy, -cd), r * 2.3, 0.24)
 
 
-func _hand(xf: float, d: float, y: float, p0: Vector2, p1: Vector2, rgt: float, w: float, sx: float) -> void:
+## A hand / tick on a dial facing sz (+1 south, -1 north) at plane z: dial coordinates (u right as
+## seen from the front, v up). Seen from the north the dial is mirrored so it still reads clockwise.
+func _hand(z: float, cx: float, cy: float, p0: Vector2, p1: Vector2, w: float, sz: float) -> void:
 	var dirv := (p1 - p0).normalized()
 	var nrm := Vector2(-dirv.y, dirv.x) * w * 0.5
 	var q := [p0 - nrm, p1 - nrm, p1 + nrm, p0 + nrm]
 	var pts := PackedVector3Array()
 	for v in q:
-		pts.append(Vector3(xf, y + v.y, -(d + rgt * v.x)))
-	b.poly(pts, _flat(MARK), Vector3(sx, 0, 0))
+		pts.append(Vector3(cx + sz * v.x, cy + v.y, z))
+	b.poly(pts, _flat(MARK), Vector3(0, 0, sz))
 
 
-## The board's face plane x (it faces WEST), its top line's baseline, its first column (d).
-static func board_face_x() -> float:
-	return float(S.HALL_BOARD[0]) - 0.31
+## The board's face plane z (it faces SOUTH, toward the gate: z = -d grows southward).
+static func board_face_z() -> float:
+	return -float(S.HALL_BOARD[2]) + 0.31
 
 
 static func board_line_y(i: int) -> float:
@@ -293,9 +295,9 @@ static func board_line_y(i: int) -> float:
 	return top - float(i) * LINE * PITCH - 6.5 * PITCH
 
 
-## Facing west the reading runs toward -d: the first column is at the north end.
-static func board_left_d() -> float:
-	return float(S.HALL_BOARD[2]) + S.HALL_BOARD_W * 0.5 - 0.45
+## Facing south the reading runs toward +x: the first column at the west end.
+static func board_left_x() -> float:
+	return float(S.HALL_BOARD[0]) - S.HALL_BOARD_W * 0.5 + 0.45
 
 
 static func board_cols() -> int:
@@ -309,23 +311,23 @@ func _board() -> void:
 	var w := S.HALL_BOARD_W
 	var h := S.HALL_BOARD_H
 	var dark := Callable(self, "bench_col")
-	sbox(x - 0.3, x + 0.3, by, by + h, d - w * 0.5, d + w * 0.5, dark, 1.2)
-	sbox(x - 0.4, x + 0.4, by + h, by + h + 0.25, d - w * 0.5 - 0.15, d + w * 0.5 + 0.15, dark, 1.2)
-	sbox(x - 0.35, x + 0.35, by - 0.12, by, d - w * 0.5 - 0.05, d + w * 0.5 + 0.05, dark, 1.2)
+	sbox(x - w * 0.5, x + w * 0.5, by, by + h, d - 0.3, d + 0.3, dark, 1.2)
+	sbox(x - w * 0.5 - 0.15, x + w * 0.5 + 0.15, by + h, by + h + 0.25, d - 0.4, d + 0.4, dark, 1.2)
+	sbox(x - w * 0.5 - 0.05, x + w * 0.5 + 0.05, by - 0.12, by, d - 0.35, d + 0.35, dark, 1.2)
 	for e in [-1.0, 1.0]:
-		var dl: float = d + e * (w * 0.5 - 0.6)
-		b.beam(Vector3(x, by + h + 0.25, -dl), Vector3(x, S.hall_top(), -dl), 0.07, 0.07, _flat(Color("#0d141a")))
-	var xf := board_face_x()
-	var face := [Vector3(xf, by + 0.15, -(d + w * 0.5 - 0.15)), Vector3(xf, by + 0.15, -(d - w * 0.5 + 0.15)),
-		Vector3(xf, by + h - 0.15, -(d - w * 0.5 + 0.15)), Vector3(xf, by + h - 0.15, -(d + w * 0.5 - 0.15))]
-	b.poly(PackedVector3Array(face), _flat(Color("#0b1115")), Vector3(-1, 0, 0))
-	var n := Vector3(-1, 0, 0)
+		var xl: float = x + e * (w * 0.5 - 0.6)
+		b.beam(Vector3(xl, by + h + 0.25, -d), Vector3(xl, S.hall_top(), -d), 0.08, 0.08, _flat(Color("#0d141a")))
+	var zf := board_face_z()
+	var face := [Vector3(x - w * 0.5 + 0.15, by + 0.15, zf), Vector3(x + w * 0.5 - 0.15, by + 0.15, zf),
+		Vector3(x + w * 0.5 - 0.15, by + h - 0.15, zf), Vector3(x - w * 0.5 + 0.15, by + h - 0.15, zf)]
+	b.poly(PackedVector3Array(face), _flat(Color("#0b1115")), Vector3(0, 0, 1))
+	var n := Vector3(0, 0, 1)
 	for i in S.HALL_LINES.size():
 		var txt: String = S.HALL_LINES[i]
-		var anchor := Vector3(xf - 0.01, board_line_y(i), -board_left_d())
+		var anchor := Vector3(board_left_x(), board_line_y(i), zf + 0.01)
 		var opts := {"off": DOT_OFF, "align": "left"}
 		if i == 0:
-			anchor = Vector3(xf - 0.01, board_line_y(i), -d)
+			anchor = Vector3(x, board_line_y(i), zf + 0.01)
 			opts["align"] = "center"
 		Letters.dots(b, txt, anchor, n, PITCH, _flat(DOT_ON if i > 0 else DOT_ON.darkened(0.15)), opts)
-	_halo(Vector3(xf - 0.3, by + h * 0.55, -d), w * 0.55, 0.07)
+	_halo(Vector3(x, by + h * 0.55, zf + 0.3), w * 0.55, 0.08)
