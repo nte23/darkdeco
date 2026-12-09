@@ -176,6 +176,13 @@ func _update_view(delta: float, snap := false) -> void:
 		orbit_yaw = vehicle.aim_yaw if snap or vehicle.world_mode else (camera.global_rotation.y if _ready_view else vehicle.aim_yaw)
 		orbit_pitch = 0.0
 	_was_walking = walking
+	# A lift ride (openworld/lift/lift.gd) sets this meta: it steers the boom's yaw and blends in its shot.
+	var lift: Object = vehicle.get_meta("lift_ride") if walking and vehicle.has_meta("lift_ride") else null
+	if not is_instance_valid(lift):
+		lift = null
+	if lift != null:
+		orbit_yaw = lift.boom_yaw(orbit_yaw)
+		orbit_pitch = 0.0
 	var blend := 1.0 if snap else 1.0 - exp(-5.0 * delta)
 	var target: Vector3 = vehicle.focus_position()
 	# Smoothing a moving world point makes lag proportional to speed (~13 m at
@@ -220,9 +227,15 @@ func _update_view(delta: float, snap := false) -> void:
 		desired = _focus + view_frame.z * _distance + view_frame.y * 3.1
 	desired.y = maxf(desired.y, vehicle.minimum_height() - 0.126)
 	desired = _clear_camera(_focus, desired)
+	var aim := _focus
+	if lift != null:
+		var shot: Array = lift.camera_pose(desired, view_frame, _focus)
+		desired = shot[0]
+		view_frame = shot[1]
+		aim = shot[2]
 	camera.global_position = desired
 	camera.global_basis = view_frame
-	var local_target := view_frame.inverse() * (_focus - desired)
+	var local_target := view_frame.inverse() * (aim - desired)
 	var depth := maxf(-local_target.z, 0.3)
 	camera.frustum_offset = Vector2(local_target.x, local_target.y) * camera.near / depth
 	_ready_view = true
@@ -299,7 +312,8 @@ func _update_hud() -> void:
 	var distance: float = vehicle.global_position.distance_to(berth_position)
 	# Floating-body thrust can remain nonzero against a wall; show measured travel speed.
 	var actual_speed: float = vehicle.get_real_velocity().length() if vehicle.is_flying() else 0.0
-	hud.refresh(vehicle.status_text(), vehicle.prompt_text(), actual_speed,
+	var prompt: String = String(vehicle.get_meta("lift_prompt", "")) if walking else ""
+	hud.refresh(vehicle.status_text(), prompt if prompt != "" else vehicle.prompt_text(), actual_speed,
 		vehicle.global_position.y, walking, Sim.shot_mode or Input.mouse_mode == Input.MOUSE_MODE_CAPTURED, vehicle.speed_limit_kmh(), is_cockpit_view(), free_look, vehicle.upright_flight())
 	var target := berth_position + Vector3(0, 1.5, 0)
 	var screen_size := get_viewport().get_visible_rect().size
