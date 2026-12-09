@@ -348,7 +348,8 @@ func _build_gate(world, i: int) -> Dictionary:
 	var ap: Vector3 = stop.get("apron", Vector3(sw + 2.0, sw + 2.0, 6.0))
 	Paint.spill(bf, Vector3(-ap.x, 0.03, 0.0), Vector3(ap.x + ap.y, 0, 0), Vector3(0, 0, ap.z),
 		maxi(2, int(ceil((ap.x + ap.y) / 0.5))), maxi(2, int(ceil(ap.z / 0.5))), Vector3.UP,
-		[Paint.point(Vector3(0, 2.2, 0.6), 7.5, 0.55, Light.WARM, 0.5)], 0.0, LIGHT_FOG)
+		[Paint.point(Vector3(0, 2.2, 0.6), 7.5, 0.55, Light.WARM, 0.5),
+			Paint.point(Vector3(0, 2.6, minf(3.0, ap.z * 0.5)), 8.0, 0.35, Light.WARM, 0.5)], 0.0, LIGHT_FOG)
 	bf.commit()
 	g["spill"] = sp
 	return g
