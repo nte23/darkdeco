@@ -38,14 +38,14 @@ LAYER_STEPS = [1.0, 0.8, 1.25, 0.9, 1.2, 0.85, 1.1]   # = openworld/plan.gd
 W, F, U0 = 1672.0, 1000.0, 530.0                     # = scripts/builder.gd
 
 # = auction/plan.gd (only used to aim the cameras)
-HALF_FOOT = 58.0          # HALF_PODIUM
-HALF_A = 58.0             # the podium (the widest tier above the trunk)
+HALF_FOOT = 45.0          # HALF_STEM (the shop and the dock sit on the stem)
+HALF_A = 58.0             # HALF_BOX: the box, the widest mass
 BODY_D0 = -42.0           # the body's front (d)
-BODY_HX = 50.0
-BODY_DC = 4.0             # the lantern's centre (d)
-BODY_LAYER = 0            # L1: the podium's foot
-TOP_LAYER = 4             # L5: the body's eaves
-TOP_SPAN = 12.0 + 4.0 + 22.0 + 6.0   # ROOF_RISE + PLINTH_H + LANTERN_H + LID_H (lid at 360)
+BODY_HX = 58.0
+BODY_DC = 8.0             # the pavilion's centre (d)
+BODY_LAYER = 0            # L1
+TOP_LAYER = 4             # L5: the eaves
+TOP_SPAN = 12.0 + 3.0 + 15.0 + 5.0   # ROOF_RISE + PLINTH_H + LANTERN_H + LID_H (lid at 351)
 
 
 def layer_y(i, gap):
@@ -92,7 +92,7 @@ def views(gap, depth):
         ("landing", (52.0, l4 + 28.0, 112.0, -40, 18), "the terrace and the landing from the canyon, above L4"),
         ("shop_l2", pose_for((0, l2 + 8, -HALF_FOOT), 0, 80), "the jeweller's shop at L2"),
         ("dock_l1", pose_for((-HALF_FOOT, l1 + 9, 0), 90, 90), "the armoured dock at L1 (local west)"),
-        ("lift_east", pose_for((HALF_FOOT, (l1 + l5) * 0.5, 0), -90, 420), "the lift slot on local east, L1 to L5"),
+        ("lift_east", pose_for((HALF_A, (l1 + l5) * 0.5, 0), -90, 420), "the lift slot on local east, L1 to L5"),
     ]
 
 

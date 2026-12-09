@@ -1,18 +1,19 @@
 extends RefCounted
 ## ESTREL & CIE, PASS 1: THE MASSING. The real silhouette of the whole building, ground to lid, from
-## auction/plan.gd: the chamfered trunk on its buttresses, the chamfered podium with its giant pier
-## rhythm and dark chamfer channels, the body set back for the west terrace, the rim skirts, the
-## lead roofs pitched up to the octagonal lantern, the lift tower with its dark slot, the door's
-## stepped frame as plain nested recesses, the four chamfer slits, the jeweller's shop recess, the
-## armoured dock mouth, the terrace with its parapet and the two vitrines, ESTREL on the sign band.
+## auction/plan.gd: THE STEM (ground .. box_y0) on its giant piers and chamfer buttresses with the
+## lift spine, the shop recess (L2) and the dock mouth (L1); THE BOX, the widest mass, from its sill
+## to the cornice at L5, its front set back above L4 for the terrace (the door's stepped frame as
+## plain nested recesses, the four chamfer slits, ESTREL), the lift slot as a notch between two
+## lighter cheeks; the lead roofs pitched up to the broad octagonal glass pavilion and its lid; the
+## terrace's parapets, the two vitrines, the shop ledge, the dock deck and hood.
 ## Painted stone from the first frame (Plan.stone_col: the shared gradient, DEEP on faces looking
 ## up or down, thin lighter edges on every convex corner) and painted light (tower/light.gd area
 ## sources) from the few big lit things. No windows, ornament or figures yet.
 ##
-## SPLITTING (pass 2 on): the sections below are marked PODIUM / BODY / ROOF / FRONT (plan.gd
-## DESIGN "parts and seams"). Move each into its own region file with a copy of the helpers at the
-## bottom, list the files in scene.gd REGIONS instead of "massing", and delete this file. The light
-## sources (_lights) are shared: every part that paints stone near a source needs the same list.
+## SPLITTING (pass 2 on): the sections below are marked STEM / BOX / ROOF / FRONT (plan.gd DESIGN
+## "parts and seams"). Move each into its own region file with a copy of the helpers at the bottom,
+## list the files in scene.gd REGIONS instead of "massing", and delete this file. The light sources
+## (_lights) are shared: every part that paints stone near a source needs the same list.
 ##
 ## Axes: x east, d north (world z = -d), y up. The front is the SOUTH face (world +z).
 
@@ -40,14 +41,13 @@ func build(p_b) -> void:
 		cuts.append(float(s[0]))
 	_lights()
 
-	# ---- PODIUM: ground_y() .. entry_y()  (regions/podium.gd) ---------------------------------
-	_trunk()
-	_podium()
+	# ---- STEM: ground_y() .. box_y0()  (regions/stem.gd) --------------------------------------
+	_stem()
+	_spine()
 
-	# ---- BODY: entry_y() .. top_y()  (regions/body.gd) ----------------------------------------
+	# ---- BOX: box_y0() .. top_y()  (regions/box.gd) -------------------------------------------
+	_box()
 	_body()
-	_skirts()
-	_lift_tower()
 
 	# ---- ROOF: top_y() .. lid_y1()  (regions/roof.gd) -----------------------------------------
 	_roof()
@@ -67,8 +67,7 @@ func build(p_b) -> void:
 func _lights() -> void:
 	srcs = []
 	var ey := Plan.entry_y()
-	# the four chamfer slits: at the back of their reveals, long slots (each point lights its own
-	# stretch of the reveal)
+	# the four chamfer slits: at the back of their reveals
 	var bo := Plan.body_outline()
 	for i in [1, 3, 5, 7]:
 		var fr := frame(bo[i], bo[(i + 1) % 8])
@@ -85,95 +84,114 @@ func _lights() -> void:
 	srcs.append(Light.area(Vector3(0, Plan.sign_y0() + Plan.SIGN_LETTER * 0.5, -Plan.BODY_D0 + 0.3), Vector3(0, 0, 1), Vector3(sw * 0.5, 0, 0), Vector3(0, Plan.SIGN_LETTER * 0.5, 0), 0.45, 4.0, Vector2(1.0, 0.5)))
 	# the jeweller's shopfront
 	var sy := Plan.shop_y()
-	srcs.append(Light.area(Vector3(0, sy + 1.0 + Plan.SHOP_H * 0.5, Plan.HALF_PODIUM - Plan.SHOP_RECESS_DEEP + 0.05), Vector3(0, 0, 1), Vector3(Plan.SHOP_W * 0.5, 0, 0), Vector3(0, Plan.SHOP_H * 0.5, 0), 1.0, 6.0, Vector2(0.5, 0.3)))
+	srcs.append(Light.area(Vector3(0, sy + 1.0 + Plan.SHOP_H * 0.5, Plan.HALF_STEM - Plan.SHOP_RECESS_DEEP + 0.05), Vector3(0, 0, 1), Vector3(Plan.SHOP_W * 0.5, 0, 0), Vector3(0, Plan.SHOP_H * 0.5, 0), 1.0, 6.0, Vector2(0.5, 0.3)))
 	# the dock mouth's glowing back wall
 	var dy := Plan.dock_y()
-	srcs.append(Light.area(Vector3(-Plan.HALF_PODIUM + Plan.MOUTH_DEEP - 0.05, dy + Plan.MOUTH_H * 0.45, 0), Vector3(-1, 0, 0), Vector3(0, 0, Plan.MOUTH_W * 0.5 - 1.0), Vector3(0, Plan.MOUTH_H * 0.4, 0), 0.75, 9.0, Vector2(0.5, 0.3)))
-	# the lantern's eight glass faces
+	srcs.append(Light.area(Vector3(-Plan.HALF_STEM + Plan.MOUTH_DEEP - 0.05, dy + Plan.MOUTH_H * 0.45, 0), Vector3(-1, 0, 0), Vector3(0, 0, Plan.MOUTH_W * 0.5 - 1.0), Vector3(0, Plan.MOUTH_H * 0.4, 0), 0.75, 9.0, Vector2(0.5, 0.3)))
+	# the pavilion's eight glass faces
 	var lo := Plan.oct_outline(Plan.LANTERN_HALF)
 	var ly := Plan.lantern_y0() + Plan.LANTERN_H * 0.5
 	for i in 8:
 		var fr := frame(lo[i], lo[(i + 1) % 8])
 		var c: Vector3 = fr[0] + fr[1] * (fr[3] * 0.5) + UP * ly
 		srcs.append(Light.area(c, fr[2], fr[1] * (fr[3] * 0.5 - Plan.LANTERN_PIER * 0.5), UP * (Plan.LANTERN_H * 0.5 - Plan.LANTERN_SILL), 1.0, 7.0, Vector2(0.3, 0.3)))
-	# the vitrines: their front and inner glass faces
+	# the vitrines: their canyon glass only, dimmer than the salon window
 	for sx in [-1.0, 1.0]:
-		var xi: float = sx * Plan.VITRINE_X0
 		var xm: float = sx * (Plan.VITRINE_X0 + Plan.VITRINE_X1) * 0.5
-		var dm := -Plan.HALF_PODIUM + Plan.TERRACE_D * 0.5
-		var hy := ey + Plan.VITRINE_H * 0.5
-		srcs.append(Light.area(Vector3(xm, hy, Plan.HALF_PODIUM), Vector3(0, 0, 1), Vector3((Plan.VITRINE_X1 - Plan.VITRINE_X0) * 0.5, 0, 0), Vector3(0, Plan.VITRINE_H * 0.5, 0), 0.8, 5.0, Vector2(0.4, 0.4)))
-		srcs.append(Light.area(Vector3(xi, hy, -dm), Vector3(-sx, 0, 0), Vector3(0, 0, Plan.TERRACE_D * 0.5), Vector3(0, Plan.VITRINE_H * 0.5, 0), 0.8, 5.0, Vector2(0.4, 0.4)))
+		srcs.append(Light.area(Vector3(xm, ey + Plan.VITRINE_H * 0.35, -Plan.VITRINE_D0 + 0.05), Vector3(0, 0, 1), Vector3((Plan.VITRINE_X1 - Plan.VITRINE_X0) * 0.5, 0, 0), Vector3(0, Plan.VITRINE_H * 0.35, 0), 0.35, 4.0, Vector2(0.4, 0.4)))
 
 
 # ===========================================================================================
-# PODIUM: trunk, podium, shop recess, dock mouth, lower lift slot
+# STEM: the shaft from the ground to the box's underside, its piers and buttresses, the shop
+# recess (L2), the dock mouth (L1); the lift spine on local east
 
-func _trunk() -> void:
+func _stem() -> void:
 	var g := Plan.ground_y()
-	var y1 := Plan.dock_y()
-	var o := Plan.trunk_outline()
-	prism(o, g, y1, sh("wall"), {}, true, true, true)
-	# two shallow buttress piers per main face, under the podium's piers
-	for e in [0, 2, 4, 6]:
-		var fr := frame(o[e], o[(e + 1) % 8])
-		var tc: float = fr[3] * 0.5
-		for s in [-1.0, 1.0]:
-			var t: float = tc + s * Plan.PIER_T
-			fbox(fr, t - Plan.TRUNK_PIER_W * 0.5, t + Plan.TRUNK_PIER_W * 0.5, -0.5, Plan.TRUNK_PIER_OUT, g, y1, sh("pier"), true, true)
-	# a heavy buttress on each chamfer face, its head sloping back into the podium's underside
-	var gap := ((2.0 * Plan.HALF_PODIUM - Plan.CHAMF_PODIUM) - (2.0 * Plan.HALF_TRUNK - Plan.CHAMF_TRUNK)) / sqrt(2.0)
-	for e in [1, 3, 5, 7]:
-		var fr := frame(o[e], o[(e + 1) % 8])
-		var tc: float = fr[3] * 0.5
-		var prof := PackedVector2Array([Vector2(-0.5, g), Vector2(Plan.CHAMF_BUTT_OUT, g),
-			Vector2(Plan.CHAMF_BUTT_OUT, y1 - Plan.CHAMF_BUTT_HEAD), Vector2(gap - 0.2, y1), Vector2(-0.5, y1)])
-		fprism(fr, tc - Plan.CHAMF_BUTT_W * 0.5, tc + Plan.CHAMF_BUTT_W * 0.5, prof, sh("pier"))
-
-
-func _podium() -> void:
-	var y0 := Plan.dock_y()
-	var y1 := Plan.entry_y()
-	var sq := Plan.podium_outline()
-	var o := Plan.with_lift_notch(sq, Plan.HALF_PODIUM)
+	var y1 := Plan.box_y0()
+	var o := Plan.stem_outline()
 	var holes := {}
-	# the jeweller's shop recess (front, L2), the shopfront glass at its back
 	var sy := Plan.shop_y()
 	_add_hole(holes, o, Vector2(0, -1), {"tc": 0.0, "w": Plan.SHOP_RECESS_W, "y0": sy, "y1": sy + Plan.SHOP_RECESS_H,
 		"dep": Plan.SHOP_RECESS_DEEP, "floor_lift": 0.03,
-		"panes": [[0.0, Plan.SHOP_W, sy + 1.0, sy + 1.0 + Plan.SHOP_H, {"color": Plan.LIT, "cols": 4, "rows": 2, "bar": 0.02, "intensity": 1.0, "bottom_boost": 0.35, "top_dim": 0.2, "mullion": 0.3}]]})
-	# the armoured dock's mouth (local west, L1), glowing at the back
+		"panes": [[0.0, Plan.SHOP_W, sy + 1.0, sy + 1.0 + Plan.SHOP_H, {"color": Plan.LIT, "cols": 4, "rows": 1, "bar": 0.02, "intensity": 0.9, "bottom_boost": 0.35, "top_dim": 0.25, "mullion": 0.3}]]})
 	var dy := Plan.dock_y()
 	_add_hole(holes, o, Vector2(-1, 0), {"tc": 0.0, "w": Plan.MOUTH_W, "y0": dy, "y1": dy + Plan.MOUTH_H,
 		"dep": Plan.MOUTH_DEEP, "floor_lift": 0.03,
 		"panes": [[0.0, Plan.MOUTH_W - 2.0, dy + 0.5, dy + Plan.MOUTH_H - 1.5, {"color": Plan.LIT, "cols": 1, "rows": 1, "bar": 0.0, "intensity": 0.5, "bottom_boost": 0.6, "top_dim": 0.5, "mullion": 0.0}]]})
-	# the dark channels on the four chamfer faces, leading up to the slits
-	for nd in [Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1), Vector2(-1, -1)]:
-		_add_hole(holes, o, nd.normalized(), {"tc": 0.0, "w": Plan.CHANNEL_W, "y0": y0 + Plan.CHANNEL_Y0, "y1": y1 - Plan.CHANNEL_Y1, "dep": Plan.CHANNEL_DEEP})
-	prism(o, y0, y1, sh("wall"), holes, true, true, true)
-	# the slot's floor at L1 (the trunk is narrower than the podium)
-	box(Plan.HALF_PODIUM - Plan.LIFT_DEEP, Plan.HALF_PODIUM, y0 - 2.0, y0, -Plan.LIFT_W * 0.5, Plan.LIFT_W * 0.5, sh("wall"))
-	# the giant piers: two on each main face
+	prism(o, g, y1, sh("wall"), holes, false, true, true)
+	# the giant piers: two per main face, ground to the box (on local east clear of the spine)
 	for e in [0, 2, 4, 6]:
-		var fr := frame(sq[e], sq[(e + 1) % 8])
+		var fr := frame(o[e], o[(e + 1) % 8])
 		var tc: float = fr[3] * 0.5
+		var pt: float = Plan.STEM_PIER_T_EAST if e == 2 else Plan.PIER_T
 		for s in [-1.0, 1.0]:
-			var t: float = tc + s * Plan.PIER_T
-			fbox(fr, t - Plan.PIER_W * 0.5, t + Plan.PIER_W * 0.5, -0.3, Plan.PIER_OUT, y0, y1, sh("pier"), true, true)
+			var t: float = tc + s * pt
+			fbox(fr, t - Plan.STEM_PIER_W * 0.5, t + Plan.STEM_PIER_W * 0.5, -0.5, Plan.STEM_PIER_OUT, g, y1, sh("pier"), false, true)
+	# a buttress on each chamfer face
+	for e in [1, 3, 5, 7]:
+		var fr := frame(o[e], o[(e + 1) % 8])
+		var tc: float = fr[3] * 0.5
+		fbox(fr, tc - Plan.CHAMF_BUTT_W * 0.5, tc + Plan.CHAMF_BUTT_W * 0.5, -0.5, Plan.CHAMF_BUTT_OUT, g, y1, sh("pier"), false, true)
+
+
+## The lift spine: a lighter pier on local east from the ground to the box, flush with the box's
+## face; the slot is cut into it from L1 up.
+func _spine() -> void:
+	var r := Plan.lift_spine_rect()
+	var o := PackedVector2Array([Vector2(r.position.x, r.position.y), Vector2(r.end.x, r.position.y),
+		Vector2(r.end.x, r.end.y), Vector2(r.position.x, r.end.y)])
+	var g := Plan.ground_y()
+	var y1 := Plan.dock_y()
+	prism(o, g, y1, sh("frame"), {}, true, true, true)
+	prism(Plan.with_lift_notch(o, Plan.HALF_BOX), y1, Plan.box_y0(), sh("frame"), {}, false, false, true)
+	# the slot's back painted deep, L1 to the slot's head, so the dark slot reads against its frame
+	var xb := Plan.HALF_BOX - Plan.LIFT_DEEP + 0.05
+	rect(Vector3(xb, 0, 0), Vector3(0, 0, -1), UP, -Plan.LIFT_W * 0.5, Plan.LIFT_W * 0.5, y1, Plan.lift_slot_y1(), Vector3(1, 0, 0), sh("deep"))
 
 
 # ===========================================================================================
-# BODY: the chamfered body, door frame, slits; rim skirts; the lift tower
+# BOX: the sill, the box to L4 (flush on three sides), the body above L4 (the front set back),
+# the door frame, the slits, the lift cheeks, the cornice
+
+func _box() -> void:
+	var y0 := Plan.box_y0()
+	var ys := y0 + Plan.SILL_H
+	var y1 := Plan.entry_y()
+	var sq := Plan.box_outline()
+	var o := Plan.with_lift_notch(sq, Plan.HALF_BOX)
+	# the sill: a heavy band at the box's foot, proud, its underside the one shadow line
+	var sill := Plan.grow(sq, Plan.SILL_OUT)
+	prism(Plan.with_lift_notch(sill, sill[2].x), y0, ys, sh("pier"), {}, true, true, true)
+	var holes := {}
+	for nd in [Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1), Vector2(-1, -1)]:
+		_add_hole(holes, o, nd.normalized(), {"tc": 0.0, "w": Plan.CHANNEL_W, "y0": ys + Plan.CHANNEL_Y0, "y1": y1 - Plan.CHANNEL_Y1, "dep": Plan.CHANNEL_DEEP})
+	prism(o, ys, y1, sh("wall"), holes, true, false, true)
+	# piers: two on the front (below the terrace), north and west faces (these run on to the cornice)
+	var yc := Plan.top_y() - Plan.CORNICE_H
+	for e in [0, 4, 6]:
+		var fr := frame(sq[e], sq[(e + 1) % 8])
+		var tc: float = fr[3] * 0.5
+		var pt: float = y1 if e == 0 else yc
+		for s in [-1.0, 1.0]:
+			var t: float = tc + s * Plan.PIER_T
+			fbox(fr, t - Plan.PIER_W * 0.5, t + Plan.PIER_W * 0.5, -0.3, Plan.PIER_OUT, ys, pt, sh("pier"), true, false)
+	# the lift's two lighter cheeks on the east face, sill to cornice
+	var fe := frame(sq[2], sq[3])
+	for s in [-1.0, 1.0]:
+		var t: float = fe[3] * 0.5 + s * (Plan.LIFT_W * 0.5 + Plan.LIFT_CHEEK_W * 0.5)
+		fbox(fe, t - Plan.LIFT_CHEEK_W * 0.5, t + Plan.LIFT_CHEEK_W * 0.5, -0.3, Plan.LIFT_CHEEK_OUT, ys, yc, sh("frame"), true, false)
+
 
 func _body() -> void:
 	var y0 := Plan.entry_y()
-	var y1 := Plan.top_y()
-	var o := Plan.body_outline()
+	var yc := Plan.top_y() - Plan.CORNICE_H
+	var bo := Plan.body_outline()
+	var o := Plan.with_lift_notch(bo, Plan.HALF_BOX)
 	var holes := {}
 	# THE RICH DOOR: three nested reveals; at the back the door and the salon window
 	var back_panes := [
 		[0.0, Plan.DOOR_W, y0, y0 + Plan.DOOR_H, {"color": Plan.LIT, "cols": 2, "rows": 3, "bar": 0.03, "intensity": 0.75, "bottom_boost": 0.4, "top_dim": 0.2, "mullion": 0.2}],
-		[0.0, Plan.SALON_W, y0 + Plan.SALON_Y0, y0 + Plan.SALON_Y0 + Plan.SALON_H, {"color": Plan.LIT, "cols": 3, "rows": 2, "bar": 0.012, "intensity": 1.0, "bottom_boost": 0.35, "top_dim": 0.25, "mullion": 0.25}],
+		[0.0, Plan.SALON_W, y0 + Plan.SALON_Y0, y0 + Plan.SALON_Y0 + Plan.SALON_H, {"color": Plan.LIT, "cols": 3, "rows": 1, "bar": 0.012, "intensity": 1.0, "bottom_boost": 0.35, "top_dim": 0.25, "mullion": 0.25}],
 	]
 	var h: Dictionary = {}
 	for k in range(Plan.REVEALS - 1, -1, -1):
@@ -186,81 +204,27 @@ func _body() -> void:
 			nh["sub"] = [h]
 		h = nh
 	_add_hole(holes, o, Vector2(0, -1), h)
-	# the four chamfer slits in their reveals
+	# the four chamfer slits in their deep, wide reveals
 	for nd in [Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1), Vector2(-1, -1)]:
 		var slit := {"tc": 0.0, "w": Plan.SLIT_W, "y0": y0 + Plan.SLIT_Y0, "y1": y0 + Plan.SLIT_Y1, "dep": Plan.SLIT_DEEP,
-			"panes": [[0.0, Plan.SLIT_W, y0 + Plan.SLIT_Y0, y0 + Plan.SLIT_Y1, {"color": Plan.LIT_HOT, "cols": 1, "rows": 9, "bar": 0.006, "intensity": 1.05, "bottom_boost": 0.3, "top_dim": 0.15, "mullion": 0.3}]]}
-		_add_hole(holes, o, nd.normalized(), {"tc": 0.0, "w": Plan.SLIT_REVEAL_W, "y0": y0 + Plan.SLIT_Y0 - 2.0, "y1": y0 + Plan.SLIT_Y1 + 2.0,
-			"dep": Plan.SLIT_REVEAL_DEEP, "sub": [slit]})
-	prism(o, y0, y1, sh("wall"), holes, true, true, true)
-	# the piers: two pylons flanking the frame (they die into the sign band), two on the north,
-	# two on each side face
+			"panes": [[0.0, Plan.SLIT_W, y0 + Plan.SLIT_Y0, y0 + Plan.SLIT_Y1, {"color": Plan.LIT_HOT, "cols": 1, "rows": 1, "bar": 0.0, "intensity": 1.05, "bottom_boost": 0.3, "top_dim": 0.15, "mullion": 0.3}]]}
+		_add_hole(holes, o, nd.normalized(), {"tc": 0.0, "w": Plan.SLIT_REVEAL_W, "y0": y0 + Plan.SLIT_Y0 - 3.0, "y1": y0 + Plan.SLIT_Y1 + 3.0,
+			"dep": Plan.SLIT_REVEAL_DEEP, "sub": [slit], "back_kind": "deep"})
+	prism(o, y0, yc, sh("wall"), holes, true, false, true)
+	# the slot's head: stone from lift_slot_y1() to the cornice
+	box(Plan.HALF_BOX - Plan.LIFT_DEEP - 0.2, Plan.HALF_BOX, Plan.lift_slot_y1(), yc, -Plan.LIFT_W * 0.5 - 0.2, Plan.LIFT_W * 0.5 + 0.2, sh("wall"))
+	# the front pylons flanking the frame (they die into the sign band)
 	var py1 := Plan.sign_y0() - 2.0
-	var f0 := frame(o[0], o[1])
-	var f4 := frame(o[4], o[5])
+	var f0 := frame(bo[0], bo[1])
 	for s in [-1.0, 1.0]:
 		var t0: float = f0[3] * 0.5 + s * Plan.BODY_PIER_T
-		fbox(f0, t0 - Plan.BODY_PIER_W * 0.5, t0 + Plan.BODY_PIER_W * 0.5, -0.3, Plan.BODY_PIER_OUT, y0, py1, sh("pier"), true, true)
-		var t4: float = f4[3] * 0.5 + s * Plan.BODY_PIER_T
-		fbox(f4, t4 - Plan.BODY_PIER_W * 0.5, t4 + Plan.BODY_PIER_W * 0.5, -0.3, Plan.BODY_PIER_OUT, y0, y1, sh("pier"), true, true)
-		for e in [2, 6]:
-			var fr := frame(o[e], o[(e + 1) % 8])
-			var t: float = fr[3] * 0.5 + s * Plan.BODY_SIDE_PIER_T
-			fbox(fr, t - Plan.BODY_PIER_W * 0.5, t + Plan.BODY_PIER_W * 0.5, -0.3, Plan.BODY_PIER_OUT, y0, y1, sh("pier"), true, true)
-
-
-## The rim skirts: lead lean-tos from the podium's edge at L4 up against the body, round the
-## sides and the back; they end in vertical gables at the terrace and inside the lift tower.
-func _skirts() -> void:
-	var p := Plan.body_outline()
-	var q := Plan.podium_outline()
-	var ty := Plan.lift_tower_rect()
-	var split := ty.position.y + 1.0          # d -9: the chains end inside the lift tower
-	var b_chain := [[q[1], p[1]], [q[2], p[2]], [Vector2(q[2].x, split), Vector2(p[2].x, split)]]
-	var a_chain := [[Vector2(q[3].x, -split), Vector2(p[3].x, -split)], [q[3], p[3]], [q[4], p[4]], [q[5], p[5]], [q[6], p[6]], [q[7], p[7]], [q[0], p[0]]]
-	for ch in [b_chain, a_chain]:
-		_skirt_chain(ch, Plan.entry_y(), Plan.SKIRT_RISE)
-
-
-func _skirt_chain(ch: Array, y: float, rise: float) -> void:
-	var shd := sh("lead")
-	for i in ch.size() - 1:
-		var oa := _v3(ch[i][0], y)
-		var ob := _v3(ch[i + 1][0], y)
-		var ia := _v3(ch[i][1], y + rise)
-		var ib := _v3(ch[i + 1][1], y + rise)
-		var n := (ob - oa).cross(ia - oa).normalized()
-		if n.y < 0.0:
-			n = -n
-		b.quad(oa, ob, ib, ia, shd, n)
-	for end in [0, ch.size() - 1]:
-		var nb: int = 1 if end == 0 else ch.size() - 2
-		var o3 := _v3(ch[end][0], y)
-		var i3 := _v3(ch[end][1], y)
-		var it := _v3(ch[end][1], y + rise)
-		var n := (i3 - o3).cross(UP).normalized()
-		var toward := _v3(ch[nb][0], y) - o3
-		if n.dot(toward) > 0.0:
-			n = -n
-		_near = _near_srcs([o3, i3, it])
-		b.tri(o3, i3, it, sh("wall"), n)
-		_near = []
-
-
-## The lift tower: fills the east setback from L4, carries the slot up to lift_slot_y1() and a
-## solid head above it (the head house of the roof-walk stop).
-func _lift_tower() -> void:
-	var r := Plan.lift_tower_rect()
-	var o := PackedVector2Array([Vector2(r.position.x, r.position.y), Vector2(r.end.x, r.position.y),
-		Vector2(r.end.x, r.end.y), Vector2(r.position.x, r.end.y)])
-	var on := Plan.with_lift_notch(o, Plan.HALF_PODIUM)
-	prism(on, Plan.entry_y(), Plan.lift_slot_y1(), sh("pier"), {}, true, true, true)
-	box(r.position.x, r.end.x, Plan.lift_slot_y1(), Plan.lift_head_y1(), r.position.y, r.end.y, sh("pier"))
-	_edge_strips(o, Plan.lift_slot_y1(), Plan.lift_head_y1())
+		fbox(f0, t0 - Plan.BODY_PIER_W * 0.5, t0 + Plan.BODY_PIER_W * 0.5, -0.3, Plan.BODY_PIER_OUT, y0, py1, sh("pier"), true, false)
+	# the cornice band under the eaves, round the body
+	prism(Plan.grow(bo, Plan.CORNICE_OUT), yc, Plan.top_y(), sh("pier"), {}, true, true, true)
 
 
 # ===========================================================================================
-# ROOF: the lead roofs, the plinth, the lantern, the lid
+# ROOF: the lead roofs, the plinth, the pavilion, the lid
 
 func _roof() -> void:
 	var outer := Plan.body_outline()
@@ -292,27 +256,35 @@ func _lantern() -> void:
 	for i in 8:
 		var fr := frame(lo[i], lo[(i + 1) % 8])
 		holes[i] = [_hole_at(fr, {"tc": 0.0, "w": fr[3] - Plan.LANTERN_PIER, "y0": y0 + Plan.LANTERN_SILL, "y1": y1 - Plan.LANTERN_SILL, "dep": 0.6,
-			"panes": [[0.0, fr[3] - Plan.LANTERN_PIER, y0 + Plan.LANTERN_SILL, y1 - Plan.LANTERN_SILL, {"color": Plan.LIT_HOT, "cols": 3, "rows": 4, "bar": 0.015, "intensity": 1.0, "bottom_boost": 0.3, "top_dim": 0.1, "mullion": 0.35}]]})]
+			"panes": [[0.0, fr[3] - Plan.LANTERN_PIER, y0 + Plan.LANTERN_SILL, y1 - Plan.LANTERN_SILL, {"color": Plan.LIT_HOT, "cols": 2, "rows": 1, "bar": 0.008, "intensity": 0.8, "bottom_boost": 0.3, "top_dim": 0.4, "mullion": 0.45}]]})]
 	prism(lo, y0, y1, sh("pier"), holes, true, true, false)
 	prism(Plan.oct_outline(Plan.LID_HALF), y1, Plan.lid_y1(), sh("pier"), {}, true, true, true)
-	# a soft halo round the lantern so it reads from 600 m (crossed planes: seen from every side)
-	var c := Vector3(0, y0 + Plan.LANTERN_H * 0.5, -Plan.BODY_DC)
-	halo(c, Plan.LANTERN_HALF * 2.6, Plan.LIT, 0.22, 2.4)
+	# a soft halo hugging the glass: its top edge at the lid's underside, so the sky stays clear
+	var r := Plan.LANTERN_HALF * 1.35
+	halo(Vector3(0, y1 - r, -Plan.BODY_DC), r, Plan.LIT, 0.2, 2.4)
 
 
 # ===========================================================================================
-# FRONT: terrace parapet, vitrines, shop ledge, dock deck and hood, the sign
+# FRONT: terrace parapets, vitrines, shop ledge, dock deck and hood, the sign
 
 func _terrace() -> void:
 	var y := Plan.entry_y()
-	var d0 := -Plan.HALF_PODIUM
-	for s in [-1.0, 1.0]:
-		var xa: float = s * Plan.OPENING_HW
-		var xb: float = s * Plan.VITRINE_X0
-		box(minf(xa, xb), maxf(xa, xb), y, y + Plan.PARAPET_H, d0, d0 + Plan.PARAPET_T, sh("pier"))
+	var sq := Plan.box_outline()
+	var shd := sh("pier")
+	var hx := Plan.HALF_BOX - Plan.CHAMF_BOX
+	# the canyon edge, with the car's opening on the axis
+	var f0 := frame(sq[0], sq[1])
+	box(-hx, -Plan.OPENING_HW, y, y + Plan.PARAPET_H, -Plan.HALF_BOX, -Plan.HALF_BOX + Plan.PARAPET_T, shd, true, false)
+	box(Plan.OPENING_HW, hx, y, y + Plan.PARAPET_H, -Plan.HALF_BOX, -Plan.HALF_BOX + Plan.PARAPET_T, shd, true, false)
+	# the two front chamfer edges and the two short side edges (east: the bridge socket's rail)
+	var dz := Plan.BODY_D0 + Plan.CHAMF_BODY
+	for fr in [frame(sq[1], sq[2]), frame(sq[7], sq[0]),
+			frame(Vector2(Plan.HALF_BOX, sq[2].y), Vector2(Plan.HALF_BOX, dz)),
+			frame(Vector2(-Plan.HALF_BOX, dz), Vector2(-Plan.HALF_BOX, sq[7].y))]:
+		fbox(fr, 0.0, fr[3], -Plan.PARAPET_T, 0.0, y, y + Plan.PARAPET_H, shd, true, false)
 	# the warm floor in front of the door (painted: the big terrace cap carries no falloff)
 	var z0 := -Plan.BODY_D0
-	var warm := Color(Plan.LIT.r, Plan.LIT.g, Plan.LIT.b, 0.42)
+	var warm := Color(Plan.LIT.r, Plan.LIT.g, Plan.LIT.b, 0.3)
 	var clear := Color(Plan.LIT.r, Plan.LIT.g, Plan.LIT.b, 0.0)
 	var hw := Plan.FRAME_W * 0.5
 	var yy := y + 0.05
@@ -320,37 +292,42 @@ func _terrace() -> void:
 	b.overlay_poly(PackedVector3Array([Vector3(-hw, yy, z0), Vector3(hw, yy, z0), Vector3(hw + 6.0, yy, z0 + 11.0), Vector3(-hw - 6.0, yy, z0 + 11.0)]), [warm, warm, clear, clear], 1.0, 0.0)
 
 
+## Two 12 x 12 glass cases against the body's front, stone sides and lid; only the canyon face lit.
 func _vitrines() -> void:
 	var y0 := Plan.entry_y()
 	var y1 := y0 + Plan.VITRINE_H
-	var d0 := -Plan.HALF_PODIUM
+	var d0 := Plan.VITRINE_D0
 	var d1 := Plan.BODY_D0
-	var style := {"color": Plan.LIT, "cols": 2, "rows": 2, "bar": 0.01, "intensity": 0.72, "bottom_boost": 0.45, "top_dim": 0.2, "mullion": 0.3}
+	var lit := {"color": Plan.LIT, "cols": 2, "rows": 1, "bar": 0.01, "intensity": 0.3, "bottom_boost": 0.5, "top_dim": 0.7, "mullion": 0.3}
+	var dark := {"color": Plan.LIT, "cols": 1, "rows": 1, "bar": 0.0, "intensity": 0.1, "bottom_boost": 0.9, "top_dim": 0.95, "mullion": 0.0}
 	for s in [-1.0, 1.0]:
 		var xa: float = s * Plan.VITRINE_X0
 		var xb: float = s * Plan.VITRINE_X1
 		var x0 := minf(xa, xb)
 		var x1 := maxf(xa, xb)
-		box(x0, x1, y0, y1, d0, d1, Plan.DEEP)
-		# glass: the canyon face and the face toward the axis
+		box(x0, x1, y0, y1, d0, d1 + 0.5, sh("pier"), false, false)
 		var zf := -d0 + 0.05
-		wquad(Vector3(x0, y0, zf), Vector3(x1, y0, zf), Vector3(x1, y1, zf), Vector3(x0, y1, zf), Vector3(0, 0, 1), style)
+		wquad(Vector3(x0 + 0.8, y0, zf), Vector3(x1 - 0.8, y0, zf), Vector3(x1 - 0.8, y1, zf), Vector3(x0 + 0.8, y1, zf), Vector3(0, 0, 1), lit)
 		var xi: float = xa - s * 0.05
 		var n := Vector3(-s, 0, 0)
-		wquad(Vector3(xi, y0, -d0), Vector3(xi, y0, -d1), Vector3(xi, y1, -d1), Vector3(xi, y1, -d0), n, style)
-		# the stone lid
-		box(x0 - 0.5, x1 + 0.5, y1, y1 + Plan.VITRINE_LID, d0 - 0.5, d1, sh("pier"))
+		var za := -d0 - 0.8
+		var zb := -d1 + 0.8
+		if s > 0.0:
+			wquad(Vector3(xi, y0, za), Vector3(xi, y0, zb), Vector3(xi, y1, zb), Vector3(xi, y1, za), n, dark)
+		else:
+			wquad(Vector3(xi, y0, zb), Vector3(xi, y0, za), Vector3(xi, y1, za), Vector3(xi, y1, zb), n, dark)
+		box(x0 - 0.5, x1 + 0.5, y1, y1 + Plan.VITRINE_LID, d0 - 0.5, d1 + 0.5, sh("pier"))
 
 
 func _shop_ledge() -> void:
 	var y := Plan.shop_y()
 	var hw := Plan.LEDGE_W * 0.5
-	box(-hw, hw, y - Plan.LEDGE_SLAB, y, -Plan.HALF_PODIUM - Plan.LEDGE_OUT, -Plan.HALF_PODIUM + 0.2, sh("pier"))
+	box(-hw, hw, y - Plan.LEDGE_SLAB, y, -Plan.HALF_STEM - Plan.LEDGE_OUT, -Plan.HALF_STEM + 0.2, sh("pier"))
 
 
 func _dock() -> void:
 	var y := Plan.dock_y()
-	var x := -Plan.HALF_PODIUM
+	var x := -Plan.HALF_STEM
 	box(x - Plan.DECK_OUT, x + 0.2, y - Plan.DECK_SLAB, y, -Plan.DECK_W * 0.5, Plan.DECK_W * 0.5, sh("pier"))
 	var hy := y + Plan.MOUTH_H
 	box(x - Plan.HOOD_OUT, x + 0.2, hy, hy + Plan.HOOD_H, -Plan.HOOD_W * 0.5, Plan.HOOD_W * 0.5, sh("pier"))
@@ -381,6 +358,10 @@ func _col(p: Vector3, n: Vector3, kind: String) -> Color:
 			c = Plan.DEEP.lerp(Plan.stone_col(Plan.wall_base(n), p, n), 0.3)
 		"edge":
 			c = Plan.stone_col(Plan.PIER, p, n).lerp(Plan.EDGE, EDGE_MIX)
+		"frame":
+			c = Plan.stone_col(Plan.FRAME, p, n)
+		"deep":
+			c = Plan.DEEP.lerp(Plan.stone_col(Plan.wall_base(n), p, n), 0.12)
 		"lead":
 			c = Plan.DEEP
 		_:
@@ -639,7 +620,7 @@ func _pocket(fr: Array, o: float, h: Dictionary) -> void:
 	rect(A + T * t1, N, UP, od, o, y0, y1, -T, rs)
 	rect(A + T * t0 + UP * (y0 + float(h.get("floor_lift", 0.0))), T, N, 0.0, t1 - t0, od, o, UP, rs)
 	rect(A + T * t0 + UP * y1, T, N, 0.0, t1 - t0, od, o, -UP, rs)
-	wall(fr, t0, t1, y0, y1, od, h.get("sub", []), sh("back"))
+	wall(fr, t0, t1, y0, y1, od, h.get("sub", []), sh(String(h.get("back_kind", "back"))))
 	var tm := (t0 + t1) * 0.5
 	for pn in h.get("panes", []):
 		var pc: float = tm + float(pn[0])

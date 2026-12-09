@@ -15,72 +15,92 @@ extends RefCounted
 ##                            side canyon (30 m), facing VALMONT's east flank. Local east = world
 ##                            south (toward THE COURIER), local north = world east, local west =
 ##                            world north. Installing is a later step (not in this folder).
-##   silhouette ............. A CUT JEWEL BOX WITH ONE LANTERN. The lowest hero of the row: a broad
-##                            closed box with deep 45-degree chamfered corners (a cut stone) up to
-##                            L5 (316), low lead roofs pitched up from its eaves to ONE blunt
-##                            octagonal glass lantern (34 m across) under a flat stone lid (top
-##                            lid_y1() = 360). Below L4 a broad podium (+-58, chamfers 18), below
-##                            L1 the chamfered trunk on four chamfer buttresses into the haze.
+##   silhouette ............. A CUT JEWEL BOX ON A STEM, WITH ONE LANTERN. The lowest hero of the row.
+##                            THE BOX is the widest mass: +-HALF_BOX (116 m square, chamfers
+##                            CHAMF_BOX 18, a cut stone) from box_y0() (L2 + BOX_ABOVE_L2 = 106) to
+##                            L5 (316), 210 m of closed stone, flush on three sides; on the front its
+##                            upper part (L4..L5) is set back TERRACE_D for the terrace, a loggia cut
+##                            into the box. Under it a heavy SILL band (SILL_H, SILL_OUT proud) and
+##                            a 13 m overhang casting one clear shadow line. Below: THE STEM, a
+##                            narrower chamfered shaft +-HALF_STEM (90 m) from the ground to the
+##                            box, carried by giant piers to +-HALF_STEM + STEM_PIER_OUT (50) and
+##                            four chamfer buttresses, into the haze. On top: a cornice band at L5,
+##                            low lead roofs (ROOF_RISE 12) pitched up from the eaves to ONE broad
+##                            low octagonal GLASS PAVILION (42 m across, 15 m of tall glass) under a
+##                            flat lid overhanging 4 m (top lid_y1() = 351).
 ##                            Different from: the casino (organ-pipe bundle, fan crown), THE
 ##                            COURIER (stepped slab, clock drum, mast), MERIDIAN (hip and light
-##                            columns), VALMONT (pavilion + statue at 790), and the other five of
-##                            the row (blade + sky hole, arch screen + fly tower, cube + lettered
-##                            lid, sheer block + cornice, oriel tower + pergola): the only chamfered
-##                            plan, the only low hero, the only octagonal lantern.
-##   signature features ..... 1. THE LANTERN: octagonal glass drum (LANTERN_HALF), eight stone
-##                               corner piers, flat lid; lit evenly warm gold.
+##                            columns), VALMONT (pavilion + statue at 790), the backdrop BEACON
+##                            TOWER (slim octagon + drum: here a broad SQUARE box wider than its
+##                            stem, a low broad pavilion), and the other five of the row: the only
+##                            box wider than its shaft, the only chamfered plan, the only low hero.
+##   signature features ..... 1. THE PAVILION: octagonal glass drum (LANTERN_HALF), tall glazing
+##                               (two lights per face, thin bars), eight stone corner piers, a flat
+##                               lid with a thick edge; lit evenly warm gold.
 ##                            2. FOUR CHAMFER SLITS ("four gems at the corners"): one tall lit slit
-##                               per body chamfer face (SLIT_*), in a deep reveal.
+##                               per body chamfer face (SLIT_*), in a 14 m DEEP-toned outer reveal.
 ##                            3. ESTREL in 9 m lit capitals on the front's sign band (SIGN_*).
 ##                            4. THE SALON WINDOW: one tall lit window over the door, inside the
 ##                               door's stepped frame (SALON_*), clean glass, two thin bars.
-##   human-scale places ..... * THE RICH DOOR, L4 (entry_y()), local south (world west): a tall
-##                              narrow portal DOOR_W x DOOR_H with bronze doors at the back of a
-##                              FRAME_W x FRAME_H stepped frame (three 2 m reveals) that also holds
-##                              the salon window; ESTREL above; a bronze canopy and two lamp
-##                              standards (front pass). Square-headed, vertical, slim.
-##                            * THE WEST TERRACE, L4: the podium's front strip between the two
-##                              VITRINE pavilions (lit glass cases with a stone lid, glass and glow
-##                              only), terrace_rect(). Parapet on the open (canyon) edge with an
-##                              opening on the axis for the car. THE LANDING: landing_rect(),
-##                              16 x 10 on the axis in front of the door, under the canopy's edge.
-##                            * THE JEWELLER'S SHOP, L2 (shop_y()), local south: a lit vitrine
-##                              shopfront in a recess, on a railed ledge (LEDGE_*) on coved corbels.
-##                            * THE ARMOURED DOCK, L1 (dock_y()), local west (world north): a deep
-##                              sally-port mouth (MOUTH_*) glowing at the back under a heavy hood,
-##                              a round strongroom door (flat dark steel disc in a square stone
-##                              frame) in its back wall, a deck (DECK_*), guard lamps, an armoured
-##                              van, two guards.
-##   what is lit ............ the lantern, the four slits, the salon window, the door and canopy,
-##                            ESTREL, the two vitrines, terrace lamps, the shop, the dock's mouth
-##                            and guard lamps, the lift cab. ONLY three window runs in all (the
-##                            cutters' workshop on local north, one lit). Very dark otherwise; lit
-##                            share near the casino's at mid_front, low at front_full.
+##   human-scale places ..... * THE RICH DOOR, L4 (entry_y()), local south (world west), on the set-
+##                              back front face (d BODY_D0): a tall narrow portal DOOR_W x DOOR_H
+##                              with bronze doors at the back of a FRAME_W x FRAME_H stepped frame
+##                              (three 2 m reveals) that also holds the salon window; ESTREL above;
+##                              a bronze canopy and two lamp standards (pass 3).
+##                            * THE WEST TERRACE, L4: the box's top in front of the set-back face,
+##                              d -HALF_BOX .. BODY_D0, x +-(HALF_BOX - CHAMF_BOX) plus the two
+##                              chamfer bands; terrace_rect(). Two VITRINES (12 x 12 x 16 lit glass
+##                              cases, stone sides, stone lid) stand against the body's front at
+##                              x +-VITRINE_X0..X1, 4 m back from the canyon edge. Parapet / rail on
+##                              every open edge (the front edge, both box chamfer edges, both short
+##                              side edges x = +-HALF_BOX), an opening on the axis for the car.
+##                              THE LANDING: landing_rect(), 16 x 10 on the axis before the door.
+##                              BRIDGE SOCKET: bridge_socket_rect(), 4 m of the local-east short edge
+##                              (x = +HALF_BOX), toward the flight deck: a rail now, a bridge later.
+##                            * THE JEWELLER'S SHOP, L2 (shop_y()), local south, on the STEM's front
+##                              under the box's overhang: a lit shopfront in a recess, on a railed
+##                              ledge (LEDGE_*), the box's sill above it as its roof.
+##                            * THE ARMOURED DOCK, L1 (dock_y()), local west (world north), on the
+##                              stem: a deep sally-port mouth (MOUTH_*) glowing at the back under a
+##                              heavy hood, a round strongroom door (flat dark steel disc in a square
+##                              stone frame) in its back wall, a deck (DECK_*), guard lamps, an
+##                              armoured van, two guards.
+##   what is lit ............ the pavilion, the four slits, the salon window, the door and canopy,
+##                            ESTREL, the two vitrines' canyon faces only (dimmer than the salon),
+##                            terrace lamps, the shop, the dock's mouth and guard lamps, the lift
+##                            cab. ONLY three window runs in all (the cutters' workshop on local
+##                            north, one lit). Very dark otherwise.
 ##   downstairs ............. L2 the jeweller's shop (public), L1 the armoured dock (strongrooms),
-##                            below L1 the calm chamfered trunk, blind, on a buttress at each
-##                            chamfer and two shallow buttress piers per face, into the fog.
-##   the lift ............... ONE slot LIFT_W x LIFT_DEEP on local EAST (world south, toward THE
-##                            COURIER's back), on the axis (d 0), cut into the podium's east face
-##                            from L1 and continued in the LIFT TOWER (lift_tower_rect()), a block
-##                            that fills the 8 m setback from L4 to lift_head_y1(); the slot ends at
-##                            lift_slot_y1() under the tower's head. Stops: LIFT_STOPS (L1
-##                            strongrooms, L2 shop, L4 terrace side door, L5 roof walk at the eave
-##                            beside the head house).
+##                            below L1 the stem, blind, on its giant piers and chamfer buttresses.
+##   the lift ............... ONE slot LIFT_W x LIFT_DEEP on local EAST (world south), on the axis
+##                            (d 0), at x = HALF_BOX. Below the box it is cut into THE LIFT SPINE
+##                            (lift_spine_rect(): a pier x HALF_STEM..HALF_BOX, d +-LIFT_SPINE_HW,
+##                            ground to box_y0(), in a lighter "frame" stone), from L1; through the
+##                            box it is a notch in the box's east face flanked by two lighter
+##                            cheek piers (LIFT_CHEEK_*), up to lift_slot_y1() (under the cornice).
+##                            NOTHING of the lift stands above the eaves. Stops LIFT_STOPS: L1
+##                            (strongrooms), L2 (shop back), L4 (the sale rooms' back hall: an
+##                            INTERIOR stop; the route to the terrace runs through the building to
+##                            the front door), L5 (top stop, interior, under the roof; a stair and
+##                            hatch lead up to THE ROOF WALK, roof_walk_rect(): the plinth's ring on
+##                            the pavilion's local-east side, 6 x 10 at roof_walk_y()).
+##                            lift_stop_rect(layer) = the landing floor in front of the cab door.
 ##   parts and seams ........ (pass 1: everything is in regions/massing.gd, marked by part)
-##                            podium  ground_y() .. entry_y()   trunk, podium, rim skirts' base,
-##                                                               shop recess, dock mouth, lower lift
-##                            body    entry_y() .. top_y()       chamfered body, slits, door frame,
-##                                                               salon window, ESTREL, rim skirts,
-##                                                               lift tower
-##                            roof    top_y() .. lid_y1()        lead roofs, plinth, lantern, lid
-##                            front   add-ons                    canopy, vitrines, terrace parapet,
-##                                                               lamps, shop ledge, dock deck + hood
-##                            Seams: L4 (entry_y()), L5 (top_y()). Each part closes its own top and
-##                            bottom. Build time target: well under 3 s.
+##                            stem    ground_y() .. box_y0()     stem, piers, buttresses, spine,
+##                                                               shop recess, dock mouth
+##                            box     box_y0() .. top_y()        sill, box (to L4), body (L4..L5,
+##                                                               set back on the front only), door
+##                                                               frame, salon, slits, ESTREL,
+##                                                               cheeks, cornice
+##                            roof    top_y() .. lid_y1()        lead roofs, plinth, pavilion, lid
+##                            front   add-ons                    canopy, vitrines, parapets, lamps,
+##                                                               shop ledge, dock deck + hood
+##                            Seams: box_y0(), L4 (entry_y()), L5 (top_y()). Each part closes its own
+##                            top and bottom. Build time target: well under 3 s.
 ## ===========================================================================================
 ##
 ## AXES (as in the open world): x east, d = depth NORTH, world z = -d, y up. The building's axis is
-## x = 0, d = 0 (the body and the lantern sit BODY_DC north of it: the terrace takes the front).
+## x = 0, d = 0 (the body above L4 and the pavilion sit BODY_DC north of it: the terrace takes the front).
 ## The FRONT is the SOUTH face (toward -d, world +z); the home camera looks north.
 ##
 ## HEIGHTS only through OpenPlan.layer_y(i) (i = 0..7 for L1..L8). Defaults (gap 80, depth 450):
@@ -95,79 +115,83 @@ const Light = preload("res://tower/light.gd")
 
 const NAME := "ESTREL"
 const LOT := 120.0
-const PROUD := 3.0             ## piers / buttresses may stand this far proud of a tier's outline
+const LIMIT := 60.0            ## no solid but a named add-on beyond +-LIMIT (the street contract)
+const PROUD := 1.5             ## piers / bands may stand this far proud of the box (58 + 1.5 < 60)
 
 ## Shared face colours (no fog in the design scene: the colours on screen). As tower/ and press/.
 const WALL := Color("#1e2c32")        ## faces looking north / south
 const WALL_X := Color("#223238")      ## faces looking east / west, a step lighter
 const PIER := Color("#283840")        ## pier and rib fronts
+const FRAME := Color("#30444c")       ## the lift's lighter stone frame (spine, cheeks)
 const DEEP := Color("#10181d")        ## recesses, undersides, roofs, every face looking up / down
 const LIT := Color("#d08e4d")         ## warm strips and windows (amber only as light)
-const LIT_HOT := Color("#f6c27a")     ## the lantern's heart, the sign, the slits' cores
+const LIT_HOT := Color("#f6c27a")     ## the pavilion's heart, the sign, the slits' cores
 const EDGE := Color("#6f8b93")        ## the light the thin edge strips lean toward
 const TEAL := Color("#3c5764")        ## the city's haze teal: the stone's light end
 
 ## Layers (indices into OpenPlan.layer_y).
 const DOCK_LAYER := 0          ## L1: the armoured dock floor (local west) and the lift's bottom
 const SHOP_LAYER := 1          ## L2: the jeweller's shop (local south)
-const ENTRY_LAYER := 3         ## L4: THE RICH DOOR, the terrace, the landing; seam podium | body
-const TOP_LAYER := 4           ## L5: the body's eaves; seam body | roof
+const ENTRY_LAYER := 3         ## L4: THE RICH DOOR, the terrace, the landing; seam box | body
+const TOP_LAYER := 4           ## L5: the eaves; seam box | roof
 const LIFT_STOPS := [0, 1, 3, 4]
 
 ## ---- tiers (m) --------------------------------------------------------------------------
-## trunk: ground .. L1, square +-HALF_TRUNK with CHAMF_TRUNK chamfers
-const HALF_TRUNK := 56.0
-const CHAMF_TRUNK := 18.0
-## podium: L1 .. L4, square +-HALF_PODIUM with CHAMF_PODIUM chamfers
-const HALF_PODIUM := 58.0
+## THE STEM: ground .. box_y0(), square +-HALF_STEM with CHAMF_STEM chamfers
+const HALF_STEM := 45.0
+const CHAMF_STEM := 14.0
+## THE BOX: box_y0() .. L5, square +-HALF_BOX with CHAMF_BOX chamfers; above L4 its front is set
+## back to BODY_D0 (the terrace), the other three faces run flush to the eaves.
+const HALF_BOX := 58.0
 const HALF_A := 58.0           ## (alias used by fly_cam.gd for the home pose)
-const CHAMF_PODIUM := 18.0
-## body: L4 .. L5, x +-BODY_HX, d BODY_D0 .. BODY_D1, chamfers CHAMF_BODY. The front is set back
-## TERRACE_D from the podium's front edge, the other three sides SETBACK.
-const BODY_HX := 50.0
+const CHAMF_BOX := 18.0
+const BOX_ABOVE_L2 := 26.0     ## the box's underside: L2 + 26 (the shop sits under its overhang)
+const SILL_H := 5.0            ## the sill band at the box's foot ...
+const SILL_OUT := 1.5          ## ... this far proud (to 59.5)
+const CORNICE_H := 3.0         ## the cornice band under the eaves ...
+const CORNICE_OUT := 1.2       ## ... this far proud
+## the body = the box above L4: x +-HALF_BOX, d BODY_D0 .. HALF_BOX, chamfers CHAMF_BOX
+const BODY_HX := HALF_BOX
 const BODY_D0 := -42.0
-const BODY_D1 := 50.0
-const BODY_DC := 4.0           ## the body's (and the lantern's) centre in d
-const CHAMF_BODY := 16.0
+const BODY_D1 := HALF_BOX
+const BODY_DC := 8.0           ## the body's (and the pavilion's) centre in d
+const CHAMF_BODY := CHAMF_BOX
 const TERRACE_D := 16.0
-const SETBACK := 8.0
-## the rim skirts: lead lean-tos from the podium's edge (at L4) up against the body
-const SKIRT_RISE := 10.0
-## the roof: lead planes from the body's eaves (L5) up to the lantern's plinth
+## the roof: lead planes from the eaves (L5) up to the pavilion's plinth
 const ROOF_RISE := 12.0
-## the lantern (an octagon: regular, so chamfer = half x OCT)
+## THE PAVILION (an octagon: regular, so chamfer = half x OCT)
 const OCT := 0.5858            ## 2 - sqrt(2): the chamfer of a regular octagon per unit half width
-const PLINTH_HALF := 20.0
+const PLINTH_HALF := 27.0      ## the plinth's ring (PLINTH_HALF - LANTERN_HALF = 6 m) is the roof walk
 const PLINTH_BELOW := 2.0      ## the plinth starts this far below the roof's top (buried)
-const PLINTH_H := 4.0          ## ... and stands this far above it
-const LANTERN_HALF := 17.0     ## across flats 34 m (30 in the brief: lost at 600 m)
-const LANTERN_H := 22.0        ## the glass drum
-const LANTERN_PIER := 2.6      ## the stone corner piers (glass between them)
-const LANTERN_SILL := 1.0      ## stone above and below the glass
-const LID_HALF := 19.5
-const LID_H := 6.0
+const PLINTH_H := 3.0          ## ... and stands this far above it
+const LANTERN_HALF := 21.0     ## across flats 42 m: low and broad, a skylight pavilion
+const LANTERN_H := 15.0        ## the glass drum
+const LANTERN_PIER := 2.4      ## the stone corner piers (glass between them)
+const LANTERN_SILL := 0.8      ## stone above and below the glass
+const LID_HALF := 25.0         ## overhangs the glass by 4 m
+const LID_H := 5.0             ## a thick edge
 
 ## ---- the giant pier rhythm -----------------------------------------------------------------
-## podium (L1 .. L4): two big piers on each main face, at t = +-PIER_T from the face centre
+## stem (ground .. box_y0()): two giant piers on each main face at t = +-PIER_T (on local east at
+## +-STEM_PIER_T_EAST, clear of the lift spine) and a buttress on each chamfer face
 const PIER_T := 16.0
-const PIER_W := 6.0
-const PIER_OUT := 2.5
-## trunk (ground .. L1): two shallow buttress piers per main face (under the podium's piers) and a
-## heavy buttress on each chamfer face whose head slopes back into the podium's underside
-const TRUNK_PIER_W := 8.0
-const TRUNK_PIER_OUT := 3.0
+const STEM_PIER_W := 9.0
+const STEM_PIER_OUT := 5.0     ## to +-50
+const STEM_PIER_T_EAST := 26.0
 const CHAMF_BUTT_W := 10.0
-const CHAMF_BUTT_OUT := 4.0
-const CHAMF_BUTT_HEAD := 26.0  ## the sloped head's height under L1
-## podium chamfer channels: one deep dark vertical channel per podium chamfer face, leading the eye
-## up to the slit above (calm, unlit)
+const CHAMF_BUTT_OUT := 5.0
+## box (box_y0() .. L5): two piers on the north and west faces, front pylons above L4, none on
+## the east (the lift's frame is that face's one composition); the box's front below L4 carries
+## two piers too
+const PIER_W := 6.0
+const PIER_OUT := 1.5          ## to 59.5
+## box chamfer channels: one deep dark vertical channel per box chamfer face under L4, leading the
+## eye up to the slit above (calm, unlit)
 const CHANNEL_W := 6.0
 const CHANNEL_DEEP := 2.0
-const CHANNEL_Y0 := 24.0       ## above L1
+const CHANNEL_Y0 := 18.0       ## above box_y0() + SILL_H
 const CHANNEL_Y1 := 14.0       ## below L4
-## body (L4 .. L5): two pylons flanking the door frame on the front, two piers on each other face
-const BODY_PIER_T := 16.0      ## front: pylons at x +-BODY_PIER_T; north the same
-const BODY_SIDE_PIER_T := 18.0 ## east / west: +-this from the body's centre (d BODY_DC)
+const BODY_PIER_T := 16.0      ## the front pylons at x +-BODY_PIER_T (L4 .. the sign band)
 const BODY_PIER_W := 5.0
 const BODY_PIER_OUT := 2.0
 
@@ -185,7 +209,7 @@ const SALON_H := 28.0
 ## the sign band above the frame
 const SIGN_LETTER := 9.0
 const SIGN_Y0 := 13.0          ## the letters' foot BELOW top_y()
-const CANOPY_W := 16.0         ## (front pass) bronze canopy over the door, its underside ...
+const CANOPY_W := 16.0         ## (pass 3) bronze canopy over the door, its underside ...
 const CANOPY_Y := 20.0         ## ... this far above entry_y() ...
 const CANOPY_OUT := 6.0        ## ... reaching this far out over the landing
 
@@ -195,32 +219,36 @@ const PARAPET_T := 0.6
 const OPENING_HW := 8.0        ## the car's opening in the canyon-edge parapet, on the axis
 const LANDING_W := 16.0
 const LANDING_D := 10.0
-## the vitrine pavilions closing the terrace's two ends: x +-VITRINE_X0 .. +-VITRINE_X1, from the
-## parapet's inner face back to the body's front, VITRINE_H tall (glass), with a stone lid
-const VITRINE_X0 := 28.0
-const VITRINE_X1 := 40.0
+## the two vitrines: x +-VITRINE_X0 .. +-VITRINE_X1, d VITRINE_D0 .. BODY_D0 (against the body's
+## front, VITRINE_BACK from the canyon edge), VITRINE_H of glass, a stone lid
+const VITRINE_X0 := 26.0
+const VITRINE_X1 := 38.0
+const VITRINE_BACK := 4.0
+const VITRINE_D0 := -HALF_BOX + VITRINE_BACK     ## -54: 12 x 12
 const VITRINE_H := 16.0
 const VITRINE_LID := 2.0
+## the bridge socket: on the terrace's local-east short edge (x = +HALF_BOX), this wide
+const SOCKET_W := 4.0
 
 ## ---- the four chamfer slits (body chamfer faces), above entry_y() ------------------------
 const SLIT_W := 4.0
 const SLIT_Y0 := 6.0
 const SLIT_Y1 := 58.0
 const SLIT_DEEP := 3.0
-const SLIT_REVEAL_W := 9.0     ## the outer reveal round the slit
-const SLIT_REVEAL_DEEP := 1.5
+const SLIT_REVEAL_W := 14.0    ## the outer DEEP-toned reveal round the slit
+const SLIT_REVEAL_DEEP := 3.0
 
-## ---- THE JEWELLER'S SHOP (L2, local south) ------------------------------------------------
-const SHOP_W := 18.0           ## the lit shopfront ...
+## ---- THE JEWELLER'S SHOP (L2, local south, on the stem) -----------------------------------
+const SHOP_W := 16.0           ## the lit shopfront ...
 const SHOP_H := 9.0
-const SHOP_RECESS_W := 24.0    ## ... at the back of a recess in the podium's front
+const SHOP_RECESS_W := 22.0    ## ... at the back of a recess in the stem's front
 const SHOP_RECESS_H := 14.0
 const SHOP_RECESS_DEEP := 3.0
-const LEDGE_W := 24.0          ## the railed ledge in front (side canyon: at most 8 m out)
+const LEDGE_W := 22.0          ## the railed ledge in front (side canyon: at most 8 m out)
 const LEDGE_OUT := 8.0
 const LEDGE_SLAB := 1.5
 
-## ---- THE ARMOURED DOCK (L1, local west = world north) --------------------------------------
+## ---- THE ARMOURED DOCK (L1, local west = world north, on the stem) ------------------------
 const MOUTH_W := 20.0
 const MOUTH_H := 16.0
 const MOUTH_DEEP := 14.0
@@ -230,14 +258,16 @@ const HOOD_OUT := 5.0
 const DECK_W := 16.0           ## the deck in front of the mouth (along the face) ...
 const DECK_OUT := 8.0          ## ... and out: local west faces world north, a 30 m side canyon: 8 m max
 const DECK_SLAB := 2.0
-const VAULT_D := 14.0          ## (lower-levels pass) the round strongroom door in the back wall
+const VAULT_D := 14.0          ## (pass 4) the round strongroom door in the back wall
 
 ## ---- THE LIFT (local east = world south) -------------------------------------------------
 const LIFT_W := 8.0
 const LIFT_DEEP := 4.0
-const LIFT_TOWER_HW := 10.0    ## the lift tower: d -10 .. 10, from the body's east face out to the
-const LIFT_HEAD_H := 14.0      ## podium's; its solid head above top_y() ...
-const LIFT_SLOT_TOP := 8.0     ## ... the slot ends this far above top_y()
+const LIFT_SPINE_HW := 10.0    ## the spine below the box: d +-10, x HALF_STEM .. HALF_BOX
+const LIFT_CHEEK_W := 5.0      ## the two lighter cheek piers flanking the slot on the box ...
+const LIFT_CHEEK_OUT := 1.5    ## ... this far proud
+const LIFT_SLOT_END := 4.0     ## the slot ends this far under the cornice band
+const LIFT_LANDING_D := 4.0    ## each stop's landing floor in front of the cab door (inside)
 
 
 # ===========================================================================================
@@ -259,18 +289,28 @@ static func shop_y() -> float:
 	return OpenPlan.layer_y(SHOP_LAYER)
 
 
-## THE RICH DOOR's floor, the terrace, the landing; seam podium | body.
+## The box's underside (the sill's foot); seam stem | box.
+static func box_y0() -> float:
+	return shop_y() + BOX_ABOVE_L2
+
+
+## THE RICH DOOR's floor, the terrace, the landing; the front's setback.
 static func entry_y() -> float:
 	return OpenPlan.layer_y(ENTRY_LAYER)
 
 
-## The body's eaves (L5); seam body | roof.
+## The eaves (L5); seam box | roof.
 static func top_y() -> float:
 	return OpenPlan.layer_y(TOP_LAYER)
 
 
 static func roof_top_y() -> float:
 	return top_y() + ROOF_RISE
+
+
+## The roof walk's floor: the plinth's top.
+static func roof_walk_y() -> float:
+	return roof_top_y() + PLINTH_H
 
 
 static func lantern_y0() -> float:
@@ -290,17 +330,13 @@ static func sign_y0() -> float:
 
 
 static func lift_slot_y1() -> float:
-	return top_y() + LIFT_SLOT_TOP
-
-
-static func lift_head_y1() -> float:
-	return top_y() + LIFT_HEAD_H
+	return top_y() - CORNICE_H - LIFT_SLOT_END
 
 
 ## The stone's soft height gradient [y, extra brightness] (Light.stone): darker low in the fog,
-## lighter toward the lantern. Every part paints with stone_col(), so the seams match.
+## lighter toward the pavilion. Every part paints with stone_col(), so the seams match.
 static func stone_lift() -> Array:
-	return [[ground_y(), -0.35], [dock_y(), 0.0], [entry_y(), 0.45], [top_y(), 0.75], [lid_y1(), 0.9]]
+	return [[ground_y(), -0.35], [dock_y(), 0.0], [box_y0(), 0.3], [entry_y(), 0.5], [top_y(), 0.75], [lid_y1(), 0.9]]
 
 
 # ===========================================================================================
@@ -314,24 +350,36 @@ static func cham(x0: float, x1: float, d0: float, d1: float, c: float) -> Packed
 		Vector2(x1 - c, d1), Vector2(x0 + c, d1), Vector2(x0, d1 - c), Vector2(x0, d0 + c)])
 
 
-static func trunk_outline() -> PackedVector2Array:
-	return cham(-HALF_TRUNK, HALF_TRUNK, -HALF_TRUNK, HALF_TRUNK, CHAMF_TRUNK)
+static func stem_outline() -> PackedVector2Array:
+	return cham(-HALF_STEM, HALF_STEM, -HALF_STEM, HALF_STEM, CHAMF_STEM)
 
 
-static func podium_outline() -> PackedVector2Array:
-	return cham(-HALF_PODIUM, HALF_PODIUM, -HALF_PODIUM, HALF_PODIUM, CHAMF_PODIUM)
+static func box_outline() -> PackedVector2Array:
+	return cham(-HALF_BOX, HALF_BOX, -HALF_BOX, HALF_BOX, CHAMF_BOX)
 
 
+## The box above L4: the front set back to BODY_D0.
 static func body_outline() -> PackedVector2Array:
 	return cham(-BODY_HX, BODY_HX, BODY_D0, BODY_D1, CHAMF_BODY)
 
 
-## A regular octagon of half width h round the lantern's centre (0, BODY_DC).
+## An outline grown by g on every edge (chamfered rectangles only): for the sill and cornice.
+static func grow(o: PackedVector2Array, g: float) -> PackedVector2Array:
+	var x0 := o[7].x
+	var x1 := o[2].x
+	var d0 := o[0].y
+	var d1 := o[4].y
+	var c := x1 - o[1].x
+	return cham(x0 - g, x1 + g, d0 - g, d1 + g, c + g * (sqrt(2.0) - 1.0))
+
+
+## A regular octagon of half width h round the pavilion's centre (0, BODY_DC).
 static func oct_outline(h: float) -> PackedVector2Array:
 	return cham(-h, h, BODY_DC - h, BODY_DC + h, h * OCT)
 
 
-## Inserts the lift slot as a notch into an outline's east edge (x = x_face, d +-LIFT_W/2).
+## Inserts the lift slot as a notch into an outline's east edge (x = x_face, d +-LIFT_W/2); the
+## slot's back is always at x = HALF_BOX - LIFT_DEEP (one plane from L1 to the eaves).
 static func with_lift_notch(o: PackedVector2Array, x_face: float) -> PackedVector2Array:
 	var out := PackedVector2Array()
 	var hw := LIFT_W * 0.5
@@ -341,25 +389,45 @@ static func with_lift_notch(o: PackedVector2Array, x_face: float) -> PackedVecto
 		var bq := o[(i + 1) % o.size()]
 		if absf(a.x - x_face) < 0.01 and absf(bq.x - x_face) < 0.01 and a.y < -hw and bq.y > hw:
 			out.append(Vector2(x_face, -hw))
-			out.append(Vector2(x_face - LIFT_DEEP, -hw))
-			out.append(Vector2(x_face - LIFT_DEEP, hw))
+			out.append(Vector2(HALF_BOX - LIFT_DEEP, -hw))
+			out.append(Vector2(HALF_BOX - LIFT_DEEP, hw))
 			out.append(Vector2(x_face, hw))
 	return out
 
 
-## The lift tower in plan: (x_min, d_min, x_size, d_size).
-static func lift_tower_rect() -> Rect2:
-	return Rect2(BODY_HX - 1.0, -LIFT_TOWER_HW, HALF_PODIUM - BODY_HX + 1.0, LIFT_TOWER_HW * 2.0)
+## The lift spine below the box in plan: (x_min, d_min, x_size, d_size).
+static func lift_spine_rect() -> Rect2:
+	return Rect2(HALF_STEM - 1.0, -LIFT_SPINE_HW, HALF_BOX - HALF_STEM + 1.0, LIFT_SPINE_HW * 2.0)
 
 
-## The terrace's walkable floor at entry_y() in plan: (x_min, d_min, x_size, d_size).
+## The landing floor in front of the cab door at a stop (inside the building, at layer_y(layer)):
+## (x_min, d_min, x_size, d_size). Keep it clear: it is the cab's door.
+static func lift_stop_rect(_layer: int) -> Rect2:
+	return Rect2(HALF_BOX - LIFT_DEEP - LIFT_LANDING_D, -LIFT_W * 0.5, LIFT_LANDING_D, LIFT_W)
+
+
+## The roof walk at roof_walk_y(): the plinth's ring on the pavilion's local-east side, reached by a
+## stair and hatch from the L5 stop. Keep-out for anything but rails and the hatch.
+static func roof_walk_rect() -> Rect2:
+	return Rect2(LANTERN_HALF, BODY_DC - 5.0, PLINTH_HALF - LANTERN_HALF, 10.0)
+
+
+## The terrace's walkable floor at entry_y() in plan (the main strip; the two chamfer bands
+## beyond x +-(HALF_BOX - CHAMF_BOX) belong to it too): (x_min, d_min, x_size, d_size).
 static func terrace_rect() -> Rect2:
-	return Rect2(-VITRINE_X0, -HALF_PODIUM, VITRINE_X0 * 2.0, TERRACE_D)
+	return Rect2(-(HALF_BOX - CHAMF_BOX), -HALF_BOX, 2.0 * (HALF_BOX - CHAMF_BOX), TERRACE_D)
 
 
 ## THE LANDING (clear, flat, at entry_y()): (x_min, d_min, x_size, d_size).
 static func landing_rect() -> Rect2:
-	return Rect2(-LANDING_W * 0.5, -HALF_PODIUM, LANDING_W, LANDING_D)
+	return Rect2(-LANDING_W * 0.5, -HALF_BOX, LANDING_W, LANDING_D)
+
+
+## The bridge socket on the terrace's local-east short edge (x = +HALF_BOX, between the box's
+## chamfer corner and the body's chamfer corner): a gap in the rail later, a rail now.
+static func bridge_socket_rect() -> Rect2:
+	var dm := (-(HALF_BOX - CHAMF_BOX) + (BODY_D0 + CHAMF_BODY)) * 0.5
+	return Rect2(HALF_BOX - 2.0, dm - SOCKET_W * 0.5, 2.0, SOCKET_W)
 
 
 ## The part of the body's FRONT face the door composition owns: (x_min, y_min, x_size, y_size).
