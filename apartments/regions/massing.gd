@@ -35,6 +35,7 @@ var src_door: Array = []
 var src_canopy: Array = []
 var src_garden: Array = []
 var src_terrace: Array = []
+var src_soffit: Array = []
 
 
 func build(p_b) -> void:
@@ -55,10 +56,11 @@ func _setup() -> void:
 	var l4 := Plan.entry_y()
 	for dy in [2.0, 5.0, 9.0, 14.0, 20.0, 28.0, 40.0, 54.0]:
 		cuts.append(l4 + dy)
-	for y in [Plan.layer_y(Plan.L5), Plan.cornice_top(), Plan.layer_y(Plan.L6), Plan.layer_y(Plan.L8)]:
+	for y in [Plan.layer_y(Plan.L5), Plan.cornice_top(), Plan.layer_y(Plan.L6), Plan.layer_y(Plan.L8), Plan.lid_y0()]:
 		cuts.append(y)
+	cuts.append(Plan.mansard_top())
 	var l8 := Plan.layer_y(Plan.L8)
-	for dy in [1.0, 3.0, 6.0, 10.0, 15.0, 20.0, 26.0]:
+	for dy in [1.0, 3.0, 6.0, 10.0, 15.0, 20.0]:
 		cuts.append(l8 + dy)
 	cuts.sort()
 	var dz := -(Plan.block_front() + Plan.DOOR_HOLE_D) + 0.2
@@ -69,7 +71,9 @@ func _setup() -> void:
 		Vector3(Plan.CANOPY.x * 0.5 - 2.0, 0, 0), Vector3(0, 0, Plan.CANOPY.y * 0.5 - 1.0), 0.7, 9.0)]
 	src_terrace = src_canopy + src_door
 	src_garden = [Light.area(Vector3(0, l8 + 0.4, 22.0), Vector3(0, 1, 0),
-		Vector3(22, 0, 0), Vector3(0, 0, 14), 0.75, 11.0)]
+		Vector3(19, 0, 0), Vector3(0, 0, 16), 0.9, 14.0)]
+	src_soffit = [Light.area(Vector3(0, l8 + 1.0, 22.0), Vector3(0, 1, 0),
+		Vector3(19, 0, 0), Vector3(0, 0, 16), 1.2, 24.0)]
 
 
 # ===========================================================================================
@@ -101,17 +105,25 @@ func _base() -> void:
 	# the base L1..L4: the west strip with the garage mouth, the centre with the L2 door, the two
 	# east pieces either side of the lift court
 	var gd := Plan.GARAGE.x * 0.5
-	box_hole_w(-hb, -40.0, l1, l4, -hb, hb, -gd, gd, l1, l1 + Plan.GARAGE.y, Plan.GARAGE_D, wall, deep)
+	box_hole_w(-hb, Plan.GARAGE_STRIP_X, l1, l4, -hb, hb, -gd, gd, l1, l1 + Plan.GARAGE.y, Plan.GARAGE_D, wall, deep)
 	var dx0 := Plan.L2_DOOR_X - Plan.L2_DOOR.x * 0.5
 	var dx1 := Plan.L2_DOOR_X + Plan.L2_DOOR.x * 0.5
-	box_hole_s(-40.0, Plan.COURT_X0, l1, l4, -hb, hb, dx0, dx1, l2, l2 + Plan.L2_DOOR.y, Plan.L2_DOOR_D, wall, deep)
+	var s: Array = Plan.lift_slot()
+	var sb: float = s[0]
+	box_hole_s(Plan.GARAGE_STRIP_X, sb, l1, l4, -hb, hb, dx0, dx1, l2, l2 + Plan.L2_DOOR.y, Plan.L2_DOOR_D, wall, deep)
+	# the strip between the slot's back and the court's back wall, the slot cut out of it
+	box(sb, Plan.COURT_X0, l1, l4, -hb, s[2], wall, false, true)
+	box(sb, Plan.COURT_X0, l1, l4, s[3], hb, wall, false, true)
 	# the L2 door's inner step (a second, narrower reveal) and the door
-	box(dx0, dx0 + 3.0, l2, l2 + Plan.L2_DOOR.y - 3.0, -hb + 1.5, -hb + Plan.L2_DOOR_D, pier, true, false)
-	box(dx1 - 3.0, dx1, l2, l2 + Plan.L2_DOOR.y - 3.0, -hb + 1.5, -hb + Plan.L2_DOOR_D, pier, true, false)
-	box(dx0, dx1, l2 + Plan.L2_DOOR.y - 3.0, l2 + Plan.L2_DOOR.y, -hb + 1.5, -hb + Plan.L2_DOOR_D, pier, false, true)
+	var rv := Plan.L2_REVEAL
+	box(dx0, dx0 + rv, l2, l2 + Plan.L2_DOOR.y - rv, -hb + 1.5, -hb + Plan.L2_DOOR_D, pier, true, false)
+	box(dx1 - rv, dx1, l2, l2 + Plan.L2_DOOR.y - rv, -hb + 1.5, -hb + Plan.L2_DOOR_D, pier, true, false)
+	box(dx0, dx1, l2 + Plan.L2_DOOR.y - rv, l2 + Plan.L2_DOOR.y, -hb + 1.5, -hb + Plan.L2_DOOR_D, pier, false, true)
 	_lit_quad_s(Plan.L2_DOOR_X - 2.0, Plan.L2_DOOR_X + 2.0, l2, l2 + 8.0, -hb + Plan.L2_DOOR_D - 0.05, Plan.LIT, 0.75)
 	box(Plan.COURT_X0, hb, l1, l4, -hb, Plan.COURT_D.x, wall, false, true)
 	box(Plan.COURT_X0, hb, l1, l4, Plan.COURT_D.y, hb, wall, false, true)
+	# the court's floor at L1 (the trunk is narrower than the base)
+	box(Plan.COURT_X0, hb, l1 - 2.0, l1, Plan.COURT_D.x, Plan.COURT_D.y, pier)
 
 	# the base's piers: corner pylons wrapping each corner, two piers on the front and the back
 	var po := Plan.PYLON_OUT
@@ -147,15 +159,14 @@ func _base() -> void:
 		-hb - Plan.L2_LEDGE.y, -hb, pier)
 
 	# the lift spine: L1 .. L8 + head, the slot open to the east
-	var s: Array = Plan.lift_slot()
 	var sx0: float = Plan.SPINE_X.x
 	var sx1: float = Plan.SPINE_X.y
-	var y8 := Plan.layer_y(Plan.L8)
-	var yh := y8 + Plan.SPINE_HEAD
+	var st := Plan.slot_top()
+	var yh := Plan.layer_y(Plan.L8) + Plan.SPINE_HEAD
 	box(sx0, sx1, l1, yh, Plan.SPINE_D.x, s[2], pier)
 	box(sx0, sx1, l1, yh, s[3], Plan.SPINE_D.y, pier)
-	box(sx0, s[0], l1, y8, s[2], s[3], Plan.DEEP)
-	box(sx0, sx1, y8, yh, s[2], s[3], pier)
+	box(sx0, s[0], l1, st, s[2], s[3], Plan.DEEP)
+	box(sx0, sx1, st, yh, s[2], s[3], pier)
 	_court_shadow()
 	_edges(sx0, sx1, Plan.SPINE_D.x, Plan.SPINE_D.y, l1, yh, 1.0, -1.0)
 	_edges(sx0, sx1, Plan.SPINE_D.x, Plan.SPINE_D.y, l1, yh, 1.0, 1.0)
@@ -180,7 +191,11 @@ func _block() -> void:
 	var hy1 := dr.end.y
 	var back := bf + Plan.DOOR_HOLE_D
 
-	box_hole_s(-hb, Plan.COURT_X0, l4, l5, bf, hb, -hx, hx, l4, hy1, Plan.DOOR_HOLE_D, wall, Callable(self, "door_col"), false, false)
+	var s: Array = Plan.lift_slot()
+	var sb: float = s[0]
+	box_hole_s(-hb, sb, l4, l5, bf, hb, -hx, hx, l4, hy1, Plan.DOOR_HOLE_D, wall, Callable(self, "door_col"), false, false)
+	box(sb, Plan.COURT_X0, l4, l5, bf, s[2], wall, false, false)
+	box(sb, Plan.COURT_X0, l4, l5, s[3], hb, wall, false, false)
 	box(Plan.COURT_X0, hb, l4, l5, bf, Plan.COURT_D.x, wall, false, false)
 	box(Plan.COURT_X0, hb, l4, l5, Plan.COURT_D.y, hb, wall, false, false)
 
@@ -211,27 +226,36 @@ func _block() -> void:
 	_lit_quad_s(-Plan.DOOR.x * 0.5, Plan.DOOR.x * 0.5, l4, l4 + Plan.DOOR.y, back - 0.06, Plan.LIT_HOT, 1.0)
 	_lit_quad_s(-inner + 1.0, inner - 1.0, l4 + Plan.DOOR.y + 3.0, top_in - 2.0, back - 0.05, Plan.LIT, 0.35)
 
-	# the cornice: a slab over the block, the court left open
+	# the cornice: a slab over the block, the court and the slot left open
 	var co := Plan.CORNICE_OUT
 	var cy := Plan.cornice_top()
-	box(-hb - co, Plan.COURT_X0, l5, cy, bf - co, hb + co, pier, false, true)
+	box(-hb - co, sb, l5, cy, bf - co, hb + co, pier, false, true)
+	box(sb, Plan.COURT_X0, l5, cy, bf - co, s[2], pier, false, true)
+	box(sb, Plan.COURT_X0, l5, cy, s[3], hb + co, pier, false, true)
 	box(Plan.COURT_X0, hb + co, l5, cy, bf - co, Plan.COURT_D.x, pier, false, true)
 	box(Plan.COURT_X0, hb + co, l5, cy, Plan.COURT_D.y, hb + co, pier, false, true)
+	# the cornice's ledge in front of the shoulders (between its edge and the mansard's front)
+	box(-hb - co, hb + co, cy - 0.01, cy, bf - co, Plan.MANSARD_FRONT, pier, true, false)
 
-	# the mansard: a steep lower pitch all round (the court cut out), a shallow upper pitch behind
-	# the tower
+	# the MANSARD: one steep pitch from the eaves up against the tower's flanks (x +-HALF_TOWER at
+	# mansard_top()), the fronts vertical behind the oriels, a hip behind the tower leaning on its
+	# back wall. Every piece is a slice of the same planes, so the slopes run on across the seams;
+	# the east shoulder is cut by the lift court and the slot. No flat top anywhere.
 	var slate := Callable(self, "slate_col")
-	var y1 := Plan.mansard_low_top()
-	var mi := Plan.MANSARD_LOW_IN
+	var y1 := Plan.mansard_top()
+	var ht := Plan.HALF_TOWER
 	var x0 := -hb - co
 	var x1 := hb + co
-	var d0m := bf - co
-	var d1m := hb + co
-	frustum(x0, Plan.COURT_X0, d0m, d1m, cy, y1, [mi, 0.0, mi, mi], slate)
-	frustum(Plan.COURT_X0, x1, d0m, Plan.COURT_D.x, cy, y1, [0.0, mi, mi, 0.0], slate)
-	frustum(Plan.COURT_X0, x1, Plan.COURT_D.y, d1m, cy, y1, [0.0, mi, 0.0, mi], slate)
-	var ui := Plan.MANSARD_UP_IN
-	frustum(x0 + mi, x1 - mi, Plan.COURT_D.y, d1m - mi, y1, Plan.mansard_top(), [ui, ui, 6.0, ui], slate)
+	var mf := Plan.MANSARD_FRONT
+	var run := x1 - ht
+	frustum(x0, -ht, mf, 0.0, cy, y1, [run, 0.0, 0.0, 0.0], slate)
+	frustum(ht, x1, mf, Plan.COURT_D.x, cy, y1, [0.0, run, 0.0, 0.0], slate)
+	frustum(ht, x1, Plan.COURT_D.y, 0.0, cy, y1, [0.0, run, 0.0, 0.0], slate)
+	# the court's back wall above the cornice (steeper, it rises to the tower beside the spine)
+	frustum(ht, Plan.COURT_X0, Plan.COURT_D.x, s[2], cy, y1, [0.0, Plan.COURT_X0 - ht, 0.0, 0.0], slate)
+	frustum(ht, Plan.COURT_X0, s[3], Plan.COURT_D.y, cy, y1, [0.0, Plan.COURT_X0 - ht, 0.0, 0.0], slate)
+	# the hip behind the tower: its ridge is the tower's back wall at mansard_top()
+	frustum(x0, x1, 0.0, hb + co, cy, y1, [run, run, 0.0, hb + co], slate)
 
 
 # ===========================================================================================
@@ -247,29 +271,38 @@ func _tower() -> void:
 	var garden := Callable(self, "garden_col")
 	var hw := Plan.WELL_W * 0.5
 	var outer := Plan.oriel_x(Plan.ORIEL_N - 1) + Plan.ORIEL_W * 0.5
-	for t in [[l5, l6, Plan.HALF_TOWER_A], [l6, l8, Plan.HALF_TOWER_B]]:
-		var y0: float = t[0]
-		var y1: float = t[1]
-		var h: float = t[2]
-		var last: bool = y1 >= l8 - 0.1
-		var topc = garden if last else wall
-		box(-h, -hw, y0, y1, Plan.TOWER_CORE, Plan.TOWER_BACK, wall, true, false, topc)
-		box(hw, h, y0, y1, Plan.TOWER_CORE, Plan.TOWER_BACK, wall, true, false, topc)
-		box(-hw, hw, y0, y1, Plan.TOWER_CORE, Plan.TOWER_BACK - Plan.WELL_D, wall, true, false, topc)
-		# the stone between the oriels in shadow (a sheet 1 cm in front of the core)
-		_core_shadow(-outer, outer, y0, y1)
-		_rect_box_x(-hw, hw, y0, y1, Plan.TOWER_BACK - Plan.WELL_D, Plan.TOWER_BACK, deep)
-		# the front corner piers beside the outer oriels
-		box(-h, -outer, y0, y1, Plan.TOWER_FRONT, Plan.TOWER_CORE, pier, true, false, topc)
-		box(outer, h, y0, y1, Plan.TOWER_FRONT, Plan.TOWER_CORE, pier, true, false, topc)
-		for sx in [-1.0, 1.0]:
-			_edges(-h if sx < 0.0 else outer, -outer if sx < 0.0 else h, Plan.TOWER_FRONT, Plan.TOWER_CORE, y0, y1, sx, -1.0)
-			_edges(-h if sx < 0.0 else h - 1.0, -h + 1.0 if sx < 0.0 else h, Plan.TOWER_BACK - 1.0, Plan.TOWER_BACK, y0, y1, sx, 1.0)
+	var h := Plan.HALF_TOWER
+	box(-h, -hw, l5, l8, Plan.TOWER_CORE, Plan.TOWER_BACK, wall, true, false, garden)
+	box(hw, h, l5, l8, Plan.TOWER_CORE, Plan.TOWER_BACK, wall, true, false, garden)
+	# the light well on the back starts above the mansard's hip (its foot is the lower piece's top)
+	var ym := Plan.mansard_top()
+	box(-hw, hw, l5, ym, Plan.TOWER_CORE, Plan.TOWER_BACK, wall, true, false)
+	box(-hw, hw, ym, l8, Plan.TOWER_CORE, Plan.TOWER_BACK - Plan.WELL_D, wall, true, false, garden)
+	# the stone between the oriels in deep shadow (a sheet 1 cm in front of the core)
+	_core_shadow(-outer, outer, l5, l8)
+	_rect_box_x(-hw, hw, ym, l8, Plan.TOWER_BACK - Plan.WELL_D, Plan.TOWER_BACK, deep)
+	# the front corner piers beside the outer oriels
+	box(-h, -outer, l5, l8, Plan.TOWER_FRONT, Plan.TOWER_CORE, pier, true, false)
+	box(outer, h, l5, l8, Plan.TOWER_FRONT, Plan.TOWER_CORE, pier, true, false)
+	for sx in [-1.0, 1.0]:
+		_edges(-h if sx < 0.0 else outer, -outer if sx < 0.0 else h, Plan.TOWER_FRONT, Plan.TOWER_CORE, l5, l8, sx, -1.0)
+		_edges(-h if sx < 0.0 else h - 1.0, -h + 1.0 if sx < 0.0 else h, Plan.TOWER_BACK - 1.0, Plan.TOWER_BACK, l5, l8, sx, 1.0)
 
-	# the five oriels, from the cornice up through the roof as the pergola's posts
+	# the five oriels from the cornice; POST_ORIELS run on through the garden as the belvedere's
+	# posts up to the lid, the others end on the parapet
 	var oc := Callable(self, "oriel_col")
 	for i in Plan.ORIEL_N:
-		prism(Plan.oriel_outline(Plan.oriel_x(i)), Plan.oriel_y0(), l8 + Plan.PARAPET_H, oc)
+		var yt := Plan.lid_y0() if i in Plan.POST_ORIELS else l8 + Plan.PARAPET_H
+		prism(Plan.oriel_outline(Plan.oriel_x(i)), Plan.oriel_y0(), yt, oc)
+
+	# the lift's landing galleries (slabs; rails and colliders in a later pass) and their doorways
+	for g in Plan.gallery_rects():
+		var gy: float = g["y"]
+		for r in g["rects"]:
+			box(r.position.x, r.end.x, gy - Plan.GALLERY_T, gy, r.position.y, r.end.y, pier)
+		if gy < l8 - 1.0:
+			var dr: Rect2 = g["door"]
+			_lit_quad_e(dr.end.x + 0.03, dr.position.y, dr.end.y, gy, gy + 5.0, Plan.LIT, 0.5)
 
 	# their glass: one tall dark run on each front face; the centre one lit as the stair column
 	# from L5 to L6; the murder pane in oriel MURDER_ORIEL
@@ -299,43 +332,37 @@ func _tower() -> void:
 
 func _crown() -> void:
 	var l8 := Plan.layer_y(Plan.L8)
-	var pt := Plan.post_top()
-	var lh := Plan.LINTEL_H
+	var p := Plan.PARAPET_H
+	var y0 := Plan.lid_y0()
+	var y1 := Plan.top_y()
 	var c := Callable(self, "garden_col")
-	var h := Plan.HALF_TOWER_B
-	var dfr := Plan.TOWER_FRONT - Plan.ORIEL_OUT
-	# the parapet round the garden
-	box(-h, h, l8, l8 + Plan.PARAPET_H, Plan.TOWER_FRONT, Plan.TOWER_CORE, c, true, true)
-	box(-h, -h + 2.0, l8, l8 + Plan.PARAPET_H, Plan.TOWER_CORE, Plan.TOWER_BACK, c, true, false)
-	box(h - 2.0, h, l8, l8 + Plan.PARAPET_H, Plan.TOWER_CORE, Plan.TOWER_BACK, c, true, false)
-	# the oriel heads rise as slim posts (the oriel's front face wide), the back posts behind them,
-	# and the two corner posts
-	var pw := Plan.POST_W * 0.5
-	for i in Plan.ORIEL_N:
-		var x := Plan.oriel_x(i)
-		box(x - pw, x + pw, l8 + Plan.PARAPET_H, pt - lh, dfr, dfr + Plan.ORIEL_OUT + 2.0, c, false, false)
-		box(x - pw, x + pw, l8, pt - lh, Plan.TOWER_BACK - Plan.BACK_POST_D, Plan.TOWER_BACK, c, false, false)
-	for sx in [-1.0, 1.0]:
-		var xa: float = sx * (h - 3.0)
-		var xb: float = sx * h
-		box(minf(xa, xb), maxf(xa, xb), l8, pt - lh, Plan.TOWER_FRONT, Plan.TOWER_CORE, c, false, false)
-		box(minf(xa, xb), maxf(xa, xb), l8, pt - lh, Plan.TOWER_BACK - Plan.BACK_POST_D, Plan.TOWER_BACK, c, false, false)
-	# the two lintels and the side beams: one flat frame on the posts
-	box(-h, h, pt - lh, pt, dfr, Plan.TOWER_CORE, c)
-	box(-h, h, pt - lh, pt, Plan.TOWER_BACK - Plan.BACK_POST_D, Plan.TOWER_BACK, c)
-	for sx in [-1.0, 1.0]:
-		var xa: float = sx * (h - 3.0)
-		var xb: float = sx * h
-		box(minf(xa, xb), maxf(xa, xb), pt - lh, pt, Plan.TOWER_CORE, Plan.TOWER_BACK - Plan.BACK_POST_D, c)
-	# the beams on top, north-south over each oriel
-	for i in Plan.ORIEL_N:
-		var x := Plan.oriel_x(i)
-		box(x - Plan.BEAM * 0.5, x + Plan.BEAM * 0.5, pt, pt + Plan.BEAM, dfr, Plan.TOWER_BACK, c)
-	# the tank house at the back of the garden
+	var h := Plan.HALF_TOWER
+	var wt := Plan.WALL_T
+	var core := Plan.TOWER_CORE
+	var bay := core + Plan.SIDE_OPEN_D
+	# the parapet on the front (between the oriel posts) and in the sides' open front bays
+	box(-h, h, l8, l8 + p, Plan.TOWER_FRONT, core, c, true, true)
+	box(-h, -h + wt, l8, l8 + p, core, bay, c, true, false)
+	box(h - wt, h, l8, l8 + p, core, bay, c, true, false)
+	# the closed side walls behind the open bays and the closed back wall: the lantern opens to the
+	# front only
+	box(-h, -h + wt, l8, y0, bay, Plan.TOWER_BACK - wt, c, false, false)
+	box(h - wt, h, l8, y0, bay, Plan.TOWER_BACK - wt, c, false, false)
+	box(-h, h, l8, y0, Plan.TOWER_BACK - wt, Plan.TOWER_BACK, c, false, false)
+	# the tank house against the back wall, up to the lid
 	var tw := Plan.TANK.x * 0.5
-	box(-tw, tw, l8, l8 + Plan.TANK.z, Plan.TOWER_BACK - Plan.BACK_POST_D - Plan.TANK.y, Plan.TOWER_BACK - Plan.BACK_POST_D, c, true, false)
-	# the garden's glow seen between the posts
-	_halo(Vector3(0, l8 + 6.0, 22.0), 22.0, Plan.LIT, 0.16, 1.6, 0.5)
+	box(-tw, tw, l8, y0, Plan.TOWER_BACK - wt - Plan.TANK.y, Plan.TOWER_BACK - wt, c, false, false)
+	# the LID: one continuous flat slab over the whole tower, overhanging all round
+	var lo := Plan.LID_OVER
+	var dfr := Plan.TOWER_FRONT - Plan.ORIEL_OUT
+	box(-h - lo, h + lo, y0, y1, dfr - lo, Plan.TOWER_BACK + lo, Callable(self, "pier_col"))
+	for sx in [-1.0, 1.0]:
+		_edges(-h - lo if sx < 0.0 else h + lo - 1.0, -h - lo + 1.0 if sx < 0.0 else h + lo, dfr - lo, dfr - lo + 1.0, y0, y1, sx, -1.0)
+	# its warm soffit (the garden's glow) and the garden floor, gridded so the light falls off
+	_grid(-h + wt, h - wt, dfr, Plan.TOWER_BACK - wt, y0 - 0.03, 10, 8, Callable(self, "soffit_col"), Kit.N_DOWN)
+	_grid(-h + wt, h - wt, core, Plan.TOWER_BACK - wt, l8 + 0.03, 8, 6, c, Kit.N_UP)
+	# the glow in the open band, seen from the front
+	_halo(Vector3(0, l8 + p + Plan.OPEN_H * 0.45, -core + 1.0), 26.0, Plan.LIT, 0.2, 1.3, 0.55)
 
 
 # ===========================================================================================
@@ -358,6 +385,9 @@ func _front() -> void:
 	# MONTFORT on the canopy's front edge
 	var side := Plan.DEEP.lerp(Plan.LIT, 0.2)
 	Letters.emit(b, Plan.NAME, Vector3(0, y1, -(d0 + 0.6)), Vector3(0, 0, 1), Plan.SIGN_H, Plan.LIT_HOT, {"depth": 0.4, "side": side})
+	# the letters stand free on the canopy: a thin dark board behind them closes their backs
+	var lw := Letters.width(Plan.NAME, Plan.SIGN_H, {}) * 0.5 + 0.6
+	box(-lw, lw, y1, y1 + Plan.SIGN_H + 0.6, d0 + 0.6, d0 + 1.0, Plan.DEEP)
 	_halo(Vector3(0, y1 + Plan.SIGN_H * 0.5, -d0 + 1.0), 26.0, Plan.LIT, 0.12, 1.0, 0.35)
 
 
@@ -404,7 +434,7 @@ func oriel_col(p: Vector3, n: Vector3) -> Color:
 		return Plan.DEEP
 	var c: Color
 	if n.z > 0.95:
-		c = Plan.stone_col(Plan.PIER.lightened(0.06), p, n)
+		c = Plan.stone_col(Plan.PIER, p, n)
 	elif absf(n.x) > 0.95:
 		c = Plan.stone_col(Plan.WALL_X, p, n).lerp(Plan.DEEP, 0.25)
 	else:
@@ -416,6 +446,18 @@ func oriel_col(p: Vector3, n: Vector3) -> Color:
 func garden_col(p: Vector3, n: Vector3) -> Color:
 	var c := Plan.DEEP if absf(n.y) > 0.5 else Plan.stone_col(Plan.wall_base(n), p, n)
 	return Light.lit(c, p, n, src_garden)
+
+
+## The belvedere lid's underside: lit warm by the garden below.
+func soffit_col(p: Vector3, n: Vector3) -> Color:
+	return Light.lit(Plan.DEEP.lerp(Plan.LIT, 0.08), p, n, src_soffit, 1.3)
+
+
+## The recessed stone between the oriels: near DEEP, so the oriels read as the strongest verticals.
+func core_col(p: Vector3, n: Vector3) -> Color:
+	if absf(n.y) > 0.5:
+		return Plan.DEEP
+	return Plan.stone_col(Plan.wall_base(n), p, n).lerp(Plan.DEEP, 0.78)
 
 
 func terrace_col(p: Vector3, n: Vector3) -> Color:
@@ -589,14 +631,18 @@ func frustum(x0: float, x1: float, d0: float, d1: float, y0: float, y1: float, i
 
 ## A walkable floor x0..x1, d0..d1 at y, as an nx x nd grid so painted light falls on it.
 func _floor(x0: float, x1: float, d0: float, d1: float, y: float, nx: int, nd: int) -> void:
-	var sh := Callable(self, "terrace_col")
+	_grid(x0, x1, d0, d1, y, nx, nd, Callable(self, "terrace_col"), Kit.N_UP)
+
+
+## A horizontal grid x0..x1, d0..d1 at y facing n (up or down), shaded by sh.
+func _grid(x0: float, x1: float, d0: float, d1: float, y: float, nx: int, nd: int, sh, n: Vector3) -> void:
 	for i in nx:
 		for j in nd:
 			var xa := lerpf(x0, x1, float(i) / nx)
 			var xb := lerpf(x0, x1, float(i + 1) / nx)
 			var da := lerpf(d0, d1, float(j) / nd)
 			var db := lerpf(d0, d1, float(j + 1) / nd)
-			b.quad(Vector3(xa, y, -da), Vector3(xb, y, -da), Vector3(xb, y, -db), Vector3(xa, y, -db), sh, Kit.N_UP)
+			b.quad(Vector3(xa, y, -da), Vector3(xb, y, -da), Vector3(xb, y, -db), Vector3(xa, y, -db), sh, n)
 
 
 ## The lift court in shadow: its two side walls and its back wall (beside the spine) in the
@@ -624,11 +670,7 @@ func _court_shadow() -> void:
 		b.quad(Vector3(xa, ya, -db + e), Vector3(xb, ya, -db + e), Vector3(xb, yb, -db + e), Vector3(xa, yb, -db + e), sh, Kit.N_SOUTH)
 		for seg in [[da, Plan.SPINE_D.x], [Plan.SPINE_D.y, db]]:
 			b.quad(Vector3(xa + e, ya, -seg[0]), Vector3(xa + e, ya, -seg[1]), Vector3(xa + e, yb, -seg[1]), Vector3(xa + e, yb, -seg[0]), sh, Kit.N_EAST)
-	var y8 := Plan.layer_y(Plan.L8)
-	# the slot's back below L6 is the court's back wall (x COURT_X0): paint it DEEP there
-	var xs := Plan.COURT_X0 + 0.02
-	var y6 := Plan.layer_y(Plan.L6)
-	b.quad(Vector3(xs, y0, -s[2]), Vector3(xs, y0, -s[3]), Vector3(xs, y6, -s[3]), Vector3(xs, y6, -s[2]), Plan.DEEP, Kit.N_EAST)
+	var y8 := Plan.slot_top()
 	b.quad(Vector3(s[0], y0, -s[2] - e), Vector3(s[1], y0, -s[2] - e), Vector3(s[1], y8, -s[2] - e), Vector3(s[0], y8, -s[2] - e), sh, Kit.N_NORTH)
 	b.quad(Vector3(s[0], y0, -s[3] + e), Vector3(s[1], y0, -s[3] + e), Vector3(s[1], y8, -s[3] + e), Vector3(s[0], y8, -s[3] + e), sh, Kit.N_SOUTH)
 
@@ -636,7 +678,7 @@ func _court_shadow() -> void:
 ## The recessed stone between the oriels: the core's front in the recess colour, 1 cm proud.
 func _core_shadow(x0: float, x1: float, y0: float, y1: float) -> void:
 	var d := Plan.TOWER_CORE - 0.01
-	var sh := Callable(self, "deep_col")
+	var sh := Callable(self, "core_col")
 	var ys: Array = [y0]
 	for c in cuts:
 		if c > y0 + 0.05 and c < y1 - 0.05:
@@ -653,6 +695,13 @@ func _lit_quad_s(x0: float, x1: float, y0: float, y1: float, d: float, col: Colo
 	lo = Plan.DEEP.lerp(lo, clampf(0.35 + 0.65 * k, 0.0, 1.0))
 	hi = Plan.DEEP.lerp(hi, clampf(0.35 + 0.65 * k, 0.0, 1.0))
 	b.quad(Vector3(x0, y0, -d), Vector3(x1, y0, -d), Vector3(x1, y1, -d), Vector3(x0, y1, -d), Callable(self, "_grad").bind(y0, y1, lo, hi), Kit.N_SOUTH)
+
+
+## A glowing rectangle on an east-looking plane at x (d d0..d1, y y0..y1).
+func _lit_quad_e(x: float, d0: float, d1: float, y0: float, y1: float, col: Color, k: float) -> void:
+	var lo := Plan.DEEP.lerp(col.lerp(Plan.LIT_HOT, 0.25 * k), clampf(0.35 + 0.65 * k, 0.0, 1.0))
+	var hi := Plan.DEEP.lerp(col.darkened(0.35 * k), clampf(0.35 + 0.65 * k, 0.0, 1.0))
+	b.quad(Vector3(x, y0, -d0), Vector3(x, y0, -d1), Vector3(x, y1, -d1), Vector3(x, y1, -d0), Callable(self, "_grad").bind(y0, y1, lo, hi), Kit.N_EAST)
 
 
 func _grad(p: Vector3, _n: Vector3, y0: float, y1: float, lo: Color, hi: Color) -> Color:

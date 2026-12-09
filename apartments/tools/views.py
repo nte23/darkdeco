@@ -40,14 +40,14 @@ W, F, U0 = 1672.0, 1000.0, 530.0                     # = scripts/builder.gd
 # = apartments/plan.gd (only used to aim the cameras)
 HALF_FOOT = 56.0       # HALF_BASE
 HALF_A = 56.0
-HALF_TOWER = 35.0
+HALF_TOWER = 24.0
 BODY_LAYER = 1         # L2
 TOP_LAYER = 7          # L8: the tower's roof, the garden
-TOP_SPAN = 32.0        # the tank house above L8 (top_y = L8 + 32)
+TOP_SPAN = 29.0        # the belvedere lid above L8 (top_y = L8 + 29)
 BLOCK_FRONT = -42.0    # d of the block / tower front (the terrace in front of it)
 PAD_X = 36.0           # the landing pad's centre x
 L2_DOOR_X = -30.0
-COURT_X = 46.0         # the lift court's middle, x
+COURT_X = 43.0         # the lift court's middle, x
 COURT_D = -20.0        # ... and d
 
 
@@ -86,7 +86,7 @@ def views(gap, depth):
         ("east_full", pose_for((0, mid, 0), -90, far), "from the east (the lift court)"),
         ("north_full", pose_for((0, mid, 0), 180, far), "from the north"),
         ("mid_front", pose_for((0, l4 + 80, 0), 0, HALF_A + 250), "the block and the oriels from ~250 m"),
-        ("top", tp, "the pergola crown from the south-west, slightly below"),
+        ("top", tp, "the belvedere crown from the south-west, slightly below"),
         ("foot", pose_for((0, body0 + 10, 0), 30, HALF_FOOT + 220), "the base at L2, ~220 m"),
         ("down", (0.0, layer_y(5, gap) + EYE, HALF_A + 110.0, 0, 38), "L6 height, lens down the front"),
         ("up", (0.0, layer_y(1, gap) + EYE, HALF_FOOT + 45.0, 0, -42), "from L2 looking up the front"),
@@ -95,7 +95,9 @@ def views(gap, depth):
         ("l2_door", pose_for((L2_DOOR_X, l2 + 12, -56), 15, 110), "the tradesmen's door at L2"),
         ("garage", pose_for((-56, l1 + 10, 0), 60, 150), "the residents' garage at L1, west face"),
         ("lift_east", pose_for((COURT_X, 0.5 * (l1 + top0), COURT_D), -90, 760), "the lift court and spine, east face L1..L8"),
-        ("murder", pose_for((11, l7 + 17, -46), -10, 180), "flat 14B, the one window, from ~180 m"),
+        ("gallery", pose_for((36, l4 + 4, -25), -100, 80), "the L4 lift gallery in the court, from the east"),
+        ("back_high", (0.0, 520.0, -260.0, 180, 30), "from high at the back (the mansard's hip)"),
+        ("murder", pose_for((9.5, l7 + 17, -46), -10, 180), "flat 14B, the one window, from ~180 m"),
     ]
 
 
