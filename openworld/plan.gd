@@ -46,23 +46,24 @@ const SPAWN_X := -225.0
 ## on a low podium, and on it an L-shaped flight garage whose roof at L4 is the flight deck shared
 ## by the casino (D3) and VALMONT (E2), with short necks to their entrances. E3's generated tower
 ## carried walkways at L2-L5 (stairs, doors, two docks, a shop) that no bridge reached.
-## H1, H2, H3 (2026-12-04): the police headquarters CENTRAL (scene "police", BUILDINGS "police"),
-## one scene over three lots of column H, north of the main canyon at the city's east edge: the
-## tower in H2, the depot's flanks in H1 and H3 (front west, onto the G|H canyon). Chosen by
-## sightline from the start on MERIDIAN's forecourt (F4): about 400 m north-east, its head and
-## POLICE letters stand free against the sky over the Courier's east shoulder, and its lit door
-## shows at L4 down the G|H canyon. The two side canyons inside it (H1|H2, H2|H3) stay empty by the
-## generator's own rules (no generated bridge, crossing or deck lands on a hand-built lot; free
-## towers stand only in the main canyon); its lid, prisoner bridge and dock are the scene's own.
-## G1-G3 simply lose any bridge to column H (their walkway runs are planned from the features
-## that remain, railed all round, as next to every other hand-built lot).
-const HANDBUILT_LOTS := ["D4", "E4", "D3", "F3", "F4", "E2", "E3", "H1", "H2", "H3"]
+## THE POLICE (user decision, 2026-12-09: "move the police station a bit further away since this is
+## more high society", and earlier: still visible from the starting area): the police headquarters
+## CENTRAL (scene "police", BUILDINGS "police") stands OUTSIDE the grid, in the outer city east of
+## column H, on three lots of column POLICE_COL in rows 1-3 (index POLICE_ROW - 1 .. POLICE_ROW + 1):
+## the tower in the middle lot, the depot's flanks north and south of it, front west onto the side
+## canyon, the south flank's end on the main canyon line (which runs on east through the outer
+## city). The outer city (gen/backdrop_outer.gd) leaves those three lots empty (police_lot()).
+## POLICE_COL 9 = two columns east of H, about 660 m from the start on MERIDIAN's forecourt (F4);
+## its head and POLICE letters stand against the sky over the east of the city. Change the column
+## here and only here. (2026-12-04 to 2026-12-09 it stood on H1-H2-H3, about 400 m from the start,
+## right behind the rich quarter; those lots are generated towers again, as before.)
+const POLICE_COL := 9
+const POLICE_ROW := 1
+const HANDBUILT_LOTS := ["D4", "E4", "D3", "F3", "F4", "E2", "E3"]
 ## Hand-built lots the depth dressing still rolls as their generated towers for the main canyon's
-## viaducts and free towers (gen/backdrop_depth.gd by_gen), so adding them re-rolls nothing there:
-## H3 is the first hand-built lot in its column on the main canyon, and as an empty lot it made
-## the seed-1 viaduct H3-H4 (y about -77) and every later canyon tower roll differently. That
-## viaduct now lands on CENTRAL's south flank wall (its generated end is hidden inside the flank).
-const DEPTH_AS_GENERATED := ["H1", "H2", "H3"]
+## viaducts and free towers (gen/backdrop_depth.gd by_gen), so adding them re-rolls nothing there.
+## Empty since the police left H1-H3 (2026-12-09); the mechanism stays for later hand-built lots.
+const DEPTH_AS_GENERATED := []
 ## CANYON KEEP-CLEAR (user decision, 2026-12-01): plan rectangles (x, d, width, depth) in which no
 ## free canyon tower (gen/backdrop_depth.gd _free_towers) may stand: the main canyon under the F3 /
 ## F4 bridge, where one looks down through the bridge's opening at STATION WEST's concourse (scene
@@ -108,8 +109,10 @@ const SETBACKS := {
 ## canyon widths unchanged): between and beside them E3 / G3, north of them C2-G2, across the main
 ## canyon F4. Left alone: C3 / C4 (the spawn bridge's lots always carry the spawn and the top
 ## layer), G4 ("Hangar" carries L8); E3 stops at L5 because "Kreuzung" carries L5 there.
+## H3 stops at L5 (2026-12-09, with the police's move out of the grid, see POLICE_COL): its tower
+## stood in the sightline from the start on MERIDIAN's forecourt to the police's watch head.
 const LAYER_CAPS := {"D1": 5, "E1": 5,
-	"E3": 4, "G3": 3, "C2": 4, "D2": 4, "E2": 4, "F2": 4, "G2": 4, "F4": 3}
+	"E3": 4, "G3": 3, "C2": 4, "D2": 4, "E2": 4, "F2": 4, "G2": 4, "F4": 3, "H3": 4}
 const SPAWN_D := 0.0
 ## START POSE (user decision, 2026-12-01: "make the start point be roughly near the first
 ## scene"): the game starts, and H returns, at scene 1's own camera inside the hand-built place
@@ -141,6 +144,10 @@ const PITCH := LOT + SIDE                                    # 150
 const X0 := -(COLS * LOT + (COLS - 1) * SIDE) * 0.5           # -585 (west edge)
 const D_TOP := (ROWS * LOT + (ROWS - 2) * SIDE + MAIN) * 0.5  # 465 (north edge)
 const LETTERS := "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+## The police tower lot's centre (POLICE_COL, POLICE_ROW) in world coordinates (x, 0, z = -d), for
+## openworld/lots/handbuilt.gd BUILDINGS (= lot_rect(POLICE_COL, POLICE_ROW)'s centre; row 2 lies
+## north of the main canyon, so no MAIN offset).
+const POLICE_AT := Vector3(X0 + POLICE_COL * PITCH + LOT * 0.5, 0.0, -(D_TOP - POLICE_ROW * PITCH - LOT * 0.5))
 
 ## layer_gap = base spacing of the walkable layers (m), depth = how far the towers run down
 ## below layer 0 to the ground, veil_up = how far above the top layer the upper veil sits,
@@ -251,6 +258,12 @@ static func layer_cap(c: int, r: int) -> int:
 ## Lots taken at run time by a hand-built building that can be moved between lots in game
 ## (openworld/lots/handbuilt.gd, BUILDINGS entries with "lots"): the generator leaves them empty too.
 static var extra_handbuilt: Array = []
+
+
+## True for the three outer-city lots the police takes (POLICE_COL, rows POLICE_ROW - 1 ..
+## POLICE_ROW + 1): gen/backdrop_outer.gd builds nothing there.
+static func police_lot(c: int, r: int) -> bool:
+	return c == POLICE_COL and absi(r - POLICE_ROW) <= 1
 
 
 ## True for the hand-built lots (HANDBUILT_LOTS, plus the run-time ones in extra_handbuilt).
