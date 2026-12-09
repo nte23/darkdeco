@@ -89,14 +89,16 @@ def views(gap, depth):
         ("top", tp, "the belvedere crown from the south-west, slightly below"),
         ("foot", pose_for((0, body0 + 10, 0), 30, HALF_FOOT + 220), "the base at L2, ~220 m"),
         ("down", (0.0, layer_y(5, gap) + EYE, HALF_A + 110.0, 0, 38), "L6 height, lens down the front"),
-        ("up", (0.0, layer_y(1, gap) + EYE, HALF_FOOT + 45.0, 0, -42), "from L2 looking up the front"),
+        ("up", (0.0, l4 + EYE, HALF_FOOT + 45.0, 0, -42), "from L4 (the street) looking up the front"),
+        ("attic_side", pose_for((0, l4 + 120, 0), 70, 420), "the attic and the tower's foot from the west-south-west, 420 m"),
+        ("west", pose_for((-56, l4 + 200, 0), 90, 330), "the west face: the bay and the servants' stair"),
         ("entry_l4", pose_for((0, l4 + 30, BLOCK_FRONT), 0, 150), "THE RICH DOOR at L4 from 150 m south"),
         ("landing", pose_for((PAD_X, l4 + 8, -51), -35, 95), "the drop-off terrace and pad at L4, from the south-east"),
         ("l2_door", pose_for((L2_DOOR_X, l2 + 12, -56), 15, 110), "the tradesmen's door at L2"),
         ("garage", pose_for((-56, l1 + 10, 0), 60, 150), "the residents' garage at L1, west face"),
         ("lift_east", pose_for((COURT_X, 0.5 * (l1 + top0), COURT_D), -90, 760), "the lift court and spine, east face L1..L8"),
         ("gallery", pose_for((36, l4 + 4, -25), -100, 80), "the L4 lift gallery in the court, from the east"),
-        ("back_high", (0.0, 520.0, -260.0, 180, 30), "from high at the back (the mansard's hip)"),
+        ("back_high", (0.0, 520.0, -260.0, 180, 30), "from high at the back (the attic roof, the chimneys)"),
         ("murder", pose_for((9.5, l7 + 17, -46), -10, 180), "flat 14B, the one window, from ~180 m"),
     ]
 

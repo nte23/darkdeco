@@ -12,33 +12,38 @@ extends RefCounted
 ##                            back stair. Flat 14B (the murder room, scene `interior`, the clock
 ##                            stopped at 11:50) is high on the front; its lamp still burns: the one
 ##                            window nobody switched off. "The lift the murderer took."
-##   silhouette ............. THE SLIM ORIEL TOWER RISING OUT OF DARK MANSARD SHOULDERS. A broad
-##                            base (+-56) to L4, a broad block L4..L5 (the door's storey) with its
-##                            cornice, and on it the MANSARD: two tall dark SLATE shoulders, one
-##                            steep pitch (72 m rise, about 65 deg) from the cornice's eaves up
-##                            against the tower's flanks (x +-24 at mansard_top() 392), and a hip
-##                            behind the tower leaning against its back (ridge = the tower's back
-##                            wall, about 51 deg). No flat top anywhere on the mansard, no steps,
-##                            no teeth. Out of it a SLIM TOWER 48 wide (+-24), 42 deep, L5..L8,
-##                            whose whole front is FIVE canted ORIELS (7 wide on a 9.5 pitch,
-##                            x 0, +-9.5, +-19; 1.5 m corner piers), the strongest verticals of
-##                            the row (the stone between them painted near DEEP). Front read at
-##                            600 m: 112 wide block : 48 wide tower, a tall dark trapezoid step.
+##   silhouette ............. THE SLIM ORIEL TOWER RISING SHEER OUT OF A BROAD BLOCK WITH A DARK
+##                            ATTIC (pass 2: the pass-1 mansard shoulders read as a pyramid hip
+##                            and are gone). A broad base (+-56) to L4, a broad block L4..L5 (the
+##                            door's storey) ending in ONE LEVEL CORNICE at cornice_top() 320, on it
+##                            a near-vertical dark slate ATTIC (ATTIC_H 26 m, faces 80 deg, ending
+##                            level at attic_top() 346 on the front) whose roof falls gently to the
+##                            north (ROOF_FALL 14 m over 87 m, about 9 deg: a pitched roof seen from
+##                            the air, invisible from the street), two blunt CHIMNEY STACKS at its
+##                            back corners. Out of it a SLIM TOWER 48 wide (+-24), 42 deep, L5..L8,
+##                            sheer on every side, whose whole front is FIVE canted ORIELS (7 wide
+##                            on a 9.5 pitch, x 0, +-9.5, +-19; 1.5 m corner piers), the strongest
+##                            verticals of the row (the stone between them painted near DEEP).
+##                            Front read at 600 m: 112 wide block with a level dark attic band :
+##                            48 wide sheer tower. No slope shows from the front or the sides.
 ##                            THE CROWN, a blunt OPEN BELVEDERE: oriels 0, 2, 4 run on above the
 ##                            garden parapet as three full-width posts (7 m) to a continuous flat
 ##                            LID slab (6 thick, 2 m overhang all round, top_y() 597); the open
 ##                            band between them (20 m tall, two 12 m bays) shows the roof
 ##                            garden's warm glow on the lid's soffit: a lantern head, lit to the
 ##                            front only (the back is a closed wall, the sides are closed behind
-##                            a 10 m open front bay). Oriels 1 and 3 end at the parapet.
+##                            a 10 m open front bay). Oriels 1 and 3 end at the parapet. On the
+##                            lid: the TANK HOUSE rising through it (TANK_UP above the lid) at the
+##                            back and a low glazed ROOF LANTERN (dim, the garden's glow) in front
+##                            of it, so the lid is not a bare flat roof from the flying car.
 ##                            The only slim tower of the six; the only oriel front; the only
-##                            belvedere; the only mansard.
+##                            belvedere.
 ##   signature features ..... 1. the five oriels (7 wide, 6 proud of the stone between them).
 ##                            2. THE ONE WINDOW: oriel 3 (x +9.5) at L7 + 12, one pane lit hot with
 ##                               its shade a quarter down; the rest of the oriel glass dark.
-##                            3. the dark mansard shoulders (the step in the silhouette).
+##                            3. the level dark attic band (the step in the silhouette).
 ##                            4. the lantern belvedere: the warm soffit seen between three posts.
-##                            5. the doorman's canopy at L4 with MONTFORT (8 m) on it, and the lit
+##                            5. the doorman's canopy at L4 with THE MONTFORT (1.6 m, its edge), the lit
 ##                               glass stair column in the centre oriel above the door (L5..L6).
 ##   human-scale places ..... THE RICH DOOR, L4 (244), front (south): a 30 x 66 square-headed hole in
 ##                              the block's plinth with three nested reveals, the door 6 x 14 at
@@ -60,7 +65,7 @@ extends RefCounted
 ##                            THE ROOF GARDEN, L8 (568): under the belvedere's lid, the tank house
 ##                              (16 x 14) against the closed back wall.
 ##   the lift ............... ONE shaft on the EAST: a deep LIFT COURT cut into the base, the block
-##                            and the mansard's east shoulder (x 30..56, d -34..-6, open from L1 to
+##                            and the attic's east side (x 30..56, d -34..-6, open from L1 to
 ##                            the sky: a visible notch in the shoulder from the east); on its back
 ##                            wall a proud SPINE (x 24..32, against the tower's east wall,
 ##                            d -28..-12) runs from L1 to L8 + SPINE_HEAD (the machine head stands
@@ -85,7 +90,8 @@ extends RefCounted
 ##   faces .................. south: the oriels, the door, the terrace (the composition).
 ##                            east: the lift court notch, the spine, the galleries (one composition).
 ##                            west: the garage mouth below, the servants' stair stack up the tower.
-##                            north: the mansard's hip, the tower's back with one light-well slot.
+##                            north: the attic's back, the chimney stacks, the tower's back with the
+##                            light-well slot and one pair of window runs (one stretch lit).
 ##   lot .................... B2 (brief: world centre x -375, d 255; front SOUTH, local = world
 ##                            offset); not checked in the open world yet.
 ##
@@ -95,24 +101,36 @@ extends RefCounted
 ## L5 316, L6 412, L7 480, L8 568). Solids inside +-60 m; named add-ons (canopy, ledge, apron)
 ## at most 8 m into the 30 m side canyons round B2.
 ##
-## PARTS (pass 1 builds them all in regions/massing.gd, one marked section each; split later):
-##   base   ground_y() .. layer_y(L4)   trunk + buttresses, base, garage mouth, L2 door, terrace,
-##                                       the lower lift court and spine, the court floor
-##   block  layer_y(L4) .. mansard_top() the block, the rich door's hole and reveals, the cornice,
-##                                       the mansard (west shoulder, east shoulder round the court,
-##                                       the back hip)
-##   tower  layer_y(L5) .. layer_y(L8)  the tower (+-24), the oriels, the glass, the one window,
-##                                       the upper spine and slot, the lift galleries
-##   crown  layer_y(L8) .. top_y()      parapet, the three posts, side and back walls, the lid and
-##                                       its lit soffit, the tank house
-##   front  add-ons                     canopy, MONTFORT, terrace furniture, ledge, apron, rails
+## PARTS (pass 2: one region file each, listed in scene.gd REGIONS; shared helpers and colours in
+## apartments/parts.gd, every number here):
+##   base   ground_y() .. layer_y(L4)   regions/base.gd: trunk + buttresses, base, corner pylons,
+##                                       garage mouth, L2 door, terrace floor and fascia, the lower
+##                                       lift court and its floor
+##   block  layer_y(L4) .. attic_top()  regions/block.gd: the block with the rich door's hole and
+##                                       reveals, the front wings' reveals, the west bay, the cornice
+##                                       (level), the ATTIC round the tower's foot and its roof
+##                                       (roof_y()), the two chimney stacks
+##   tower  layer_y(L5) .. layer_y(L8)  regions/tower.gd: the tower (+-24), the oriels to L8, their
+##                                       glass, slits and transoms, the stair column, the one window,
+##                                       the dim panes, the west stair stack, the east runs flanking
+##                                       the spine, the back's light well and runs
+##   crown  layer_y(L8) .. top_y() + TANK_UP  regions/crown.gd: parapet, the oriel heads (posts and
+##                                       stubs), side and back walls, the lid and its lit soffit, the
+##                                       tank house through the lid, the roof lantern
+##   spine  layer_y(L1) .. L8 + SPINE_HEAD  regions/spine.gd: the lift spine and its slot, the court's
+##                                       shadow sheets, the landing galleries (crosses every seam: a
+##                                       named add-on of the lift; pass 4 adds the stops' surrounds)
+##   front  add-ons                     regions/front.gd: canopy, THE MONTFORT (small, on the canopy
+##                                       edge), later terrace furniture, ledge, apron, rails
 ##   nav    (pass 3/4, regions/nav.gd)  walkable floors and colliders that MATCH the rails: the
 ##                                       terrace (d -56..-42 at L4) with the door hole's floor, the
 ##                                       L2 ledge, the garage apron and mouth floor at L1, the court
 ##                                       floor at L1, each lift gallery (gallery_rects()), the roof
 ##                                       garden at L8. Rails and colliders from the same rects.
-## Seams: L4 (base | block), L5 (block | tower), L8 (tower | crown). Each part closes its own top
-## and bottom. Build time target under 3 s in the open world.
+## Seams: L4 (base | block), L5 (block | tower: the tower's foot stands inside the block and its
+## attic up to attic_top()), L8 (tower | crown). Each part closes its own top and bottom.
+## KEEP-OUTS (pass 3): door_rect() (x +-15, L4..L4+66) on the block front is the door's; the block
+## front's wing reveals stay outside x +-20. pad_rect() stays clear. Build time target under 3 s.
 
 const OpenPlan = preload("res://openworld/plan.gd")
 const Light = preload("res://tower/light.gd")
@@ -166,8 +184,15 @@ const PAD_X := 36.0            ## its centre x (east of the canopy)
 ## ---- the block (L4..L5) and the mansard
 const CORNICE_H := 4.0
 const CORNICE_OUT := 1.5
-const MANSARD_H := 72.0        ## one steep pitch from the cornice top up to the tower's flanks
-const MANSARD_FRONT := -40.0   ## the shoulders' front (vertical, = TOWER_CORE, behind the oriels)
+const ATTIC_H := 26.0          ## the dark slate attic on the cornice (faces 80 deg; level on the front)
+const ATTIC_IN := 4.5          ## its faces lean in this far over ATTIC_H (atan(26 / 4.5) = 80 deg)
+const ATTIC_FRONT := -40.0     ## its front at the foot (= TOWER_CORE: 2 m behind the block front)
+const ROOF_FALL := 14.0        ## the attic's roof falls this much from the front edge to the back edge
+const CHIMNEY := Vector3(12.0, 8.0, 16.0)   ## the two chimney stacks: width (x), depth (d), above attic_top()
+const CHIMNEY_X := 38.0        ## their centres x +-38 ...
+const CHIMNEY_D := 38.0        ## ... at d 38 (the back corners; hidden from the street by the attic)
+const TANK_UP := 10.0          ## the tank house rises this far above the lid
+const LANTERN := Vector3(24.0, 12.0, 4.0)   ## the roof lantern on the lid: x, d, height
 
 ## ---- the rich door (L4, front, in the block's plinth, on x 0)
 const DOOR_FRAME := Vector2(30.0, 66.0)   ## the hole: width, height
@@ -177,7 +202,8 @@ const DOOR_REVEAL_STEP := 2.0             ## each reveal: in by this on each sid
 const DOOR := Vector2(6.0, 14.0)          ## the door at the back
 const CANOPY := Vector3(48.0, 10.0, 2.0)  ## width (x), out (d), thickness
 const CANOPY_Y := 14.0                    ## underside above L4
-const SIGN_H := 8.0                       ## MONTFORT letters on the canopy
+const SIGN_H := 1.6                       ## THE MONTFORT, small, on the canopy's front edge (rule: <= 2 m)
+const SIGN_TEXT := "THE MONTFORT"
 
 ## ---- the tower
 const HALF_TOWER := 24.0       ## L5..L8, one width (48 m against the block's 112)
@@ -214,7 +240,7 @@ const COURT_D := Vector2(-34.0, -6.0)
 const SPINE_X := Vector2(24.0, 32.0)      ## against the tower's east wall (HALF_TOWER)
 const SPINE_D := Vector2(-28.0, -12.0)
 const SLOT_W := 8.0            ## along d, centred on the spine
-const SLOT_DEPTH := 4.0        ## x 28..32: cut through the base, block, cornice and mansard
+const SLOT_DEPTH := 4.0        ## x 28..32: cut through the base, block, cornice and attic
 const SPINE_HEAD := 14.0       ## the machine head above L8 (stands beside the belvedere)
 const LIFT_STOPS := [0, 1, 3]  ## layers; plus murder_y() and layer_y(L8)
 const GALLERY_OUT := 8.0       ## a landing gallery: from the spine's face this far east,
@@ -251,8 +277,15 @@ static func cornice_top() -> float:
 	return layer_y(L5) + CORNICE_H
 
 
-static func mansard_top() -> float:
-	return cornice_top() + MANSARD_H
+static func attic_top() -> float:
+	return cornice_top() + ATTIC_H
+
+
+## The attic's roof plane: its height at d (level along x; falls ROOF_FALL toward the north).
+static func roof_y(d: float) -> float:
+	var df := ATTIC_FRONT + ATTIC_IN
+	var db := HALF_BASE - ATTIC_IN
+	return attic_top() - ROOF_FALL * clampf((d - df) / (db - df), 0.0, 1.0)
 
 
 static func oriel_y0() -> float:
@@ -329,7 +362,7 @@ static func gallery_rects() -> Array:
 	var ys := lift_stop_ys()
 	for k in range(1, ys.size()):
 		var y: float = ys[k]
-		var west := COURT_X0 if y < mansard_top() else HALF_TOWER
+		var west := COURT_X0 if y < attic_top() else HALF_TOWER
 		var front := Rect2(SPINE_X.y, COURT_D.x, GALLERY_OUT, SPINE_D.y - 4.0 - COURT_D.x)
 		var arm := Rect2(west, COURT_D.x, SPINE_X.y - west, GALLERY_ARM)
 		var door := Rect2(west - 1.0, COURT_D.x + 1.0, 1.0, 4.0)
