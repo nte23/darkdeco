@@ -91,6 +91,5 @@ static func _tower(b, rng: RandomNumberGenerator, pos: Vector2, w: float, wd: fl
 	# the big ones often carry a group of tall lit strips: cool above, warm at the feet
 	if rng.randf() > (0.55 if top > H * 1.6 else 0.12):
 		return
-	var nl := DK.strip_log.size()
+	# (no spill round them: the painting's far windows are clean slits with no glow; fix round 1)
 	stats["strips"] += DK.lit_strips(b, rng, parts, STRIP_FW, 60.0, 140.0, 1, true)
-	Paint.strips_spill(b, nl, 0.5, 7.0)

@@ -36,17 +36,25 @@ const PIER_X := Color("#2c3d46")
 const DEEP := Color("#10181d")
 ## the installer's tone (dark colours x TONE in linear light) and the background's step under it
 const TONE := 0.7
-const QUIET := 0.88
+## (fix round 1: the near walls went as pale as the haze behind them and the frame lost its
+## layers; the background sits a clear step under the heroes and the fog lifts it less: QUIET
+## 0.88 -> 0.74, FW 1 -> 0.66 (the stone itself is near-black: its value in the frame is the
+## fog's), sky lift 0.22 -> 0.12, the ramp darker low so a face never flattens to one value)
+const QUIET := 0.6
 ## the height ramp: [y, multiplier], linear between, flat outside (faces are cut at the knots)
-const AMB := [[-450.0, 0.42], [-200.0, 0.54], [0.0, 0.64], [160.0, 0.76], [320.0, 0.86], [620.0, 0.96]]
+const AMB := [[-450.0, 0.3], [-200.0, 0.42], [0.0, 0.52], [160.0, 0.68], [320.0, 0.84], [620.0, 1.0]]
 const SKY := Vector3(0.55, 0.35, 0.76)
-const SKY_K := 0.22
+const SKY_K := 0.06
 const EDGE_W := 1.0
 const EDGE_O := 0.05
-const EDGE_LIFT := 0.16
-## fog weights: stone as the installed buildings; the flanks of piers (the dark reveals) a little less
-const FW := 1.0
-const FW_FLANK := 0.85
+const EDGE_LIFT := 0.3
+## pier fronts stand a clear step lighter than the wall (light pier / dark bay / light pier, as the
+## concept painting's background towers read at 300 m through the fog)
+const PIER_LIFT := 0.3
+## fog weights: stone well under the installed buildings' 1 (fix round 1); the flanks of piers
+## (the dark reveals) a little less
+const FW := 0.66
+const FW_FLANK := 0.58
 
 const WARM := Color("#f2a04e")
 const WARM_HOT := Color("#ffd08a")
@@ -113,7 +121,7 @@ static func base_of(kind: String, n: Vector3) -> Color:
 ## The unlit stone at height y on a face with normal n (sRGB, alpha = fog weight).
 static func stone(kind: String, y: float, n: Vector3, lift := 0.0) -> Color:
 	var base := base_of(kind, n)
-	var m := amb(y) + lift + (EDGE_LIFT if kind == "edge" else 0.0)
+	var m := amb(y) + lift + (EDGE_LIFT if kind == "edge" else 0.0) + (PIER_LIFT if kind == "pier" or kind == "edge" else 0.0)
 	if absf(n.y) <= 0.5:
 		m += SKY_K * maxf(0.0, n.dot(SKY))
 	var f := TONE * QUIET * m
@@ -145,8 +153,31 @@ static func add(base: Color, k: float) -> Color:
 
 ## A lit group as a source: on face `face`, plane coordinate `plane` (its surface), along t0..t1,
 ## y0..y1; s strength, r reach (m).
-static func src(face: int, plane: float, t0: float, t1: float, y0: float, y1: float, s := 0.9, r := 4.0) -> Dictionary:
-	return {"face": face, "plane": plane, "t0": t0, "t1": t1, "y0": y0, "y1": y1, "s": s, "r": r}
+## Optional shape (fix round 1): dn / up scale the distance below / above (default DOWN / UP),
+## sd the distance to the sides (default 1).
+static func src(face: int, plane: float, t0: float, t1: float, y0: float, y1: float, s := 0.9, r := 4.0, dn := DOWN, up := UP, sd := 1.0) -> Dictionary:
+	return {"face": face, "plane": plane, "t0": t0, "t1": t1, "y0": y0, "y1": y1, "s": s, "r": r, "dn": dn, "up": up, "sd": sd}
+
+
+## A lit group's source (fix round 1): the light falls down onto the sill and the reveals below,
+## barely to the sides (under about 1 m) and not above: no feathered halo round the group.
+const GROUP_S := 0.5
+const GROUP_R := 1.3
+const GROUP_DN := 0.2
+const GROUP_UP := 3.0
+const GROUP_SD := 1.6
+
+static func group_src(face: int, plane: float, t0: float, t1: float, y0: float, y1: float) -> Dictionary:
+	return src(face, plane, t0, t1, y0, y1, GROUP_S, GROUP_R, GROUP_DN, GROUP_UP, GROUP_SD)
+
+
+## Heights where a face lit by source s should be cut, so its falloff shows in vertex colours.
+static func src_cuts(s: Dictionary) -> Array:
+	var R := RIM * float(s["r"])
+	var dn: float = s.get("dn", DOWN)
+	var up: float = s.get("up", UP)
+	var y0s := float(s["y0"])
+	return [y0s - R / dn, y0s - 0.55 * R / dn, y0s - 0.25 * R / dn, y0s - 0.08 * R / dn, y0s, float(s["y1"]), float(s["y1"]) + 0.4 * R / up]
 
 
 ## along-coordinate and plane coordinate of a world point for a face
@@ -167,12 +198,12 @@ static func k_src(s: Dictionary, p: Vector3, n: Vector3) -> float:
 	if ahead < -0.3:
 		return 0.0
 	var t := tp.x
-	var dt := maxf(maxf(float(s["t0"]) - t, t - float(s["t1"])), 0.0)
+	var dt := maxf(maxf(float(s["t0"]) - t, t - float(s["t1"])), 0.0) * float(s.get("sd", 1.0))
 	var dy := 0.0
 	if p.y < float(s["y0"]):
-		dy = (float(s["y0"]) - p.y) * DOWN
+		dy = (float(s["y0"]) - p.y) * float(s.get("dn", DOWN))
 	elif p.y > float(s["y1"]):
-		dy = (p.y - float(s["y1"])) * UP
+		dy = (p.y - float(s["y1"])) * float(s.get("up", UP))
 	var r: float = s["r"]
 	var d := sqrt(dt * dt + dy * dy + maxf(ahead, 0.0) * maxf(ahead, 0.0) * 0.5)
 	var u := d / (RIM * r)
@@ -314,8 +345,11 @@ static func spill(b, s: Dictionary, off := 0.025) -> void:
 	var y0: float = s["y0"]
 	var y1: float = s["y1"]
 	var R := RIM * r
-	var ts: Array = [t0 - R, t0 - 0.62 * R, t0 - 0.33 * R, t0 - 0.12 * R, t0, t1, t1 + 0.12 * R, t1 + 0.33 * R, t1 + 0.62 * R, t1 + R]
-	var ys: Array = [y0 - R / DOWN, y0 - 0.62 * R / DOWN, y0 - 0.35 * R / DOWN, y0 - 0.15 * R / DOWN, y0 - 0.04 * R / DOWN, y0, y1, y1 + 0.12 * R / UP, y1 + 0.35 * R / UP, y1 + 0.65 * R / UP, y1 + R / UP]
+	var dn: float = s.get("dn", DOWN)
+	var up: float = s.get("up", UP)
+	var Rt: float = R / float(s.get("sd", 1.0))
+	var ts: Array = [t0 - Rt, t0 - 0.62 * Rt, t0 - 0.33 * Rt, t0 - 0.12 * Rt, t0, t1, t1 + 0.12 * Rt, t1 + 0.33 * Rt, t1 + 0.62 * Rt, t1 + Rt]
+	var ys: Array = [y0 - R / dn, y0 - 0.62 * R / dn, y0 - 0.35 * R / dn, y0 - 0.15 * R / dn, y0 - 0.04 * R / dn, y0, y1, y1 + 0.12 * R / up, y1 + 0.35 * R / up, y1 + 0.65 * R / up, y1 + R / up]
 	var n := DK.face_normal(face)
 	var out_s := 1.0 if (face == 0 or face == 2) else -1.0
 	var pl: float = float(s["plane"]) + out_s * off
@@ -366,43 +400,95 @@ static func fbox(face: int, plane: float, t0: float, t1: float, o0: float, o1: f
 		box_dk(a, c, y0, y1, t0, t1, kind, mask, srcs, extra, lift)
 
 
-## THE FRAME of a lit group (its reveal): a sill under it, two jambs and a head, FRAME_W wide,
-## FRAME_O proud of the surface the group stands on (plane), lit by the group (vertex colours).
-## Then the spill on the surface. The panes themselves are the caller's.
+## THE CHANNEL of a lit group (judging fix round 1: the framed three-bar plaque in a feathered
+## halo read as a lantern floating on a blank wall; the painting's background windows are clean
+## tall slits in dark glass with almost no glow). A group is now:
+##  * a tall DARK GLASS CHANNEL several storeys high (cy0..cy1, dark above and below the lit
+##    stretch), CH_PAD wider than the strips each side;
+##  * its lit panes: each strip column split into 2-3 tall panes stacked loosely (dark glass in the
+##    gaps), the columns offset from each other;
+##  * two REVEALS (jambs FRAME_W wide, FRAME_O proud) the whole channel height and a SILL across the
+##    channel under the lit stretch: their faces take the warm light as vertex colours, falling
+##    downward (group_src: barely to the sides, nothing above); faces looking up stay DEEP;
+##  * no additive spill on the wall (the light is on the stone that frames the glass).
+## cy0 / cy1 may come in the source ("cy0", "cy1"); else CH_BELOW / CH_ABOVE round the lit stretch.
 const FRAME_W := 1.0
 const FRAME_O := 0.7
 const SILL_H := 1.4
+const CH_PAD := 0.5
+const CH_BELOW := 14.0
+const CH_ABOVE := 12.0
+const PANE_GAP := 2.2
 
-static func frame(b, s: Dictionary, with_spill := true) -> void:
+static func frame(_b, s: Dictionary, _with_spill := false) -> void:
 	var face := int(s["face"])
 	var plane: float = s["plane"]
-	var t0: float = s["t0"]
-	var t1: float = s["t1"]
+	var t0: float = float(s["t0"]) - CH_PAD
+	var t1: float = float(s["t1"]) + CH_PAD
 	var y0: float = s["y0"]
-	var y1: float = s["y1"]
+	var cy0: float = s.get("cy0", y0 - CH_BELOW)
+	var cy1: float = s.get("cy1", float(s["y1"]) + CH_ABOVE)
 	var w := FRAME_W
 	var srcs := [s]
-	var ex := [y0, y1]
-	# sill (under the group, a little wider and further out), jambs, head
-	fbox(face, plane, t0 - w - 0.6, t1 + w + 0.6, -DK.EMBED, FRAME_O + 0.35, y0 - SILL_H, y0, "pier", srcs, ex, DK.F_ALL)
-	fbox(face, plane, t0 - w, t0, -DK.EMBED, FRAME_O, y0, y1, "pier", srcs, ex, DK.F_ALL)
-	fbox(face, plane, t1, t1 + w, -DK.EMBED, FRAME_O, y0, y1, "pier", srcs, ex, DK.F_ALL)
-	fbox(face, plane, t0 - w, t1 + w, -DK.EMBED, FRAME_O, y1, y1 + 1.2, "pier", srcs, ex, DK.F_ALL)
+	var ex := src_cuts(s)
+	# the sill under the lit stretch (across the channel and over the jambs), then the jambs
+	fbox(face, plane, t0 - w - 0.3, t1 + w + 0.3, -DK.EMBED, FRAME_O + 0.3, y0 - SILL_H, y0, "pier", srcs, ex, DK.F_ALL)
+	for seg in [[cy0, y0 - SILL_H], [y0, cy1]]:
+		if float(seg[1]) - float(seg[0]) < 1.0:
+			continue
+		fbox(face, plane, t0 - w, t0, -DK.EMBED, FRAME_O, seg[0], seg[1], "pier", srcs, ex, DK.F_ALL)
+		fbox(face, plane, t1, t1 + w, -DK.EMBED, FRAME_O, seg[0], seg[1], "pier", srcs, ex, DK.F_ALL)
 	stats["frames"] = int(stats.get("frames", 0)) + 1
-	if with_spill:
-		spill(b, s)
 
 
-## A lit group: its frame, the spill, the panes (strips: [[t0, t1], ...] on the source's face,
-## the whole height of the source). col: the panes' colour (alpha = fog weight).
+## A lit group in its channel: strips [[t0, t1], ...] on the source's face over the source's
+## height. col: the panes' colour (alpha = fog weight). with_frame false: the panes only, each
+## column still in its own dark glass.
 static func group(b, s: Dictionary, strips: Array, col: Color, with_frame := true) -> void:
+	var face := int(s["face"])
+	var plane: float = s["plane"]
+	var y0: float = s["y0"]
+	var y1: float = s["y1"]
+	var cy0: float = s.get("cy0", y0 - CH_BELOW)
+	var cy1: float = s.get("cy1", y1 + CH_ABOVE)
 	if with_frame:
 		frame(b, s)
-	else:
-		spill(b, s)
+	var ta := float(s["t0"]) - CH_PAD
+	var tb := float(s["t1"]) + CH_PAD
+	# the glass under the sill and over the lit stretch, the full channel width
+	if y0 - SILL_H - cy0 > 1.0:
+		DK.dark_run(b, face, plane, ta, tb, cy0, y0 - SILL_H)
+	if cy1 - y1 > 1.0:
+		DK.dark_run(b, face, plane, ta, tb, y1, cy1)
+	# the lit stretch: dark glass between the columns, each column 2-3 panes stacked loosely
+	var edges: Array = [ta]
 	for sp in strips:
-		DK.pane(b, int(s["face"]), float(s["plane"]), sp[0], sp[1], float(s["y0"]), float(s["y1"]), col, 1, 1, 0.0, 1.0)
-
+		edges.append(float(sp[0]))
+		edges.append(float(sp[1]))
+	edges.append(tb)
+	for i in range(0, edges.size(), 2):
+		if float(edges[i + 1]) - float(edges[i]) > 0.05:
+			DK.dark_run(b, face, plane, edges[i], edges[i + 1], y0, y1)
+	var H := y1 - y0
+	var ci := 0
+	for sp in strips:
+		var np := 3 if H >= 30.0 else 2
+		# a loose stack: pane heights uneven, the columns offset (no random draw: from the index)
+		var ws: Array = []
+		var tot := 0.0
+		for k in np:
+			var wv := 1.0 + 0.35 * sin(float(k * 2 + ci) * 2.1 + plane * 0.37)
+			ws.append(wv)
+			tot += wv
+		var avail := H - float(np - 1) * PANE_GAP
+		var y := y0
+		for k in np:
+			var ph: float = avail * float(ws[k]) / tot
+			DK.pane(b, face, plane, sp[0], sp[1], y, y + ph, col, 1, 1, 0.0, 1.0)
+			if k < np - 1:
+				DK.dark_run(b, face, plane, sp[0], sp[1], y + ph, y + ph + PANE_GAP)
+			y += ph + PANE_GAP
+		ci += 1
 
 ## A flat palette for deco_kit's own boxes: the stone at height y (no ramp).
 static func dk_flat(kind_ns: String, kind_ew: String, y: float, fw := FW) -> Array:
