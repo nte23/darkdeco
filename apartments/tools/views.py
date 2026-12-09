@@ -37,14 +37,18 @@ EYE = 1.7
 LAYER_STEPS = [1.0, 0.8, 1.25, 0.9, 1.2, 0.85, 1.1]   # = openworld/plan.gd
 W, F, U0 = 1672.0, 1000.0, 530.0                     # = scripts/builder.gd
 
-# = <scene>/plan.gd (only used to aim the cameras)
-HALF_FOOT = 58.0
-HALF_A = 52.0
-HALF_C = 38.0
-HALF_TOP = 26.0
-BODY_LAYER = 1
-TOP_LAYER = 6
-TOP_SPAN = 80.0 + 34.0 + 70.0      # TOP_H + CAP_H + MAST_H
+# = apartments/plan.gd (only used to aim the cameras)
+HALF_FOOT = 56.0       # HALF_BASE
+HALF_A = 56.0
+HALF_TOWER = 35.0
+BODY_LAYER = 1         # L2
+TOP_LAYER = 7          # L8: the tower's roof, the garden
+TOP_SPAN = 32.0        # the tank house above L8 (top_y = L8 + 32)
+BLOCK_FRONT = -42.0    # d of the block / tower front (the terrace in front of it)
+PAD_X = 36.0           # the landing pad's centre x
+L2_DOOR_X = -30.0
+COURT_X = 46.0         # the lift court's middle, x
+COURT_D = -20.0        # ... and d
 
 
 def layer_y(i, gap):
@@ -70,21 +74,28 @@ def views(gap, depth):
     body0 = layer_y(BODY_LAYER, gap)
     top0 = layer_y(TOP_LAYER, gap)
     mast = top0 + TOP_SPAN
-    mid = 0.5 * (ground + mast)
-    far = (mast - ground) * 1.12
-    tp = pose_for((0, top0 + 60, 0), 38, 380)
-    tp = (tp[0], top0 + 20, tp[2], tp[3], -9)
+    mid = 0.5 * (ground + mast) + 40.0   # the style lens' horizon sits a little above mid-frame
+    far = (mast - ground) * 1.22
+    l1, l2, l4, l7 = layer_y(0, gap), layer_y(1, gap), layer_y(3, gap), layer_y(6, gap)
+    tp = pose_for((0, top0, -20), 38, 260)
+    tp = (tp[0], top0 - 10, tp[2], tp[3], -6)
     return [
         # name, pose (x, y, z, yaw deg right of north, pitch deg down), label
         ("front_full", pose_for((0, mid, 0), 0, far), "the whole building from far south"),
         ("corner_full", pose_for((0, mid, 0), 45, far), "from the south-west, 45 deg"),
-        ("east_full", pose_for((0, mid, 0), -90, far), "from the east"),
+        ("east_full", pose_for((0, mid, 0), -90, far), "from the east (the lift court)"),
         ("north_full", pose_for((0, mid, 0), 180, far), "from the north"),
-        ("mid_front", pose_for((0, layer_y(4, gap), 0), 0, HALF_A + 250), "the body's front from ~250 m at L5"),
-        ("top", tp, "the top part from the south-west, slightly below"),
-        ("foot", pose_for((0, body0 + 10, 0), 30, HALF_FOOT + 220), "the foot | body seam at L2, ~220 m"),
+        ("mid_front", pose_for((0, l4 + 80, 0), 0, HALF_A + 250), "the block and the oriels from ~250 m"),
+        ("top", tp, "the pergola crown from the south-west, slightly below"),
+        ("foot", pose_for((0, body0 + 10, 0), 30, HALF_FOOT + 220), "the base at L2, ~220 m"),
         ("down", (0.0, layer_y(5, gap) + EYE, HALF_A + 110.0, 0, 38), "L6 height, lens down the front"),
         ("up", (0.0, layer_y(1, gap) + EYE, HALF_FOOT + 45.0, 0, -42), "from L2 looking up the front"),
+        ("entry_l4", pose_for((0, l4 + 30, BLOCK_FRONT), 0, 150), "THE RICH DOOR at L4 from 150 m south"),
+        ("landing", pose_for((PAD_X, l4 + 8, -51), -35, 95), "the drop-off terrace and pad at L4, from the south-east"),
+        ("l2_door", pose_for((L2_DOOR_X, l2 + 12, -56), 15, 110), "the tradesmen's door at L2"),
+        ("garage", pose_for((-56, l1 + 10, 0), 60, 150), "the residents' garage at L1, west face"),
+        ("lift_east", pose_for((COURT_X, 0.5 * (l1 + top0), COURT_D), -90, 760), "the lift court and spine, east face L1..L8"),
+        ("murder", pose_for((11, l7 + 17, -46), -10, 180), "flat 14B, the one window, from ~180 m"),
     ]
 
 
