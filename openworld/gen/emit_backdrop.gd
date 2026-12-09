@@ -12,6 +12,7 @@ const Far = preload("res://openworld/gen/backdrop_far.gd")
 const DK = preload("res://openworld/gen/deco_kit.gd")
 const EmitDecks = preload("res://openworld/gen/emit_decks.gd")
 const EmitTowers = preload("res://openworld/gen/emit_towers.gd")
+const Tops = preload("res://openworld/gen/tops.gd")
 
 
 static func emit(ctx: Dictionary) -> void:
@@ -35,6 +36,7 @@ static func emit(ctx: Dictionary) -> void:
 		_ms(t0, t1), v1, w1, str(Depth.stats), _ms(t1, t2), v2 - v1, w2 - w1, str(Outer.stats),
 		_ms(t2, t3), v3 - v2, (b.win.size() + DK.pending_win()) - w2, str(Far.stats)])
 	print("[backdrop] lot tower tops %s, dark window runs %d" % [str(EmitTowers.stats), DK.dark_runs])
+	print("[backdrop] deco tower tops (forms; visible steps: setbacks + top) %s" % str(Tops.counts))
 	if DK.log_on:
 		_dump(ctx)
 
@@ -58,7 +60,12 @@ static func _dump(ctx: Dictionary) -> void:
 			(s2["gen"] as Dictionary).erase("spire")
 		core.append(s2)
 	var dl: Dictionary = EmitDecks.pre_layout
-	var parts := {"specs_core": _ser(core, 0), "spires": _ser(spires, 0),
+	# specs_core writes each spec as its name only (a spec inside an array is a reference for
+	# _ser); specs_full has every spec's own contents (solids, layers, stairs, lifts, the "gen" twin)
+	var full: PackedStringArray = []
+	for s2 in core:
+		full.append(_ser(s2, 0))
+	var parts := {"specs_core": _ser(core, 0), "specs_full": "\n".join(full), "spires": _ser(spires, 0),
 		"decks": _ser(dl.get("runs", []), 0) + _ser(dl.get("bridges", []), 0) + _ser(dl.get("docks", []), 0),
 		"depth": _ser(Depth.last_vias, 0) + _ser(Depth.last_free, 0), "dk_towers": _ser(DK.tower_log, 0)}
 	var line := "[bgdump]"
