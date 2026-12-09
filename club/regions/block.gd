@@ -47,7 +47,7 @@ func build(p_b) -> void:
 	_back(s, h, y0, y1)
 	# light: subdivide only round the sources
 	var cd1 := Plan.court_d1()
-	s.light_zone(Vector3(-24, g - 2.0, -h - Plan.APRON_OUT - 1.0), Vector3(24, Plan.reveal_head_y(0) + 1.0, cd1 + 1.0), 3.0)
+	s.light_zone(Vector3(-24, g - 2.0, -h - Plan.APRON_OUT - 1.0), Vector3(24, Plan.reveal_head_y(0) + 1.0, cd1 + 1.0), 4.0)
 	var sy := Plan.shop_y()
 	s.light_zone(Vector3(Plan.LEDGE_X.x - 2.0, sy - 4.0, -h - Plan.LEDGE_OUT - 1.0), Vector3(Plan.LEDGE_X.y + 2.0, sy + Plan.SHOP_H + 3.0, -h + Plan.SHOP_DEPTH + 1.0), 2.0)
 	var lr: Rect2 = Plan.library_lit()
@@ -112,10 +112,10 @@ func _front(s, h: float, g: float, y1: float) -> void:
 		s.add(x, x + 3.0, sy - lt - Plan.BRACKET_B * 0.72, sy - lt - Plan.BRACKET_A * 0.67, -h - 3.0, -h, PIER)
 
 
-## LOCAL WEST (world south): the blind portal, two square-headed steps, centred on the face.
+## LOCAL WEST (world south): the blind portal, NICHE_STEPS square-headed steps, centred on the face.
 func _west(s, h: float) -> void:
 	var y0 := Plan.pylon_y0()
-	for k in 2:
+	for k in Plan.NICHE_STEPS:
 		var hw: float = Plan.NICHE_W * 0.5 - Plan.NICHE_STEP * k
 		var yt: float = Plan.band_y0() - Plan.NICHE_DROP * k
 		s.add(-h + Plan.NICHE_DEPTH * k, -h + Plan.NICHE_DEPTH * (k + 1), y0 + Plan.NICHE_DROP * k, yt, -hw, hw, 0)

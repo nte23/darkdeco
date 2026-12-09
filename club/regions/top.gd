@@ -59,10 +59,13 @@ func build(p_b) -> void:
 	var hc := Plan.HALF_CORNICE
 	var cy1 := Plan.cornice_y1()
 	var ry := cy1 - Plan.ROOF_DROP
-	s.add(-hc, hc, y1, ry, -hc, hc, PIER)
+	# under the slab a recessed drip course (a second shadow line), then the slab itself
+	var dh := hc - Plan.DRIP_IN
+	s.add(-dh, dh, y1, y1 + Plan.DRIP_H, -dh, dh, PIER)
+	s.add(-hc, hc, y1 + Plan.DRIP_H, ry, -hc, hc, PIER)
 	var back := -h + Plan.LOGGIA_DEPTH
-	s.light_zone(Vector3(-h - 2.0, fl - 3.0, -h - 2.0), Vector3(h, oy + 0.5, back + 1.0), 2.5)
-	s.light_zone(Vector3(-h - 2.0, fl - 3.0, -h - 2.0), Vector3(back + 1.0, oy + 0.5, h), 2.5)
+	s.light_zone(Vector3(-h - 2.0, fl - 3.0, -h - 2.0), Vector3(h, oy + 0.5, back + 1.0), 3.2)
+	s.light_zone(Vector3(-h - 2.0, fl - 3.0, -h - 2.0), Vector3(back + 1.0, oy + 0.5, h), 3.2)
 	for st in Plan.stone_lift():
 		s.cut_y(st[0])
 	for f in [1.0, 0.75, 0.5, 0.25]:
@@ -140,7 +143,8 @@ func _roof(hc: float, ry: float, cy1: float) -> void:
 	var hip := Callable(self, "col").bind(HIP)
 	for i in 4:
 		var a: Vector3 = c[i]
-		var p0: Vector3 = a + Vector3(0, cy1 + 0.12, 0)
+		var fi := 1.0 - 2.0 / hc
+		var p0: Vector3 = a * fi + Vector3(0, ry + (hc * fi - sk) / (hc - sk) * (cy1 - ry) + 0.12, 0)
 		var p1: Vector3 = a * (sk / hc) + Vector3(0, ry + 0.12, 0)
 		var n: Vector3 = (nns[i] + nns[(i + 3) % 4]).normalized()
 		var side: Vector3 = (p1 - p0).cross(n).normalized() * 0.6

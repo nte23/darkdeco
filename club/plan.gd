@@ -85,14 +85,30 @@ extends RefCounted
 ## canyons here): at most 8 m: the apron (front), the L2 ledge (front), the dock deck (back);
 ## the lift landings 4 m (east).
 ##
-## PARTS (one region file and one owner each; flat seams; each closes its own top and bottom):
-##   foot   ground_y() .. foot_y1() (= L1)     plinth, trunk, buttresses, dock deck   regions/massing.gd FOOT
-##   block  L1 .. loggia_y0() (332)            the sheer block, base course, L5 band, the gate
-##                                             portal and court, pylons, apron, the L2 shop and
-##                                             ledge, the dock and flue, the lift slot + landings  BLOCK
-##   top    loggia_y0() .. cornice_y1()         the loggia, the bed, cornice, inward roof, lantern  TOP
-##   front  add-ons (later pass): grille leaves, apron rails, torcheres, medallion, shop front.
-##   Until the split, all of them are sections of regions/massing.gd (helpers in club/solid.gd).
+## PARTS (one region file and one owner each; flat seams; each closes its own top and bottom).
+## Every part extends club/stone.gd (materials, all painted sources, the stone colour, the cornice
+## shadow, the recess darkening, _edges / _fbox / _flue) and builds with club/solid.gd.
+##   foot   ground_y() .. foot_y1() (= L1)    regions/foot.gd: trunk +-56 on a heavy two-step base
+##                                            (+-60 to ground + 60, +-58 to ground + 170), stepped
+##                                            buttresses, cap course +-58 (L1 - 8 .. L1), dock deck
+##   block  foot_y1() .. loggia_y0() (332)     regions/block.gd: the sheer block, two base courses,
+##                                            the L5 band; ONE composition per face: front = gate
+##                                            portal + court + stepped pylons (8 m pier + 4 m blade)
+##                                            + apron, L2 shop / speakeasy / ledge; local west =
+##                                            THE BLIND PORTAL (3 square-headed steps, 40 m wide,
+##                                            L3 .. L5, unlit); local east = lift slot + THE LIBRARY
+##                                            (frame 18 x 50 m, two glass runs, one dim lit stretch);
+##                                            back = dock bay + the fluted flue (three flutes)
+##   top    loggia_y0() .. cornice_y1() (396)  regions/top.gd: the loggia (deep, dark, glow LOW on
+##          + the roof gear (to 414)          the back wall behind lit openings only: 5 front, 3
+##                                            west; one dark column per opening), balcony course,
+##                                            beam, two-step bed, drip course, cornice slab with a
+##                                            light lip, flue head, lift head; the inward roof, the
+##                                            raised lantern (8 m), THE CHIMNEY STACK (22 x 12, top
+##                                            cornice + 18 = 414, at the back)
+##   front  add-ons (pass 3): grille leaves, apron rails, torcheres, medallion, door, shop front.
+## KEEP-OUTS of pass 2 (besides keepouts()): the gate's rectangle (reveal 0, x +-20, L4 .. L5) and
+## the court stay as massed for pass 3; nothing new stands within 1.5 m of the reveals.
 
 const OpenPlan = preload("res://openworld/plan.gd")
 const Light = preload("res://tower/light.gd")
@@ -158,6 +174,8 @@ const GLOW_DARK := Color("#2d2a24")  ## ... and falls to this dark warm brown by
 const LOGGIA_COL_W := 1.8      ## one dark square column in each opening ...
 const LOGGIA_COL_BACK := 2.2   ## ... this far back from the face
 const LIP_H := 1.4             ## the cornice's light top lip
+const DRIP_H := 2.5            ## a recessed drip course under the cornice slab ...
+const DRIP_IN := 1.5           ## ... this far in from the slab's edge
 const BALCONY_OUT := 1.5       ## the balcony course at the loggia floor, proud ...
 const BALCONY_H := 2.0         ## ... and tall
 const ROOF_DROP := 10.0        ## the four roof planes fall inward from the cornice top ...
@@ -220,10 +238,11 @@ const STACK_D := Vector2(30.0, 42.0)
 const STACK_H := 18.0         ## over the cornice top (414: still under VALMONT's L6 + a few m; at the back)
 
 ## THE BLIND PORTAL on the local-west face (world south): the gate's sealed echo.
-const NICHE_W := 36.0
-const NICHE_STEP := 4.0       ## the second step this much narrower a side ...
+const NICHE_W := 40.0
+const NICHE_STEPS := 3
+const NICHE_STEP := 5.0       ## the second step this much narrower a side ...
 const NICHE_DEPTH := 1.5      ## ... and this much deeper
-const NICHE_DROP := 6.0       ## ... and its head / foot this much inside the first's
+const NICHE_DROP := 8.0       ## ... and its head / foot this much inside the first's
 
 ## THE LIBRARY on the local-east face (world north): one frame, two glass runs, one dim stretch.
 const LIB_D := Vector2(12.0, 30.0)   ## the frame (d range)
@@ -446,7 +465,7 @@ static func keepouts() -> Dictionary:
 ## The unlit stone's height ramp (Light.stone stops [y, extra brightness]): the strongest ramp of
 ## the row (the monolith's only ornament), dark into the haze, light under the cornice.
 static func stone_lift() -> Array:
-	return [[ground_y(), -0.35], [foot_y1(), -0.05], [gate_y(), 0.25], [cornice_y0(), 0.85], [cornice_y1(), 0.95]]
+	return [[ground_y(), -0.35], [foot_y1(), -0.12], [gate_y(), 0.08], [cornice_y0(), 0.5], [cornice_y1(), 0.6]]
 
 
 ## The unlit stone at point p with outward normal n, for a base colour (WALL / WALL_X / PIER).
@@ -467,7 +486,7 @@ static func stone_col(base: Color, p: Vector3, n: Vector3) -> Color:
 ## How far the stone leans toward the haze teal with height (as THE COURIER's body): almost none
 ## in the haze, a clear slate-teal under the cornice, so the blind block reads as lit stone.
 static func teal_mix() -> Array:
-	return [[ground_y(), 0.0], [foot_y1(), 0.1], [cornice_y0(), 0.5], [cornice_y1(), 0.55]]
+	return [[ground_y(), 0.0], [foot_y1(), 0.05], [cornice_y0(), 0.3], [cornice_y1(), 0.36]]
 
 
 ## The wall colour for a face: WALL looking north / south, WALL_X looking east / west.

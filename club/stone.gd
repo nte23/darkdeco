@@ -51,10 +51,10 @@ func _sources() -> void:
 		var sp: Array = f
 		if sp[0] == "front":
 			srcs.append(Light.area(Vector3((float(sp[1]) + float(sp[2])) * 0.5, y0 + gh * 0.5, -back), Vector3(0, 0, 1),
-				Vector3((float(sp[2]) - float(sp[1])) * 0.5, 0, 0), Vector3(0, gh * 0.5, 0), 1.5, 7.0, Vector2(1, 0)))
+				Vector3((float(sp[2]) - float(sp[1])) * 0.5, 0, 0), Vector3(0, gh * 0.5, 0), 1.9, 8.0, Vector2(1, 0)))
 		else:
 			srcs.append(Light.area(Vector3(back, y0 + gh * 0.5, -(float(sp[1]) + float(sp[2])) * 0.5), Vector3(-1, 0, 0),
-				Vector3(0, 0, (float(sp[2]) - float(sp[1])) * 0.5), Vector3(0, gh * 0.5, 0), 1.5, 7.0, Vector2(1, 0)))
+				Vector3(0, 0, (float(sp[2]) - float(sp[1])) * 0.5), Vector3(0, gh * 0.5, 0), 1.9, 8.0, Vector2(1, 0)))
 	# the court: the members' door (6 x 12) and, above it, the glass column (6 x 30)
 	var g := Plan.gate_y()
 	var cd1 := Plan.court_d1()
