@@ -13,26 +13,16 @@ extends "res://station/kit.gd"
 ##             glowing GLASS ROOF on a low lantern (CONC_GLASS): clean glass, a few thin bars,
 ##             hottest toward the head, where the rays through the opening land.
 ##   head      the stepped stone HEAD (CONC_HEAD) from CONC_HEAD_O to the prow: its plan is the
-##             chamfered prow (45 deg, CONC_PROW), each step inset; on its top STATION WEST in
-##             two lines of lit capitals, read from above looking toward THE COURIER (+o), on a
-##             warm painted glow.
+##             chamfered prow (45 deg, CONC_PROW), each step inset; its top plain dark stone.
 ##   support   a stepped bracket off the store's foot under the forecourt (CONC_BRACKET), and two
 ##             pairs of slim piers (CONC_PIERS) down into the haze to the ground.
-## LIGHT (painted, no engine lights): the glass roof and the letters glow upward (LIT_HOT, never
-## white); stone faces looking up stay DEEP and take only a painted warm edge round the glass and
-## the letters; the forecourt takes the colonnade's light (tower/light.gd area sources at the
+## LIGHT (painted, no engine lights): the glass roof glows upward (LIT_HOT, never white); stone
+## faces looking up stay DEEP and take only a painted warm edge round the glass; the forecourt takes the colonnade's light (tower/light.gd area sources at the
 ## openings). No red, no small light grids.
 ## No colliders (nobody walks there yet). In this design scene the prow simply ends in the air;
 ## in the open world the canyon under it is kept clear (openworld/plan.gd TOWER_KEEP_CLEAR).
 ## Axes: x east, o = -d out of the front (local z), y up.
 
-const Letters = preload("res://press/letters.gd")
-
-const NAME_LINES := ["STATION", "WEST"]
-const NAME_GAP := 1.4           ## between the two lines (m along o)
-const NAME_PAD := [0.5, 1.2]    ## the glow under the letters: margin, fade (kept on the head's top step)
-const NAME_OPTS := {"wide": 1.05, "track": 0.2}
-const NAME_FOG := 0.2           ## the letters' fog weight (glow through the haze)
 const GLASS_FOG := 0.12         ## the glass roof's
 
 var yd := 0.0
@@ -49,7 +39,6 @@ func build(p_b) -> void:
 	_head()
 	_supports()
 	_glass()
-	_name()
 
 
 # -------------------------------------------------------------------------------------------
@@ -124,14 +113,6 @@ func _head() -> void:
 		y += hh
 
 
-## The head's top (y).
-func _head_top() -> float:
-	var y := yd
-	for st in S.CONC_HEAD:
-		y += float(st[0])
-	return y
-
-
 func _supports() -> void:
 	var sh := Callable(self, "hall_col")
 	var yb := yd - S.CONC_T
@@ -171,33 +152,6 @@ func _glass() -> void:
 	var yt := yd + S.CONC_HALL_H + 0.02
 	_flat_ring(-lw, lw, S.CONC_FORE + li, S.CONC_HEAD_O - li, yt, li - 0.2, 0.32)
 	b.view_origin = Vector3(0, y + 1000.0, 0)
-
-
-## STATION WEST on the head's top, two lines, read looking toward +o (the line STATION further out).
-func _name() -> void:
-	var top := _head_top() + 0.04
-	var inset: float = S.CONC_HEAD[S.CONC_HEAD.size() - 1][1]
-	var o_lo := S.CONC_HEAD_O + inset + 1.8
-	var h := S.CONC_NAME_H
-	# the lines: WEST nearer the hall, STATION beyond it
-	var o_west := o_lo
-	var o_station := o_lo + h + NAME_GAP
-	var up := Vector3(0, 0, 1)
-	b.view_origin = Vector3(0, top + 1000.0, o_station)
-	var ws := Letters.width(NAME_LINES[0], h, NAME_OPTS)
-	var ww := Letters.width(NAME_LINES[1], h, NAME_OPTS)
-	var pad: float = NAME_PAD[0]
-	var fade: float = NAME_PAD[1]
-	_flat_ring(-ws * 0.5 - pad, ws * 0.5 + pad, o_station - pad, o_station + h + pad, top - 0.02, fade, 0.4, true)
-	_flat_ring(-ww * 0.5 - pad, ww * 0.5 + pad, o_west - pad, o_west + h + pad, top - 0.02, fade, 0.4, true)
-	b.view_origin = Vector3(0, top + 1000.0, o_station)
-	# the letters are light: they keep most of their glow through the haze below (as the glass)
-	var fw: float = b.fog
-	b.fog = NAME_FOG
-	Letters.emit(b, NAME_LINES[0], Vector3(0.0, top, o_station), Vector3.UP, h, Plan.LIT_HOT, NAME_OPTS.merged({"up": up}))
-	Letters.emit(b, NAME_LINES[1], Vector3(0.0, top, o_west), Vector3.UP, h, Plan.LIT_HOT, NAME_OPTS.merged({"up": up}))
-	b.fog = fw
-	b.view_origin = Vector3(0, top + 1000.0, 0)
 
 
 ## A warm painted ring on a plane looking up (y) round x0..x1, o0..o1, fading out over m;

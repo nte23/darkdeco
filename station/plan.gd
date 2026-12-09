@@ -40,7 +40,7 @@ extends RefCounted
 ##                            5. at the foot: the station colonnade, over it the TALL FRONT (up to
 ##                               upper_top()) with STATION WEST in big lit capitals and three tall
 ##                               glowing bays, seen through the bridge's opening; out from it at L2
-##                               THE CONCOURSE under the bridge (glass roof, the name on its head);
+##                               THE CONCOURSE under the bridge (glass roof, a plain stone head);
 ##                               the tunnel (28 x 30 m) with its portals, the trains on 150 m of track.
 ##   human-scale places ..... the arcade walk at L4 (the city's walkway layer, like THE COURIER's
 ##                            entrance): the plaza, the inner portal, the tower archways and two
@@ -51,7 +51,7 @@ extends RefCounted
 ##                            centre arch, the blade sign, lit pier-front bays in loose groups
 ##                            (LIT_BAYS), a few strips in the towers' front slots (TOWER_LIT),
 ##                            the light columns; the station's glass back wall, its tall front's
-##                            bays and sign, the concourse's glass roof and name; a few
+##                            bays and sign, the concourse's glass roof; a few
 ##                            strips on the other faces (regions/body.gd LIT_PLAN); LIT_BUDGET a part.
 ##
 ## AXES (as in the open world): x east, d = depth NORTH, world z = -d, y up. Axis x 0, d 0; the
@@ -76,7 +76,7 @@ extends RefCounted
 ##            bays, the platforms, the hall's glass back wall, platform-end railings and the
 ##            hall's painted light (regions/station.gd)
 ##   concourse THE CONCOURSE at L2 out under the bridge: deck, forecourt, hall with its glass
-##            roof, the stepped head with the name, bracket and piers (regions/concourse.gd)
+##            roof, the stepped head, bracket and piers (regions/concourse.gd)
 ##   store    the store front between the towers from the shop band to the cornice: the arcade
 ##            (arch wall, walk floor, inner wall with portal and show windows, painted light),
 ##            the stub heads, the centre pavilion, the sign, the string course
@@ -250,8 +250,7 @@ const PAVE := 6.0              ## the paving squares (m), one pattern over plaza
 ## L2 (deck_y()) from the colonnade under the bridge, so that looking down through the opening one
 ## sees the station's own roof: ONE long calm form on the axis, a deck with an open FORECOURT
 ## before the colonnade (its light spills onto it), then the concourse hall under a long glowing
-## glass roof, and a stepped stone HEAD with a chamfered prow carrying STATION WEST on its roof,
-## lit, read from above, where the rays through the opening land (the overview: o ~120-160).
+## glass roof, and a stepped stone HEAD with a chamfered prow, its roof plain dark stone.
 ## Carried by a stepped bracket off the store's foot and two pairs of slim piers into the haze.
 ## In the open world the canyon under it is kept clear (openworld/plan.gd TOWER_KEEP_CLEAR). No
 ## colliders (nobody walks there yet). In this design scene it simply ends in the air.
@@ -265,7 +264,6 @@ const CONC_HALL_H := 8.0       ## the hall's stone mass above the deck
 const CONC_GLASS := [10.0, 1.5, 2.0]   ## the glass roof's lantern: half width, rise, inset from the hall's ends (o)
 const CONC_HEAD_O := 128.0     ## the stone head from here (o) to the prow
 const CONC_HEAD := [[10.0, 0.0], [2.5, 2.0]]   ## the head's steps: [height, inset]
-const CONC_NAME_H := 4.2       ## the letters on the head's roof
 const CONC_PIERS := [[11.0, 100.0], [11.0, 138.0]]   ## slim piers down to the ground: [|x|, o]
 const CONC_PIER_W := 3.0
 const CONC_BRACKET := [[72.0, 8.0], [65.0, 20.0]]   ## the bracket off the store's foot: [out to o, depth under the deck]
