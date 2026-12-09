@@ -292,7 +292,7 @@ func _build_carriage(world) -> void:
 			carriage.add_child(holder)
 			var bb = _builder(world, holder, "side")
 			Paint.spill(bb, Vector3(fx, ya, 0.0), Vector3(0, 0, reach), Vector3(0, BAND, 0), maxi(2, int(ceil(reach / 0.6))), 2,
-				fn, srcs, 0.06, LIGHT_FOG, 0.8)
+				fn, srcs, 0.06, LIGHT_FOG, 0.6)
 			bb.commit()
 			side_bands.append([holder, ya + BAND, float(sf.get("top", INF))])
 	var side_halo := Node3D.new()
@@ -348,7 +348,7 @@ func _build_gate(world, i: int) -> Dictionary:
 	var ap: Vector3 = stop.get("apron", Vector3(sw + 2.0, sw + 2.0, 6.0))
 	Paint.spill(bf, Vector3(-ap.x, 0.03, 0.0), Vector3(ap.x + ap.y, 0, 0), Vector3(0, 0, ap.z),
 		maxi(2, int(ceil((ap.x + ap.y) / 0.5))), maxi(2, int(ceil(ap.z / 0.5))), Vector3.UP,
-		[Paint.point(Vector3(0, 2.2, 1.0), 8.0, 0.8, Light.WARM, 0.5)], 0.0, LIGHT_FOG)
+		[Paint.point(Vector3(0, 2.2, 0.6), 7.5, 0.55, Light.WARM, 0.5)], 0.0, LIGHT_FOG)
 	bf.commit()
 	g["spill"] = sp
 	return g
