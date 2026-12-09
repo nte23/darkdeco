@@ -108,6 +108,14 @@ def views(gap, depth):
         ("hall_both", (-33.0, plat + 14.0, 49.0, 22, 14), "inside the hall: both trains standing"),
         ("train_mouth", pose_for((-HALF_X, deck + 10, TUN_D), 55, 150), "the south train leaving by the west mouth",
          ["--train-x=-70", "--train2-x=%g" % TRAIN2_STAND]),
+        # the walk-in (lift, terrace, gate, hall): station-local, o = z
+        ("lift_l4", (-40.0, store + EYE, 80.0, -29.7, 0), "on the plaza: the lift's lit door at the west tower's foot"),
+        ("terrace", pose_for((-42.0, deck + 4.0, -61.0), -17, 45), "the terrace at L2 from the canyon, ~45 m"),
+        ("lift_l2", (-34.0, plat + EYE + 0.4, 62.5, -77.6, 0), "on the terrace, looking west at the lift's lower door"),
+        ("gate", (-31.2, plat + EYE + 0.4, 63.5, 0, 0), "on the terrace before the gate, looking into the hall"),
+        ("hall_watch", (-8.0, plat + EYE + 1.0, 13.5, 0, 0), "the watching spot on the south platform: the south train at the edge railing"),
+        ("hall_back", (-14.0, plat + EYE + 1.0, 30.0, 180, 0), "in the hall looking back south at the gate and the colonnade"),
+        ("bracket", pose_for((-52.25, store - 40.0, -60.0), 0, 160), "the west bracket from the canyon: the channel over the lift's slot"),
     ]
 
 

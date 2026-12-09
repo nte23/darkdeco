@@ -14,13 +14,13 @@ extends RefCounted
 const TITLE := "Meridian department store and station"
 
 const REGION_DIR := "res://station/regions/"
-const REGIONS := ["env", "foot", "body", "portals", "station", "store", "plaza", "top", "nav"]
+const REGIONS := ["env", "foot", "body", "portals", "station", "store", "plaza", "top", "liftway", "terrace", "nav", "nav_l2"]
 const OPTIONAL_REGIONS := []
 
 const LOOK := "res://tower/look_params.gd"   ## the tower scene's fog-free look and red sky
 
 const ACTOR_DIR := "res://station/actors/"
-const ACTORS := ["train", "train2", "plaza_people"]
+const ACTORS := ["train", "train2", "plaza_people", "lift"]
 
 const CONCEPT := ""   ## no reference picture (F1/F2 compare off)
 

@@ -70,8 +70,18 @@ func _colonnade() -> void:
 		var xb: float = px if sx > 0 else -hx
 		sbox(xa, xb, y0, S.upper_top(), S.FRONT_OUT, S.FRONT_IN, usc, 2.0)
 		pier_edges(1, -xb, -xa, -S.FRONT_OUT, y0, S.upper_top())
-	# the parapet under the openings and the head band over them
-	sbox(-hx, hx, y0, ys, S.FRONT_PIER, S.FRONT_IN, psh, 2.0)
+	# the parapet under the openings and the head band over them; at THE GATE (opening S.GATE)
+	# it is cut down to the platform's top: a threshold flush with the platform and the terrace,
+	# with a lighter kerb line on both its edges
+	var gate: Vector2 = S.openings()[S.GATE]
+	var yp := S.plat_y()
+	var fl := Callable(self, "floor_col")
+	sbox(gate.x, gate.y, y0, yp, S.FRONT_PIER, S.FRONT_IN, fl, 2.0)
+	for dk in [S.FRONT_PIER, S.FRONT_IN - 0.3]:
+		sbox(gate.x, gate.y, yp, yp + 0.02, dk, dk + 0.3, Callable(self, "kerb_line_col"), 3.0)
+	if gate.x > -hx + 0.01:
+		sbox(-hx, gate.x, y0, ys, S.FRONT_PIER, S.FRONT_IN, psh, 2.0)
+	sbox(gate.y, hx, y0, ys, S.FRONT_PIER, S.FRONT_IN, psh, 2.0)
 	sbox(-hx, hx, yh, yt, S.FRONT_OUT, S.FRONT_IN, wsh, 2.0)
 	# the piers between the openings, and the stepped heads
 	var ops := S.openings()
@@ -263,12 +273,22 @@ func _heart(xa: float, xb: float, y0: float, y1: float, z: float) -> void:
 			[ca, cb, Color(cb, 0.0), Color(ca, 0.0)], 1.0, 0.0)
 
 
+## The kerb line at the gate's threshold: a lighter stone line, faces up stay light (it is a line).
+func kerb_line_col(p: Vector3, n: Vector3) -> Color:
+	return hall_lit(super.pier_col(p, n).lerp(Plan.EDGE, 0.22), p, n)
+
+
+## The railings: the SOUTH platform (the walkable one, through the gate) is railed along its track
+## edge and across both tunnel ends in ONE joined run (S.edge_rail_path(); colliders nav_l2.gd);
+## the north platform keeps its two tunnel-end railings only (nobody reaches it yet).
 func _railings() -> void:
 	var y := S.plat_y()
 	var pl: Array = S.platforms()
-	var ends := [[S.tun_d0(), float(pl[0][3])], [float(pl[1][2]), S.tun_d1()]]
+	var opts := {"height": 1.1, "spacing": 1.6, "post_w": 0.09, "rail_w": 0.1, "rail_h": 0.08}
+	var path := PackedVector3Array()
+	for q in S.edge_rail_path():
+		path.append(Vector3(q.x, y, -q.y))
+	b.railing(path, RAIL_COL, opts)
 	for sx in [-1.0, 1.0]:
 		var x: float = sx * (S.HALL_HX - 0.15)
-		for e in ends:
-			b.railing(PackedVector3Array([Vector3(x, y, -float(e[0])), Vector3(x, y, -float(e[1]))]), RAIL_COL,
-				{"height": 1.1, "spacing": 1.6, "post_w": 0.09, "rail_w": 0.1, "rail_h": 0.08})
+		b.railing(PackedVector3Array([Vector3(x, y, -float(pl[1][2])), Vector3(x, y, -S.tun_d1())]), RAIL_COL, opts)

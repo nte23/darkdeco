@@ -218,7 +218,12 @@ const STUB_OPEN := [1.0]
 const PLAZA_HX := 62.0         ## half width (x): 3.5 m past the towers' outer faces (58.5)
 const PLAZA_OUT := 86.0        ## its open front edge (o): 28.5 m out of the arch wall
 const PLAZA_T := 2.5           ## slab thickness
-const BRACKET_X := [46.5, 61.5]   ## the brackets' x range (|x|), under the towers' fronts
+## The brackets' x range (|x|), centred under the towers' fronts on the tower axis (52.25); each is
+## split by a vertical CHANNEL (|x| BRACKET_CHANNEL, centred on the axis), so the lift slot on the
+## west tower and its travelling cab read from the canyon. The east bracket carries the same
+## channel without a lift (one symmetric form; reserved for a second lift).
+const BRACKET_X := [43.0, 61.5]
+const BRACKET_CHANNEL := [50.05, 54.45]
 const BRACKET_STEPS := [[86.0, 15.0], [79.0, 28.0], [72.0, 42.0], [65.0, 58.0]]   ## [out to o, depth below the plaza]
 const ARCH_DEPTH := [4.5, 15.0]    ## the flat arch (front fascia): depth below the plaza at the centre / at the brackets
 const ARCH_T := 4.0            ## its thickness (o), back from the front edge
@@ -288,6 +293,94 @@ const TOWER_LIT := [[-1.0, 58.0, 22.0], [-1.0, 118.0, 14.0], [1.0, 88.0, 18.0]]
 const LIT_BUDGET := 14
 
 ## Light budget: LIT_BUDGET lit strips a part (station/kit.gd lit_run).
+
+## THE LIFT (MERIDIAN <-> STATION WEST, the shared module openworld/lift/lift.gd, actor
+## station/actors/lift.gd, slot and door frames regions/liftway.gd): on the WEST tower's FRONT face
+## (o = HALF_D + TOWER_OUT, normal +o: into the main canyon), on the tower's own axis. Stops at the
+## platform level (the TERRACE in front of the station, L2) and at the plaza (L4). The cab waits at
+## L4 (home 1), so the door the player sees from the start is open and lit.
+const LIFT_X := -52.25                 ## the west tower's axis: -(TOWER_X + HALF_X + TOWER_OUT) / 2
+const LIFT_SLOT := [3.4, 2.8]          ## width, depth
+const LIFT_SLOT_TOP := 4.6             ## slot head above the upper stop
+const LIFT_CAB := [2.6, 3.1, 2.3]
+const LIFT_STAND := 1.6                ## the standing spot, m out from the face
+const LIFT_LOOK := Vector3(0.944, 0.0, -0.33)   ## after arriving: east along the front, a little in
+## The door frames round the slot mouth at each stop: [|dx| inner, |dx| outer, proud, height].
+const LIFT_FRAME := [[2.6, 3.8, 0.6, 8.0], [3.8, 4.8, 0.3, 9.5]]
+## THE TERRACE at L2 (regions/terrace.gd, colliders regions/nav_l2.gd): a narrow stone ledge at the
+## platform's height along the west tower's foot, the pylon and colonnade opening GATE, from the
+## lift's lower door to the gate. Pieces [x0, x1, back o] (front at TERRACE_OUT).
+const TERRACE_OUT := 65.0
+const TERRACE_PIECES := [[-58.5, -46.0, 58.5], [-46.0, -42.0, 55.5], [-42.0, -36.0, 59.0], [-36.0, -24.4, 58.0]]
+const TERRACE_T := 2.5
+const TERRACE_CORBELS := [[65.0, 3.0], [63.0, 6.0], [61.0, 10.0]]   ## [out to o, depth below the top]
+const TERRACE_PARAPET := [1.1, 0.5]    ## height, thickness
+## THE GATE: colonnade opening GATE (S.openings(), the westmost in the scene = nearest the lift):
+## its parapet is cut down to the platform's top, a threshold flush with platform and terrace.
+const GATE := 0
+## The platform-edge railing along the south track (drawn and blocking), d of its line.
+const EDGE_RAIL_D := -6.35
+const TERRACE_LANTERN := [-44.5, 63.6]
+## THE HALL's fittings on the south platform, ported from station_hall/ (plan.gd, regions/
+## fittings.gd, signs.gd) at this hall's heights (theirs + plat_y()): (x, d).
+const HALL_LANTERNS := [[28.0, -15.0], [6.0, -15.0], [-14.0, -15.0]]
+const HALL_BENCHES := [[24.0, -40.0], [0.0, -40.0], [-18.0, -40.0]]
+const HALL_BENCH_L := 4.2
+const HALL_KIOSK := [14.0, -42.0]               ## the ticket booth's centre (x, d)
+const HALL_KIOSK_SIZE := [6.0, 3.6, 3.6]        ## x, height, d
+const HALL_CLOCK := [10.0, 15.2, -17.0]         ## hanging clock centre (x, y above the platform, d)
+const HALL_CLOCK_R := 1.5
+const HALL_BOARD := [10.0, 9.0, -17.0]          ## the departure board's bottom edge centre (x, y above the platform, d)
+const HALL_BOARD_W := 7.0
+const HALL_BOARD_H := 3.2
+const HALL_LINES := ["STATION WEST", "21:40  CENTRAL     2", "21:55  HARBOUR     1", "22:10  NORTH HILL  2"]
+
+
+## The south platform's railing: from the west tunnel end along the platform's track edge to the
+## east tunnel end, one joined run as (x, d) points (the corner posts shared).
+static func edge_rail_path() -> Array:
+	var x := HALL_HX - 0.15
+	return [Vector2(-x, tun_d0()), Vector2(-x, EDGE_RAIL_D), Vector2(x, EDGE_RAIL_D), Vector2(x, tun_d0())]
+
+
+static func lift_face_o() -> float:
+	return HALF_D + TOWER_OUT
+
+
+## The lift's SPEC for openworld/lift/lift.gd (node coordinates x, y, z = o).
+static func lift_spec() -> Dictionary:
+	var face := lift_face_o()
+	var out := face + LIFT_STAND
+	return {
+		"id": "meridian",
+		"at": Vector3(LIFT_X, 0.0, face),
+		"normal": Vector3(0, 0, 1),
+		"slot": Vector2(LIFT_SLOT[0], LIFT_SLOT[1]),
+		"bottom": plat_y() - 0.6,
+		"top": store_y() + LIFT_SLOT_TOP,
+		"cab": Vector3(LIFT_CAB[0], LIFT_CAB[1], LIFT_CAB[2]),
+		"speed": 10.0, "ramp": 6.0,
+		"home": 1,
+		"stops": [
+			{"y": plat_y(), "name": "STATION WEST", "stand": Vector3(LIFT_X, plat_y(), out), "look": LIFT_LOOK, "zone": 2.0},
+			{"y": store_y(), "name": "MERIDIAN", "stand": Vector3(LIFT_X, store_y(), out), "look": LIFT_LOOK, "zone": 2.0},
+		],
+		"camera": {"out": 30.0, "side": 0.0, "rise": 1.0, "lag": 0.8},
+	}
+
+
+## The slot's void in the west tower [x0, x1, y0, y1, o0, o1], a few cm larger than the slot so
+## the module's lining (draw_slot) stands in front of the tower's own faces.
+static func lift_void() -> Array:
+	var hw: float = float(LIFT_SLOT[0]) * 0.5 + 0.03
+	var face := lift_face_o()
+	return [LIFT_X - hw, LIFT_X + hw, plat_y() - 0.63, store_y() + LIFT_SLOT_TOP + 0.03,
+		face - float(LIFT_SLOT[1]) - 0.03, face]
+
+
+## The L4 frame's top (the tower's slim front slot starts above it).
+static func lift_frame_top() -> float:
+	return store_y() + float(LIFT_FRAME[1][3])
 
 
 static func ground_y() -> float:
