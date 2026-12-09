@@ -29,7 +29,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
-SCENE = os.path.basename(os.path.dirname(HERE))   # "blank"; change if the scene name differs
+SCENE = os.path.basename(os.path.dirname(HERE))   # "auction"
 SHOT = os.path.join(ROOT, "tools", "shot.py")
 POST = os.path.join(HERE, "post.py")
 
@@ -37,14 +37,15 @@ EYE = 1.7
 LAYER_STEPS = [1.0, 0.8, 1.25, 0.9, 1.2, 0.85, 1.1]   # = openworld/plan.gd
 W, F, U0 = 1672.0, 1000.0, 530.0                     # = scripts/builder.gd
 
-# = <scene>/plan.gd (only used to aim the cameras)
-HALF_FOOT = 58.0
-HALF_A = 52.0
-HALF_C = 38.0
-HALF_TOP = 26.0
-BODY_LAYER = 1
-TOP_LAYER = 6
-TOP_SPAN = 80.0 + 34.0 + 70.0      # TOP_H + CAP_H + MAST_H
+# = auction/plan.gd (only used to aim the cameras)
+HALF_FOOT = 58.0          # HALF_PODIUM
+HALF_A = 58.0             # the podium (the widest tier above the trunk)
+BODY_D0 = -42.0           # the body's front (d)
+BODY_HX = 50.0
+BODY_DC = 4.0             # the lantern's centre (d)
+BODY_LAYER = 0            # L1: the podium's foot
+TOP_LAYER = 4             # L5: the body's eaves
+TOP_SPAN = 12.0 + 4.0 + 22.0 + 6.0   # ROOF_RISE + PLINTH_H + LANTERN_H + LID_H (lid at 360)
 
 
 def layer_y(i, gap):
@@ -70,21 +71,28 @@ def views(gap, depth):
     body0 = layer_y(BODY_LAYER, gap)
     top0 = layer_y(TOP_LAYER, gap)
     mast = top0 + TOP_SPAN
-    mid = 0.5 * (ground + mast)
-    far = (mast - ground) * 1.12
-    tp = pose_for((0, top0 + 60, 0), 38, 380)
-    tp = (tp[0], top0 + 20, tp[2], tp[3], -9)
+    mid = 0.5 * (ground + mast) + 0.04 * (mast - ground)
+    far = (mast - ground) * 1.2
+    tp = pose_for((0, top0 + 20, BODY_DC), 38, 300)
+    tp = (tp[0], top0 + 90, tp[2], tp[3], 12)
+    l1, l2, l4, l5 = (layer_y(i, gap) for i in (0, 1, 3, 4))
     return [
         # name, pose (x, y, z, yaw deg right of north, pitch deg down), label
-        ("front_full", pose_for((0, mid, 0), 0, far), "the whole building from far south"),
+        ("front_full", pose_for((0, mid, 0), 0, far), "the whole building from far south (world west)"),
         ("corner_full", pose_for((0, mid, 0), 45, far), "from the south-west, 45 deg"),
-        ("east_full", pose_for((0, mid, 0), -90, far), "from the east"),
-        ("north_full", pose_for((0, mid, 0), 180, far), "from the north"),
+        ("east_full", pose_for((0, mid, 0), -90, far), "from the east (world south)"),
+        ("north_full", pose_for((0, mid, 0), 180, far), "from the north (world east)"),
         ("mid_front", pose_for((0, layer_y(4, gap), 0), 0, HALF_A + 250), "the body's front from ~250 m at L5"),
-        ("top", tp, "the top part from the south-west, slightly below"),
-        ("foot", pose_for((0, body0 + 10, 0), 30, HALF_FOOT + 220), "the foot | body seam at L2, ~220 m"),
+        ("top", tp, "the roof and lantern from the south-west, slightly above"),
+        ("foot", pose_for((0, body0 + 10, 0), 30, HALF_FOOT + 220), "the podium's foot at L1, ~220 m"),
         ("down", (0.0, layer_y(5, gap) + EYE, HALF_A + 110.0, 0, 38), "L6 height, lens down the front"),
         ("up", (0.0, layer_y(1, gap) + EYE, HALF_FOOT + 45.0, 0, -42), "from L2 looking up the front"),
+        # the human-scale places
+        ("entry_l4", pose_for((0, l4 + 24, BODY_D0), 0, 120), "THE RICH DOOR at L4, ~120 m out"),
+        ("landing", (52.0, l4 + 28.0, 112.0, -40, 18), "the terrace and the landing from the canyon, above L4"),
+        ("shop_l2", pose_for((0, l2 + 8, -HALF_FOOT), 0, 80), "the jeweller's shop at L2"),
+        ("dock_l1", pose_for((-HALF_FOOT, l1 + 9, 0), 90, 90), "the armoured dock at L1 (local west)"),
+        ("lift_east", pose_for((HALF_FOOT, (l1 + l5) * 0.5, 0), -90, 420), "the lift slot on local east, L1 to L5"),
     ]
 
 
