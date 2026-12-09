@@ -862,7 +862,9 @@ static func _tip_pal(p: Array, y0: float, y1: float) -> Array:
 ## feet (each strip a cool pane over a shorter warm one). parts = DK.tower()'s result.
 ## Returns the number of strips.
 ## n_less: that many strips fewer per group (the same random draws).
-static func lit_strips(bld, rng: RandomNumberGenerator, parts: Array, fw: float, h_lo: float, h_hi: float, n_less := 0) -> int:
+## cap_dark: the strip's upper part is dark glass (dark_run) instead of the pale cool pane (the
+## two-tone gave the generated strips away beside the heroes'); the same random draws.
+static func lit_strips(bld, rng: RandomNumberGenerator, parts: Array, fw: float, h_lo: float, h_hi: float, n_less := 0, cap_dark := false) -> int:
 	if parts.is_empty():
 		return 0
 	var sh: Array = parts[parts.size() - 1]
@@ -890,7 +892,10 @@ static func lit_strips(bld, rng: RandomNumberGenerator, parts: Array, fw: float,
 	var yw := y1 - hh * rng.randf_range(0.25, 0.35)
 	for i in n:
 		var a := t0 + i * (sw + sp)
-		pane(bld, face, fo[0], a, a + sw, yw + 0.6, y1, cool, 1, 1, 0.0, 1.0)
+		if cap_dark:
+			dark_run(bld, face, fo[0], a, a + sw, yw + 0.6, y1)
+		else:
+			pane(bld, face, fo[0], a, a + sw, yw + 0.6, y1, cool, 1, 1, 0.0, 1.0)
 		pane(bld, face, fo[0], a, a + sw, y1 - hh, yw, warm, 1, 1, 0.0, 1.0)
 	return n
 

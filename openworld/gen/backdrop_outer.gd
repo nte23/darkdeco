@@ -42,8 +42,9 @@ static func emit(ctx: Dictionary) -> void:
 			var trng := Tops.rng_of(Plan.lot_seed(c, r) ^ 0x70B5EED1)
 			var avoid: Array = [_forms.get(Vector2i(c - 1, r), ""), _forms.get(Vector2i(c, r - 1), "")]
 			var form := Tops.pick(trng, Tops.table_for(c, r), avoid)
-			_forms[Vector2i(c, r)] = form
-			_lot(b, rng, Plan.lot_rect(c, r), ring, H, dep, gy, form, trng)
+			var got := {}
+			_lot(b, rng, Plan.lot_rect(c, r), ring, H, dep, gy, form, trng, Tops.table_for(c, r), avoid, got)
+			_forms[Vector2i(c, r)] = String(got.get("form", form))
 	_canyon_ends(b, H, dep, gy)
 
 
@@ -70,7 +71,11 @@ static func _style(rng: RandomNumberGenerator, ring: int) -> Dictionary:
 		"pn": sky_pal(DK.pier_pal_n(), Plan.top_y()), "pe": sky_pal(DK.pier_pal_e(), Plan.top_y()), "calm": true}
 
 
-static func _lot(b, rng: RandomNumberGenerator, rc: Rect2, ring: int, H: float, dep: float, gy: float, form := "attic", trng: RandomNumberGenerator = null) -> void:
+## form / trng / table / avoid: the lot's blunt top (gen/tops.gd), fitted per tower to its stack
+## (Tops.fit); got receives the form drawn. A broad roof below the top layer (seen from above)
+## gets a top that fills it (Tops WEIGHTS "wide").
+static func _lot(b, rng: RandomNumberGenerator, rc: Rect2, ring: int, H: float, dep: float, gy: float, form := "attic", trng: RandomNumberGenerator = null,
+		table := {}, avoid := [], got := {}) -> void:
 	var p := DK.wall_pal()
 	var gpal := sky_pal(DK.wall_pal(), H)
 	var f := [rc.position.x + rng.randf_range(4.0, 14.0), rc.end.x - rng.randf_range(4.0, 14.0),
@@ -129,14 +134,14 @@ static func _lot(b, rng: RandomNumberGenerator, rc: Rect2, ring: int, H: float, 
 		var giant := top > H * 1.1
 		var parts := DK.tower(b, rng, ft[0], y0, top, {"pal": gpal, "tip": giant,
 			"spire_p": 0.6 if giant else (0.45 if top > 0.0 else 0.6), "setback_p": 0.75 if giant else 0.55, "tiers_min": 2 if giant else 1,
-			"top": Tops.dk_top(b, form, gpal, trng if trng != null else Tops.rng_of(0))})
+			"top": Tops.dk_top(b, form, gpal, trng if trng != null else Tops.rng_of(0), table, avoid, top < H, got)})
 		stats["towers"] += 1
 		var gst := st
 		if giant:
 			gst = st.duplicate()
 			gst["ribbed"] = false
 			if rng.randf() < 0.4:
-				stats["strips"] += DK.lit_strips(b, rng, parts, 0.3, 40.0, 100.0, 1)
+				stats["strips"] += DK.lit_strips(b, rng, parts, 0.3, 40.0, 100.0, 1, true)
 		for pp in parts:
 			_dress(b, rng, pp[0], pp[1], pp[2], gst)
 
@@ -194,8 +199,9 @@ static func _canyon_ends(b, H: float, dep: float, gy: float) -> void:
 			var f := [xc - w * 0.5, xc + w * 0.5, dc - wd * 0.5, dc + wd * 0.5]
 			var top := H * rng.randf_range(0.2, 1.3)
 			var form := Tops.pick(trng, Tops.WEIGHTS["canyon"], [last])
-			last = form
-			var parts := DK.tower(b, rng, f, gy, top, {"pal": p, "spire_p": 0.6, "top": Tops.dk_top(b, form, p, trng)})
+			var got := {}
+			var parts := DK.tower(b, rng, f, gy, top, {"pal": p, "spire_p": 0.6, "top": Tops.dk_top(b, form, p, trng, Tops.WEIGHTS["canyon"], [last], false, got)})
+			last = String(got.get("form", form))
 			var st := _style(rng, ring)
 			for pp in parts:
 				_dress(b, rng, pp[0], pp[1], pp[2], st)

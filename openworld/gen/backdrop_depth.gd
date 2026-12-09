@@ -284,80 +284,160 @@ static func _dress(b, specs: Array, base_top: Dictionary) -> void:
 				var res := DK.dress_face(b, frng, face, f, ya, yb, sst)
 				stats["ribs"] += int(res[0])
 				stats["panes"] += int(res[1])
-		_lit_group(b, spec, slots)
+		_lit_group(b, spec, slots, st["bands"])
 
 
-## LIT GROUP (few windows, the owner's rule): about one lot tower in three gets ONE group of two or
-## three tall narrow lit strips, high on its main shaft, on one face that looks onto a canyon the
-## player uses (the main canyon from its two rows; else toward the grid's middle), in the pier
-## slots where the face is ribbed. Every other window run is dark glass (style "calm").
-const LIT_P := 0.34
+## LIT GROUP (few windows, the owner's rule): some lot towers get ONE group of two or three tall
+## narrow lit strips on one face that looks onto a canyon the player uses (the main canyon from its
+## two rows; the D|E canyon, which the start view looks up, from columns D and E; else toward the
+## grid's middle). Every other window run is dark glass (style "calm").
+## WHERE THEY ARE SEEN (judging round 1: high on the shafts and deep in the pier slots, the groups
+## were hidden from the playable views and the canyon went dead): the group stands in a layer gap
+## between LIT_GAPS (y about 100-470 m, 20-120 m above the eyes of the L1-L4 views), clear of the
+## decks' bands, and where the face is ribbed it fills a slot FLUSH with the pier fronts, so the
+## piers do not hide it from along the canyon.
+const LIT_P := 0.3
+const LIT_P_SEEN := 0.6
+## The main canyon is the long view every player looks down: each of its generated towers has a group.
+const LIT_P_CANYON := 1.0
+## Layer gaps (above layer k) a group may stand in, with weights.
+const LIT_GAPS := {1: 0.7, 2: 1.0, 3: 0.8, 4: 1.2, 5: 0.8}
 const LIT_COL := Color("#d08e4d")
 
 
-static func _lit_group(b, spec: Dictionary, slots: Array) -> void:
+static func _lit_group(b, spec: Dictionary, slots: Array, bands: Array) -> void:
 	var c := int(spec["c"])
 	var r := int(spec["r"])
 	var rng := _rng(c, r, 0x4C17A5E3)
-	if rng.randf() > LIT_P:
+	# (the canyon's end columns stand beside the down-canyon views: a group there fills the frame)
+	var canyon_row := (r == Plan.MAIN_AFTER_ROW - 1 or r == Plan.MAIN_AFTER_ROW) and c > 0 and c < Plan.COLS - 1
+	var mid_col := c == Plan.COLS / 2 - 1 or c == Plan.COLS / 2
+	if rng.randf() > (LIT_P_CANYON if canyon_row else (LIT_P_SEEN if mid_col else LIT_P)):
 		return
-	var sh = null
-	for s in spec["solids"]:
-		if String(s.get("role", "")) == "shaft" and (sh == null or float(s["y1"]) > float(sh["y1"])):
-			sh = s
-	if sh == null:
-		return
-	var f := [float(sh["x0"]), float(sh["x1"]), float(sh["d0"]), float(sh["d1"])]
 	var face: int
 	if r == Plan.MAIN_AFTER_ROW - 1:
 		face = 1
 	elif r == Plan.MAIN_AFTER_ROW:
 		face = 0
-	elif rng.randf() < 0.5:
+	elif mid_col or rng.randf() < 0.5:
 		face = 2 if c < Plan.COLS / 2 else 3
 	else:
 		face = 1 if r < Plan.MAIN_AFTER_ROW else 0
+	var h := rng.randf_range(28.0, 46.0)
+	var n := rng.randi_range(2, 3)
+	# the layer gaps in weighted random order; the first where a solid's face holds the group wins
+	var gaps: Array = []
+	var pool := LIT_GAPS.duplicate()
+	if canyon_row:
+		pool.erase(5)   # over the canyon views' frame top (y 330 + about 25 degrees at 200-300 m)
+	while not pool.is_empty():
+		var k := int(Tops.pick(rng, _str_keys(pool), []))
+		gaps.append(k)
+		pool.erase(k)
+	for k: int in gaps:
+		var g_lo := Plan.layer_y(k) + 20.0
+		var g_hi := Plan.layer_y(k + 1) - 8.0
+		var hh := minf(h, g_hi - g_lo)
+		if hh < 22.0:
+			continue
+		var y0 := g_lo + (g_hi - g_lo - hh) * rng.randf()
+		var y1 := y0 + hh
+		# the widest solid standing over the whole stretch (a twin: either shaft)
+		var sh = null
+		for s in spec["solids"]:
+			if float(s["y0"]) <= y0 and float(s["y1"]) >= y1 + 4.0 and (sh == null or _face_len(s, face) > _face_len(sh, face)):
+				sh = s
+		if sh == null:
+			continue
+		if _place_group(b, rng, spec, sh, face, y0, y1, n, slots, bands):
+			return
+
+
+static func _str_keys(d: Dictionary) -> Dictionary:
+	var out := {}
+	for k in d:
+		out[str(k)] = d[k]
+	return out
+
+
+static func _face_len(s: Dictionary, face: int) -> float:
+	return float(s["x1"]) - float(s["x0"]) if face < 2 else float(s["d1"]) - float(s["d0"])
+
+
+## One group of n strips on solid sh's face between y0 and y1; false if it does not fit.
+static func _place_group(b, rng: RandomNumberGenerator, spec: Dictionary, sh: Dictionary, face: int, y0: float, y1: float, n: int, slots: Array, bands: Array) -> bool:
+	var f := [float(sh["x0"]), float(sh["x1"]), float(sh["d0"]), float(sh["d1"])]
 	var fo := DK.face_of(f, face)
 	var plane: float = fo[0]
-	var h := rng.randf_range(28.0, 50.0)
-	# the highest stretch of the shaft clear of every layer (no strip runs through a deck band)
-	var y_top := float(sh["y1"]) - 6.0
-	var lo_lim := maxf(float(sh["y0"]) + 4.0, -40.0)
-	while y_top - h > lo_lim and not DK.clear_of_layers(y_top - h, y_top, 10.0):
-		y_top -= 6.0
-	if y_top - h <= lo_lim:
-		return
-	var y0 := y_top - h
-	var n := rng.randi_range(2, 3)
+	var out_s := 1.0 if (face == 0 or face == 2) else -1.0
+	# what stands on this face there (walkways, cantilevers, stair doors, lift shafts) stays clear
+	var busy: Array = []
+	for bd in bands:
+		if int(bd[0]) == face and absf(float(bd[1]) - plane) < 0.5 and float(bd[4]) < y1 + 2.0 and float(bd[5]) > y0 - 2.0:
+			busy.append([float(bd[2]) - 1.0, float(bd[3]) + 1.0])
+	var is_free := func(t0: float, t1: float) -> bool:
+		for u in busy:
+			if t1 > float(u[0]) and t0 < float(u[1]):
+				return false
+		return true
 	var spots: Array = []   # [t0, t1]
 	var mine: Array = []
 	for sl in slots:
-		if int(sl[0]) == face and absf(float(sl[1]) - plane) < 0.05 and float(sl[4]) <= y0 and float(sl[5]) >= y_top:
+		if int(sl[0]) == face and absf(float(sl[1]) - plane) < 0.05 and float(sl[4]) <= y0 and float(sl[5]) >= y1 \
+				and is_free.call(float(sl[2]), float(sl[3])):
 			mine.append(sl)
 	mine.sort_custom(func(a, bb): return float(a[2]) < float(bb[2]))
+	var lift := 0.0
 	if mine.size() >= n:
-		var i0 := clampi(int(mine.size() / 2) - n / 2 + rng.randi_range(-1, 1), 0, mine.size() - n)
+		# neighbouring slots only (one group), near the face's middle
+		var runs: Array = []
+		for i in mine.size() - n + 1:
+			var ok := true
+			for k in n - 1:
+				if float(mine[i + k + 1][2]) - float(mine[i + k][3]) > 8.0:
+					ok = false
+			if ok:
+				runs.append(i)
+		if runs.is_empty():
+			return false
+		var i0: int = runs[clampi(runs.size() / 2 + rng.randi_range(-1, 1), 0, runs.size() - 1)]
 		for k in n:
 			var sl: Array = mine[i0 + k]
-			var sw := clampf(float(sl[3]) - float(sl[2]) - 1.2, 0.8, 2.2)
+			var sw := clampf(float(sl[3]) - float(sl[2]) - 0.4, 1.0, 1.8)
 			var m := (float(sl[2]) + float(sl[3])) * 0.5
 			spots.append([m - sw * 0.5, m + sw * 0.5])
+		# flush with the pier fronts (the shallowest pier of this face)
+		var pr := 0.9
+		var key := Vector2i(int(spec["c"]), int(spec["r"]))
+		var first := true
+		for pi in DK.piers.get(key, []):
+			if int(pi[0]) == face and absf(float(pi[1]) - plane) < 0.05:
+				pr = float(pi[6]) if first else minf(pr, float(pi[6]))
+				first = false
+		lift = maxf(pr - 0.15, 0.0)
 	else:
 		var L: float = float(fo[2]) - float(fo[1])
 		var sw := rng.randf_range(1.6, 2.2)
 		var gap := sw * rng.randf_range(1.0, 1.4)
 		var tot := n * sw + (n - 1) * gap
 		if tot > L - 10.0:
-			return
+			return false
 		var t0: float = float(fo[1]) + (L - tot) * rng.randf_range(0.3, 0.7)
+		if not is_free.call(t0, t0 + tot):
+			return false
 		for k in n:
 			spots.append([t0 + k * (sw + gap), t0 + k * (sw + gap) + sw])
 	var col := DK.c_fw(LIT_COL, 0.8)
-	var rows := maxi(1, int(h / 10.0))
+	# one unbroken pane per strip (mullion rows read as a little grid of windows)
+	var rows := 1
 	for sp in spots:
-		DK.pane(b, face, plane, sp[0], sp[1], y0, y_top, col, rows, 1, 0.012, 1.0)
+		DK.pane(b, face, plane + out_s * lift, sp[0], sp[1], y0, y1, col, rows, 1, 0.0, 1.0)
 	stats["lit_groups"] += 1
 	stats["lit_strips"] += spots.size()
+	if not stats.has("lit_at"):
+		stats["lit_at"] = []
+	stats["lit_at"].append("%s f%d y%d-%d%s" % [String(spec["name"]), face, int(y0), int(y1), " slots" if lift > 0.0 else ""])
+	return true
 
 
 # ---------------------------------------------------------------------------------------------
@@ -588,9 +668,10 @@ static func _free_towers(b, vias: Array, by := {}) -> Array:
 			continue
 		var trng := Tops.rng_of(Plan.lot_seed(-91, out.size()) ^ 0x70B5EED1)
 		var form := Tops.pick(trng, Tops.WEIGHTS["canyon"], [last_form])
-		last_form = form
+		var got := {}
 		var parts := DK.tower(b, rng, f, gy, top, {"pal": p, "spire_p": 0.65, "max_y": cap, "setback_p": 0.7,
-			"top": Tops.dk_top(b, form, p, trng)})
+			"top": Tops.dk_top(b, form, p, trng, Tops.WEIGHTS["canyon"], [last_form], false, got)})
+		last_form = String(got.get("form", form))
 		# the dressing draws from its own rng, so the placement never depends on it
 		var drng := _rng(-91, out.size(), 0x2F6B1D37)
 		var st := _style(drng, false)

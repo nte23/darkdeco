@@ -42,8 +42,72 @@ const WEIGHTS := {
 	"Mordhaus": {"sealed": 3.0, "attic": 2.0, "tiers": 1.0},
 	"Kreuzung": {"tiers": 2.0, "attic": 2.0, "stair": 1.5, "sealed": 1.0},
 	"canyon": {"attic": 3.0, "sealed": 2.0, "tiers": 2.0, "drum": 1.5, "fin": 1.0},
-	"far": {"attic": 2.0, "tiers": 3.0, "stair": 2.0, "fin": 1.0, "drum": 1.0, "sealed": 2.0, "hall": 0.5},
+	"far": {"attic": 2.5, "tiers": 1.5, "stair": 1.0, "fin": 2.0, "drum": 0.4, "sealed": 2.5, "hall": 0.8},
+	# broad low roofs seen from above (outer city, footprint >= WIDE_W): the top fills the plan,
+	# no big empty deck (the owner: "too open and empty")
+	"wide": {"hall": 1.8, "attic": 1.8, "gear": 1.2},
 }
+
+## STEP LIMIT (judging round 1: long telescoping stacks read as the rejected stepped pyramid /
+## "castle"): the visible steps of a tower above layer 0 (its own setbacks, the crown tiers drawn,
+## and the top's steps) are at most STEP_LIMIT. Over 2 setbacks a top is one piece.
+const STEP_LIMIT := 3
+## A footprint at least this wide (short side, m) counts as a broad roof (WEIGHTS "wide").
+const WIDE_W := 40.0
+## Working gear only on roofs at least this wide (short side, m): on a slender tower one mast
+## reads as the rejected needle.
+const GEAR_MIN_W := 25.0
+## Stair top only on a slab: long side at least this, and this many times the short side.
+const STAIR_MIN_L := 40.0
+const STAIR_RATIO := 1.4
+
+
+## Steps a form adds above the roof it stands on, seen from the side.
+static func steps_of(form: String, steps_below := 0) -> int:
+	match form:
+		"tiers":
+			return 2
+		"stair":
+			return 3
+		"drum":
+			return 1 if steps_below >= 2 else 2
+	return 1
+
+
+## May `form` stand on footprint f over a stack with steps_below setbacks?
+static func legal(form: String, f: Array, steps_below: int, wide := false) -> bool:
+	var wx: float = f[1] - f[0]
+	var wd: float = f[3] - f[2]
+	var w := minf(wx, wd)
+	var L := maxf(wx, wd)
+	if wide and w >= WIDE_W and not (WEIGHTS["wide"] as Dictionary).has(form):
+		return false
+	if steps_below + steps_of(form, steps_below) > STEP_LIMIT and form != "attic" and form != "sealed" and form != "fin":
+		return false
+	match form:
+		"stair":
+			return steps_below == 0 and L >= STAIR_MIN_L and L >= STAIR_RATIO * w
+		"gear":
+			return w >= GEAR_MIN_W
+		"hall":
+			return w >= 10.0
+	return true
+
+
+## `form` if it is legal here, else a legal one from table (weighted, not in avoid); attic last.
+static func fit(rng: RandomNumberGenerator, form: String, table: Dictionary, avoid: Array, f: Array, steps_below: int, wide := false) -> String:
+	if wide and minf(f[1] - f[0], f[3] - f[2]) >= WIDE_W and not (WEIGHTS["wide"] as Dictionary).has(form):
+		table = WEIGHTS["wide"]
+	if legal(form, f, steps_below, wide):
+		return form
+	var t2 := {}
+	for k in table:
+		if legal(String(k), f, steps_below, wide):
+			t2[k] = table[k]
+	if t2.is_empty():
+		for k in ["sealed", "fin", "attic"]:
+			t2[k] = 1.0
+	return pick(rng, t2, avoid + [form])
 
 
 ## The family of a cell (c, r) on the grid's pitch (grid lots and the outer city's lots alike).
@@ -99,24 +163,34 @@ static func _box(f: Array, y0: float, y1: float) -> Dictionary:
 ## {"t": "vault", "f", "y0", "r", "ax"}], bottom up; [] if nothing fits (then draw the plain solid).
 ## steps_below: how many setbacks the stack already has under it (the tiers then take fewer steps,
 ## so no stack piles up into the "castle" the owner rejected).
-static func plan(form: String, f: Array, y0: float, y_roof: float, y_lim: float, rng: RandomNumberGenerator, steps_below := 0) -> Array:
+## wide: a broad roof seen from above (WIDE_W): the attic covers most of the deck.
+## (Callers pick the form with fit() first: plan() draws what it is given.)
+static func plan(form: String, f: Array, y0: float, y_roof: float, y_lim: float, rng: RandomNumberGenerator, steps_below := 0, wide := false) -> Array:
 	var wx: float = f[1] - f[0]
 	var wd: float = f[3] - f[2]
 	var w := minf(wx, wd)
 	if w < 6.0 or y_roof - y0 < 4.0:
 		return []
 	var budget := maxf(y_lim - y_roof, 0.0)
-	if form == "gear" and budget < 16.0:
+	if form == "gear" and (w < GEAR_MIN_W or y_roof - y0 < 6.0):
 		form = "attic"
+	if form == "stair" and steps_below > 0:
+		form = "sealed"
 	var y1 := y_roof + minf(budget, float(RISE.get(form, 0.1)) * w)
 	var H := y1 - y0
 	var along_x := wx >= wd
 	var out: Array = []
 	match form:
 		"attic":
-			var a := clampf(0.2 * w, 5.0, 0.35 * H)
-			out.append(_box(f, y0, y1 - a))
-			out.append(_box(_inset(f, rng.randf_range(0.1, 0.16), rng.randf_range(0.1, 0.16)), y1 - a, y1))
+			if wide and w >= WIDE_W:
+				# a broad roof: a low head and a recessed attic over most of the deck
+				var a := clampf(0.14 * w, 5.0, 0.4 * H)
+				out.append(_box(f, y0, y1 - a))
+				out.append(_box(_inset(f, rng.randf_range(0.05, 0.08), rng.randf_range(0.05, 0.08)), y1 - a, y1))
+			else:
+				var a := clampf(0.2 * w, 5.0, 0.35 * H)
+				out.append(_box(f, y0, y1 - a))
+				out.append(_box(_inset(f, rng.randf_range(0.1, 0.16), rng.randf_range(0.1, 0.16)), y1 - a, y1))
 		"sealed":
 			var s := clampf(0.45 * H, 8.0, 0.6 * H)
 			var band := clampf(0.04 * w, 1.5, 3.0)
@@ -172,7 +246,11 @@ static func plan(form: String, f: Array, y0: float, y_roof: float, y_lim: float,
 			out.append(_box(f, y0, base_top))
 			var at := _inset(f, 0.16, 0.16)
 			var ya := base_top + dh * 0.4
-			out.append(_box(at, base_top, ya))
+			if steps_below >= 2:
+				# over two setbacks the drum stands straight on the roof (one step, no attic)
+				ya = base_top
+			else:
+				out.append(_box(at, base_top, ya))
 			var r := 0.5 * minf(at[1] - at[0], at[3] - at[2]) * rng.randf_range(0.6, 0.8)
 			out.append({"t": "oct", "x": (f[0] + f[1]) * 0.5, "d": (f[2] + f[3]) * 0.5, "r": r, "y0": ya, "y1": y1})
 		"hall":
@@ -198,26 +276,54 @@ static func plan(form: String, f: Array, y0: float, y_roof: float, y_lim: float,
 					var d := cd + e * (L * 0.42 - sw)
 					out.append(_box([cx - sw * 0.5, cx + sw * 0.5, d - sw * 0.5, d + sw * 0.5], base_top, y1))
 		"gear":
-			# the old flat roof stays; on it a plinth and one mast, or a group of two or three
+			# WORKING ROOF GEAR sized to the building (only on broad roofs, GEAR_MIN_W): the old flat
+			# roof stays; on it a plant house, and on that a group, never one bare rod (judging
+			# round 1: a lone mast on a flat top read as the rejected needle): two or three masts
+			# tied by a crossarm, or one mast with a crossarm and a dish platform. Masts at most
+			# 0.35 x the roof's short side and 15 m, 1.2 m thick.
+			var pw := clampf(0.14 * w, 4.0, 10.0)
+			var ph := clampf(0.1 * w, 3.0, 6.0)
+			var mh := minf(minf(0.35 * w, 15.0), budget - ph)
+			if mh < 6.0:
+				return plan("attic", f, y0, y_roof, y_lim, rng, steps_below, wide)
 			out.append(_box(f, y0, y_roof))
 			var cx: float = (f[0] + f[1]) * 0.5 + (wx * rng.randf_range(-0.15, 0.15))
 			var cd: float = (f[2] + f[3]) * 0.5 + (wd * rng.randf_range(-0.15, 0.15))
-			var pw := clampf(0.14 * w, 4.0, 10.0)
-			var ph := clampf(0.12 * budget, 3.0, 8.0)
-			out.append(_box([cx - pw, cx + pw, cd - pw * 0.7, cd + pw * 0.7], y_roof, y_roof + ph))
-			var mh := minf(budget, maxf(0.9 * w, 30.0))
-			if rng.randf() < 0.5:
-				var mw := clampf(0.02 * w, 1.0, 1.6)
-				out.append(_box([cx - mw, cx + mw, cd - mw, cd + mw], y_roof + ph, y_roof + mh))
-			else:
+			var ex := pw if along_x else pw * 0.7
+			var ed := pw * 0.7 if along_x else pw
+			out.append(_box([cx - ex, cx + ex, cd - ed, cd + ed], y_roof, y_roof + ph))
+			var yb := y_roof + ph
+			var mw := 0.6
+			if rng.randf() < 0.55:
 				var n := rng.randi_range(2, 3)
+				var sp := pw * 0.6
+				var lo_h := mh
 				for i in n:
-					var off := (float(i) - float(n - 1) * 0.5) * pw * 0.7
-					var mw := 0.55
-					var hh := mh * rng.randf_range(0.45, 0.85) * (1.0 if i == 0 else 0.8)
+					var off := (float(i) - float(n - 1) * 0.5) * sp
+					var hh := mh * (1.0 if i == 0 else rng.randf_range(0.65, 0.85))
+					lo_h = minf(lo_h, hh)
 					var x := cx + (off if along_x else 0.0)
 					var d := cd + (0.0 if along_x else off)
-					out.append(_box([x - mw, x + mw, d - mw, d + mw], y_roof + ph, y_roof + ph + maxf(hh, 6.0)))
+					out.append(_box([x - mw, x + mw, d - mw, d + mw], yb, yb + hh))
+				# the crossarm tying the group, a little under the shortest mast's head
+				var half := (float(n - 1) * 0.5) * sp + mw
+				var ya := yb + lo_h - 2.2
+				if along_x:
+					out.append(_box([cx - half, cx + half, cd - 0.6, cd + 0.6], ya, ya + 1.0))
+				else:
+					out.append(_box([cx - 0.6, cx + 0.6, cd - half, cd + half], ya, ya + 1.0))
+			else:
+				out.append(_box([cx - mw, cx + mw, cd - mw, cd + mw], yb, yb + mh))
+				var arm := clampf(0.12 * w, 3.0, 6.0)
+				var ya := yb + mh * 0.78
+				if along_x:
+					out.append(_box([cx - arm, cx + arm, cd - 0.6, cd + 0.6], ya, ya + 1.0))
+				else:
+					out.append(_box([cx - 0.6, cx + 0.6, cd - arm, cd + arm], ya, ya + 1.0))
+				# the dish platform half way up
+				var pr := clampf(0.07 * w, 2.2, 3.6)
+				var yp := yb + mh * 0.42
+				out.append({"t": "oct", "x": cx, "d": cd, "r": pr, "y0": yp, "y1": yp + 1.2, "bottom": true})
 		_:
 			return []
 	return out
@@ -275,13 +381,31 @@ static func emit_dk(bld, prims: Array, p: Array, _tip := false) -> void:
 
 
 ## The callable DK.tower's o.top wants: plans `form` with trng and draws it with palette p.
-static func dk_top(b, form: String, p: Array, trng: RandomNumberGenerator) -> Callable:
+## The form is first fitted to the stack (fit(): the STEP LIMIT over DK.tower's setbacks, gear
+## only on broad roofs, stair only on slabs; a replacement comes from `table`, never one in
+## `avoid`); wide: a broad roof seen from above gets a top that fills it (WEIGHTS "wide").
+## got (optional): receives "form" (what was drawn) and "steps" (setbacks + the top's steps).
+static func dk_top(b, form: String, p: Array, trng: RandomNumberGenerator, table := {}, avoid := [], wide := false, got := {}) -> Callable:
 	return func(f: Array, y0: float, y_roof: float, y_lim: float, tip: bool, steps := 0) -> bool:
-		var pr := plan(form, f, y0, y_roof, y_lim, trng, steps)
+		var fm := fit(trng, form, table if not table.is_empty() else {"attic": 1.0, "sealed": 1.0, "fin": 1.0}, avoid, f, steps, wide)
+		var pr := plan(fm, f, y0, y_roof, y_lim, trng, steps, wide)
+		got["form"] = fm
+		got["steps"] = steps + steps_of(fm, steps)
+		_count(fm, steps + steps_of(fm, steps))
 		if pr.is_empty():
 			return false
 		emit_dk(b, pr, p, tip)
 		return true
+
+
+## Top statistics of the build (forms and visible step counts), for the log.
+static var counts := {}
+
+
+static func _count(form: String, steps: int) -> void:
+	counts[form] = int(counts.get(form, 0)) + 1
+	var k := "steps%d" % steps
+	counts[k] = int(counts.get(k, 0)) + 1
 
 
 static func _dk_col(p: Array, n: Vector3, y: float) -> Color:
@@ -305,6 +429,8 @@ static func _oct(pr: Dictionary, q: Callable, t: Callable) -> void:
 		var a := (float(i) + 0.5) * TAU / 8.0
 		pts.append(Vector2(x + r * cos(a), z + r * sin(a)))
 	var top_c := Vector3(x, y1, z)
+	var bot_c := Vector3(x, y0, z)
+	var bottom: bool = pr.get("bottom", false)   # a platform free of the roof is closed below too
 	for i in 8:
 		var p0: Vector2 = pts[i]
 		var p1: Vector2 = pts[(i + 1) % 8]
@@ -312,6 +438,8 @@ static func _oct(pr: Dictionary, q: Callable, t: Callable) -> void:
 		var n := Vector3(m.x - x, 0.0, m.y - z).normalized()
 		q.call(Vector3(p0.x, y0, p0.y), Vector3(p1.x, y0, p1.y), Vector3(p1.x, y1, p1.y), Vector3(p0.x, y1, p0.y), n)
 		t.call(top_c, Vector3(p0.x, y1, p0.y), Vector3(p1.x, y1, p1.y), Vector3.UP)
+		if bottom:
+			t.call(bot_c, Vector3(p1.x, y0, p1.y), Vector3(p0.x, y0, p0.y), Vector3.DOWN)
 
 
 ## Closed barrel vault: a half cylinder of radius r springing at y0 across the short side of f,

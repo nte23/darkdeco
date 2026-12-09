@@ -28,6 +28,7 @@ const STRIP_FW := 0.3
 static var stats := {}
 static var _trng: RandomNumberGenerator
 static var _last := ""
+static var _last2 := ""
 
 
 static func emit(ctx: Dictionary) -> void:
@@ -42,6 +43,7 @@ static func emit(ctx: Dictionary) -> void:
 		rng.seed = (int(Plan.tune["seed"]) * 0x2545F491) ^ (0x9E3779B9 + k * 0x85EBCA6B)
 		_trng = Tops.rng_of(rng.seed ^ 0x70B5EED1)
 		_last = ""
+		_last2 = ""
 		var fw: float = R["fw"]
 		var flo: float = R["fw_lo"]
 		var ns := Color(String(R["ns"]))
@@ -76,13 +78,16 @@ static func _tower(b, rng: RandomNumberGenerator, pos: Vector2, w: float, wd: fl
 		if k.intersects(fr):
 			return
 	var tip := top > H
-	var form := Tops.pick(_trng, Tops.WEIGHTS["far"], [_last])
-	_last = form
+	# never the same form as either of the last two along the ring (no row of like caps)
+	var form := Tops.pick(_trng, Tops.WEIGHTS["far"], [_last, _last2])
+	var got := {}
 	var parts := DK.tower(b, rng, f, gy, top, {"pal": p, "tip": tip, "spire_p": 0.7, "setback_p": 0.85, "tiers_min": 2,
-		"top": Tops.dk_top(b, form, p, _trng)})
+		"top": Tops.dk_top(b, form, p, _trng, Tops.WEIGHTS["far"], [_last, _last2], false, got)})
+	_last2 = _last
+	_last = String(got.get("form", form))
 	stats["towers"] += 1
 	stats["tips"] += int(tip)
 	# the big ones often carry a group of tall lit strips: cool above, warm at the feet
 	if rng.randf() > (0.55 if top > H * 1.6 else 0.12):
 		return
-	stats["strips"] += DK.lit_strips(b, rng, parts, STRIP_FW, 60.0, 140.0, 1)
+	stats["strips"] += DK.lit_strips(b, rng, parts, STRIP_FW, 60.0, 140.0, 1, true)
