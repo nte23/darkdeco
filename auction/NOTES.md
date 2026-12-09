@@ -90,7 +90,7 @@ faces, 3 entrance and signs, 4 lower levels, 5 light and figures, 6 polish.
 - The lift slot is dark on a lighter frame now; pass 4 adds the lit stop surrounds and the cab.
 
 ## What each later pass must do
-- PASS 2 body and side faces: split massing.gd into `stem.gd`, `box.gd`, `roof.gd`, `front.gd`
+- PASS 2 (done, see "State after pass 2"; the original plan was:) split massing.gd into `stem.gd`, `box.gd`, `roof.gd`, `front.gd`
   (same helpers, shared `_lights`) and list them in `scene.gd`. One composition per side face:
   local north = three tall window runs (cutters' workshop, one lit) on the box between its piers;
   local east = the lift frame (spine + cheeks) is the composition; local west = blind above the
@@ -109,3 +109,26 @@ faces, 3 entrance and signs, 4 lower levels, 5 light and figures, 6 polish.
   parapet, slit light on the chamfer faces), doorman + clients + guards from `person_rig.gd`
   (`press/actors/entry_people.gd`), lit-share check (`tools/lit_share.py`) against the casino.
 - PASS 6 polish: 600 m read, open-world tone check, build time, views.
+
+## Pass 2 numbers and what the next pass must know (2026-12-10)
+- City views: `C:/code/darkdeco/screenshots/citypass/_data/street/VIEWS_auction.md` (six poses; the
+  lot's limits are written there: the front faces VALMONT 30 m away, no open sky behind the head
+  at L4, the long lens makes the canyon grazing). BEFORE frames b_*.png, AFTER a2_*.png in
+  `screenshots/auction_work/city/` (worktree).
+- Lit share (tools/lit_share.py): mid_front 2.93 % (7345 px) vs casino 2.70 %; front_full 0.60 %
+  vs 1.26 %. Before pass 2: 6.31 % / 1.45 %.
+- Design views p2b: 17 views, 0 log errors; inside check 0 magenta after closing the pier and cheek
+  bottoms under the sill (p2c, p2d, p2e re-checks).
+- Build time in the open world: about 1.5-1.8 s (stem ~0.56-0.72 s is the biggest part: the shop
+  and dock sources subdivide the stem; pass 4 should keep that in mind).
+- Largest letter: none on the building now (0 m). Pass 3: ESTREL & CIE at most 2.5 m on the frame.
+- Door view (VIEWS door): at 21 m the long lens shows only the door; pass 3 should judge the salon
+  and the frame from the canyon and entry_l4 views as well.
+- Open: the canyon face of the body between the pylons and the chamfers is plain stone (on
+  purpose: the footbridge door reservation sits there); the cutters' panel (world east) and the
+  vault face (world north) are hardly seen from any player place (F1 and G2 lots stand in front);
+  the low view is weak (mostly THE COURIER's lit flank). The east (world south) face is unchanged
+  from the massing (cheeks + slot): pass 4 gives it the lit stop surrounds.
+
+## REQUESTS (shared files)
+- None in pass 2.
