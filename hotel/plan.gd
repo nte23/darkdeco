@@ -30,15 +30,19 @@ extends RefCounted
 ##                            Top 668 (machine house 676): the tallest of the six, below the
 ##                            casino (~710), THE COURIER's mast (~738) and VALMONT (~790).
 ##   crown .................. a flat cap (652 .. 668) over the STARLIGHT ROOM, a glass pavilion that
-##                            is also a bridge across the hole; one long low machine house (60 x
-##                            14 x 8) on the cap's back half. NO statue, spire, mast, toothed
-##                            setbacks, globe, horns.
+##                            is also a bridge across the hole. The cap's roof (seen from the flying
+##                            car) is filled with gear sized to the building (pass 2): a 2.2 m
+##                            parapet, a pitched glass LANTERN over the room (44 x 14 x 6, dim warm),
+##                            the MACHINE HOUSE on the back half (84 x 9 x 9) with a motor room on
+##                            it (52 x 5 x 5, top 682), two louvred COOLING HOUSES at the front ends
+##                            (16 x 14 x 9). NO statue, spire, mast, toothed setbacks, globe, horns.
 ##   signature features ..... 1 the SKY HOLE with closed reveals lit warm from the room's
 ##                            glowing soffit (a lamp hanging over red sky, not a missing piece);
-##                            2 the STARLIGHT ROOM, glass on both long faces between six stone
-##                            piers per face; 3 VESPER in 11 m capitals on the cap's front and as
-##                            a 10 m vertical column on the blade's local-west end (world east,
-##                            toward the start); 4 the front's FIVE CHANNELS (x 0, +-30, +-46)
+##                            2 the STARLIGHT ROOM, five tall lights between six heavy mullions
+##                            per long face under a lintel (one warm room, brighter low); 3 VESPER
+##                            in 11 m capitals on the cap's front, the ONE large name (the column on
+##                            the west end was removed in pass 2: the street's letters rule);
+##                            4 the front's FIVE CHANNELS (x 0, +-35, +-44)
 ##                            carrying all the window runs, the centre one rising from the door's
 ##                            glass column, so the axis reads door, column, channel, hole, room;
 ##                            5 the PORTE-COCHERE CANOPY over the landing.
@@ -88,7 +92,10 @@ extends RefCounted
 ##                                    Starlight Room's floor, read as the room's terrace
 ##                            A lit door surround at each stop (pass 3 / 5).
 ##   keep-outs .............. landing_clear(), court_rect(), arch_clear(), staff_clear(),
-##                            dock_clear(), lift_face_clear(), lift_stop_rect(i): later passes put
+##                            dock_clear() (ends at y 74 since pass 2), lift_face_clear(),
+##                            lift_stop_rect(i), promenade_gap(), rail_keep() (the train's tube and
+##                            low station, needed in every variant), rail_keep_high() (only if the
+##                            high line is built): later passes put
 ##                            no window run, band, relief or furniture inside them (only what the
 ##                            place itself needs).
 ##   downstairs ............. below L1 the TRUNK: core +-54, four buttress piers a face (8 wide,
@@ -110,8 +117,11 @@ extends RefCounted
 ## HEIGHTS: OpenPlan.layer_y(i), i 0..7 = L1..L8 (ground -450, L1 0, L2 80, L3 144, L4 244,
 ## L5 316, L6 412, L7 480, L8 568). Solids inside +-60; named add-ons <= 12 m out.
 ##
-## PARTS (pass 1 builds everything in regions/massing.gd with one marked section per part; pass 2
-## splits it). Seams are flat planes; each part closes its own top and bottom.
+## PARTS (split in pass 2; listed in scene.gd REGIONS; shared helpers in hotel/solids.gd). Seams
+## are flat planes; each part closes its own top and bottom.
+##   SEAMS: door_y() (L4, podium | block and front), block_y1() (L6, block | blade; the wedge roof
+##   rises past it behind the blade to L7), hole_y1() inside x +-HOLE_HALF (blade | top: the room),
+##   room_y1() everywhere else (blade | cap).
 ##   podium (regions/podium.gd)  ground .. L4: trunk, podium, staff door + ledge, dock apron,
 ##                               vents, the staff landing, the lift slot's lower run
 ##   block  (regions/block.gd)   L4 .. L6 (and the wedge roof to L7): base block with the wings
@@ -123,7 +133,9 @@ extends RefCounted
 ##                               room across the hole)
 ##   top    (regions/top.gd)     hole_y1() .. tank_y1(): Starlight Room (inside the hole's x
 ##                               range only), cap, VESPER, machine house
-##   front  (regions/front.gd)   add-ons: canopy, landing deck + brackets, pylons, court furniture
+##   front  (regions/front.gd)   add-ons: landing deck + brackets (outer edge d -72 = world d -33,
+##                               THE PROMENADE's opening promenade_gap()), canopy on stepped corbels
+##                               and hanger rods; pylons, court furniture (pass 3)
 ##   nav    (regions/nav.gd)     walkable floors and rails: deck, court, gallery, staff ledge,
 ##                               staff landing, dock apron, sky balcony
 

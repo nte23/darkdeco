@@ -84,7 +84,7 @@ def views(gap, depth):
         ("corner_full", pose_for((0, mid, 0), 45, far), "from the south-west, 45 deg"),
         ("east_full", pose_for((0, mid, 0), -90, far), "from the east (local; world west)"),
         ("north_full", pose_for((0, mid, 0), 180, far), "from the north (the back)"),
-        ("west_full", pose_for((0, mid, 0), 90, far), "from the west (local; world east: lift, dock, VESPER column)"),
+        ("west_full", pose_for((0, mid, 0), 90, far), "from the west (local; world east: lift, dock, west panel)"),
         ("mid_front", pose_for((0, layer_y(6, gap), 0), 0, HALF_A + 250), "the blade's front from ~250 m at L7"),
         ("top", tp, "the hole, the Starlight Room and the cap from the south-west"),
         ("hole", pose_for((0, hole, BLADE_DC), 0, 200), "the sky hole, straight on, ~180 m"),
@@ -101,6 +101,9 @@ def views(gap, depth):
         ("foot", pose_for((0, l1 + 10, 0), 30, HALF_PODIUM + 220), "the trunk and L1 base course, ~220 m"),
         ("down", (0.0, l6 + EYE, HALF_A + 110.0, 0, 38), "L6 height, lens down the front"),
         ("up", (0.0, l2 + EYE, HALF_PODIUM + 45.0, 0, -42), "from L2 looking up the front"),
+        ("roof", (-150.0, top + 120.0, 170.0, 40, 30), "the cap roof from the flying car: parapet, lantern, machine house, cooling houses"),
+        ("arcade", pose_for((40, l4 + 14, -58), 20, 70), "the east wing's lit arcade at L4 (the restaurant), canopy corbel and hanger"),
+        ("blocktop", (150.0, layer_y(5, gap) + 60.0, -120.0, 230, 28), "the base block's top at 340 from above the back: wing tops, lean-tos, wedge seams"),
     ]
 
 

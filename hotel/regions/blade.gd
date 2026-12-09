@@ -19,6 +19,7 @@ extends "res://hotel/solids.gd"
 ##     and one channel (d -38) whose runs carry the end's lit group near the top; local east (world
 ##     west): the channel at d -31 (one lit group). Corner piers wrap the front corners.
 ##   BACK (local north, world south) above the wedge roof: the three back channels (one lit group).
+##   Lit stretches on the front (FRONT_LIT): five loose ones over four channels and the centre.
 ##   The HOLE: its reveals and floor lit warm from the room's glowing soffit (top.gd).
 ##   The SKY BALCONY at the room's floor on the local-west end (lift stop 3).
 ## LIGHT: window runs in the channels, two loose lit groups on the front, one on each end, one on
@@ -32,7 +33,8 @@ const CORNER_W := 5.5        ## the corner piers
 const WEST_CH_D := -38.0     ## the local-west end's channel
 
 ## Lit groups [yc above L6, half height] per channel x (front), one group over two channels.
-const FRONT_LIT := {-44.0: [[58.0, 10.0]], -35.0: [[52.0, 12.0]], 35.0: [[112.0, 9.0]]}
+const FRONT_LIT := {-44.0: [[58.0, 20.0]], -35.0: [[52.0, 22.0], [122.0, 10.0]], 0.0: [[92.0, 16.0]],
+	35.0: [[112.0, 18.0]], 44.0: [[120.0, 16.0]]}
 
 
 func build(p_b) -> void:
@@ -104,15 +106,15 @@ func build(p_b) -> void:
 	# ---- the window runs
 	for x in Plan.FRONT_CHANNELS:
 		var xx: float = x
-		if absf(xx) < 0.1:
-			channel_runs(fs, 0.0, cd, Plan.CHANNEL_W, l6 + 4.0, Plan.centre_channel_y1(), [])
-			continue
 		var lit: Array = []
 		for g in FRONT_LIT.get(xx, []):
 			lit.append([l6 + float(g[0]), float(g[1])])
+		if absf(xx) < 0.1:
+			channel_runs(fs, 0.0, cd, Plan.CHANNEL_W, l6 + 4.0, Plan.centre_channel_y1(), lit)
+			continue
 		channel_runs(fs, xx, cd, Plan.CHANNEL_W, c0, c1, lit)
 	var fw := _frame("W", -hb, hb, d0, d1)
-	channel_runs(fw, WEST_CH_D, cd, Plan.CHANNEL_W, c0, west_top, [[hy0 + 26.0, 14.0]])
+	channel_runs(fw, WEST_CH_D, cd, Plan.CHANNEL_W, c0, west_top, [[hy0 + 30.0, 22.0], [hy0 - 46.0, 12.0]])
 	var fe := _frame("E", -hb, hb, d0, d1)
 	channel_runs(fe, ec, cd, Plan.CHANNEL_W, l6 + 6.0, lt - 4.0, [[l6 + 84.0, 10.0]])
 	var fn := _frame("N", -hh, hh, d0, d1)

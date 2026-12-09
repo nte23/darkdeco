@@ -30,7 +30,7 @@ const RUN_W := 2.2           ## the glass strip inside a 5 m channel
 const RUN_LEN := Vector2(24.0, 52.0)
 const RUN_GAP := Vector2(6.0, 10.0)
 const FLOOR_H := 4.0         ## transoms in the lit stretches
-const LIT_LEN := Vector2(12.0, 22.0)
+const LIT_LEN := Vector2(18.0, 32.0)
 const GLASS_DARK := Color("#131b20")
 
 var b
