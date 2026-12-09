@@ -88,12 +88,16 @@ extends RefCounted
 ##                            stop surrounds. Everything else dark stone. Lit share well under the
 ##                            casino's: the story is told by one window.
 ##   faces .................. south: the oriels, the door, the terrace (the composition).
-##                            east: the lift court notch, the spine, the galleries (one composition).
-##                            west: the garage mouth below, the servants' stair stack up the tower.
+##                            east: the lift court notch, the spine, the galleries and the EAST
+##                            ORIEL beside the spine, lit at 14B's floor (one composition).
+##                            west: the garage mouth below, the canted BAY on the block, the
+##                            servants' stair stack up the tower.
 ##                            north: the attic's back, the chimney stacks, the tower's back with the
 ##                            light-well slot and one pair of window runs (one stretch lit).
-##   lot .................... B2 (brief: world centre x -375, d 255; front SOUTH, local = world
-##                            offset); not checked in the open world yet.
+##   lot .................... B2 (world centre x -375, d 255; front SOUTH, local = world offset).
+##                            Installed. Boxed in: B3 in front is an 843 m generated tower, so the
+##                            front is seen only grazing from the cross street; the city views are
+##                            in screenshots/citypass/_data/street/VIEWS_apartments.md.
 ##
 ## AXES (as in the open world): x east, d = depth NORTH, world z = -d, y up. Axis x 0, d 0.
 ## The FRONT is the SOUTH face (toward -d, world +z). Installed front south: local = world.
@@ -185,7 +189,8 @@ const PAD_X := 36.0            ## its centre x (east of the canopy)
 const CORNICE_H := 4.0
 const CORNICE_OUT := 1.5
 const ATTIC_H := 26.0          ## the dark slate attic on the cornice (faces 80 deg; level on the front)
-const ATTIC_IN := 4.5          ## its faces lean in this far over ATTIC_H (atan(26 / 4.5) = 80 deg)
+const ATTIC_IN := 4.5          ## its front and back lean in this far over ATTIC_H (atan(26 / 4.5) = 80 deg)
+const ATTIC_IN_SIDE := 2.0     ## its east and west ends lean less (86 deg): no shoulder slope in the front silhouette
 const ATTIC_FRONT := -40.0     ## its front at the foot (= TOWER_CORE: 2 m behind the block front)
 const ROOF_FALL := 14.0        ## the attic's roof falls this much from the front edge to the back edge
 const CHIMNEY := Vector3(12.0, 8.0, 16.0)   ## the two chimney stacks: width (x), depth (d), above attic_top()

@@ -8,13 +8,14 @@ extends RefCounted
 ##     broken only by two stone transoms (at L6 and L7); each cant one narrow dark slit.
 ##   - WEST: the SERVANTS' STAIR: two proud piers framing a channel (d -24..-16) holding a stack of
 ##     tall deep slots, one of them dim. One composition, calm stone either side.
-##   - EAST: the spine (regions/spine.gd) with its slot, flanked by two tall narrow runs: the north
-##     one lit at 14B's floor (the corridor to the flat), the south one dark.
+##   - EAST: the spine (regions/spine.gd) with its slot and galleries, a dark run south of it and,
+##     north of it, ONE canted EAST ORIEL (8 wide, 4 proud, attic .. L8) echoing the front, its
+##     glass lit at 14B's floor (the corridor to the flat). Not THE QUORUM's single blind slot.
 ##   - NORTH: the light well (8 wide, 3 deep) from the attic up, a tall run either side (x +-14),
 ##     one stretch dim-lit.
 ## LIGHT: THE ONE WINDOW (oriel 3, L7 + 12, hot, its shade a quarter down, a halo and its falloff
 ##   on the oriel's stone) is the tower's light. Everything else dark or dim: the stair column in
-##   the centre oriel (L5 + 12 .. L6 - 4, dim), two dim panes in oriels 0 and 4, the slots and runs
+##   the centre oriel (L5 + 14 .. L5 + 50, dim), two dim panes in oriels 0 and 4, the slots and runs
 ##   above. The tower's stone stays at or under the haze teal (Plan.stone_col).
 ## KEEP-OUTS: x 24..32, d -28..-12 (the spine); the galleries (Plan.gallery_rects()).
 
@@ -25,7 +26,9 @@ const RUN_W := 2.4
 const SLIT_W := 0.8
 const STAIR_D := Vector2(-24.0, -16.0)   ## the servants' stair channel on the west face
 const STAIR_PIER := Vector2(3.0, 2.5)    ## its framing piers: width (d), proud (x)
-const EAST_RUNS := [-35.8, -4.2]         ## d of the two east runs flanking the spine
+const EAST_RUN := -35.8                  ## d of the dark run south of the spine
+const EAST_ORIEL := Vector2(-10.0, -2.0) ## the east oriel north of the spine: d range on the face
+const EAST_ORIEL_OUT := 4.0
 const BACK_RUNS := [-14.0, 14.0]         ## x of the two back runs
 
 var k
@@ -87,10 +90,13 @@ func _oriels() -> void:
 			var ya: float = sg[0]
 			var yb: float = sg[1]
 			if i * 2 == Plan.ORIEL_N - 1 and ya < l6:
-				# the stair column: the centre oriel's glass lit, dim, from L5 + 12 to L6 - 4
-				k.glass(1, x - gw, x + gw, o, ya, Plan.layer_y(Plan.L5) + 12.0)
-				k.lit_pane(1, x - gw, x + gw, o, Plan.layer_y(Plan.L5) + 12.0, l6 - 4.0, Plan.LIT, 0.35, 6, 0.7)
-				k.glass(1, x - gw, x + gw, o, l6 - 4.0, yb)
+				# the stair column: the centre oriel's glass lit DIM over the door (L5 + 14 .. L5 + 50,
+				# pass 3 tunes it with the door); it must stay well under the one window
+				var s0 := Plan.layer_y(Plan.L5) + 14.0
+				var s1 := Plan.layer_y(Plan.L5) + 50.0
+				k.glass(1, x - gw, x + gw, o, ya, s0)
+				k.lit_pane(1, x - gw, x + gw, o, s0, s1, Plan.LIT, 0.25, 3, 0.7)
+				k.glass(1, x - gw, x + gw, o, s1, yb)
 			else:
 				k.glass(1, x - gw, x + gw, o, ya, yb)
 		_slits(x, g0, g1)
@@ -163,18 +169,30 @@ func _west() -> void:
 		n += 1
 
 
-## East: two tall narrow runs flanking the spine; the north one lit at 14B's floor.
+## East: the spine (spine.gd) flanked by a dark run on the south and, on the north, ONE canted
+## EAST ORIEL like the front's (8 wide, 4 proud), its glass lit at 14B's floor (the corridor).
 func _east() -> void:
 	var l8 := Plan.layer_y(Plan.L8)
 	var h := Plan.HALF_TOWER
 	var y0 := Plan.attic_top() + 6.0
 	var y1 := l8 - 6.0
-	for d in EAST_RUNS:
-		k.face_quad(2, float(d) - RUN_W * 0.5 - 0.8, float(d) + RUN_W * 0.5 + 0.8, h + 0.01, y0 - 1.0, y1 + 1.0, Callable(k, "deep_col"))
-		k.glass(2, float(d) - RUN_W * 0.5, float(d) + RUN_W * 0.5, h + 0.03, y0, y1)
-	var dn: float = EAST_RUNS[1]
+	var d := EAST_RUN
+	k.face_quad(2, d - RUN_W * 0.5 - 0.8, d + RUN_W * 0.5 + 0.8, h + 0.01, y0 - 1.0, y1 + 1.0, Callable(k, "deep_col"))
+	k.glass(2, d - RUN_W * 0.5, d + RUN_W * 0.5, h + 0.03, y0, y1)
+	# the east oriel: from the attic to L8, closed top and bottom
+	var a := EAST_ORIEL.x
+	var e := EAST_ORIEL.y
+	var o := EAST_ORIEL_OUT
+	var pts := PackedVector2Array([Vector2(h - 0.5, a), Vector2(h + o - 2.0, a), Vector2(h + o, a + 1.6),
+		Vector2(h + o, e - 1.6), Vector2(h + o - 2.0, e), Vector2(h - 0.5, e)])
+	var ya := Plan.attic_top() - 2.0
+	k.prism(pts, ya, l8, Callable(k, "pier_col"), true, true)
+	k.edges(h, h + o, a, a + 1.6, ya, l8, 1.0, -1.0)
+	var dc := (a + e) * 0.5
 	var my := Plan.murder_y()
-	k.lit_pane(2, dn - RUN_W * 0.5, dn + RUN_W * 0.5, h + 0.04, my - 1.0, my + 11.0, Plan.LIT, 0.7, 2, 1.6)
+	k.glass(2, dc - RUN_W * 0.5, dc + RUN_W * 0.5, h + o + 0.03, y0, my - 3.0)
+	k.lit_pane(2, dc - RUN_W * 0.5, dc + RUN_W * 0.5, h + o + 0.03, my - 1.0, my + 11.0, Plan.LIT, 0.7, 2, 1.0)
+	k.glass(2, dc - RUN_W * 0.5, dc + RUN_W * 0.5, h + o + 0.03, my + 13.0, y1)
 
 
 ## North: a tall run either side of the light well, one stretch dim.

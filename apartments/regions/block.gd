@@ -81,7 +81,7 @@ func _body() -> void:
 		else:
 			k.box(x0, x1, l4, l5, bf, fb, wall, false, false)
 	# the door's hole through the front layer, in the door's light
-	k.rect_box_d(-hx, hx, l4, hy1, bf, fb, dcol)
+	k.rect_box_d(-hx, hx, l4, hy1, bf, fb, dcol, false)
 
 	# the block's corner pylons (front wings and back)
 	var po := Plan.PYLON_OUT
@@ -175,9 +175,10 @@ func _attic() -> void:
 	var x24 := Plan.SPINE_X.x
 	var slate := Callable(k, "slate_col")
 	var cd := Plan.COURT_D
-	_hull(-hb, x24, af, hb, [a, 0.0, a, a], slate)
-	_hull(x24, hb, af, cd.x, [0.0, a, a, 0.0], slate)
-	_hull(x24, hb, cd.y, hb, [0.0, a, 0.0, a], slate)
+	var aw := Plan.ATTIC_IN_SIDE
+	_hull(-hb, x24, af, hb, [aw, 0.0, a, a], slate)
+	_hull(x24, hb, af, cd.x, [0.0, aw, a, 0.0], slate)
+	_hull(x24, hb, cd.y, hb, [0.0, aw, 0.0, a], slate)
 	_hull(x24, Plan.COURT_X0, cd.x, Plan.SPINE_D.x, [0.0, 0.0, 0.0, 0.0], slate)
 	_hull(x24, Plan.COURT_X0, Plan.SPINE_D.y, cd.y, [0.0, 0.0, 0.0, 0.0], slate)
 	# the chimney stacks: blunt, a cap slab, hidden from the street behind the attic
@@ -196,4 +197,4 @@ func _attic() -> void:
 func _hull(x0: float, x1: float, d0: float, d1: float, ins: Array, sh) -> void:
 	var td0: float = d0 + float(ins[2])
 	var td1: float = d1 - float(ins[3])
-	k.hull(x0, x1, d0, d1, Plan.cornice_top(), ins, Plan.roof_y(td0), Plan.roof_y(td1), sh)
+	k.hull(x0, x1, d0, d1, Plan.cornice_top(), ins, Plan.roof_y(td0), Plan.roof_y(td1), sh, false)  # stands on the cornice: no bottom (it z-fought the cornice's top)

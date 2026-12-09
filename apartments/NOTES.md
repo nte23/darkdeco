@@ -4,6 +4,61 @@ Read `apartments/plan.gd` (DESIGN block and every shared number) first, then thi
 Brief: `C:/code/darkdeco/screenshots/citypass/_data/street/apartments.md` (a proposal to the owner),
 the row: `BIBLE.md` beside it. Style: `.agents/skills/darkdeco-style/SKILL.md`, `docs/BUILDING_GUIDE.md`.
 
+## State after pass 2 (body, side faces, top), 2026-12-10
+
+- PARTS (one file each, listed in `scene.gd` REGIONS; shared helpers, colours and light sources in
+  `apartments/parts.gd`, `var k = Parts.new(b)`): `base` (ground..L4), `block` (L4..attic, with the
+  cornice, attic, roof and chimneys), `tower` (L5..L8), `spine` (the lift, L1..L8 + 14, crosses
+  every seam), `crown` (L8..lid + tank house), `front` (canopy and the small name). `massing.gd`
+  is gone. Seams and keep-outs: the PARTS block in `plan.gd`.
+- THE ROOF RISK, fixed: the mansard shoulders and hip are gone. The block ends in ONE LEVEL cornice
+  (320); on it a dark slate ATTIC (`ATTIC_H` 26, front and back lean 4.5 m = 80 deg, the ends 2 m =
+  86 deg), level along the front at `attic_top()` 346; its roof falls 14 m to the north
+  (`Plan.roof_y()`, 9 deg: a pitched roof from the air, invisible from the street); two chimney
+  stacks (12 x 8, 16 m) at the back corners. The tower rises sheer. From the south at 300 m and
+  600 m (design scene with `--tw-fog=1`, frames `screenshots/apartments_work/city/design_s300/600.png`)
+  it reads as a broad block with a dark level attic band and a slim sheer tower. It CANNOT be seen
+  from the south in the open world (B3 is an 843 m tower right in front of it).
+- Body: block front = the door's hole (now lit again: the front layer's hole had a back face that
+  closed it) framed by ONE tall deep reveal per wing (10 x 50, 3 deep, two dark runs, one lit
+  stretch each side). West: one canted BAY (30 wide, 3 proud) on the block, the SERVANTS' STAIR
+  (two proud piers, a channel with a stack of tall slots, one dim) on the tower. East: the spine,
+  a dark run south of it and ONE canted EAST ORIEL (8 wide, 4 proud, attic..L8) north of it, lit at
+  14B's floor (the corridor): not THE QUORUM's single slot. North: the light well from the attic up,
+  a run either side, one stretch dim. Oriels: one dark glass run each, stone transoms at L6 and L7,
+  a slit on each cant. Trunk buttresses toned down (`Parts.trunk_pier_col`).
+- Light: the one window (oriel 3, L7 + 12, hot, shade a quarter down, halo, falloff overlay) is the
+  tower's light; the stair column is now DIM and short (L5 + 14 .. L5 + 50, 0.25); two dim panes
+  (oriels 0, 4). Lit share 0.54 % mid_front, 0.28 % front_full (casino 2.70 / 1.26): well under,
+  as the brief wants. `lit_pane()` in parts.gd = press-style lit window with its overlay falloff.
+- Crown: tank house now rises through the lid (10 m, cap, edges); a low glazed ROOF LANTERN
+  (24 x 12 x 4, dim warm glass, mullions) on the lid's front half; the spine's machine head capped.
+- Letters: THE MONTFORT, 1.6 m, on the canopy's front fascia only (was MONTFORT 8 m on top of it).
+  Tallest letter of the building: 1.6 m.
+- Checks (2026-12-10): design views 19/19 ok, log errors 0; inside check 0 magenta (12 views; the
+  last 6 px were the side/back piers' open tops sticking 0.5 m out past the cornice, pass-1 bug,
+  fixed); open-world build 250-310 ms (`[buildings] apartments`).
+- City views: `C:/code/darkdeco/screenshots/citypass/_data/street/VIEWS_apartments.md` (six poses,
+  with why the brief's view places do not exist). Frames: `screenshots/apartments_work/city/`
+  `before_canyon.png` + `before2_*.png` (pass-1 massing) and `final_*.png` (pass 2).
+
+### Still weak after pass 2 (for the judges and the next passes)
+- In the city the building is barely visible: B3 (843) in front, B1 (832) behind, A2 (680) west.
+  The pass-2 changes hardly show in the six city frames (before and after look alike). See REQUESTS.
+- The tower's faces are still plain next to the casino and THE COURIER (no setbacks on the tower,
+  little relief); the east face (the face the city actually sees) needs pass 4's lit stops.
+- From high behind (`back_high`) the attic roof falling north is a broad dark plane whose outline
+  converges in perspective; it reads as a roof, but a judge may see a low hip. If so: make the roof
+  level and fill it (e.g. more stacks or a low skylight row) instead of pitching it.
+- The door view (city) shows the lit door and the hole's reveals only; door, canopy columns,
+  furniture, rails are pass 3.
+
+## REQUESTS (shared files; not changed by me)
+1. `openworld/plan.gd` `LAYER_CAPS`: cap B3 (the lot in front of THE MONTFORT across the cross
+   street, now a stepped tower to 843 m) to about L4, as done round D3 and F3. The brief and the
+   BIBLE assume B3 is low ("seen over B3 from the main canyon"); today the front and the one window
+   are hidden from every place a player stands. Possibly also A2 (680) for the west.
+
 ## State after pass 1 (plan and massing)
 
 - Everything is in ONE region, `regions/massing.gd`, with one marked section per part
@@ -52,7 +107,7 @@ the row: `BIBLE.md` beside it. Style: `.agents/skills/darkdeco-style/SKILL.md`, 
    pad 16 x 10 is EAST of the canopy (centre x 36, d -56..-46), so a car descends clear of the canopy.
 7. **Side canyon limits (30 m):** the L2 ledge reaches 8 m, the garage apron 8 m (BIBLE: at most 8 m
    into a side canyon), not the brief's 12.
-8. **(fix round) The mansard is the silhouette's step: ONE steep pitch, 72 m high** (from the cornice top
+8. **(SUPERSEDED in pass 2 by the level attic, see above) The mansard was the silhouette's step: ONE steep pitch, 72 m high** (from the cornice top
    320 up to `mansard_top()` 392), running from the eaves (x +-57.5) up against the tower's flanks
    (x +-24), about 65 deg. Its fronts are VERTICAL at d -40 (`MANSARD_FRONT`, the core plane), so
    no slate shows between the oriels. Two dark trapezoid shoulders face the street, with the
@@ -93,7 +148,7 @@ the row: `BIBLE.md` beside it. Style: `.agents/skills/darkdeco-style/SKILL.md`, 
 
 ## What each later pass must do
 
-**Pass 2: body and side faces.** Split `massing.gd` into `base.gd`, `block.gd`, `tower.gd`,
+**Pass 2: body and side faces (done, see the top of this file).** Split `massing.gd` into `base.gd`, `block.gd`, `tower.gd`,
 `crown.gd`, `front.gd`, and later `nav.gd` (see PARTS in plan.gd: floors and colliders for the terrace,
 the ledge, the apron, the court floor, each gallery and the garden, from the same rects as the rails) (list them in `scene.gd` REGIONS, delete massing). Tower: the oriels' cant
 faces with one or two vertical glass slits each, a few transoms on the dark glass (no grid), 3-4
@@ -102,7 +157,9 @@ tall stack of deep slots, dim; east: the spine's lit surrounds at each stop), th
 Block and base: calm stone; one composition per face (no relief repeated on every pier). Keep the
 lit share well under the casino's (`tools/lit_share.py`).
 
-**Pass 3: the entrance and signs.** The door frame's reveals as real stepped stone (bronze edges),
+**Pass 3: the entrance and signs.** (Pass 2 already: the name is THE MONTFORT 1.6 m on the canopy's
+fascia (`front.gd`), the stair column dim and short in `tower.gd` `_oriels()`: retune both with the
+door.) The door frame's reveals as real stepped stone (bronze edges),
 the door with a few bars, the glass over the door with mullions, the canopy on four thin columns
 with its lit underside throwing light onto the terrace and the plinth (subdivide the plinth face
 near it), MONTFORT with its halo, the stair column's glass with bars and its warm spill onto the

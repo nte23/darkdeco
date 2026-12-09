@@ -204,7 +204,7 @@ func box_hole_w(x0: float, x1: float, y0: float, y1: float, d0: float, d1: float
 
 
 ## The inside of a hole cut into a south face: its two sides, head and back, 1 cm inside.
-func rect_box_d(x0: float, x1: float, y0: float, y1: float, d0: float, d1: float, sh) -> void:
+func rect_box_d(x0: float, x1: float, y0: float, y1: float, d0: float, d1: float, sh, back := true) -> void:
 	var e := 0.01
 	var ys := _ys(y0, y1)
 	for i in ys.size() - 1:
@@ -212,7 +212,8 @@ func rect_box_d(x0: float, x1: float, y0: float, y1: float, d0: float, d1: float
 		var yb: float = ys[i + 1]
 		b.quad(Vector3(x0 + e, ya, -d0), Vector3(x0 + e, ya, -d1), Vector3(x0 + e, yb, -d1), Vector3(x0 + e, yb, -d0), sh, Kit.N_EAST)
 		b.quad(Vector3(x1 - e, ya, -d0), Vector3(x1 - e, ya, -d1), Vector3(x1 - e, yb, -d1), Vector3(x1 - e, yb, -d0), sh, Kit.N_WEST)
-		b.quad(Vector3(x0, ya, -d1 + e), Vector3(x1, ya, -d1 + e), Vector3(x1, yb, -d1 + e), Vector3(x0, yb, -d1 + e), sh, Kit.N_SOUTH)
+		if back:
+			b.quad(Vector3(x0, ya, -d1 + e), Vector3(x1, ya, -d1 + e), Vector3(x1, yb, -d1 + e), Vector3(x0, yb, -d1 + e), sh, Kit.N_SOUTH)
 	b.quad(Vector3(x0, y1 - e, -d0), Vector3(x1, y1 - e, -d0), Vector3(x1, y1 - e, -d1), Vector3(x0, y1 - e, -d1), Plan.DEEP, Kit.N_DOWN)
 
 
@@ -300,7 +301,7 @@ func prism(pts: PackedVector2Array, y0: float, y1: float, sh, top := true, botto
 ## A closed HULL: the rect x0..x1, d0..d1 at y0, its faces leaning in by ins = [west, east, south,
 ## north] (0 = a vertical side) up to a top that follows the roof plane: yt_s at its south edge,
 ## yt_n at its north edge (a level top when equal). The attic and its roof.
-func hull(x0: float, x1: float, d0: float, d1: float, y0: float, ins: Array, yt_s: float, yt_n: float, sh) -> void:
+func hull(x0: float, x1: float, d0: float, d1: float, y0: float, ins: Array, yt_s: float, yt_n: float, sh, bottom := true) -> void:
 	var tx0: float = x0 + float(ins[0])
 	var tx1: float = x1 - float(ins[1])
 	var td0: float = d0 + float(ins[2])
@@ -326,7 +327,8 @@ func hull(x0: float, x1: float, d0: float, d1: float, y0: float, ins: Array, yt_
 	if nt.y < 0.0:
 		nt = -nt
 	b.quad(tl[0], tl[1], tl[2], tl[3], Plan.DEEP, nt)
-	b.quad(bl[0], bl[1], bl[2], bl[3], Plan.DEEP, Kit.N_DOWN)
+	if bottom:
+		b.quad(bl[0], bl[1], bl[2], bl[3], Plan.DEEP, Kit.N_DOWN)
 
 
 ## A walkable floor x0..x1, d0..d1 at y, as an nx x nd grid so painted light falls on it.

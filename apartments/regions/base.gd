@@ -86,11 +86,11 @@ func build(b) -> void:
 		k.box(float(t) - w, float(t) + w, l1, top, -hb - Plan.BASE_PIER_OUT, -hb, pier)
 	# the side and back piers run on up through the block to the cornice: L1..L5 unbroken
 	for t in Plan.BASE_PIER_T:
-		k.box(float(t) - w, float(t) + w, l1, l5, hb, hb + Plan.BASE_PIER_OUT, pier, false, true)
+		k.box(float(t) - w, float(t) + w, l1, l5, hb, hb + Plan.BASE_PIER_OUT, pier, true, true)
 	for t in Plan.SIDE_PIER_D_WEST:
-		k.box(-hb - Plan.BASE_PIER_OUT, -hb, l1, l5, float(t) - w, float(t) + w, pier, false, true)
+		k.box(-hb - Plan.BASE_PIER_OUT, -hb, l1, l5, float(t) - w, float(t) + w, pier, true, true)
 	for t in Plan.SIDE_PIER_D_EAST:
-		k.box(hb, hb + Plan.BASE_PIER_OUT, l1, l5, float(t) - w, float(t) + w, pier, false, true)
+		k.box(hb, hb + Plan.BASE_PIER_OUT, l1, l5, float(t) - w, float(t) + w, pier, true, true)
 
 	# the terrace's edge: a fascia band along the front, the deck's lip
 	k.box(-hb - po, hb + po, l4 - 3.0, l4, -hb - po, -hb, pier)
