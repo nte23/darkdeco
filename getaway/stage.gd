@@ -86,6 +86,8 @@ var city_opts: Dictionary = {}   ## the options CityGen and the open world's act
 var ow_actors: Node3D            ## city/actors: openworld/scene.gd ACTORS (figures, speeder)
 var vehicle                      ## the speeder (WorldSpeeder), or null
 var collision                    ## openworld/speeder/collisions.gd (the flight colliders), or null
+var refresh_us := 0              ## what the last refresh_colliders() cost, microseconds
+var colliders_for := ""          ## the set shown when the flight colliders were last refreshed
 
 
 func setup(p_world, p_look, p_opts: Dictionary) -> void:
@@ -299,8 +301,11 @@ func build_open_world(only: Array = []) -> void:
 ## The flight colliders (copies of the city meshes) follow the city's visibility at once, not
 ## at the collision service's next scan (1 s).
 func refresh_colliders() -> void:
+	var us := Time.get_ticks_usec()
 	if collision != null and is_instance_valid(collision):
 		collision.refresh()
+	refresh_us = Time.get_ticks_usec() - us
+	colliders_for = shown
 
 
 # ---------------------------------------------------------------------------------------------

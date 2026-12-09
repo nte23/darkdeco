@@ -250,6 +250,7 @@ python tools/shot.py OUT.png --scene getaway --time T [--extra=--gw-...]     # t
 | `--gw-set=auto\|hall\|city\|both\|studio` | which sets to BUILD. `auto`: live play builds hall and city; a still builds only the set its first frame needs (the set of the shot at T, or the space of `--gw-cam`: hall -> hall, style / free -> city). A set that is not built is never shown: the frame falls back to a built one (one log line) |
 | `--gw-city=full\|lite\|flight\|tower` | how much city: everything; without police and mail yard; `flight` = the generated city, the casino tower and MERIDIAN (where the speeder's home berth is; the self-test's default); `tower` = only the generated city and the casino tower (no press, store, VALMONT, plaza, police, mail yard, Kreuzung: fast, for close work on the tower). The speeder is built in every mode in live play (its berths come from the plans, not from the built store: in `tower` its home berth floats where MERIDIAN would stand); only if it has no home berth at all does the hand-over fall back to the "ghost" phase. The live building watch is always off, the lot labels too (unless `--ow-labels=...` is given) |
 | `--gw-cam=hall:x,y,z,yaw,pitch,f,ppu,ppv[,roll]` | camera override in the casino's pose format (hall-local; yaw to the RIGHT and pitch DOWN in degrees, focal length in px, principal point in frame px; roll clockwise in degrees). Shows the hall |
+| `--gw-cam=win:...`, `car:...`, `carh:...` | the same eight (nine) numbers in the window frame of the set on screen (yaw 0 = looking out, 180 = back at the glass), in the car's pivot frame (`car:0,3.1,10.8,0,0,1000,836,183.46` is exactly the speeder's chase camera), or in the pivot with its heading only (`Cam.heading_xf`: +Y world up; nose straight down: the roof's direction in plan). They do not choose a set: the shot's set at T is shown |
 | `--gw-cam=style:x,y,z,yaw[,pitch]` | override in the open world's `--pose` format (z = -d, yaw degrees right of north, pitch down as a lens shift capped at 1.3 frame heights, verticals stay vertical). Shows the city |
 | `--gw-cam=free:x,y,z,yaw,pitch[,vfov[,roll]]` | override as a free perspective camera in main's `--cam` format (yaw 0 = north, +90 = west, pitch positive UP, vfov default 55). Shows the city. With `--gw-set=studio` the override is in studio (= world) coordinates and the studio is shown |
 | `--gw-q=all-hit\|all-miss\|Q1:hit,Q2:miss,...` | quick-time results (a still defaults to all-hit; ids not named stay hit). Live play without this argument starts every event `pending` (events that ended before the start time count as hits) |
@@ -263,8 +264,9 @@ python tools/shot.py OUT.png --scene getaway --time T [--extra=--gw-...]     # t
 | `--gw-snap=T1,T2,...` | with `--gw-live`: also save `OUT_t<T>.png` when the clock reaches each T (the clock and the speeder stand still for it) |
 | `--gw-keys=W@52.3-54.2,F@12.9` | with `--gw-live`: press a key (name as `OS.find_keycode_from_string`) at the first time, release it at the second (default 0.1 s later) |
 | `--gw-selftest` | the self-test (section 6); a fixed-step live run |
+| `--gw-real` (= `--gw-live=real`) | inside a `tools/shot.py` run: the REAL play path (section 6, `realplay.py`): `Sim.shot_mode` off, the title card, the build and the warm-up behind it, the clock moved by `director._process` with the real frame delta (Engine.time_scale 1, normal physics rate), real key events. `getaway/tools/realplay.gd` plays and watches: `--gw-keys=KEY@T[+WAIT][-T2][~HOLD],...` (pressed in list order once the clock is at T and WAIT wall seconds passed; released at clock T2 or after HOLD wall seconds, default 0.1; M opens and the next M closes the scene menu; Backspace restarts), `--gw-snap=card,T1,T2,...` (PNG `OUT_t<T>.png` in the first frame at or past each T, in list order; a smaller T waits for a restart), `--gw-end=T` (when every key and snap is done and the clock is at T: checks, the main PNG, quit 0 / 1), `--gw-wall=S` (safety, wall seconds after the build). One log line per frame `RP\|...` |
+| `--gw-warm=0` | real play: no warm-up frames behind the title card |
 | `--gw-info` | print the timeline (beats, shots, rate keys with s, quick-time windows, T_GLASS, T_HANDOVER) |
-| `--gw-captions=0`, `--gw-bars=0` | no captions, no cinema bars (`d.captions`, `d.bars` for the ui module) |
 | `--gw-standin=0` | no stand-in car under the car mount (for the car owner) |
 
 Example: `python tools/shot.py OUT.png --scene getaway --time 0 --extra=--gw-set=studio --extra=--gw-prop=res://getaway/standin_car.gd@0,0,0,30 --extra=--gw-cam=free:6,2.2,11,28.6,-6,40`
@@ -284,7 +286,7 @@ never keep it):
 | `cam` | this frame's camera as a WORLD pose `{space, origin, basis, f, pp}` (after shots.gd; a module may replace it, the director applies it after the modules) |
 | `q` | quick-time results: id -> `{state: "pending"\|"hit"\|"miss", grade: 0..1, t: press time}` |
 | `still`, `free_flight` | rendering a still; true after the hand-over (NOT `free`: that is Object.free) |
-| `phase` | `"script"` until T_HANDOVER; `"grace"` (the speeder carries the car straight on with the hand-over velocity under its own camera and HUD, until the first flight key W S A D Q E Space (a Space already held at the hand-over does not count) or 40 px of mouse travel, at most 4 s); `"free"` (the speeder's own physics and input); `"ghost"` (no speeder built: the car cruises on in closed form under `Cam.chase`) |
+| `phase` | `"script"` until T_HANDOVER; `"grace"` (the speeder carries the car straight on with the hand-over velocity under its own camera and HUD: real motion, the director calls `vehicle.move_and_slide()` in every physics step while the vehicle's own physics and input are off, so the HUD shows the true speed and the car collides; a slide keeps its result, until the first flight key W S A D Q E Space (a Space already held at the hand-over does not count) or 40 px of mouse travel, at most 4 s); `"free"` (the speeder's own physics and input); `"ghost"` (no speeder built: the car cruises on in closed form under `Cam.chase`) |
 | `hit(id)` | `q[id].state == "hit"` |
 
 Scripts the director calls, in this order every frame (all loaded defensively: a script that is
@@ -308,9 +310,14 @@ missing or does not compile is skipped with one log line, the frame still render
    screen, "car" = the car's pivot frame.
 3. The modules of `director.MODULES`, in this order: `car` `res://getaway/car/car.gd`, `cast`
    `res://getaway/cast/cast.gd`, `fx` `res://getaway/fx/fx.gd`, `ext` `res://getaway/ext/ext.gd`,
-   `ui` `res://getaway/ui/ui.gd`. Each is a script with `func setup(d) -> void` (once, after the
-   sets and the car mount exist), `func update(c) -> void` (every frame) and optionally
-   `func release(d)` (at the hand-over) and `func restart(d)` (after `d.restart()`). A module that extends Node is added as a child of the
+   `mood` `res://getaway/mood.gd`, `ui` `res://getaway/ui/ui.gd`. Each is a script with
+   `func setup(d) -> void` (once, after the sets and the car mount exist), `func update(c) -> void`
+   (every frame) and optionally `func warm(d)` (real play only, once, behind the title card
+   before the warm-up frames: create and show every piece you will ever draw, so that Godot
+   compiles its pipelines there and not in play; the director then draws one still frame at
+   the start and middle of every shot, at every prompt, at the glass and at the hand-over with
+   the speeder and its HUD, and calls `restart(d)` after them), `func release(d)` (at the
+   hand-over) and `func restart(d)` (after `d.restart()` and after the warm-up). A module that extends Node is added as a child of the
    director (`mod_<id>`; it may have its own `_input` / `_process`); any other script is kept as
    a plain object. A missing file, a script that does not compile or one without `update` is
    skipped with one log line `[getaway] module X skipped: ...`. GDScript has no try / catch: a
@@ -328,14 +335,21 @@ while the hall is on screen, `SIM_T0 + s` on the city (the step happens at the c
 nothing shows it), free after the hand-over.
 
 **The hand-over** (at T_HANDOVER, live only). The car's pose and velocity are taken from the path
-at `s(T_HANDOVER)` and never asked for later; after it the car moves in closed form
-(pose + velocity * (t - T_HANDOVER)). The vehicle gets the car's pivot frame (`_flight_frame`,
+at `s(T_HANDOVER)` and never asked for later; after it the vehicle carries the car (the grace
+slides it on with that velocity; "ghost" alone moves in closed form, pose + velocity *
+(t - T_HANDOVER)). The vehicle gets the car's pivot frame (`_flight_frame`,
 `heading`, `rotation`, position), the velocity and the smallest speed limit that does not brake
 it; the registered car body moves from `d.car_mount` to `vehicle.assembly` keeping its world
 transform; the speeder's own body (`assembly/Model`) is hidden and its seated driver shown; the
-flight colliders are refreshed; the mouse is captured; the speeder's camera and HUD wake
-(`controller._update_view(0, true)`); the modules get `release(d)`; then the grace (see `phase`)
-and the speeder's own physics. `d.handover_log` holds what was measured in that frame
+slide is primed (the vehicle put one step back and slid onto the pose, so its real velocity, the
+HUD's speed, is right in the first frame); the flight colliders are NOT refreshed again (they
+follow the city's visibility since the cut, `stage.show_set`; only if that did not happen);
+the mouse is captured; the speeder's camera and HUD wake (`controller._update_view(0, true)` and
+`controller._update_hud()`: its `_process` starts only with the next frame); the modules get
+`release(d)`; then the grace (see `phase`); the release into the speeder's own physics happens
+in the next physics step with the velocity the slide left (no jump). Real play: a long frame
+moves the scripted clock by at most `MAX_DT` 0.05 s (a hitch never jumps a window), and while
+the scene menu (M) pauses the tree the clock, `idle` and `Sim.t` stand. `d.handover_log` holds what was measured in that frame
 (`cam`: the jump between the last scripted camera and the speeder's, `body`, `release`).
 `d.restart(t := 0.0)` puts everything back (the set of the shot at t, the car body on the mount,
 the speeder hidden and parked, q cleared, idle 0); the key Backspace calls `d.restart(0)` after
@@ -356,7 +370,8 @@ car), `d.vehicle` (the speeder, WorldSpeeder; null in stills and in the studio),
 camera and HUD, `speeder/camera.gd`), `d.phase`, `d.idle`, `d.auto`, `d.restart(t)`,
 `d.t_handover()`, `d.handover_log`, `d.hit(id) -> bool`, `d.q`, `d.clock`
 (`s_of`, `t_of`, `rate_at`), `d.c` (the context), `d.timeline` (the constants of timeline.gd),
-`d.shot_at(t)`, `d.beat_at(t)`, `d.still`, `d.captions`, `d.bars`.
+`d.shot_at(t)`, `d.beat_at(t)`, `d.still`, `d.real` (a `--gw-real` run). (`d.captions` and
+`d.bars` are gone with `--gw-captions` / `--gw-bars`: no bars, no caption boxes, section 12.5.)
 
 Prop scripts (`--gw-prop`): `static func build(world, parent: Node3D, look: String) -> Node3D`;
 build under `parent` (its own node, already placed and turned); return your node. The stand-in
@@ -394,6 +409,9 @@ python getaway/tools/sheet.py --times 0,3,6 | --from 26 --to 34 --n 12 [--cols 4
 python getaway/tools/post.py IMG OWNER "what it shows; what is still missing"           # captioned copy into the watch folder
 python getaway/tools/live.py --from 50 --at 50,51,52,54 [--keys W@52.3-54] [--city flight] [--owner O] [--name N] [--extra=...]   # LIVE frames, one run
 python getaway/tools/selftest.py [--city flight] [--extra=...]                              # the self-test
+python getaway/tools/selftest.py --real                                                    # the second self-test: the real play path
+python getaway/tools/realplay.py [--script default|gates] [--keys ...] [--snap ...] [--end T] [--name N]   # REAL play, one run, checks + hitch tables
+python getaway/tools/realplay.py --table LOG                                               # only the hitch tables of an earlier run
 ```
 `at.py` writes `PREFIX_t<T>.png` plus the full Godot log `.log` into
 `screenshots/getaway_work/OWNER/` (OWNER default `misc`) and prints the render time, t, s, beat,
@@ -406,6 +424,19 @@ with the caption burned in under the picture; NN counts up per owner.
 frame at each `--at` time (keys held with `--keys`), then a labelled sheet
 `screenshots/getaway_work/OWNER/NAME_sheet.png`. Use it for anything that depends on play:
 gates, the hand-over, free flight.
+`realplay.py` plays the scene on the REAL path (`--gw-real`): the title card, the build and the
+warm-up behind it, the frame-delta clock, real key events. Its default script is built from
+`timeline.gd` (never hard-coded): F and W at the gates after a wait, T1 T2 T3 hit 0.2 s into their
+windows, T4 missed, M twice between T2 and T3 (1.2 s of menu), W held in the grace, Backspace in
+free flight, the hall again to t 1; snaps of the card, the gates, the hop, the glass, the dive,
+the hand-over, free flight and the restart. It prints the checks (card, one build, the gates on
+real keys, every tap window, the cut in one frame, no camera jump, the grace ends on W, the HUD
+within 5 % of the car in the grace, Backspace into the hall, M holds the clock, no step back, no
+SCRIPT ERROR), then the hitch tables: the machine's load (Godot processes at the start), mean /
+median / worst frame time per beat, and every frame over 40 ms with what happened in it (frames
+that save a PNG stall on the read-back: marked `snap`, left out). About 90 s with `--city flight`.
+The hidden desktop is not the user's screen (no fullscreen, its own vsync, about 240 fps here):
+judge frames against the run's own median.
 
 **The self-test** (`python getaway/tools/selftest.py`, about 40 s with `--city flight`) prints one
 line per check `[getaway-test] PASS|FAIL what: numbers`, then `GETAWAY SELFTEST PASS|FAIL`, and

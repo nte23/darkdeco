@@ -213,6 +213,16 @@ func _run() -> void:
 		check(d.phase == "grace" and d.vehicle.visible and d.controller.hud.visible and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED,
 			"grace: the speeder carries the car on under its own camera and HUD until a key",
 			"phase %s at t %.2f, speed %.1f m/s (hand-over %.1f), HUD %s, mouse %d" % [d.phase, d.t, d.vehicle.velocity.length(), v_h.length(), d.controller.hud.visible, Input.mouse_mode])
+		# the HUD shows the car's true speed in the grace (it reads get_real_velocity(): the grace
+		# is real motion, move_and_slide)
+		await get_tree().process_frame   # the speeder camera refreshes its HUD in _process
+		var txt := String(d.controller.hud._telemetry.text)
+		var hud_kmh := txt.get_slice(" km/h", 0).strip_edges().to_float() if txt.contains("km/h") else -1.0
+		var car_kmh: float = (d.c.car_v as Vector3).length() * 3.6
+		var real_kmh: float = d.vehicle.get_real_velocity().length() * 3.6
+		check(d.phase == "grace" and car_kmh > 1.0 and absf(hud_kmh - car_kmh) <= 0.05 * car_kmh and absf(real_kmh - car_kmh) <= 0.05 * car_kmh,
+			"the HUD shows the car's speed during the grace (within 5 %)",
+			"HUD \"%s\" = %.0f km/h, car %.1f km/h, real velocity %.1f km/h, phase %s" % [txt.get_slice("   ", 0), hud_kmh, car_kmh, real_kmh, d.phase])
 		_watch_v = v_h.length()
 		_min_ratio = INF
 		_collided = 0

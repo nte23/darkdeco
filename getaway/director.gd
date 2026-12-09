@@ -28,7 +28,7 @@ extends Node
 ## Game args (getaway/DESIGN.md section 5 is the reference):
 ##   --gw-set=auto|hall|city|both|studio   which sets to BUILD
 ##   --gw-city=full|lite|flight|tower      how much city (flight = tower + MERIDIAN: the speeder)
-##   --gw-cam=hall:...|style:...|free:...  camera override (getaway/cam.gd parse)
+##   --gw-cam=hall:|win:|car:|carh:|style:|free:...  camera override (getaway/cam.gd parse)
 ##   --gw-q=all-hit|all-miss|Q1:hit,...    quick-time results (stills: default all-hit)
 ##   --gw-idle=X                           a still's c.idle (default 0)
 ##   --gw-auto                             gates open by themselves after GATE_AUTO s, taps hit
@@ -37,13 +37,16 @@ extends Node
 ##   --gw-hall=origin|tower                where the hall stands
 ##   --gw-from=T                           live play starts at screen time T
 ##   --gw-live[=STEP], --gw-snap=..., --gw-keys=..., --gw-selftest   fixed-step live runs
+##   --gw-real (= --gw-live=real), --gw-end=T, --gw-wall=S   a REAL-play run (getaway/tools/realplay.gd)
+##   --gw-warm=0                           real play: no warm-up frames behind the title card
 ##   --gw-info                             print the timeline
-##   --gw-captions=0, --gw-bars=0          read by the ui module (d.captions, d.bars)
 ##   --gw-standin=0                        no stand-in car under the car mount
 ##
 ## Modules (MODULES, in this order; a missing file is skipped with one log line): a script with
 ## func setup(d) (once, after the sets exist), func update(c) (every frame), optionally
-## func release(d) (at the hand-over) and func restart(d) (after d.restart()). A Node module is
+## func warm(d) (real play, once behind the title card: build / show every piece it will ever
+## draw, so its pipelines compile there), func release(d) (at the hand-over) and
+## func restart(d) (after d.restart() and after the warm-up). A Node module is
 ## added as a child of the director; anything else is kept as a plain object.
 
 signal ticked   ## after every frame of the director (the self-test listens)
@@ -65,15 +68,17 @@ const PATH := "res://getaway/path.gd"
 const SHOTS := "res://getaway/shots.gd"
 const STANDIN := "res://getaway/standin_car.gd"
 const SELFTEST := "res://getaway/selftest.gd"
+const REALPLAY := "res://getaway/tools/realplay.gd"
 ## module id -> script (owners: getaway/DESIGN.md section 8)
 const MODULES := {
 	"car": "res://getaway/car/car.gd",
 	"cast": "res://getaway/cast/cast.gd",
 	"fx": "res://getaway/fx/fx.gd",
 	"ext": "res://getaway/ext/ext.gd",
+	"mood": "res://getaway/mood.gd",
 	"ui": "res://getaway/ui/ui.gd",
 }
-const MODULE_ORDER := ["car", "cast", "fx", "ext", "ui"]
+const MODULE_ORDER := ["car", "cast", "fx", "ext", "mood", "ui"]
 ## speeder/actors/vehicle.gd: the pivot in the car's model space
 const BODY_PIVOT := Vector3(0.3428, 0.93, 0.0)
 ## the studio's camera when no --gw-cam is given
@@ -85,6 +90,7 @@ const GRACE_MOUSE_PX := 40.0  ## mouse travel that ends the grace
 const GATE_AUTO := 1.0        ## --gw-auto / no ui module: a gate opens after this long
 const LIVE_SCALE := 10.0      ## fixed-step runs: Engine.time_scale (ticks = LIVE_SCALE / STEP)
 const LIVE_STEP := 1.0 / 60.0
+const MAX_DT := 1.0 / 20.0    ## real play: the clock moves at most this far in one frame (a hitch cannot jump a window)
 const RESTART_KEY := KEY_BACKSPACE   ## d.restart(0) after the hand-over (free in the open world)
 const FLIGHT_KEYS := [KEY_W, KEY_S, KEY_A, KEY_D, KEY_Q, KEY_E, KEY_SPACE]
 
@@ -116,19 +122,27 @@ var vehicle = null     ## the speeder (WorldSpeeder) of the city set, or null
 var controller = null  ## speeder/camera.gd: the open world's chase camera and HUD (main.rig.controller there)
 var mods: Array = []   ## [{"id", "inst"}]
 var cam_override: Dictionary = {}
-var captions := true
-var bars := true
 var set_mode := "auto"
 var live_step := 0.0   ## > 0: a fixed-step live run inside a shot run
 var restarts := 0      ## how often restart() ran (the self-test's clock check)
 var handover_log: Dictionary = {}   ## the hand-over frame, measured (getaway/selftest.gd reads it)
 var last_cam: Dictionary = {}       ## the camera the director applied last (WORLD pose)
 var selftest: Node
+var real := false      ## --gw-real: a real-play run inside a shot run (getaway/tools/realplay.gd drives it)
+var realplay: Node
+var builds := 0        ## how often the sets were built (once)
+var card_frames := 0   ## frames drawn with the title card up
+var events: Array = [] ## what happened this frame (the real-play log reads and clears it)
+var frame_us := 0      ## what the last _frame() cost, microseconds
+var warmed := 0        ## frames drawn behind the title card to warm the pipelines
+var _warming := false
+var _still_t := INF    ## a still's time (the guard: a still must stay at its time)
+var _release_pending := ""   ## the grace ends: the release happens in the next physics step
+var _release_frame := -1     ## Engine physics frame of the release
 
 var _first := true
 var _built := false
-var physics_live := false   ## after the release: the speeder's own physics has moved it
-var _placed_pos := Vector3.INF
+var physics_live := false   ## after the release: the speeder's own physics has stepped it
 var _card: CanvasLayer
 var _dt := 0.0
 var _gates: Array = []          ## [[id, t_open, keycode]] of kind "gate"
@@ -163,11 +177,11 @@ func setup(p_look, p_cfg: GDScript, p_opts: Dictionary) -> void:
 		"steps": Engine.max_physics_steps_per_frame, "fog": Builder.fog_params,
 	}
 	still = Sim.shot_mode
-	if still and (opts.has("gw-live") or opts.has("gw-selftest")):
+	if still and (opts.has("gw-real") or String(opts.get("gw-live", "")) == "real"):
+		_setup_real_run()
+	elif still and (opts.has("gw-live") or opts.has("gw-selftest")):
 		_setup_live_run()
 	auto = opts.has("gw-auto")
-	captions = String(opts.get("gw-captions", "1")) != "0"
-	bars = String(opts.get("gw-bars", "1")) != "0"
 	_load_scripts()
 	clock = Clock.new(_tl("RATE", [[0.0, 1.0]]))
 	c = Ctx.new()
@@ -177,7 +191,7 @@ func setup(p_look, p_cfg: GDScript, p_opts: Dictionary) -> void:
 	if opts.has("gw-cam"):
 		cam_override = Cam.parse(String(opts["gw-cam"]))
 		if cam_override.is_empty():
-			push_error("[getaway] --gw-cam=%s: expected hall:x,y,z,yaw,pitch,f,ppu,ppv[,roll] | style:x,y,z,yaw[,pitch] | free:x,y,z,yaw,pitch[,vfov[,roll]]" % opts["gw-cam"])
+			push_error("[getaway] --gw-cam=%s: expected hall|win|car|carh:x,y,z,yaw,pitch,f,ppu,ppv[,roll] | style:x,y,z,yaw[,pitch] | free:x,y,z,yaw,pitch[,vfov[,roll]]" % opts["gw-cam"])
 	for qe in _tl("QTES", []):
 		if String(qe[1]) == "gate":
 			_gates.append([String(qe[0]), float(qe[3]), _keycode(String(qe[2]))])
@@ -193,12 +207,18 @@ func setup(p_look, p_cfg: GDScript, p_opts: Dictionary) -> void:
 	for i in 2:
 		await get_tree().process_frame
 		await RenderingServer.frame_post_draw
-	_build_all()
+		card_frames += 1
+	_build_all(false)
+	if String(opts.get("gw-warm", "1")) != "0":
+		await _warm()
+	_built = true
+	_frame()
 	_hide_card()
 
 
 ## The sets, the car mount, the speeder, the props, the modules, the first frame.
-func _build_all() -> void:
+func _build_all(go := true) -> void:
+	builds += 1
 	stage = Stage.new()
 	add_child(stage)
 	stage.setup(world, look, opts)
@@ -242,8 +262,77 @@ func _build_all() -> void:
 		else:
 			print("[getaway-test] FAIL selftest: %s does not load" % SELFTEST)
 			print("GETAWAY SELFTEST FAIL")
-	_built = true
-	_frame()
+	if go:
+		_built = true
+		_frame()
+
+
+## Behind the title card (real play): every module's optional warm(d), then one drawn frame at
+## each shot's start and middle, at every prompt, at the glass and at the hand-over (with the
+## speeder, its driver and its HUD shown), so that Godot compiles the pipelines of every set,
+## material and effect before the first live frame. The frames are stills (c.still: nothing is
+## resolved, nothing kept); then everything is put back (_reset) at the start time.
+func _warm() -> void:
+	var us0 := Time.get_ticks_usec()
+	var t_start := t
+	for m in mods:
+		if m["inst"].has_method("warm"):
+			m["inst"].warm(self)
+	var th := t_handover()
+	var times: Array = []
+	var shots: Array = _tl("SHOTS", [])
+	for i in shots.size():
+		var a := float(shots[i][1])
+		var b: float = float(shots[i + 1][1]) if i + 1 < shots.size() else th
+		times.append_array([a + minf(0.2, (b - a) * 0.25), (a + b) * 0.5])
+	for qe in _tl("QTES", []):
+		times.append(float(qe[3]))
+	var tg := float(_tl("T_GLASS", -1.0))
+	if tg >= 0.0:
+		times.append_array([tg + 0.3, tg + 1.5])
+	if th < INF:
+		times.append(th - 0.05)
+	times.sort()
+	_warming = true
+	still = true
+	c.still = true
+	for wt in times:
+		if wt < 0.0 or wt >= th:
+			continue
+		t = wt
+		_first = true
+		_frame()
+		if wt == th - 0.05 and vehicle != null:
+			_warm_speeder(true)
+		await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		warmed += 1
+	if vehicle != null:
+		_warm_speeder(false)
+	still = false
+	c.still = false
+	_warming = false
+	_reset(t_start)
+	events.clear()   # the warm frames' set switches and cuts are not play
+	print("[getaway] warm: %d frames behind the title card in %d ms (modules with warm(): %s)" % [warmed, (Time.get_ticks_usec() - us0) / 1000,
+		mods.filter(func(m): return m["inst"].has_method("warm")).map(func(m): return m["id"])])
+
+
+## one warm frame of what the hand-over shows: the speeder (its seated driver), its HUD
+func _warm_speeder(on: bool) -> void:
+	if on:
+		vehicle.state = VehicleBase.State.Flight
+		vehicle.visible = true
+		_place_vehicle(c.car)
+		var model := vehicle.assembly.get_node_or_null("Model") as Node3D
+		if model != null:
+			model.visible = false
+		vehicle.driver.visible = true
+		if controller != null and controller.hud != null:
+			controller.hud.visible = true
+			controller._update_hud()
+	else:
+		_park_vehicle()
 
 
 ## A plain dark card in the hall's black with the small line THE GETAWAY in the scene menu's
@@ -309,6 +398,25 @@ func _setup_live_run() -> void:
 		_keys.append([_keycode(at[0]), float(span[0]), float(span[1]) if span.size() > 1 else float(span[0]) + 0.1, 0])
 	print("[getaway] live run: step %.5f s per tick (%d ticks/s, time scale %.0f), shot after %d ticks, snaps %s, keys %s" % [
 		live_step, Engine.physics_ticks_per_second, LIVE_SCALE, _live_frames, _snaps.map(func(x): return x[0]), opts.get("gw-keys", "-")])
+
+
+## --gw-real inside a shot run: the REAL play path (frame-delta clock, the title card, the build
+## after it, real key events), driven and watched by getaway/tools/realplay.gd. Only the shot
+## is taken over (main's _take_shot would quit after 8 frames).
+func _setup_real_run() -> void:
+	still = false
+	real = true
+	Sim.shot_mode = false
+	var shot := String(opts.get("shot", ""))
+	opts.erase("shot")   # main.gd: no _take_shot (it runs after this setup returns)
+	var scr = _load_ok(REALPLAY)
+	if scr == null:
+		push_error("[getaway] %s does not load: no real-play driver" % REALPLAY)
+		return
+	realplay = scr.new()
+	add_child(realplay)
+	realplay.setup(self, shot)
+	print("[getaway] real-play run: frame-delta clock, Engine.time_scale %.1f, %d physics ticks/s" % [Engine.time_scale, Engine.physics_ticks_per_second])
 
 
 func _exit_tree() -> void:
@@ -396,9 +504,18 @@ func _initial_q() -> Dictionary:
 func _first_set() -> String:
 	if set_mode == "studio":
 		return "studio"
-	if not cam_override.is_empty():
-		return "hall" if String(cam_override["space"]) == "hall" else "city"
+	if not cam_override.is_empty() and _override_set() != "":
+		return _override_set()
 	return String(shot_at(t)[2])
+
+
+## the set a --gw-cam override shows: hall -> hall, style / free (world) -> city; win / car / carh
+## are relative to the set on screen: "" (the shot's set)
+func _override_set() -> String:
+	match String(cam_override.get("space", "")):
+		"hall": return "hall"
+		"world": return "city"
+	return ""
 
 
 ## [id, t0, set, index, t_end] of the shot at screen time tt
@@ -608,21 +725,39 @@ func _load_modules() -> void:
 func _process(delta: float) -> void:
 	if not _built or live_step > 0.0:
 		return   # fixed-step run: _physics_process
-	# a still stays at its time: tools/shot.py renders several frames before it saves one
-	_advance(0.0 if still else delta)
+	# a still stays at its time: tools/shot.py renders several frames before it saves one.
+	# Real play: a long frame (a hitch) moves the scripted clock by at most MAX_DT.
+	_advance(0.0 if still else (minf(delta, MAX_DT) if phase == "script" else delta))
 	_frame()
 
 
-func _physics_process(_delta: float) -> void:
-	if not _built or live_step <= 0.0 or _halt:
+func _physics_process(delta: float) -> void:
+	if not _built or _halt:
 		return
-	if _shoot_due():
+	if live_step > 0.0:
+		if _shoot_due():
+			return
+		_grace_move()
+		var t_prev := t
+		_advance(live_step)
+		_inject_keys(t_prev)
+		_frame()
+		_ticks += 1
+	else:
+		_grace_move()
+	if _release_pending != "":
+		_release(_release_pending)
+	if phase == "free" and not physics_live and Engine.get_physics_frames() > _release_frame:
+		physics_live = true
+
+
+## The grace is real motion: the vehicle (its own physics and input still off) slides on with
+## the velocity it was handed (move_and_slide: it collides, and get_real_velocity, which the
+## speeder's HUD shows, is the true speed). A slide keeps its result.
+func _grace_move() -> void:
+	if phase != "grace" or vehicle == null or _release_pending != "":
 		return
-	var t_prev := t
-	_advance(live_step)
-	_inject_keys(t_prev)
-	_frame()
-	_ticks += 1
+	vehicle.move_and_slide()
 
 
 ## Move the clock by dt: the sequence holds at a pending gate (idle runs instead); after the
@@ -705,6 +840,14 @@ func _unhandled_input(event: InputEvent) -> void:
 ## q cleared (events that ended before p_t count as hits), idle 0, Sim.t frozen again.
 func restart(p_t := 0.0) -> void:
 	restarts += 1
+	_reset(p_t)
+	print("[getaway] restart at t %.2f" % t)
+	events.append("restart")
+	_frame()
+
+
+## everything back to screen time p_t (restart() and the warm-up)
+func _reset(p_t: float) -> void:
 	if car_body != null and is_instance_valid(car_body) and car_body.get_parent() != car_mount:
 		car_body.reparent(car_mount, false)
 		car_body.transform = _body_local
@@ -718,6 +861,8 @@ func restart(p_t := 0.0) -> void:
 	handover_log.clear()
 	_grace_t = 0.0
 	_grace_mouse = 0.0
+	_release_pending = ""
+	physics_live = false
 	q = _initial_q()
 	Sim.frozen = true
 	if not still:
@@ -727,15 +872,22 @@ func restart(p_t := 0.0) -> void:
 	for m in mods:
 		if m["inst"].has_method("restart"):
 			m["inst"].restart(self)
-	print("[getaway] restart at t %.2f" % t)
-	_frame()
 
 
 # ---------------------------------------------------------------------------------------------
 # every frame
 
 func _frame() -> void:
+	var us0 := Time.get_ticks_usec()
+	var shot_before: String = c.shot
+	var set_before: String = stage.shown
 	var th := t_handover()
+	if still and not _warming:
+		if _still_t == INF:
+			_still_t = t
+		elif t != _still_t:
+			print("[getaway] STILL MOVED: a still must stay at t %.4f, the clock is at %.4f (the saved frame is wrong)" % [_still_t, t])
+			_still_t = t
 	var s: float = clock.s_of(t)
 	c.dt = _dt
 	c.ds = 0.0 if _first else s - c.s
@@ -758,9 +910,13 @@ func _frame() -> void:
 		want = "city"
 	if set_mode == "studio":
 		want = "studio"
-	elif not cam_override.is_empty():
-		want = "hall" if String(cam_override["space"]) == "hall" else "city"
+	elif not cam_override.is_empty() and _override_set() != "":
+		want = _override_set()
 	stage.show_set(want)
+	if stage.shown != set_before:
+		events.append("set %s>%s %.1fms (colliders %.1fms)" % [set_before, stage.shown, (Time.get_ticks_usec() - us0) * 1e-3, stage.refresh_us * 1e-3])
+	if c.shot != shot_before:
+		events.append("cut %s" % c.shot)
 	c.set_id = stage.shown
 	c.hall_xf = stage.hall_xf
 	c.win_xf = stage.win_city if c.set_id == "city" else stage.win_hall
@@ -776,17 +932,8 @@ func _frame() -> void:
 		Sim.t += _dt   # fixed-step run: Sim stays frozen, the director runs it
 
 	# the car
-	if phase == "free" and not physics_live and vehicle.global_position.distance_to(_placed_pos) < 1e-6:
-		# released, but its physics has not stepped yet (switched on inside a frame: it starts
-		# with the next one): carry it on as in the grace meanwhile, so it never stands still
-		var hs := _ho_state()
-		c.car = Transform3D(vehicle._flight_frame.orthonormalized(), (hs["xf"] as Transform3D).origin + hs["v"] * (t - th))
-		c.car_v = hs["v"]
-		_place_vehicle(c.car)
-		vehicle.velocity = c.car_v
-		_placed_pos = vehicle.global_position
-	elif phase == "free":
-		physics_live = true
+	if phase in ["grace", "free"]:
+		# the vehicle carries the car: in the grace the director slides it on, in free flight its own physics
 		c.car = _vehicle_xf()
 		c.car_v = vehicle.velocity
 		c.car_space = "world"
@@ -825,7 +972,11 @@ func _frame() -> void:
 		c.cam = Cam.to_world(pose, c.hall_xf, c.win_xf, c.car)
 
 	for m in mods:
+		var mu := Time.get_ticks_usec()
 		m["inst"].update(c)
+		mu = Time.get_ticks_usec() - mu
+		if mu > 4000:
+			events.append("mod %s %.1fms" % [m["id"], mu * 1e-3])
 
 	if phase in ["script", "ghost"]:
 		var final: Dictionary = c.cam
@@ -853,6 +1004,7 @@ func _frame() -> void:
 		print("[getaway] t %.3f s %.3f rate %.3f beat %s (%.2f) shot %s (%.2f s) set %s | car %s %s | cam %s" % [
 			c.t, c.s, c.rate, c.beat, c.bu, c.shot, c.st, c.set_id, c.car_space,
 			str(c.car.origin), Cam.fmt(c.cam)])
+	frame_us = Time.get_ticks_usec() - us0
 	ticked.emit()
 
 
@@ -902,6 +1054,13 @@ func _handover() -> void:
 	vehicle.state = VehicleBase.State.Flight
 	vehicle.visible = true
 	_place_vehicle(c.car)
+	# prime the slide: one physics step back, then slid forward onto the pose, so the vehicle's
+	# real velocity (the HUD's speed) is the car's from the first frame
+	vehicle.velocity = ho["v"]
+	# (move_and_slide steps by the process delta outside a physics frame: real play hands over in _process)
+	var step := get_physics_process_delta_time() if Engine.is_in_physics_frame() else get_process_delta_time()
+	vehicle.global_position -= (ho["v"] as Vector3) * step
+	vehicle.move_and_slide()
 	vehicle.velocity = ho["v"]
 	vehicle.speed_limit_index = _limit_index((ho["v"] as Vector3).length())
 	# the car body: from the car mount to the speeder's assembly (the same model space)
@@ -915,7 +1074,11 @@ func _handover() -> void:
 		car_body.reparent(vehicle.assembly, true)
 		handover_log["body"] = _xf_diff(body_before, car_body.global_transform)
 	# the open world: flight colliders, mouse, the speeder's camera and HUD
-	stage.refresh_colliders()
+	# the flight colliders follow the city's visibility since the cut (stage.show_set): refreshed
+	# here only if that did not happen (a long frame at the hand-over is not hidden by a cut)
+	if stage.colliders_for != "city":
+		stage.refresh_colliders()
+	events.append("handover (colliders %s)" % ("refreshed %.1fms" % (stage.refresh_us * 1e-3) if stage.colliders_for != "city" else "live since the cut"))
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	if live_step <= 0.0:
 		Sim.frozen = false
@@ -925,6 +1088,10 @@ func _handover() -> void:
 	if controller.hud != null:
 		controller.hud.visible = not opts.has("no-hud")
 	controller._update_view(0.0, true)
+	# its HUD's first frame: set_process(true) inside this frame starts its _process only with the
+	# next one, so the HUD would show its stale text (0 km/h) for one frame
+	controller._update_hud()
+	events.append("hud on")
 	handover_log["speeder"] = Cam.from_camera(camera)
 	handover_log["cam"] = Cam.diff(handover_log["scripted"], handover_log["speeder"])
 	_grace_t = 0.0
@@ -954,8 +1121,8 @@ func _grace() -> void:
 		print("[getaway] grace ended: the speeder left flight (state %d)" % vehicle.state)
 		return
 	_grace_t = t - t_handover()
-	_place_vehicle(c.car)
-	vehicle.velocity = c.car_v
+	if _release_pending != "":
+		return
 	if not Input.is_physical_key_pressed(KEY_SPACE):
 		_stale_space = false
 	var why := ""
@@ -968,7 +1135,7 @@ func _grace() -> void:
 	if why == "" and _grace_t >= GRACE_MAX - 1e-6:
 		why = "time"
 	if why != "":
-		_release(why)
+		_release_pending = why   # the next physics step (_physics_process) releases it
 
 
 ## The speeder's own physics and input take over (recon read_vehicles.md section 4 c).
@@ -981,14 +1148,17 @@ func _release(why: String) -> void:
 	var e := f.get_euler()
 	vehicle.aim_yaw = e.y
 	vehicle.aim_pitch = e.x
-	vehicle.velocity = c.car_v
-	vehicle.speed_limit_index = _limit_index(c.car_v.length())
+	var v: Vector3 = vehicle.velocity   # what the grace's slide left it (no jump)
+	vehicle.velocity = v
+	vehicle.speed_limit_index = _limit_index(v.length())
 	vehicle._steering_idle = 0.0   # the 0.65 s before self-righting starts
 	vehicle.set_physics_process(true)
 	phase = "free"
 	physics_live = false
-	_placed_pos = vehicle.global_position
+	_release_pending = ""
+	_release_frame = Engine.get_physics_frames()
 	handover_log["release"] = {"t": t, "why": why, "grace": _grace_t}
+	events.append("release %s" % why)
 	print("[getaway] free flight at t %.3f after %.2f s of grace (%s)" % [t, _grace_t, why])
 
 

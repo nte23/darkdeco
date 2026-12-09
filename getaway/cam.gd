@@ -8,7 +8,8 @@ extends RefCounted
 ## scripts/look.gd make_camera() do, so every lens of the game is one of these.
 ## Spaces: "hall" = hall-local (the casino's coordinates), "world", "win" = the window frame of
 ## the set on screen (origin on the glass, at the middle of the window's foot line, +Y up, -Z
-## the way the car goes OUT), "car" = the car's pivot frame (-Z nose, +Y up). Cam.to_world()
+## the way the car goes OUT), "car" = the car's pivot frame (-Z nose, +Y up), "carh" = the
+## car's pivot with its heading only (heading_xf: +Y world up). Cam.to_world()
 ## resolves them (the director does it with the frame context).
 ##
 ## Constructors, each matching an existing tool's format exactly:
@@ -32,7 +33,8 @@ extends RefCounted
 ##   Cam.apply(camera, pose)   set a Camera3D from a WORLD pose (FRUSTUM projection)
 ##   Cam.to_world(pose, hall_xf, win_xf, car_xf)   resolve the space
 ##   Cam.project(pose, p) -> Vector2   frame px of point p (same space as the pose), INF if behind
-##   Cam.parse(spec)      the --gw-cam string ("hall:...", "style:...", "free:...") -> pose or {}
+##   Cam.parse(spec)      the --gw-cam string ("hall:...", "win:...", "car:...", "carh:..." (all eight
+##                        numbers as hall:, in their space), "style:...", "free:...") -> pose or {}
 
 const W := 1672.0
 const H := 941.0
@@ -179,12 +181,26 @@ static func to_world(p: Dictionary, hall_xf: Transform3D, win_xf: Transform3D, c
 		"hall": xf = hall_xf
 		"win": xf = win_xf
 		"car": xf = car_xf
+		"carh": xf = heading_xf(car_xf)
 		_: return p
 	var out := p.duplicate()
 	out["space"] = "world"
 	out["origin"] = xf * (p["origin"] as Vector3)
 	out["basis"] = (xf.basis * (p["basis"] as Basis)).orthonormalized()
 	return out
+
+
+## The car's pivot with its HEADING only (+Y world up, -Z the nose's direction in plan; with the
+## nose straight down, the roof's direction in plan stands in for it): the "carh" space.
+static func heading_xf(car_xf: Transform3D) -> Transform3D:
+	var fwd := -car_xf.basis.z
+	fwd.y = 0.0
+	if fwd.length() < 1e-3:
+		fwd = car_xf.basis.y
+		fwd.y = 0.0
+	if fwd.length() < 1e-6:
+		return Transform3D(Basis.IDENTITY, car_xf.origin)
+	return Transform3D(Basis(Vector3.UP, atan2(-fwd.x, -fwd.z)), car_xf.origin)
 
 
 ## Set a camera from a WORLD pose: FRUSTUM projection, size and frustum_offset from f and pp
@@ -224,6 +240,11 @@ static func parse(spec: String) -> Dictionary:
 		"style":
 			if v.size() >= 4:
 				return style(v[0], v[1], v[2], v[3], float(v[4]) if v.size() > 4 else 0.0)
+		"win", "car", "carh":
+			if v.size() >= 8:
+				var p := hall_arr(v)
+				p["space"] = kv[0]
+				return p
 		"free":
 			if v.size() >= 5:
 				return free_cam(v[0], v[1], v[2], v[3], v[4], float(v[5]) if v.size() > 5 else 55.0, float(v[6]) if v.size() > 6 else 0.0)
