@@ -23,6 +23,9 @@ const MAIN_CLEAR := 60.0      # the main canyon keeps this much clear between ba
 const LAYER_MARGIN := 6.0     # no crossing within this of a walkable layer
 
 static var stats := {}
+## The main canyon's viaducts and free towers of the last build (for the layout dump).
+static var last_vias: Array = []
+static var last_free: Array = []
 
 
 static func emit(ctx: Dictionary) -> void:
@@ -44,6 +47,8 @@ static func emit(ctx: Dictionary) -> void:
 	# hand-built building's wall, which stands where the generated tower's base stood)
 	var vias := _viaducts(b, by_gen)
 	var free := _free_towers(b, vias, by_gen)
+	last_vias = vias
+	last_free = free
 	var t3 := Time.get_ticks_usec()
 	_crossings(b, by, vias, free)
 	var t4 := Time.get_ticks_usec()

@@ -109,6 +109,10 @@ static var _floor := -1.0e9     # dressing stops here (the deep cloud deck's cen
 ## The piers dressed on the lot towers this build, per lot key (style "key"):
 ## [[face, plane, t0, t1, y0, y1, proud], ...]. The lot-name labels (emit_labels.gd) stand in front.
 static var piers := {}
+## LAYOUT LOG (gen/emit_backdrop.gd --bg-dump): every tower() call's inputs and the stacked parts
+## it returned, in call order, so a dump can prove the layout unchanged. Off unless log_on.
+static var log_on := false
+static var tower_log: Array = []
 static var _v := PackedVector3Array()
 static var _n := PackedVector3Array()
 static var _c := PackedColorArray()
@@ -134,6 +138,7 @@ static func begin() -> void:
 	_depth = maxf(float(Plan.tune["depth"]), 1.0)
 	_floor = Plan.bank(0).x
 	piers = {}
+	tower_log = []
 
 
 ## Move the batched geometry into bld.surf (UV zero, UV2 = (bld.light, 0), CUSTOM zero).
@@ -684,6 +689,8 @@ static func tower(bld, rng: RandomNumberGenerator, f: Array, y0: float, top: flo
 	var w: float = minf(f[1] - f[0], f[3] - f[2])
 	var h := top - y0
 	if h < 4.0 or w < 3.0:
+		if log_on:
+			tower_log.append([f, y0, top, o.get("max_y", 1.0e9), parts])
 		return parts
 	var max_y: float = o.get("max_y", 1.0e9)
 	top = minf(top, max_y)
@@ -763,6 +770,8 @@ static func tower(bld, rng: RandomNumberGenerator, f: Array, y0: float, top: flo
 			box(bld, cx - mw * 2.5, cx + mw * 2.5, y, y + minf(6.0, sh * 0.1), cd - mw * 2.5, cd + mw * 2.5, p)
 			box(bld, cx - mw, cx + mw, y, ym, cd - mw, cd + mw, p)
 			pyramid(bld, cx, cd, ym, mw, apex, _tip_pal(p, maxf(ym, apex - TIP_LEN.y), apex) if tip else p)
+	if log_on:
+		tower_log.append([f, y0, top, max_y, parts])
 	return parts
 
 

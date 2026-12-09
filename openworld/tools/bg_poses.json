@@ -1,0 +1,12 @@
+{
+  "_doc": "Fixed views of the generated background towers (background-towers passes). Pose: x east, y up, z = -d (north is -z), yaw deg right of north (270 = west), pitch deg down. Rendered by openworld/tools/bg_views.py with --ow-labels=0.",
+  "v1_start":         "0,249.2,137,0,0",
+  "v2_canyon_casino": "-60,300,0,315,0",
+  "v3_canyon_east":   "-580,330,0,90,0",
+  "v4_north_ring":    "-375,350,-765,180,0",
+  "v5_south_ring":    "-225,650,765,0,0",
+  "v6_far_south":     "0,640,1100,0,0",
+  "v7_bridge_L4":     "213,245.7,0,270,0",
+  "v8_canyon_L2":     "-400,82,0,45,0",
+  "v9_flying":        "420,380,0,270,10"
+}
