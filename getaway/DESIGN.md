@@ -60,7 +60,7 @@ t = screen time in seconds. Slow motion changes the story clock, never t.
 | HALL | 17-23 | the car leaves the plinth, charges the dais, hops over the poker table under the chandelier (cards and chips in the air, a short slow motion), goes through the great arch | hall | T1 `E · Hochziehen` |
 | VESTIBULE | 23-26.5 | the run across the far zone, climbing to window height; the sunburst window grows; time slows as the nose reaches the glass | hall | none: the glass is to be watched |
 | GLASS | 26.5-34 | slow motion: the glass bursts in detail. Cut on the impact to the outside of the real tower: close on the window, the hero view from below, the wide painting with a freeze and the title, then the car's view tipping over the terrace edge; time returns to 1 | city | |
-| DIVE | 34-43 | straight down the south face, nose first, the wall at arm's length; the pier heads at y 400 and y 304 come up like teeth | city | T2 `A · Ausweichen`, T3 `D · Ausweichen` |
+| DIVE | 34-43 | straight down the south face, nose first, the wall at arm's length; the pier heads at y 400 and y 304 come up like teeth | city | T2 and T3, both `D · Ausweichen` |
 | PULL-OUT | 43-49 | he pulls up, threads an opening of the train viaduct while the train crosses above, climbs east | city | T4 `E · Abfangen` |
 | HAND-OVER | 49-52 | the camera settles into the speeder's chase camera and the speeder's own HUD comes in; the player has the car at t 52, and it keeps cruising until the first key | city | |
 
@@ -466,11 +466,12 @@ that, and nothing else.
 | G1 | gate | `F · Motor starten` | he sits in the car, the house men are on the stairs | turbines spin up, lamps on | the scene waits (the men come to the foot of the stairs and stop there) |
 | G2 | gate | `W · Gas geben` | the engine runs | the car leaves the plinth | the scene waits, the engine idling |
 | T1 | tap | `E · Hochziehen` | charging the dais | a clean hop over the poker table | a late, low hop: chairs fly, the chandelier's lowest tier is clipped |
-| T2 | tap | `A · Ausweichen` | the dive, the pier head at y 400 comes up | a clean roll past it | a scrape with sparks, one lamp dies |
+| T2 | tap | `D · Ausweichen` | the dive, the pier head at y 400 comes up | a clean roll past it | a scrape with sparks, one lamp dies |
 | T3 | tap | `D · Ausweichen` | the dive, the pier head at y 304 | a clean roll past it | a scrape with sparks |
 | T4 | tap | `E · Abfangen` | the bottom of the dive | a clean pull-out through the viaduct opening | a late pull-out that scrapes the opening's edge |
 
-- The sides of T2 and T3 follow the path: the key is the side the car rolls to on screen.
+- Both dodges are D: on the real path the car dives with the wall on its left and passes both
+  pier heads to its right, away from the wall (section 12).
 - Nothing is asked at the glass: the break is to be watched.
 - A tap needs a fresh press inside its window; a key that is already down does not count.
   Wrong keys do nothing. Time may slow while a tap's line is up (rate keys of the timeline);
@@ -479,3 +480,41 @@ that, and nothing else.
   tests, and whenever the ui module is not loaded, so that the scene can never hang).
 - Open: whether a timed line should show how long it stays (a hairline under the text that
   runs out). Both variants go to the user on real frames.
+
+## 12. Decisions after the specs (lead; where the notes disagree this section wins, then `notes/path.md` for geometry and story time, then `notes/shots.md` for cameras)
+1. **The route is the path notes'.** Display spot, the hop, the climb to the glass above the
+   doors (window y 4.3..5.9), the terrace, the dive with the nose down, the ROOF TO THE EAST and
+   the wall on the car's left, both dodges away from the wall, the pull-out heading a little
+   south of east through viaduct opening 2 at about (36.7, 251, d 2.1), left past the canyon
+   tower N2, east along d 16..20, the hand-over at about (196, 276, d 20) with about 40 m/s.
+   The shots notes' own route (under the viaduct at (-1, 249, z 25), hand-over at (110, 284,
+   z 12), roof to the south and the wall at the bottom of the frame) is void: its cameras are
+   re-fitted to the real path, most of them keyed relative to the car.
+2. **One time base.** The path is keyed in story seconds and exports its events as data
+   (`Path.EVENTS`: ignite, launch, take-off, apex, landing, glass, rail, tip, dodge 1, dodge 2,
+   lowest, viaduct, hand-over). The timeline's rate keys start from the path notes' list; cuts,
+   prompt times, T_GLASS and T_HANDOVER are placed on those events through the clock, and
+   `--gw-info` prints every event in t and s so that a mismatch shows.
+3. **Prompts**: section 11; both dodges are D.
+4. **The display spot** is (4.0, 0, -26.5) (it keeps the car inside the entry frame); the path
+   owner fixes the heading.
+5. **No cinema bars, no caption boxes** (the user's correction on the mock-up; the storyboard
+   sheets still show them and the old prompts: ignore those). One title, THE GETAWAY, on the
+   wide painting stays as a proposal.
+6. **The glass beat is built as the match cut first** (storyboard S15 / S16: the same window
+   outline on the same pixels from inside and outside). The single shot through the glass is a
+   later stretch.
+7. **The pull-out flies through the scene-1 painting** (`style:0,249.2,137,0,0`), the car
+   going through opening 2 while the train is above it. The shared train is only drawn on a
+   short span and appears whole: the outside owner solves that inside `getaway/ext/` (timing,
+   or an own stand-in for the unseen stretch), never by editing the shared train.
+8. **The players leave the table when the engine starts**, so the hop only has to clear the
+   chairs, the table and the chandelier (0.38 m under its lowest pendant: keep it that tight).
+9. **Hall facts corrected by the path notes**: the recess is x -6.09..7.21 (not -9..10); the
+   great arch springs at 8.55 on the right and is clear below 1.6 m only from x -5.76 to 6.08.
+   The far zone needs a south wall at d 65.1 for the reverse view S14, and two specks of
+   unbuilt area are to be patched (poses in `notes/shots.md`).
+10. **Camera spaces**: `win` and `car` exist in `cam.gd`; `carh` (the car's position and heading
+    only, no pitch or roll, so the hall never tilts) is computed inside `shots.gd`.
+11. **After the hand-over the director lets the car cruise straight on for up to 4 s** until
+    the first flight key. The path's collision check covers that line too.
