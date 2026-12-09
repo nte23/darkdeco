@@ -39,16 +39,16 @@ W, F, U0 = 1672.0, 1000.0, 530.0                     # = scripts/builder.gd
 
 # = exchange/plan.gd (only used to aim the cameras)
 HALF_FOOT = 60.0                   # HALF_PYLON
-HALF_A = 58.0                      # HALF_PIER
-HALF_C = 44.0                      # ATTIC_HX
-HALF_TOP = 44.0
+HALF_A = 55.5                      # HALF_PIER
+HALF_C = 42.0                      # ATTIC_HX
+HALF_TOP = 42.0
 BODY_LAYER = 0                     # WORKS_LAYER (L1)
-TOP_LAYER = 5                      # ROOF_LAYER (L6): parapet = L6 + 6
-PARAPET_UP = 6.0
-TOP_SPAN = 6.0 + 40.0              # PARAPET_UP + ATTIC_H (the attic top over L6)
-ENTRY_LAYER = 3                    # L4: the rich door, the brokers' dock
-OFFICE_LAYER = 1                   # L2: the telegraph office (south)
+TOP_LAYER = 5                      # ROOF_LAYER (L6): block_y1 = L6
+TOP_SPAN = 68.0                    # attic_y1 (L7 = 480) over L6 (412)
+ENTRY_LAYER = 3                    # L4: the rich door, the apron, the brokers' dock
+OFFICE_LAYER = 1                   # L2: the telegraph office (south), the lift's first stop
 DOCK_D = 70.0                      # the dock's outer edge (d = -70)
+LIFT_X = 38.25                     # the lift slot in the front's east jamb
 
 
 def layer_y(i, gap):
@@ -76,7 +76,7 @@ def views(gap, depth):
     mast = top0 + TOP_SPAN
     mid = 0.5 * (ground + mast) + 12.0
     far = (mast - ground) * 1.2
-    tp = pose_for((0, top0 + 20, 0), 38, 260)
+    tp = pose_for((0, top0 + 30, 0), 38, 260)
     tp = (tp[0], top0 - 10, tp[2], tp[3], -9)
     entry = layer_y(ENTRY_LAYER, gap)
     office = layer_y(OFFICE_LAYER, gap)
@@ -95,6 +95,7 @@ def views(gap, depth):
         ("entry_l4", pose_for((0, entry + 30, -50), 0, 150, 6), "THE RICH DOOR at L4 from the canyon, ~150 m"),
         ("landing", pose_for((0, entry + 4, -64), 35, 70, 10), "the brokers' dock (landing) from the south-west"),
         ("l2_door", pose_for((0, office + 10, -58), -20, 70, 4), "the telegraph office at L2, south"),
+        ("lift", pose_for((LIFT_X, 0.5 * (office + entry), -56), -30, 140, 0), "the lift slot in the east jamb, L2 .. L4"),
         ("l1_service", pose_for((0, works + 12, 58), 150, 90, 4), "the tube works at L1, north"),
     ]
 

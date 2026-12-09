@@ -5,7 +5,7 @@ the row's `BIBLE.md` (main checkout). Every dimension is in `plan.gd` (DESIGN bl
 The views are in `tools/views.py` (full views, mid_front, top, foot, down, up, and one per place:
 `entry_l4`, `landing`, `l2_door`, `l1_service`).
 
-## Pass 1 (plan and massing): done
+## Pass 1 (plan and massing), first round (SUPERSEDED where the fix round below differs)
 - `plan.gd`: DESIGN block, tiers, layers, all shared sizes, seam and keep-out functions.
 - `regions/massing.gd`: one file with marked sections (TRUNK, BLOCK, FRONT, LID):
   - trunk: core +-55 from the ground to L1 - 6, a base course +-59 at L1 - 6 .. L1, two buttresses
@@ -30,12 +30,50 @@ The views are in `tools/views.py` (full views, mid_front, top, foot, down, up, a
     +-40, 418 .. 458, with BOURSE in 10 m lit letters on all four faces.
 - Checks: 13 views, log errors/warnings 0; inside check 0 magenta pixels on all 13 views.
 
-## Decisions taken where the brief was open
+## Pass 1 fix round (after the two judges): what changed
+- THE OUTLINE: the box's walls moved back to +-54 (piers and jambs +-55.5); each corner pylon (12 x 12,
+  front +-60, 6 m proud) is parted from the box by a full-height dark REVEAL 3.5 m wide, back plane
+  +-50, on both faces it meets. The brief's "one slot per pylon" is replaced by these reveals (fewer,
+  stronger verticals). Pylons lean 0.32 toward TEAL with the strongest edge strips (0.6 to EDGE);
+  the box's walls lean 0.12 toward DEEP. Edge strips now only on the pylons, the front jambs and
+  the attic corners (the side and north piers lost theirs).
+- THE LID, a stepped cap that reads at 600 m: the box and pylons end flush at L6 (412, the seam
+  block_y1()); a dark SHADOW JOINT 412 .. 420 (box stepped in to +-50: a notch at every corner); a
+  heavy dark RIM 420 .. 432 at +-59 (inside the pylon line: not an oversailing cornice, that is
+  THE QUORUM's); a steep DEEP SKIRT 432 .. 452 to the attic (+-42 x, +-36 d); the ATTIC to L7 = 480
+  with BOURSE 12 m on four faces. The top rose from 458 to 480 (L7) so the attic shows 28 m above the
+  skirt, as the judges asked (lid 20 m, attic ~30 m). Still well under THE COURIER and the ORPHEON.
+- THE LIFT moved from the west face into the front's EAST JAMB (x 34.25 .. 42.25, 4 deep), from
+  L2 - 4 to the recess head (400). Stops: L2 on the office ledge (now x -12 .. 44.5) and L4 on the new
+  BROKERS' APRON (x +-44.5, d -62 .. -54), which also joins the recess floor and the dock. No lift
+  head, no roof walk, nothing on the skirt. plan.gd lift_spec() returns the SPEC of
+  openworld/lift/lift.gd (stops, stand, look; module lives on the level-link branch).
+- THE DOCK: deck edge 5 m; two broad stepped corbels (8 wide, x +-(5..13), three steps reaching 15,
+  10 and 5 m, each running back into the wall). The office ledge has two such corbels (under the
+  office axis and under the lift); the works deck one stepped keel on the axis.
+- THE BOARD: frame 3 m, 2 m proud, leaning 0.3 to EDGE so the framed field reads.
+- KEEP-OUTS in plan.gd: entry_clear, lift_clear, office_clear, west_windows_rect, east_panel_rect,
+  north_bundle_rect; FRONT_BACK, PANEL_SILL, PANEL_LETTER_RAISE are named constants.
+- The east panel is now a real 2 m recess (sill at the pier plane under L3, head = the head band).
+- Frames: screenshots/exchange_work/views/m3_*.png (m2 kept as the judged state). 0 magenta, 0 log errors.
+
+## Minor points for the later passes (from the judges)
+- The full views still read tall (908 m from the ground, 480 above L1). The outline now changes only
+  at the top (notch, rim, skirt, attic). Compare against THE QUORUM and ESTREL once installed with
+  fog; if it still reads as a prism, a plinth step at L1 is the next lever (not done: the brief wants
+  the pylons sheer into the haze).
+- The apron's two end faces (x +-44.5) take the reveal's dark shade; the nav pass should end the
+  apron with a rail post there.
+- The landing view camera sits too close; pass 3 may re-aim it.
+- Lift pass: the stand points are 3 m in front of the jamb face on the ledge and the apron; check
+  the cab size (6 x 4 x 3.2) against the 8 x 4 slot and the camera side (-10 m, toward the recess).
+
+## Decisions taken where the brief was open (first round; see above for what the fix round changed)
 - The recess head is at L6 - 12 = 400 (the brief said "L4 .. L6"), so a plain 18 m head band
   closes the front under the parapet.
 - The pylon slots are on the faces toward the street and toward the back (south pylons south,
   north pylons north). They are not on the side faces, which keep their one composition each.
-- The lift goes on the west face at d = 0, centred between the two west piers. To reach the roof
+- (superseded: the lift is now in the east jamb) The lift went on the west face at d = 0, centred between the two west piers. To reach the roof
   walk at 430 it needs a lift head on the lid (x -56.5 .. -50, d +-7, to 438). This was not
   briefed. Check that it does not read as a tooth; if it does, lower it.
 - The works deck reaches 6 m past the lot edge (d = 66), inside the bible's 8 m side-canyon
@@ -60,21 +98,21 @@ The views are in `tools/views.py` (full views, mid_front, top, foot, down, up, a
 ## What each later pass must do
 - Pass 2, body and side faces: split massing.gd into `block.gd` / `front.gd` / `lid.gd`
   (+ `nav.gd`) and list them in scene.gd. Give each face its one composition at full strength:
-  - west: a group of three tall window runs beside the lift slot;
+  - west: one group of three tall window runs in west_windows_rect() (the lift is no longer here);
   - east: the panel's reveal;
   - north: collars on the ducts about every 40 m, and the relay louvre and cable-vault door in
     the works bay.
-  Add the skirt's standing seams. No repeated small relief.
+  Add the skirt's standing seams (a few broad ones). No repeated small relief.
 - Pass 3, entrance and signs: the portal's four stepped reveals (2 m each) and three bronze doors
   6 x 10. The lit glass column 10 x 14 at L4 + 56 .. 70, running up into the board frame. Two
   20 m lamp pylons at the recess edges. On the dock: the quotation kiosk, two lamp standards of
   14 m, the telegraph call boxes and a bench. The car bay (18 x 10 on the axis) stays clear.
 - Pass 4, lower levels: on the L2 office, the shopfront (16 x 8, lit), TELEGRAMS in 3 m
   letters, the doorway and the awning; the ledge's coved corbels. At L1 north, the works detail,
-  the deck's truss brackets and a caged lamp. A lit surround at each lift stop (L1, L2, L4, L6,
-  430); the lift cab from the shared module. Replace the kerbs with rails in `nav.gd`: the
-  dock's three open edges, the recess floor's open edge either side of the dock (x 16 .. 32),
-  the office ledge, the works deck and the roof walk, all joined at the corners and open where
+  the deck's truss brackets and a caged lamp. A lit surround at each lift stop (L2, L4); the lift cab
+  from the shared module via plan.lift_spec(). Replace the kerbs with rails in `nav.gd`: the
+  dock's three open edges, the apron's open edge either side of the dock (x 16 .. 44.5) and its
+  two ends, the office ledge and the works deck, all joined at the corners and open where
   routes meet.
 - Pass 5, light and figures: painted falloff round every lit thing (the attic letters on the
   skirt and attic, the board's light on the recess, the portal on the floor and reveals, the
