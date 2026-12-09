@@ -59,9 +59,11 @@ static func spec(shaft) -> Dictionary:
 		{"kind": "door", "t": 0.0, "y": l1, "o": Shaft.ARC_O_BACK, "h": 30.0, "ledge": [-7.0, 7.0, 6.5]}]}
 	# the SE corner: the trunk pipe (r 3.6 at x 61.5, d -61.5) stands in it, so the corner reaches
 	# out round it (east of x 60, outside the getaway's box) and a bulge on the east walk passes it
+	# (the pipe's blocker is 36 thin slices at its own radius: between it and the south rail the passage at
+	# x 59.6-60.4 is only about 0.25 m wider than the walker, a squeeze; route foot/routes/casino_south_east.txt walks it)
 	var blockers: Array = [[25.0 - pr, 25.0 + pr, -po - pr, -po + pr], [-35.0 - pr, -35.0 + pr, -po - pr, -po + pr],
 		[po - pr, po + pr, -35.0 - pr, -35.0 + pr]]
-	blockers.append_array(Foot.disc(Shaft.TRUNK_AT, -Shaft.TRUNK_AT, Shaft.TRUNK_R + 0.15, 8))
+	blockers.append_array(Foot.disc(Shaft.TRUNK_AT, -Shaft.TRUNK_AT, Shaft.TRUNK_R, 36))
 	var st = shaft if shaft != null else Shaft.new()
 	return {
 		"name": "casino",
