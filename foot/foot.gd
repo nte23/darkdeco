@@ -1,254 +1,627 @@
 extends RefCounted
-## THE FOOT (direction B, ARCADE STREET): one shared module that builds a building's LOWER LEVELS,
-## from a seam a little above L2 down to the ground, for ANY host building. A host adds one thin
-## region (e.g. press/regions/foot_shared.gd) that fills a HOST SPEC from its own plan and calls
-##     Foot.new().build(b, spec)
-## The module never reads a host's plan itself: everything it needs is in the spec, so the same
-## code serves THE COURIER, the casino tower and any later building.
+## THE FOOT KIT: the CORE. One reusable module that builds a building's LOWER LEVELS (everything
+## from about L3 down to the ground) for ANY host building, from a small host spec:
+##     Foot.new().build(b, spec)          (b: the region's Builder)
+## The core draws nothing of its own except the WALK OUTLINE (deck slabs, front bands, rails,
+## floors and blockers) and the figures. Everything else is a PART, drawn by a part file in
+## foot/parts/ that the core loads lazily by the part's kind. The core never reads a host's plan:
+## everything it needs is in the spec.
 ##
-## WHAT IT BUILDS (the right-hand building of reference/concept.jpg, repeated):
-##   walk    at L2 a covered public walk along the faces that look onto a street canyon: a deck on
-##           heavy cove piers about every 18-26 m (the piers run on down to the ground, into the
-##           haze), corner squares where two walk faces meet, rails derived from the deck's outline
-##           (outer edge, closed ends, an opening at every stub / route), a heavy overhang above it,
-##           one lit shop front and one one-storey stair door per street face, a stub of an arched
-##           footbridge toward the neighbour (closed by a gate until the bridge is built).
-##   trunk   below L1: the piers as one giant rhythm of verticals, a tie band with round arches
-##           between the piers (an aqueduct tier that reads in fog), pairs of tall lit slits in
-##           shallow panels, a stepped pier foot at the ground.
-##   doors   service doors in a giant stepped surround, with an optional railed ledge (L1).
-##   lift    ONE dark vertical slot in a housing, from its lowest stop to the L4 doorstep level, a
-##           thin warm line down both edges, a lit doorway in the slot's back at every stop. The cab
-##           is not built here (another module); the slot stays empty.
-##   nav     walk colliders (collision layer 1, as plaza/regions/nav.gd) from the SAME outline as
-##           the drawn deck, rails, gates and furniture: floors and blockers agree with what shows.
-##   figures a few of the game's own rig (scripts/actors/person_rig.gd), dark, in the light.
-## LIGHT is painted (tower/light.gd): every source is a rectangle; the foot's own stone gets the
-## warm falloff in its vertex colours (faces subdivided only within reach of a source, the rest
-## stays one quad per face: build cost), the host's stone round a source gets a soft additive halo.
-## Stone: the HOST's stone function (spec "stone"), so the seams against the host do not step.
+## =============================================================================================
+## HOW TO ADD A FOOT TO A BUILDING (six steps)
+## =============================================================================================
+##  1. Add a region file <building>/regions/foot_shared.gd (extends RefCounted, func build(b)) and
+##     put "foot_shared" into the scene config's REGIONS (the open world builds it unchanged).
+##  2. Give the foot the host's stone: a public Callable(base: Color, p: Vector3, n: Vector3) ->
+##     Color from the host's own region file (press/regions/hall.gd foot_stone, tower/regions/
+##     shaft.gd foot_stone), and its gradient cuts ("cuts"), so the seams do not step.
+##  3. Describe the faces the foot stands on: per face a plan line ("side" for an axis face of a
+##     host centred on x 0, d 0, or "seg" for any segment) and "o" = the host's outermost surface
+##     at the walk (the walk's inner edge). A face with no parts and no walk stays calm.
+##  4. Add the walk (optional): "walk": {"along": [...], "corners": [...]}. Depth 5 m by default
+##     (per face "depth"; more than 6 m logs a warning). Rails, front bands, floors and blockers come
+##     from the outline in one pass; add "open" where a route joins and "gates" where one will.
+##  5. List the parts per face ("parts": [{"kind": ..., numbers in the face frame}]), the keep-outs
+##     (what the host already has there), the host's own lit windows as "sources", the figures.
+##  6. Check: python <building>/tools/views.py --inside-check (0 magenta, 0 log errors), one
+##     open-world render with --verbose (the [foot] line: cost, clips and skips), and a walk_check
+##     route over the new walk (foot/routes/). Try parts first on the bench (scene footbench).
+## A lift: add a part {"kind": "lift", ...} (below). The core spawns the working lift itself
+## (openworld/lift/lift.gd), so the host needs no actor; Foot.lift_spec(spec) gives the same
+## dictionary to a host that prefers a thin actor (as plaza/actors/lift.gd) with "spawn": false.
 ##
-## HOST SPEC (Dictionary; t / o are a face's frame: t along the face, o out from the axis; faces
-## 0 north, 1 south, 2 east, 3 west, as tower/regions/shaft.gd and press/regions/hall.gd):
-##   "name"     String                          for the log line
-##   "ground"   float                           ground_y()
-##   "l1", "l2", "l4"  float                    layer heights (OpenPlan.layer_y); L2 = the walk
-##   "stone"    Callable(base: Color, p: Vector3, n: Vector3) -> Color   the host's unlit stone
-##   "pal"      {"WALL", "WALL_X", "PIER", "DEEP", "EDGE", "LIT", "LIT_HOT"}   the host's palette
-##   "ycuts"    Array[float]                    the host's gradient knots (long faces are cut there)
-##   "sources"  Array[Light.area]               host light (world) that should fall on the foot
-##   "walk"     {"o0", "o1"}                    the walk deck from the host's wall line out
-##   "faces"    Array of face recipes, each:
-##       "face" int, "t0", "t1"                 the deck along t (up to the corner lines)
-##       "ends"  [lo, hi]                        "wall" (end rail) | "join" (corner) | "gate" (route)
-##       "wall"  float                           o of the host's surface behind the walk (L2)
-##       "root"  float                           o of the host's surface below L1 (panels)
-##       "back"  float                           o where the piers start (inside the host)
-##       "piers" Array[float]                    pier centres along t (under the deck, to the ground)
-##       "keepout" Array[Rect2(t, y, w, h)]      what the host already has there: no furniture,
-##                                               haunch, panel or overhang inside (the deck and its
-##                                               rail may pass in front)
-##       "over"  float                           the overhang's underside (y)
-##       "haunch" float                          the coves' radius under the deck (default HAUNCH_R)
-##       "recess_top" float                      top of the dark recesses between the piers (L1 - 8)
-##       "band"  float                           the tie band's top (y), arches under it
-##       "shop"  float (t) | absent              "stair" {"t", "dir" +1/-1} | absent
-##       "stub"  {"t", "len"} | absent           "slits" Array[[t, y0, y1]]
-##   "corners"  Array[[sx, sd]]                  corner squares between two walk faces
-##   "doors"    Array of {"face", "t", "y", "h" (surround), "ledge": [t0, t1, out] | absent}
-##   "lift"     {"face", "t", "back", "front", "y0", "top", "stops": [y], "ledges": [y]}
-##   "signs"    Array of {"face", "t", "y", "o", "text", "h"}
-##   "blockers" Array[[x0, x1, d0, d1]]         extra walk blockers (host pipes through the deck)
-##   "figures"  Array[[face, t, o, y, yaw_deg]]
-## Axes: x east, d north (world z = -d), y up.
+## =============================================================================================
+## THE SPEC (a Dictionary; EVERY key is optional)
+## =============================================================================================
+## Axes: x east, d north (world z = -d), y up, in the HOST'S LOCAL PLAN (the building's node).
+## A FACE FRAME: t along the face, o out of the face (outward normal), y = world height.
+##   "name"      String       for the log line ("?")
+##   "ground", "l1", "l2", "l3", "l4"  float   heights (default OpenPlan: ground_y(), layer_y(0..3))
+##   "stone"     Callable(base: Color, p: Vector3, n: Vector3) -> Color   the host's unlit stone
+##               (default: a plain height ramp of the palette toward DEEP low down)
+##   "cuts"      Array[float]  the stone's gradient knots: long faces are cut there (no stepped seams)
+##   "pal"       {"WALL", "WALL_X", "PIER", "DEEP", "EDGE", "LIT", "LIT_HOT"}  (default: shared palette)
+##   "cheap"     bool          a generated tower: no light subdivision, flat tones through "stone"
+##   "light"     {"max": Color (lit stone never lighter than this luma; default #6f8b93),
+##                "halo": float (gain on halos laid on the host's stone; default 0.6),
+##                "halo_grow": float (their reach cap, m; default 2.5)}
+##   "sources"   Array[Light.area]  host light (host-local) that falls on the foot (its lit windows)
+##   "calm"      Array[Rect2]  plan rects (x, d) to keep calm: any light source of the foot inside
+##               one is REPORTED in the [foot] line (e.g. THE BRIDGE's opening)
+##   "faces"     Array of face dicts:
+##       "name"    String      the face's name (default: its side, or "face<i>")
+##       "side"    "north" | "south" | "east" | "west" (or 0..3): an axis face of a host centred on
+##                 x 0, d 0; t runs along the face (north: +x, south: -x, east: -d, west: +d), o is
+##                 measured from the host's axis (as tower/regions/shaft.gd and press/regions/hall.gd)
+##       "seg"     [Vector2 a, Vector2 b]   instead of "side": any plan segment; t = 0 at a, t = |b-a|
+##                 at b, the outward normal is a->b turned 90 deg counter-clockwise (left of a->b),
+##                 o = 0 on the segment
+##       "t0", "t1"  float     the face's extent along t (default: -60..60 for "side", 0..|b-a|)
+##       "o"       float       the host's outermost surface at the walk (the walk's inner edge; 0)
+##       "wall"    float       the surface behind the walk that furniture is set against (default o)
+##       "root"    float       the host's surface below L1 (default wall)
+##       "back"    float       where piers start inside the host (default wall - 2)
+##       "depth"   float       this face's walk depth (default 5.0; > 6 logs a warning)
+##       "keepout" Array[Rect2(t, y, w, h)]  what the host already has on this face (great windows,
+##                 a dock bay): parts clip their runs round them or skip; every clip / skip is
+##                 reported in the [foot] line
+##       "parts"   Array of part dicts: {"kind": String, ...numbers in this face's frame}
+##   "walk"      the walk (one level; default y = l2):
+##       "y"       float
+##       "along"   Array of {"face": name, "t0", "t1" (default the face's), "ends": [lo, hi]}: a
+##                 rect from the face's o out to o + depth along t0..t1. ends: "wall" (a rail: the
+##                 default), "join" (nothing: a corner rect or another floor meets it), "gate" (a
+##                 closed opening, a route will join), "open" (an opening: a route joins now)
+##       "corners" Array of [face_a, face_b]: the corner rect where two axis walk faces meet (its x
+##                 range from the face facing x, its d range from the face facing d: unequal sides
+##                 and depths work); a third item {"parts": [...], "rect": [x0, x1, d0, d1]} gives
+##                 parts for the corner and / or a larger corner rect (round a pipe in the corner)
+##       "rects"   Array[[x0, x1, d0, d1]]  more floor (bays, bulges round a pipe); rects must not
+##                 overlap, they may share edges
+##       "open"    Array[[x0, x1, d0, d1]]  where a route joins: no rail, no blocker on edges into it
+##       "gates"   Array[[x0, x1, d0, d1]]  where a route will join: a gate (drawn and blocked)
+##       "solid"   Array[[x0, x1, d0, d1]]  furniture or host mass touching an edge: no rail there
+##       "blockers" Array[[x0, x1, d0, d1]] extra walk blockers (host pipes through the deck;
+##                 Foot.disc(x, d, r) gives the slices of a round pipe)
+##   "figures"   Array[[face (name or 0..3), t, o, y, yaw_deg]]  the game's own rig, dark, placed last
+##
+## THE PART KINDS (part dict "kind"): "<family>" or "<family>/<type>" or an alias below; the family
+## is the part file foot/parts/<family>.gd. Aliases (KIND_ALIAS): shop, stair, stub, overhang,
+## coves, sign -> street; piers, corner_pier, recess, band, slits, door -> trunk; great_arch -> arch;
+## fan, louvre, duct_organ -> machine. Part numbers are each family's own (see each file's header).
+## The kinds built today (B's ARCADE STREET, ported):
+##   street  shop {t} | stair {t, dir} | stub {t, len} | overhang {y, t0?, t1?} |
+##           coves {t: [..], r?} | sign {t, y, o, text, h}
+##   trunk   piers {t: [..]} | corner_pier (corner faces) | recess {top, piers: [..]} |
+##           band {y, piers: [..]} | slits {t, y0, y1} | door {t, y, o, h, ledge: [t0, t1, out]}
+##   lift    {t, back, front, y0, top, stops: [y | {y, name}], ledges: [y], id, spawn (true)}
+##   arch, machine   placeholders: {t, w, y0, y1, o?} one plain dark recess
+##
+## =============================================================================================
+## THE PART INTERFACE (a part file foot/parts/<family>.gd, extends RefCounted)
+## =============================================================================================
+##   func sources(k, f: Dictionary, p: Dictionary) -> Array      OPTIONAL
+##       its light sources (Light.area, host-local), collected from every part BEFORE any geometry,
+##       so every surface (of any part) takes the light of every source.
+##   func plan(k, f: Dictionary, p: Dictionary) -> void          OPTIONAL
+##       registers walk-outline pieces BEFORE the outline is drawn: k.add_floor(rect),
+##       k.add_open(rect), k.add_gate(rect), k.add_solid(rect) (plan rects at the walk's level).
+##   func build(k, f: Dictionary, p: Dictionary) -> Variant      REQUIRED
+##       draws the part and adds its own colliders; may return {"note": String} for the log line.
+## What a part gets:
+##   p      its own dict; p["type"] is its resolved type ("shop", "piers", ...), p["family"] the file
+##   f      the face (normalised: "name", "at", "dir", "n", "t0", "t1", "o", "wall", "root", "back",
+##          "depth", "keepout"); a corner part gets a corner face with "rect" [x0, x1, d0, d1]
+##   k      the core, with:
+##     k.b                       the Builder (scripts/builder.gd): quad, tri, box, beam, window, glow
+##     k.gy, k.L1, k.L2, k.L3, k.L4, k.WY (the walk's y)   heights
+##     k.pal, k.cheap            the palette dict, the cheap flag
+##     frames   k.xd(f, t, o) -> Vector2 plan; k.w3(f, t, o, y) -> Vector3; k.n3(f); k.t3(f)
+##              k.o1(f) the walk's outer edge on f; k.walk_t(f) -> [t0, t1] the walk along f (or [])
+##     stone    k.stone(base, p, n); shades (Callable(p, n), stone + painted light + the clamp):
+##              k.SH_WALL, SH_PIER, SH_RECESS, SH_EDGE, SH_DECK, SH_SLOT, SH_AWNING, SH_UNDER;
+##              k.pface = f before walk piers (their front a step lighter), null after
+##     solids   k.q(a, b, c, d, sh, n) one subdivided quad; k.box(x0, x1, y0, y1, d0, d1, sh, top, bottom)
+##              k.fbox(f, t0, t1, o0, o1, y0, y1, sh, top, bottom); k.prism(org, U, W, pts, w0, w1, sh)
+##              Foot.cove(u0, ys, ru, rv, segs) a cove profile for prism()
+##     light    k.pane(f, t0, t1, o, y0, y1, col, inten, cols, rows) a lit pane (a few bars);
+##              k.halo(f, tc, o, yc, hu, hv, grow, inten) a soft halo on the HOST's stone (capped);
+##              k.bulb(p, r) a lamp; k.srcs every source (read only)
+##     keep-out k.in_keepout(f, t0, t1, y0, y1, who) -> bool (a hit is reported as a skip);
+##              k.runs(f, t0, t1, y0, y1, who) -> [[t0, t1], ...] the free runs (a cut is reported)
+##     outline  k.add_floor / add_open / add_gate / add_solid (plan rects, in plan()); k.plan_rect(f,
+##              t0, t1, o0, o1) -> [x0, x1, d0, d1]; k.outline(y, rects, opens, gates, solids, reach,
+##              slab, draw, band) any other level (a ledge): slabs, bands,
+##              rails, and (reach = true) floors and blockers; k.rail(p0, p1, gate, sloped) one rail;
+##              colliders k.floor_f(f, t0, t1, o0, o1, y), k.wall_f(f, t0, t1, o0, o1, y, h),
+##              k.floor_w(x0, x1, d0, d1, y), k.wall_w(x0, x1, d0, d1, y, h), k.ramp(p0, p1, w, th)
+##     report   k.note(text) adds a remark to the [foot] line; k.report_skip(text) / k.report_clip(text)
+##              for a keep-out decision a part makes itself
+##     lift     k.spawn_lift(d) a working lift from a lift.gd SPEC; Foot.lift_dict(f, p, host)
+## Cost: the core times every part (ms per family and type in the [foot] line); keep subdivision to
+## q() (it cuts finely only within reach of a source) and halos few.
+##
+## =============================================================================================
+## THE BENCH: scene "footbench" (foot/bench/): three plain hosts at the open world's scale under the
+## open world's sky and fog: (a) a square shaft 100 x 100 m, (b) a rectangle 60 x 100 m, (c) a plain
+## fogged box in cheap mode (a generated tower). --bench=<recipe> picks foot/bench/recipes/<recipe>.gd
+## (default "street"), whose specs(h) returns the three specs. Views: python foot/tools/views.py
+## (far, mid, walk, low, trunk, top, side); --inside-check as in every building's views.py.
+## =============================================================================================
+## LIGHT is painted (tower/light.gd): every source is a rectangle; the foot's stone gets the warm
+## falloff in its vertex colours (a face is subdivided only within reach of a source; the rest stays
+## one quad per gradient band), clamped so lit stone stays in the palette; the host's stone round a
+## source gets only a soft, short additive halo.
 
 const Light = preload("res://tower/light.gd")
-const Letters = preload("res://press/letters.gd")
+const OpenPlan = preload("res://openworld/plan.gd")
 const PersonRig = preload("res://scripts/actors/person_rig.gd")
-const WorldShim = preload("res://openworld/lots/kreuzung/world_shim.gd")
+const Shim = preload("res://foot/shim.gd")
+const LiftMod = preload("res://openworld/lift/lift.gd")
+
+const PART_DIR := "res://foot/parts/"
+const KIND_ALIAS := {
+	"shop": "street", "stair": "street", "stub": "street", "overhang": "street", "coves": "street",
+	"sign": "street",
+	"piers": "trunk", "corner_pier": "trunk", "recess": "trunk", "band": "trunk", "slits": "trunk",
+	"door": "trunk",
+	"great_arch": "arch",
+	"fan": "machine", "louvre": "machine", "duct_organ": "machine",
+}
+const SIDES := {"north": 0, "south": 1, "east": 2, "west": 3}
+const SIDE_NAMES := ["north", "south", "east", "west"]
+const SIDE_DIR := [Vector2(1, 0), Vector2(-1, 0), Vector2(0, -1), Vector2(0, 1)]
 
 # ---- form (m) -------------------------------------------------------------------------------
+const DEPTH := 5.0           ## default walk depth
+const DEPTH_MAX := 6.0       ## more logs a warning
 const DECK_T := 1.6          ## the walk's slab
 const FASCIA_H := 4.2        ## its front band (down from the walk)
+const FASCIA_T := 0.6
 const CURB := 0.25           ## the band stands this much above the walk
-const PIER_W := 5.0          ## the cove piers along t
-const HAUNCH_R := 7.0        ## the coves under the deck, each side of a pier
-const HAUNCH_MIN := 2.5
-const OVER_T := 4.6          ## the overhang slab ...
-const OVER_LIP := 1.4        ## ... its projecting upper lip
-const OVER_IN := 1.6         ## the overhang stops this far inside the deck's edge
-const BAND_H := 7.0          ## the trunk's tie band
-const ARCH_MAX := 13.0       ## arches under the band: radius cap
-const FOOT_H := 36.0         ## the piers' stepped foot at the ground
+const INSET := 0.5           ## a face's deck reaches this far into the host (no open seam)
 const RAIL_H := 1.1
+const RAIL_IN := 0.3         ## the rail stands this far inside the edge
 const POST_GAP := 2.4
+const BLOCK_T := 0.35        ## rail blockers: this thick, flush with the edge (covers the rail)
 const YSTEP := 40.0          ## long faces: a cut every this many metres (the gradient)
-const STAIR_RISE := 3.6      ## the stair door's landing: one storey
-const STAIR_STEPS := 11
-const SLOT_HW := 1.9         ## the lift slot: half width ...
-const SLOT_IN := 2.6         ## ... and depth
-const LIFT_HW := 5.5         ## the housing's half width
-const PIER_LIFT := 0.08      ## the walk piers' fronts, lighter than the host's pier colour
-const RECESS_DARK := 0.32    ## the recesses between the piers below L1, darker than the wall
+const PROBE := 0.3           ## outline: an edge is free if a point this far out is in nothing
 
 # ---- colours (sRGB; light colours only on things that glow) ---------------------------------
+const PAL := {"WALL": Color("#1e2c32"), "WALL_X": Color("#223238"), "PIER": Color("#283840"),
+	"DEEP": Color("#10181d"), "EDGE": Color("#3d535c"), "LIT": Color("#d08e4d"), "LIT_HOT": Color("#f6c27a")}
 const RAIL := Color("#0c1417")
 const SLOT_DARK := Color("#070c0f")
-const LINE_WARM := Color("#a8693a")
 const AWNING := Color("#121b1f")
 const BULB := Color("#ffd28e")
 const GLOW := Color("#f0a050")
-const SHOP_LIT := Color("#e0a060")
-const DOOR_LIT := Color("#eda44c")
+const STONE_MAX := Color("#6f8b93")   ## lit stone never lighter than this (luma)
+const PIER_LIFT := 0.08      ## walk pier fronts, lighter than the host's pier colour
+const RECESS_DARK := 0.32    ## recesses, darker than the wall
 
+# ---- state ----------------------------------------------------------------------------------
 var b
 var S: Dictionary
-var stone_fn: Callable
 var pal: Dictionary
-var srcs: Array = []         ## every light source (world): the host's and the foot's own
-var _near: Array = []        ## the sources that reach the quad being shaded
-var _ycuts: Array = []
-var _memo := {}              ## q(): shade per grid node (one quad's nodes, one normal)
-var _memo_sh: Callable
-var _prof := {}              ## build cost per part (ms), printed in the log line
-var _pt := 0
-var _pface := -1             ## the face of the walk pier being built (its front is lighter)
+var cheap := false
+var stone_fn: Callable
 var gy := 0.0
 var L1 := 0.0
 var L2 := 0.0
+var L3 := 0.0
 var L4 := 0.0
-var O0 := 0.0
-var O1 := 0.0
+var WY := 0.0                ## the walk's level (L2 when there is no walk)
 var DECK: Color
 var UNDER: Color
+var srcs: Array = []         ## every light source (host-local): the host's and the parts'
+var faces: Array = []        ## normalised faces
+var pface = null             ## the face of the walk pier being built (its front is lighter)
+var SH_WALL: Callable
+var SH_PIER: Callable
+var SH_RECESS: Callable
+var SH_EDGE: Callable
+var SH_DECK: Callable
+var SH_SLOT: Callable
+var SH_AWNING: Callable
+var SH_UNDER: Callable
+var _max_luma := 0.0
+var _halo_gain := 0.6
+var _halo_grow := 2.5
+var _near: Array = []
+var _ycuts: Array = []
+var _memo := {}
+var _memo_sh: Callable
+var _prof := {}
+var _pt := 0
+var _parts := {}             ## family -> part instance (null: failed to load)
+var _walk := {}              ## the walk level: {"y", "rects", "draw", "open", "gates", "solid", "blockers"}
+var _walk_t := {}            ## face name -> [t0, t1] of its walk rect
+var _report := {"clip": [], "skip": [], "calm": [], "note": [], "missing": []}
+var _nparts := 0
 
+
+# =============================================================================================
+# build
+# =============================================================================================
 
 func build(p_b, spec: Dictionary) -> void:
 	b = p_b
 	S = spec
 	b.fog = 1.0
 	b.light = 0.0
-	stone_fn = spec["stone"]
-	pal = spec["pal"]
-	gy = float(spec["ground"])
-	L1 = float(spec["l1"])
-	L2 = float(spec["l2"])
-	L4 = float(spec["l4"])
-	O0 = float(spec["walk"]["o0"])
-	O1 = float(spec["walk"]["o1"])
+	var t_all := Time.get_ticks_msec()
+	_pt = t_all
+	OpenPlan.init_once()
+	gy = float(spec.get("ground", OpenPlan.ground_y()))
+	L1 = float(spec.get("l1", OpenPlan.layer_y(0)))
+	L2 = float(spec.get("l2", OpenPlan.layer_y(1)))
+	L3 = float(spec.get("l3", OpenPlan.layer_y(2)))
+	L4 = float(spec.get("l4", OpenPlan.layer_y(3)))
+	pal = PAL.duplicate()
+	for k in spec.get("pal", {}):
+		pal[k] = Color(spec["pal"][k])
+	cheap = bool(spec.get("cheap", false))
+	stone_fn = spec["stone"] if spec.has("stone") else Callable(self, "_default_stone")
 	DECK = Color(pal["DEEP"]).lerp(Color(pal["WALL"]), 0.55)
 	UNDER = Color(pal["DEEP"]).darkened(0.12)
-	_ycuts = spec.get("ycuts", []).duplicate()
-	_ycuts.append_array([L1, L2, L4])
-	srcs = spec.get("sources", []).duplicate()
-	# 1) the light sources first, so every surface below can take them
-	_collect_sources()
-	var tm := Time.get_ticks_msec()
-	_pt = tm
-	# 2) the walk, its piers, the trunk
-	for f: Dictionary in spec["faces"]:
-		_face(f)
-	for c in spec.get("corners", []):
-		_corner(float(c[0]), float(c[1]))
-	var tm_walk := Time.get_ticks_msec() - tm
-	# 3) doors, the lift, signs
-	for d: Dictionary in spec.get("doors", []):
-		_door(d)
-	if spec.has("lift"):
-		_lift(spec["lift"])
-	for s: Dictionary in spec.get("signs", []):
-		_sign(s)
-	# 4) walk colliders, then the figures (last)
-	_nav()
+	var lt: Dictionary = spec.get("light", {})
+	_max_luma = _luma(Color(lt.get("max", STONE_MAX)))
+	_halo_gain = float(lt.get("halo", 0.6))
+	_halo_grow = float(lt.get("halo_grow", 2.5))
+	_ycuts = (spec.get("cuts", spec.get("ycuts", [])) as Array).duplicate()
+	_ycuts.append_array([L1, L2, L3, L4])
+	SH_WALL = Callable(self, "sh_wall")
+	SH_PIER = Callable(self, "sh_pier")
+	SH_RECESS = Callable(self, "sh_recess")
+	SH_EDGE = Callable(self, "sh_edge")
+	SH_DECK = Callable(self, "sh_deck")
+	SH_SLOT = Callable(self, "sh_slot")
+	SH_AWNING = Callable(self, "sh_awning")
+	SH_UNDER = Callable(self, "sh_under")
+	# faces, the walk's own rects
+	var fl: Array = spec.get("faces", [])
+	for i in fl.size():
+		faces.append(_norm_face(fl[i], i))
+	WY = L2
+	_walk_setup(spec.get("walk", {}))
+	var jobs := _jobs()
+	_nparts = jobs.size()
+	# 1) every light source first, so every surface below takes all of them
+	srcs = (spec.get("sources", []) as Array).duplicate()
+	for j in jobs:
+		var part = _part(j[2]["family"])
+		if part != null and part.has_method("sources"):
+			srcs.append_array(part.sources(self, j[1], j[2]))
+	_calm_check()
+	_mark("sources")
+	# 2) the parts' outline pieces, then the walk's outline (slabs, bands, rails, floors, blockers)
+	for j in jobs:
+		var part = _part(j[2]["family"])
+		if part != null and part.has_method("plan"):
+			part.plan(self, j[1], j[2])
+	if not _walk.is_empty():
+		outline(WY, _walk["rects"], _walk["open"], _walk["gates"], _walk["solid"], true, DECK_T, _walk["draw"])
+		for bl in _walk["blockers"]:
+			wall_w(float(bl[0]), float(bl[1]), float(bl[2]), float(bl[3]), WY, 4.0)
+	_mark("walk")
+	# 3) the parts
+	for j in jobs:
+		var p: Dictionary = j[2]
+		var part = _part(p["family"])
+		if part == null:
+			continue
+		var r = part.build(self, j[1], p)
+		if r is Dictionary and (r as Dictionary).has("note"):
+			_report["note"].append(String(r["note"]))
+		_mark("%s/%s" % [p["family"], p["type"]])
+	# 4) the figures (last)
 	_figures()
-	_mark("other")
-	print("[foot] %s: %d faces, %d light sources, walk+trunk %d ms, all %d ms %s" % [String(spec.get("name", "?")),
-		spec["faces"].size(), srcs.size(), tm_walk, Time.get_ticks_msec() - tm, _prof])
+	_mark("figures")
+	print(_log_line(Time.get_ticks_msec() - t_all))
+
+
+## [face, face dict, part dict] for every part of every face and corner, in spec order.
+func _jobs() -> Array:
+	var r: Array = []
+	for f: Dictionary in faces:
+		for p0 in f.get("parts", []):
+			var p := _resolve(p0, f)
+			if not p.is_empty():
+				r.append([f["name"], f, p])
+	for c in _walk.get("corner_faces", []):
+		for p0 in c.get("parts", []):
+			var p := _resolve(p0, c)
+			if not p.is_empty():
+				r.append([c["name"], c, p])
+	return r
+
+
+func _resolve(p0, f: Dictionary) -> Dictionary:
+	if not (p0 is Dictionary) or not (p0 as Dictionary).has("kind"):
+		push_error("[foot] %s: a part on face %s has no kind: %s" % [_name(), f["name"], str(p0)])
+		return {}
+	var p: Dictionary = (p0 as Dictionary).duplicate()
+	var kind := String(p["kind"])
+	var fam := kind
+	var typ := String(p.get("type", kind))
+	if kind.contains("/"):
+		fam = kind.get_slice("/", 0)
+		typ = kind.get_slice("/", 1)
+	elif KIND_ALIAS.has(kind):
+		fam = KIND_ALIAS[kind]
+		typ = kind
+	p["family"] = fam
+	p["type"] = typ
+	return p
+
+
+## The part file of a family, loaded once, lazily; null (and one error line) if it fails, so a
+## broken part file breaks only the parts that use it.
+func _part(fam: String):
+	if _parts.has(fam):
+		return _parts[fam]
+	var path := PART_DIR + fam + ".gd"
+	var inst = null
+	if ResourceLoader.exists(path):
+		var scr = load(path)
+		if scr is GDScript and (scr as GDScript).can_instantiate():
+			inst = scr.new()
+			if not inst.has_method("build"):
+				push_error("[foot] part file %s has no build(k, f, p): its parts are skipped" % path)
+				inst = null
+		else:
+			push_error("[foot] part file %s failed to load: its parts are skipped" % path)
+	else:
+		push_error("[foot] no part file %s: its parts are skipped" % path)
+	if inst == null:
+		_report["missing"].append(fam)
+	_parts[fam] = inst
+	return inst
+
+
+func _name() -> String:
+	return String(S.get("name", "?"))
+
+
+func _mark(k: String) -> void:
+	var now := Time.get_ticks_msec()
+	_prof[k] = int(_prof.get(k, 0)) + now - _pt
+	_pt = now
+
+
+func note(text: String) -> void:
+	_report["note"].append(text)
+
+
+## A keep-out skip / clip a part made on its own (in_keepout and runs report theirs already).
+func report_skip(text: String) -> void:
+	_report["skip"].append(text)
+
+
+func report_clip(text: String) -> void:
+	_report["clip"].append(text)
+
+
+func _log_line(ms: int) -> String:
+	var fams := {}
+	for k in _prof:
+		var fam := String(k).get_slice("/", 0)
+		fams[fam] = int(fams.get(fam, 0)) + int(_prof[k])
+	var s := "[foot] %s: %d faces, %d parts, %d light sources, walk %d rects, cheap %s, all %d ms %s" % [
+		_name(), faces.size(), _nparts, srcs.size(), (_walk.get("rects", []) as Array).size(), str(cheap), ms, str(fams)]
+	s += "; keep-outs: %d clipped %s, %d skipped %s" % [_report["clip"].size(), str(_report["clip"].slice(0, 8)),
+		_report["skip"].size(), str(_report["skip"].slice(0, 8))]
+	if not _report["calm"].is_empty():
+		s += "; light inside calm rects: %d %s" % [_report["calm"].size(), str(_report["calm"].slice(0, 6))]
+	if not _report["missing"].is_empty():
+		s += "; part files missing or broken: %s" % str(_report["missing"])
+	if not _report["note"].is_empty():
+		s += "; notes: %s" % str(_report["note"])
+	s += "; parts %s" % str(_prof)
+	return s
 
 
 # =============================================================================================
-# face frames
+# faces and frames
 # =============================================================================================
 
-static func xd(face: int, t: float, o: float) -> Vector2:
-	match face:
-		0: return Vector2(t, o)
-		1: return Vector2(-t, -o)
-		2: return Vector2(o, -t)
-		_: return Vector2(-o, t)
+func _norm_face(fd: Dictionary, i: int) -> Dictionary:
+	var f := norm_face(fd, i)
+	if float(f["depth"]) > DEPTH_MAX + 1e-3:
+		push_warning("[foot] %s: face %s walk depth %.1f m is more than %.0f m (KIT_BRIEF rule 1)" % [_name(), f["name"], f["depth"], DEPTH_MAX])
+	return f
 
 
-static func w3(face: int, t: float, o: float, y: float) -> Vector3:
-	var p := xd(face, t, o)
+## A face dict with every key filled in (see the header: "side" or "seg", t0, t1, o, wall, ...).
+static func norm_face(fd: Dictionary, i: int) -> Dictionary:
+	var f: Dictionary = fd.duplicate()
+	if fd.has("seg"):
+		var a: Vector2 = fd["seg"][0]
+		var c: Vector2 = fd["seg"][1]
+		f["at"] = a
+		f["dir"] = (c - a).normalized()
+		f["t0"] = float(fd.get("t0", 0.0))
+		f["t1"] = float(fd.get("t1", a.distance_to(c)))
+		f["side"] = -1
+		f["name"] = String(fd.get("name", "face%d" % i))
+	else:
+		var sd = fd.get("side", i)
+		var si: int = int(SIDES.get(sd, 0)) if sd is String else int(sd)
+		si = clampi(si, 0, 3)
+		f["at"] = Vector2.ZERO
+		f["dir"] = SIDE_DIR[si]
+		f["t0"] = float(fd.get("t0", -60.0))
+		f["t1"] = float(fd.get("t1", 60.0))
+		f["side"] = si
+		f["name"] = String(fd.get("name", SIDE_NAMES[si]))
+	var dv: Vector2 = f["dir"]
+	f["n"] = Vector2(-dv.y, dv.x)
+	f["o"] = float(fd.get("o", 0.0))
+	f["wall"] = float(fd.get("wall", f["o"]))
+	f["root"] = float(fd.get("root", f["wall"]))
+	f["back"] = float(fd.get("back", float(f["wall"]) - 2.0))
+	f["depth"] = float(fd.get("depth", DEPTH))
+	f["keepout"] = fd.get("keepout", [])
+	return f
+
+
+## A face by name, or by axis index 0..3 (a face of the spec on that side, else the plain axis frame).
+func face(name) -> Dictionary:
+	for f: Dictionary in faces:
+		if name is int:
+			if int(f["side"]) == int(name):
+				return f
+		elif String(f["name"]) == String(name):
+			return f
+	if name is int:
+		return _axis_face(int(name))
+	return {}
+
+
+static func _axis_face(si: int) -> Dictionary:
+	var dv: Vector2 = SIDE_DIR[clampi(si, 0, 3)]
+	return {"at": Vector2.ZERO, "dir": dv, "n": Vector2(-dv.y, dv.x), "side": si, "name": SIDE_NAMES[clampi(si, 0, 3)]}
+
+
+## Frames (static, so hosts can use them too): f is a face dict or an axis index 0..3.
+static func _fr(f) -> Dictionary:
+	return f if f is Dictionary else _axis_face(int(f))
+
+
+static func xd(f, t: float, o: float) -> Vector2:
+	var fr := _fr(f)
+	return (fr["at"] as Vector2) + (fr["dir"] as Vector2) * t + (fr["n"] as Vector2) * o
+
+
+static func w3(f, t: float, o: float, y: float) -> Vector3:
+	var p := xd(f, t, o)
 	return Vector3(p.x, y, -p.y)
 
 
-static func n3(face: int) -> Vector3:
-	return w3(face, 0.0, 1.0, 0.0)
+static func n3(f) -> Vector3:
+	var n: Vector2 = _fr(f)["n"]
+	return Vector3(n.x, 0.0, -n.y)
 
 
-static func t3(face: int) -> Vector3:
-	return w3(face, 1.0, 0.0, 0.0)
+static func t3(f) -> Vector3:
+	var d: Vector2 = _fr(f)["dir"]
+	return Vector3(d.x, 0.0, -d.y)
 
 
-static func in_keepout(f: Dictionary, t0: float, t1: float, y0: float, y1: float) -> bool:
+## The walk's outer edge (o) on face f.
+func o1(f: Dictionary) -> float:
+	return float(f["o"]) + float(f["depth"])
+
+
+## [t0, t1] of the walk along face f ([] if it has none).
+func walk_t(f: Dictionary) -> Array:
+	return _walk_t.get(f["name"], [])
+
+
+static func plan_rect(f, t0: float, t1: float, oa: float, ob: float) -> Array:
+	var a := xd(f, t0, oa)
+	var c := xd(f, t1, ob)
+	return [minf(a.x, c.x), maxf(a.x, c.x), minf(a.y, c.y), maxf(a.y, c.y)]
+
+
+# =============================================================================================
+# keep-outs (clip AND report)
+# =============================================================================================
+
+func in_keepout(f: Dictionary, t0: float, t1: float, y0: float, y1: float, who := "") -> bool:
 	for r: Rect2 in f.get("keepout", []):
 		if t1 > r.position.x and t0 < r.end.x and y1 > r.position.y and y0 < r.end.y:
+			if who != "":
+				_report["skip"].append("%s %s t%.0f..%.0f" % [who, f["name"], t0, t1])
 			return true
 	return false
 
 
+## Runs of [t0, t1] free of the face's keep-outs in the y band; a cut is reported.
+func runs(f: Dictionary, t0: float, t1: float, y0: float, y1: float, who := "") -> Array:
+	var gaps: Array = []
+	for r: Rect2 in f.get("keepout", []):
+		if y1 > r.position.y and y0 < r.end.y and r.end.x > t0 and r.position.x < t1:
+			gaps.append([r.position.x, r.end.x])
+	var out := minus(t0, t1, gaps)
+	if not gaps.is_empty() and who != "":
+		_report["clip"].append("%s %s: %d runs" % [who, f["name"], out.size()])
+	return out
+
+
+static func minus(t0: float, t1: float, gaps: Array) -> Array:
+	var segs: Array = [[t0, t1]]
+	for g in gaps:
+		var out: Array = []
+		for s in segs:
+			if float(g[1]) <= float(s[0]) or float(g[0]) >= float(s[1]):
+				out.append(s)
+				continue
+			if float(g[0]) > float(s[0]) + 0.5:
+				out.append([s[0], g[0]])
+			if float(g[1]) < float(s[1]) - 0.5:
+				out.append([g[1], s[1]])
+		segs = out
+	return segs
+
+
+func _calm_check() -> void:
+	for r: Rect2 in S.get("calm", []):
+		for s: Dictionary in srcs:
+			var c: Vector3 = s["c"]
+			if r.has_point(Vector2(c.x, -c.z)):
+				_report["calm"].append("x%.0f d%.0f y%.0f" % [c.x, -c.z, c.y])
+
+
 # =============================================================================================
-# light
+# light and shades
 # =============================================================================================
 
-## Every source of the foot, before any geometry (so a surface takes light from all of them).
-func _collect_sources() -> void:
-	for f: Dictionary in S["faces"]:
-		var face: int = f["face"]
-		var wall: float = f["wall"]
-		if f.has("shop"):
-			var ts: float = f["shop"]
-			srcs.append(Light.area(w3(face, ts - 1.6, wall + 1.1, L2 + 2.45), n3(face), t3(face) * 3.0, Vector3(0, 1.55, 0), 1.15, 3.6))
-			srcs.append(Light.area(w3(face, ts + 3.3, wall + 1.7, L2 + 5.0), (n3(face) * 0.5 + Vector3.DOWN).normalized(), t3(face) * 0.25, n3(face) * 0.25, 1.0, 3.0))
-		if f.has("stair"):
-			var td: float = f["stair"]["t"]
-			srcs.append(Light.area(w3(face, td, wall + 0.1, L2 + STAIR_RISE + 1.5), n3(face), t3(face) * 1.15, Vector3(0, 1.5, 0), 1.1, 3.2))
-		for s in f.get("slits", []):
-			for k: float in [-1.0, 1.0]:
-				var tc: float = float(s[0]) + k * 1.05
-				var ym := (float(s[1]) + float(s[2])) * 0.5
-				srcs.append(Light.area(w3(face, tc, float(f["root"]) + 1.2, ym), n3(face), t3(face) * 0.45, Vector3(0, (float(s[2]) - float(s[1])) * 0.5, 0), 0.8, 3.0, Vector2(0.0, 1.0)))
-	for d: Dictionary in S.get("doors", []):
-		var face: int = d["face"]
-		var o: float = d["o"]
-		srcs.append(Light.area(w3(face, float(d["t"]), o + 0.1, float(d["y"]) + 1.6), n3(face), t3(face) * 1.2, Vector3(0, 1.6, 0), 1.15, 3.5))
-	if S.has("lift"):
-		var l: Dictionary = S["lift"]
-		var face: int = l["face"]
-		for y in l["stops"]:
-			srcs.append(Light.area(w3(face, float(l["t"]), float(l["front"]) - SLOT_IN + 0.1, float(y) + 1.55), n3(face), t3(face) * 1.3, Vector3(0, 1.5, 0), 1.2, 3.4))
+static func _luma(c: Color) -> float:
+	var l := c.srgb_to_linear()
+	return 0.2126 * l.r + 0.7152 * l.g + 0.0722 * l.b
 
 
+## The base colour plus the painted light of the sources near the quad being drawn, clamped so
+## lit stone never gets lighter than the palette's edge colour (it stays warm, it just stops).
 func _lit(c: Color, p: Vector3, n: Vector3) -> Color:
-	if _near.is_empty():
+	if _near.is_empty() or cheap:
 		return c
-	return Light.lit(c, p, n, _near)
+	var o := Light.lit(c, p, n, _near)
+	var lo := _luma(o)
+	if lo <= _max_luma:
+		return o
+	var lc := _luma(c)
+	if lc >= _max_luma:
+		return c
+	var k := (_max_luma - lc) / maxf(lo - lc, 1e-5)
+	var a := c.srgb_to_linear()
+	var z := o.srgb_to_linear()
+	var m := a.lerp(z, k)
+	return Color(m.r, m.g, m.b).linear_to_srgb()
 
 
-func _base(n: Vector3, pier := false) -> Color:
+func _default_stone(base: Color, p: Vector3, _n: Vector3) -> Color:
+	var k := clampf((p.y - gy) / maxf(L4 + 60.0 - gy, 1.0), 0.0, 1.0)
+	return base.lerp(Color(pal["DEEP"]), 0.45 * (1.0 - k))
+
+
+func stone(base: Color, p: Vector3, n: Vector3) -> Color:
+	return stone_fn.call(base, p, n)
+
+
+func base_col(n: Vector3, pier := false) -> Color:
 	if pier:
 		return Color(pal["PIER"]).lightened(0.05) if absf(n.x) > absf(n.z) else Color(pal["PIER"])
 	return Color(pal["WALL_X"]) if absf(n.x) > absf(n.z) else Color(pal["WALL"])
 
 
-## Shades (Callable(p, n) for the builder): stone faces through the host's stone, up DEEP, down UNDER.
 func sh_wall(p: Vector3, n: Vector3) -> Color:
 	if n.y > 0.5:
 		return _lit(Color(pal["DEEP"]), p, n)
 	if n.y < -0.5:
 		return _lit(UNDER, p, n)
-	return _lit(stone_fn.call(_base(n), p, n), p, n)
+	return _lit(stone_fn.call(base_col(n), p, n), p, n)
 
 
 func sh_pier(p: Vector3, n: Vector3) -> Color:
@@ -256,19 +629,18 @@ func sh_pier(p: Vector3, n: Vector3) -> Color:
 		return _lit(Color(pal["DEEP"]), p, n)
 	if n.y < -0.5:
 		return _lit(UNDER, p, n)
-	if _pface >= 0:
+	if pface != null:
 		# a walk pier: the front a step lighter, the sides in shadow (reads as a buttress)
-		if n.dot(n3(_pface)) > 0.5:
-			return _lit(stone_fn.call(_base(n, true).lightened(PIER_LIFT), p, n), p, n)
-		return _lit(stone_fn.call(_base(n).darkened(0.12), p, n), p, n)
-	return _lit(stone_fn.call(_base(n, true), p, n), p, n)
+		if n.dot(n3(pface)) > 0.5:
+			return _lit(stone_fn.call(base_col(n, true).lightened(PIER_LIFT), p, n), p, n)
+		return _lit(stone_fn.call(base_col(n).darkened(0.12), p, n), p, n)
+	return _lit(stone_fn.call(base_col(n, true), p, n), p, n)
 
 
-## The recesses between the piers below L1: the arcade's shadow.
 func sh_recess(p: Vector3, n: Vector3) -> Color:
 	if absf(n.y) > 0.5:
 		return _lit(UNDER, p, n)
-	return _lit(stone_fn.call(_base(n), p, n).darkened(RECESS_DARK), p, n)
+	return _lit(stone_fn.call(base_col(n), p, n).darkened(RECESS_DARK), p, n)
 
 
 func sh_edge(p: Vector3, n: Vector3) -> Color:
@@ -289,20 +661,26 @@ func sh_awning(p: Vector3, n: Vector3) -> Color:
 	return _lit(AWNING, p, n)
 
 
-## The sources within reach of an axis-aligned world box.
+func sh_under(p: Vector3, n: Vector3) -> Color:
+	return _lit(UNDER, p, n)
+
+
+## The sources within reach of an axis-aligned box.
 func _reach(lo: Vector3, hi: Vector3) -> Array:
 	var r: Array = []
+	if cheap:
+		return r
 	for s: Dictionary in srcs:
 		var c: Vector3 = s["c"]
 		var ext: float = (s["u"] as Vector3).length() + (s["v"] as Vector3).length()
-		var q := c.clamp(lo, hi)
-		if (q - c).length() - ext < Light.CUT_B * float(s["r"]):
+		var qq := c.clamp(lo, hi)
+		if (qq - c).length() - ext < Light.CUT_B * float(s["r"]):
 			r.append(s)
 	return r
 
 
-## Quad a-b-c-d (a parallelogram: a->b is u, a->d is v) with outward normal n: cut in y every
-## YSTEP and at the host's knots (the gradient), and finely only where a source reaches.
+## Quad a-b-c-d (a parallelogram: a->b is u, a->d is v), outward normal n: cut in y every YSTEP and
+## at the stone's knots (the gradient), and finely only where a source reaches.
 func q(a: Vector3, bb: Vector3, c: Vector3, d: Vector3, sh: Callable, n: Vector3) -> void:
 	var lo := a.min(bb).min(c).min(d)
 	var hi := a.max(bb).max(c).max(d)
@@ -314,7 +692,6 @@ func q(a: Vector3, bb: Vector3, c: Vector3, d: Vector3, sh: Callable, n: Vector3
 	var v := d - a
 	var shc := sh
 	if us.size() * vs.size() > 4:
-		# a grid: every node is shared by up to six triangle corners, shade it once
 		_memo = {}
 		_memo_sh = sh
 		shc = Callable(self, "_memo_shade")
@@ -359,7 +736,6 @@ func _cuts(a: Vector3, e: Vector3, near: Array) -> Array:
 		var ext: float = (s["u"] as Vector3).length() + (s["v"] as Vector3).length() + Light.CUT_B * reach
 		var sc := (c - a).dot(e) / (le * le)
 		var w := ext / le
-		# along a long source (a tall window seen down a pier) its light varies slowly: coarser
 		var ed := e / le
 		var su: Vector3 = s["u"]
 		var sv: Vector3 = s["v"]
@@ -371,12 +747,11 @@ func _cuts(a: Vector3, e: Vector3, near: Array) -> Array:
 			r.append([x, step * 0.85])
 			x += step
 	r.sort_custom(func(p0, p1): return float(p0[0]) < float(p1[0]))
-	# overlapping sources: one cut per step of the finest source there, not one per source
 	var out: Array = [0.0]
 	var last_g := 0.0
-	for c in r:
-		var x: float = c[0]
-		var g: float = c[1]
+	for cc in r:
+		var x: float = cc[0]
+		var g: float = cc[1]
 		if x - float(out[out.size() - 1]) > maxf(minf(g, last_g) if last_g > 0.0 else g, 0.004) and x < 0.996:
 			out.append(x)
 			last_g = g
@@ -388,7 +763,7 @@ func _cuts(a: Vector3, e: Vector3, near: Array) -> Array:
 # solids
 # =============================================================================================
 
-## Closed world box (x, y, d ranges), every face through q().
+## Closed box (x, y, d ranges, host-local plan), every face through q().
 func box(x0: float, x1: float, y0: float, y1: float, d0: float, d1: float, sh: Callable, top := true, bottom := true) -> void:
 	var z0 := -d0
 	var z1 := -d1
@@ -402,11 +777,26 @@ func box(x0: float, x1: float, y0: float, y1: float, d0: float, d1: float, sh: C
 		q(Vector3(x0, y0, z0), Vector3(x1, y0, z0), Vector3(x1, y0, z1), Vector3(x0, y0, z1), sh, Vector3.DOWN)
 
 
-## A box in a face frame.
-func fbox(face: int, t0: float, t1: float, o0: float, o1: float, y0: float, y1: float, sh: Callable, top := true, bottom := true) -> void:
-	var a := xd(face, t0, o0)
-	var c := xd(face, t1, o1)
-	box(minf(a.x, c.x), maxf(a.x, c.x), y0, y1, minf(a.y, c.y), maxf(a.y, c.y), sh, top, bottom)
+## A box in a face frame (axis faces; on an oblique face the box is turned with the face).
+func fbox(f, t0: float, t1: float, o0: float, o1_: float, y0: float, y1: float, sh: Callable, top := true, bottom := true) -> void:
+	var fr := _fr(f)
+	var dv: Vector2 = fr["dir"]
+	if absf(dv.x) > 0.999 or absf(dv.y) > 0.999:
+		var r := plan_rect(fr, t0, t1, o0, o1_)
+		box(r[0], r[1], y0, y1, r[2], r[3], sh, top, bottom)
+		return
+	# oblique face: a turned box (8 corners in the face frame)
+	var P := func(t: float, o: float, y: float) -> Vector3: return w3(fr, t, o, y)
+	var N := n3(fr)
+	var T := t3(fr)
+	q(P.call(t0, o1_, y0), P.call(t1, o1_, y0), P.call(t1, o1_, y1), P.call(t0, o1_, y1), sh, N)
+	q(P.call(t1, o0, y0), P.call(t0, o0, y0), P.call(t0, o0, y1), P.call(t1, o0, y1), sh, -N)
+	q(P.call(t1, o1_, y0), P.call(t1, o0, y0), P.call(t1, o0, y1), P.call(t1, o1_, y1), sh, T)
+	q(P.call(t0, o0, y0), P.call(t0, o1_, y0), P.call(t0, o1_, y1), P.call(t0, o0, y1), sh, -T)
+	if top:
+		q(P.call(t0, o0, y1), P.call(t0, o1_, y1), P.call(t1, o1_, y1), P.call(t1, o0, y1), sh, Vector3.UP)
+	if bottom:
+		q(P.call(t0, o0, y0), P.call(t1, o0, y0), P.call(t1, o1_, y0), P.call(t0, o1_, y0), sh, Vector3.DOWN)
 
 
 ## A prism: the 2D profile pts (u, y) in the vertical plane through `org` spanned by U, extruded
@@ -449,280 +839,48 @@ static func cove(u0: float, ys: float, ru: float, rv: float, segs := 8) -> Array
 	return pts
 
 
-## Thin vertical lit strip (a window pane) on a face plane, facing out.
-func pane(face: int, t0: float, t1: float, o: float, y0: float, y1: float, col: Color, inten: float, cols := 1, rows := 1) -> void:
-	var bl := w3(face, t0, o, y0)
-	var br := w3(face, t1, o, y0)
-	b.view_origin = bl + n3(face) * 1000.0
+# =============================================================================================
+# painted light helpers
+# =============================================================================================
+
+## A lit pane on a face plane, facing out: a clean glowing pane with a few bars (cols x rows).
+func pane(f, t0: float, t1: float, o: float, y0: float, y1: float, col: Color, inten: float, cols := 1, rows := 1) -> void:
+	var bl := w3(f, t0, o, y0)
+	var br := w3(f, t1, o, y0)
+	b.view_origin = bl + n3(f) * 1000.0
 	b.window(bl, br, br + Vector3(0, y1 - y0, 0), bl + Vector3(0, y1 - y0, 0), {"color": col, "cols": cols,
 		"rows": rows, "bar": 0.05, "intensity": inten, "bottom_boost": 0.35, "top_dim": 0.25, "mullion": 0.15, "fog": 0.0})
 
 
-## A soft additive halo round a rectangle on a face plane (light falling on the HOST's stone).
-func halo(face: int, tc: float, o: float, yc: float, hu: float, hv: float, grow: float, inten: float) -> void:
-	var T := t3(face)
-	var c := w3(face, tc, o, yc)
+## A soft additive halo round a rectangle on a face plane: light falling on the HOST's stone (its
+## vertex colours cannot be relit). Short and weak by rule: gain and reach are capped (spec "light").
+func halo(f, tc: float, o: float, yc: float, hu: float, hv: float, grow: float, inten: float) -> void:
+	grow = minf(grow, _halo_grow)
+	inten *= _halo_gain
+	if inten <= 0.01:
+		return
+	var T := t3(f)
+	var c := w3(f, tc, o, yc)
 	var inner := [c - T * hu - Vector3(0, hv, 0), c + T * hu - Vector3(0, hv, 0), c + T * hu + Vector3(0, hv, 0), c - T * hu + Vector3(0, hv, 0)]
 	var outer := [c - T * (hu + grow) - Vector3(0, hv + grow * 0.6, 0), c + T * (hu + grow) - Vector3(0, hv + grow * 0.6, 0),
 		c + T * (hu + grow) + Vector3(0, hv + grow, 0), c - T * (hu + grow) + Vector3(0, hv + grow, 0)]
 	var hot := Color(GLOW.r, GLOW.g, GLOW.b, 0.55)
 	var cold := Color(GLOW.r, GLOW.g, GLOW.b, 0.0)
-	b.view_origin = c + n3(face) * 1000.0
+	b.view_origin = c + n3(f) * 1000.0
 	for i in 4:
 		var j := (i + 1) % 4
 		b.glow_poly(PackedVector3Array([inner[i], inner[j], outer[j], outer[i]]), [hot, hot, cold, cold], inten, 1.0)
 
 
-# =============================================================================================
-# a walk face
-# =============================================================================================
-
-## Adds the time since the last mark to part `k` of the cost table.
-func _mark(k: String) -> void:
-	var now := Time.get_ticks_msec()
-	_prof[k] = int(_prof.get(k, 0)) + now - _pt
-	_pt = now
-
-
-func _face(f: Dictionary) -> void:
-	_mark("other")
-	var face: int = f["face"]
-	var t0: float = f["t0"]
-	var t1: float = f["t1"]
-	var back: float = f["back"]
-	var yb := L2 - DECK_T
-	var shw := Callable(self, "sh_wall")
-	var shp := Callable(self, "sh_pier")
-	# the deck and its front band (the band carries a curb a little above the walk)
-	fbox(face, t0, t1, O0 - 0.5, O1 - 0.6, yb, L2, Callable(self, "sh_deck"))
-	fbox(face, t0, t1, O1 - 0.6, O1, L2 - FASCIA_H, L2 + CURB, shw)
-	_mark("deck")
-	# the piers: deck to ground, a stepped foot, lighter edge strips on the front corners
-	var piers: Array = f.get("piers", [])
-	for tp in piers:
-		_pier(face, float(tp), back)
-	_mark("piers")
-	# coves under the deck either side of every pier (shortened before a keep-out)
-	for tp in piers:
-		for s: float in [-1.0, 1.0]:
-			var e: float = float(tp) + s * PIER_W * 0.5
-			var r: float = f.get("haunch", HAUNCH_R)
-			while r >= HAUNCH_MIN and in_keepout(f, minf(e, e + s * r), maxf(e, e + s * r), yb - r, yb):
-				r -= 0.5
-			if r < HAUNCH_MIN or (s < 0.0 and e + s * r < t0 - 0.1) or (s > 0.0 and e + s * r > t1 + 0.1):
-				continue
-			prism(w3(face, e, 0.0, 0.0), t3(face) * s, n3(face), cove(0.0, yb, r, r * 0.9), back, O1 - 0.6, shp)
-	_mark("coves")
-	# below L1: dark recesses between the piers (the arcade's shadow, a strong vertical rhythm)
-	var ps0: Array = piers.duplicate()
-	ps0.sort()
-	var rtop: float = f.get("recess_top", L1 - 8.0)
-	var ro: float = f["root"]
-	var edges: Array = [t0]
-	for tp in ps0:
-		edges.append(float(tp) - PIER_W * 0.5)
-		edges.append(float(tp) + PIER_W * 0.5)
-	edges.append(t1)
-	for i in range(0, edges.size() - 1, 2):
-		if float(edges[i + 1]) - float(edges[i]) > 1.0:
-			fbox(face, edges[i], edges[i + 1], ro - 0.5, ro + 0.6, gy + FOOT_H, rtop, Callable(self, "sh_recess"), false, false)
-	# the trunk: tie band with round arches between the piers
-	if f.has("band"):
-		var yt: float = f["band"]
-		fbox(face, t0, t1, back, O1 - 1.2, yt - BAND_H, yt, shw)
-		var ps: Array = piers.duplicate()
-		ps.sort()
-		for i in ps.size() - 1:
-			var a: float = float(ps[i]) + PIER_W * 0.5
-			var c: float = float(ps[i + 1]) - PIER_W * 0.5
-			var rr := minf((c - a) * 0.5, ARCH_MAX)
-			for s: float in [-1.0, 1.0]:
-				var e := a if s > 0.0 else c
-				prism(w3(face, e, 0.0, 0.0), t3(face) * s, n3(face), cove(0.0, yt - BAND_H, rr, rr), back, O1 - 1.6, shw)
-	_mark("trunk")
-	# slit panels: two tall lit slits each, light on the panel, a halo on the host round it
-	for s in f.get("slits", []):
-		_slits(f, float(s[0]), float(s[1]), float(s[2]))
-	# the overhang above the walk, cut round the keep-outs
-	if f.has("over"):
-		var yo: float = f["over"]
-		for run in _runs(f, t0, t1, yo - 0.5, yo + OVER_T + 0.5):
-			fbox(face, run[0], run[1], float(f["wall"]) - 0.8, O1 - OVER_IN - 1.0, yo, yo + OVER_T - OVER_LIP, shw)
-			fbox(face, run[0], run[1], float(f["wall"]) - 0.8, O1 - OVER_IN, yo + OVER_T - OVER_LIP, yo + OVER_T, shw)
-	_mark("slits+over")
-	if f.has("shop"):
-		_shop(face, float(f["shop"]), float(f["wall"]))
-	if f.has("stair"):
-		_stair(face, f["stair"], float(f["wall"]))
-	if f.has("stub"):
-		_stub(face, f["stub"])
-	_mark("shop+stair+stub")
-	# rails: the outer edge (open at a stub), the ends
-	var gaps: Array = []
-	if f.has("stub"):
-		var st: float = f["stub"]["t"]
-		gaps.append([st - 2.2, st + 2.2])
-	for seg in _minus(t0, t1, gaps):
-		_rail(w3(face, seg[0], O1 - 0.3, L2 + CURB), w3(face, seg[1], O1 - 0.3, L2 + CURB))
-	var ends: Array = f.get("ends", ["wall", "wall"])
-	for k in 2:
-		var te: float = t0 if k == 0 else t1
-		var kind: String = ends[k]
-		if kind == "join":
-			continue
-		var tin := te + (0.25 if k == 0 else -0.25)
-		_rail(w3(face, tin, float(f["wall"]), L2), w3(face, tin, O1 - 0.3, L2), kind == "gate")
-		# a closed end gets a stone end block on the deck's band
-		fbox(face, minf(te, tin), maxf(te, tin), O0 - 0.5, O1, L2 - FASCIA_H, L2 + CURB, shw)
-
-
-## Runs of [t0, t1] free of keep-outs in the y band.
-func _runs(f: Dictionary, t0: float, t1: float, y0: float, y1: float) -> Array:
-	var gaps: Array = []
-	for r: Rect2 in f.get("keepout", []):
-		if y1 > r.position.y and y0 < r.end.y:
-			gaps.append([r.position.x, r.end.x])
-	return _minus(t0, t1, gaps)
-
-
-static func _minus(t0: float, t1: float, gaps: Array) -> Array:
-	var segs: Array = [[t0, t1]]
-	for g in gaps:
-		var out: Array = []
-		for s in segs:
-			if float(g[1]) <= float(s[0]) or float(g[0]) >= float(s[1]):
-				out.append(s)
-				continue
-			if float(g[0]) > float(s[0]) + 0.5:
-				out.append([s[0], g[0]])
-			if float(g[1]) < float(s[1]) - 0.5:
-				out.append([g[1], s[1]])
-		segs = out
-	return segs
-
-
-func _pier(face: int, tp: float, back: float) -> void:
-	_pface = face
-	var yb := L2 - DECK_T
-	var shp := Callable(self, "sh_pier")
-	var hw := PIER_W * 0.5
-	fbox(face, tp - hw, tp + hw, back, O1 - 0.6, gy, yb, shp, false, false)
-	# the stepped foot (two steps) at the ground
-	fbox(face, tp - hw - 1.2, tp + hw + 1.2, back, O1 + 0.6, gy, gy + FOOT_H, shp, true, false)
-	fbox(face, tp - hw - 0.6, tp + hw + 0.6, back, O1, gy + FOOT_H, gy + FOOT_H + 14.0, shp, true, false)
-	# lighter edge strips on the two front corners
-	var she := Callable(self, "sh_edge")
-	for s: float in [-1.0, 1.0]:
-		var e := tp + s * hw
-		fbox(face, minf(e, e - s * 0.5), maxf(e, e - s * 0.5), O1 - 0.62, O1 - 0.55, gy + FOOT_H + 14.0, yb, she, false, false)
-	_pface = -1
-
-
-func _slits(f: Dictionary, tc: float, y0: float, y1: float) -> void:
-	var face: int = f["face"]
-	var ro: float = f["root"]
-	if in_keepout(f, tc - 3.6, tc + 3.6, y0 - 4.0, y1 + 4.0):
-		return
-	fbox(face, tc - 3.6, tc + 3.6, ro - 0.5, ro + 1.2, y0 - 4.0, y1 + 6.0, Callable(self, "sh_pier"))
-	fbox(face, tc - 4.2, tc + 4.2, ro - 0.5, ro + 1.8, y1 + 6.0, y1 + 8.0, Callable(self, "sh_pier"))
-	for k: float in [-1.0, 1.0]:
-		var a := tc + k * 1.05 - 0.45
-		pane(face, a, a + 0.9, ro + 1.23, y0, y1, Color(pal["LIT"]), 0.85, 1, maxi(1, int((y1 - y0) / 6.0)))
-	halo(face, tc, ro + 1.26, (y0 + y1) * 0.5, 2.0, (y1 - y0) * 0.5, 3.5, 0.35)
-
-
-## The lit shop front against the wall (window, door, awning, gooseneck lamp).
-func _shop(face: int, ts: float, wall: float) -> void:
-	var shw := Callable(self, "sh_wall")
-	var shp := Callable(self, "sh_pier")
-	fbox(face, ts - 6.2, ts + 6.2, wall - 0.5, wall + 0.6, L2, L2 + 6.4, shp)
-	fbox(face, ts - 5.0, ts + 1.8, wall + 0.6, wall + 1.05, L2, L2 + 0.85, shw)            # the sill
-	pane(face, ts - 4.6, ts + 1.4, wall + 1.07, L2 + 0.9, L2 + 4.0, SHOP_LIT, 1.0, 3, 1)
-	pane(face, ts + 2.4, ts + 4.2, wall + 0.62, L2, L2 + 3.0, Color(pal["LIT"]).darkened(0.35), 0.7, 1, 2)
-	# the awning: a sloped slab over the window and the door
-	var a0 := w3(face, ts - 5.6, wall + 0.6, L2 + 5.0)
-	var a1 := w3(face, ts + 5.6, wall + 0.6, L2 + 5.0)
-	var out := n3(face) * 2.6 + Vector3(0, -0.9, 0)
-	var thick := Vector3(0, 0.3, 0)
-	var sha := Callable(self, "sh_awning")
-	var nn := out.cross(a1 - a0).normalized()
-	if nn.y < 0.0:
-		nn = -nn
-	q(a0 + thick, a1 + thick, a1 + out + thick, a0 + out + thick, sha, nn)
-	q(a0, a1, a1 + out, a0 + out, sha, -nn)
-	q(a0 + out, a1 + out, a1 + out + thick, a0 + out + thick, sha, (out.normalized() + Vector3(0, -0.2, 0)).normalized())
-	for s: float in [-1.0, 1.0]:
-		var e := a0 if s < 0.0 else a1
-		var T := t3(face) * s
-		b.quad(e, e + out, e + out + thick, e + thick, sha, T)
-	# the gooseneck lamp over the door
-	var arm0 := w3(face, ts + 3.3, wall + 0.6, L2 + 6.0)
-	var bulb := w3(face, ts + 3.3, wall + 1.7, L2 + 5.25)
-	b.beam(arm0, arm0 + n3(face) * 1.1 + Vector3(0, 0.15, 0), 0.12, 0.12, RAIL)
-	b.beam(arm0 + n3(face) * 1.1 + Vector3(0, 0.15, 0), bulb + Vector3(0, 0.25, 0), 0.12, 0.12, RAIL)
-	_bulb(bulb, 0.22)
-	halo(face, ts - 1.6, wall + 0.62, L2 + 2.6, 3.6, 2.0, 4.0, 0.45)
-
-
-func _bulb(p: Vector3, r: float) -> void:
+func bulb(p: Vector3, r: float) -> void:
 	b.box(p - Vector3(r, r * 0.6, r), p + Vector3(r, r * 0.6, r), BULB)
 	b.view_origin = p + Vector3(0, 0, 1000)
 	b.glow(p, 1.4, GLOW, 0.8, 2.0, 1.0)
 
 
-## A one-storey stair along the wall up to a landing with a lit door in a stepped surround.
-func _stair(face: int, st: Dictionary, wall: float) -> void:
-	var td: float = st["t"]
-	var dir: float = st["dir"]
-	var shw := Callable(self, "sh_wall")
-	var shp := Callable(self, "sh_pier")
-	var yl := L2 + STAIR_RISE
-	# the landing block (solid down to the walk) and the stair as solid steps
-	fbox(face, td - 3.0, td + 3.0, wall - 0.5, wall + 3.4, L2, yl, shp)
-	var run := 5.4
-	for i in STAIR_STEPS:
-		var ya := L2 + STAIR_RISE * float(i + 1) / float(STAIR_STEPS + 1)
-		var ta := td + dir * (3.0 + run * float(STAIR_STEPS - i - 1) / float(STAIR_STEPS))
-		var tb := td + dir * (3.0 + run * float(STAIR_STEPS - i) / float(STAIR_STEPS))
-		fbox(face, minf(ta, tb), maxf(ta, tb), wall - 0.5, wall + 2.2, L2, ya, shw)
-	# the door and its surround: two nested steps up to a tall head
-	pane(face, td - 1.15, td + 1.15, wall + 0.08, yl, yl + 3.1, DOOR_LIT, 1.0, 2, 1)
-	for k in 2:
-		var w := 2.2 + 1.3 * k
-		var hgt := 4.4 + 3.2 * k
-		var oo := wall + 0.06 - 0.03 * k
-		for s: float in [-1.0, 1.0]:
-			fbox(face, minf(td + s * (w - 0.8), td + s * w), maxf(td + s * (w - 0.8), td + s * w), wall - 0.4, oo + 0.6 - 0.25 * k, yl, yl + hgt, shp)
-		fbox(face, td - w, td + w, wall - 0.4, oo + 0.6 - 0.25 * k, yl + hgt - 0.9, yl + hgt, shp)
-	_bulb(w3(face, td + 2.9, wall + 0.6, yl + 3.6), 0.2)
-	halo(face, td, wall + 0.7, yl + 1.8, 1.4, 1.6, 3.2, 0.4)
-	# rails on the open sides of landing and stair
-	var t_lo := td + dir * (3.0 + run)
-	_rail(w3(face, td - dir * 3.0, wall + 3.3, yl), w3(face, td + dir * 3.0, wall + 3.3, yl))
-	_rail(w3(face, td + dir * 3.0, wall + 2.1, yl), w3(face, t_lo, wall + 2.1, L2), false, true)
-	_rail(w3(face, td - dir * 3.0, wall, yl), w3(face, td - dir * 3.0, wall + 3.3, yl))
-
-
-## A stub of an arched footbridge, out from the deck's edge toward the neighbour; closed by a gate.
-func _stub(face: int, st: Dictionary) -> void:
-	var tc: float = st["t"]
-	var ln: float = st["len"]
-	var shw := Callable(self, "sh_wall")
-	var yb := L2 - DECK_T
-	fbox(face, tc - 2.2, tc + 2.2, O1 - 0.6, O1 + ln, yb, L2, Callable(self, "sh_deck"))
-	for s: float in [-1.0, 1.0]:
-		var e := tc + s * 2.2
-		fbox(face, minf(e, e - s * 0.45), maxf(e, e - s * 0.45), O1, O1 + ln, L2 - FASCIA_H, L2 + CURB, shw)
-	# the half arch under it: springs from the deck's band at the face, rises to the stub's end
-	prism(w3(face, tc, O1 - 0.6, 0.0), n3(face), t3(face), cove(0.0, yb, ln + 0.6, (ln + 0.6) * 1.15, 10), -2.0, 2.0, shw)
-	for s: float in [-1.0, 1.0]:
-		_rail(w3(face, tc + s * 1.95, O1 - 0.3, L2 + CURB), w3(face, tc + s * 1.95, O1 + ln, L2 + CURB))
-	_rail(w3(face, tc - 1.95, O1 + ln - 0.2, L2 + CURB), w3(face, tc + 1.95, O1 + ln - 0.2, L2 + CURB), true)
-
-
-## A rail between two points (axis-aligned run): posts, top and mid bar. gate: a pair of taller
-## posts and a cross bar (a closed opening). sloped: a stair rail (no mid bar).
-func _rail(p0: Vector3, p1: Vector3, gate := false, sloped := false) -> void:
+## A rail between two points (an axis run): posts, top and mid bar. gate: taller posts and a cross
+## bar (a closed opening). sloped: a stair rail (no mid bar).
+func rail(p0: Vector3, p1: Vector3, gate := false, sloped := false) -> void:
 	var d := p1 - p0
 	var lh := Vector2(d.x, d.z).length()
 	var n := maxi(1, int(ceilf(lh / POST_GAP)))
@@ -738,222 +896,295 @@ func _rail(p0: Vector3, p1: Vector3, gate := false, sloped := false) -> void:
 		b.beam(p0 + Vector3(0, RAIL_H * 0.25, 0), p1 + Vector3(0, RAIL_H * 0.25, 0), 0.06, 0.06, RAIL)
 
 
-## The corner square where two walk faces meet: deck, band, rails on both outer edges, a pier.
-func _corner(sx: float, sd: float) -> void:
-	var x0 := minf(sx * O0, sx * O1)
-	var x1 := maxf(sx * O0, sx * O1)
-	var d0 := minf(sd * O0, sd * O1)
-	var d1 := maxf(sd * O0, sd * O1)
-	var yb := L2 - DECK_T
-	box(x0, x1, yb, L2, d0, d1, Callable(self, "sh_deck"))
-	var shp := Callable(self, "sh_pier")
-	box(x0, x1, gy, yb, d0, d1, shp, false, false)
-	box(x0 - 1.2, x1 + 1.2, gy, gy + FOOT_H, d0 - 1.2, d1 + 1.2, shp, true, false)
-	# band on the two outer faces
-	var xo := sx * O1
-	var do_ := sd * O1
-	box(minf(xo, xo - sx * 0.6), maxf(xo, xo - sx * 0.6), L2 - FASCIA_H, L2 + CURB, d0, d1, Callable(self, "sh_wall"))
-	box(x0, x1, L2 - FASCIA_H, L2 + CURB, minf(do_, do_ - sd * 0.6), maxf(do_, do_ - sd * 0.6), Callable(self, "sh_wall"))
-	var c := Vector3(sx * (O1 - 0.3), L2 + CURB, -sd * (O1 - 0.3))
-	_rail(Vector3(sx * O0, L2 + CURB, -sd * (O1 - 0.3)), c)
-	_rail(Vector3(sx * (O1 - 0.3), L2 + CURB, -sd * O0), c)
-
-
 # =============================================================================================
-# doors, the lift, signs
+# the walk outline (plan rects: floors, rails on every edge not shared, colliders in one pass)
 # =============================================================================================
 
-## A lit service door in a giant stepped surround (three nested steps), an optional railed ledge.
-func _door(d: Dictionary) -> void:
-	var face: int = d["face"]
-	var tc: float = d["t"]
-	var y: float = d["y"]
-	var o: float = d["o"]
-	var hh: float = d.get("h", 24.0)
-	var shp := Callable(self, "sh_pier")
-	for k in 3:
-		var w := 2.2 + 1.8 * float(k)
-		var top := y + hh * (0.45 + 0.27 * float(k))
-		var oo := o + 1.2 - 0.4 * float(k)
-		for s: float in [-1.0, 1.0]:
-			fbox(face, minf(tc + s * (w - 1.0), tc + s * w), maxf(tc + s * (w - 1.0), tc + s * w), o - 0.5, oo, y, top, shp)
-		fbox(face, tc - w, tc + w, o - 0.5, oo, top - 1.4, top, shp)
-	pane(face, tc - 1.2, tc + 1.2, o + 0.05, y, y + 3.3, DOOR_LIT, 1.0, 2, 1)
-	pane(face, tc - 1.2, tc + 1.2, o + 0.05, y + 4.0, y + hh * 0.45 - 2.4, Color(pal["LIT"]), 0.6, 3, 2)
-	halo(face, tc, o + 0.1, y + 3.0, 1.4, 3.0, 4.0, 0.4)
-	_bulb(w3(face, tc, o + 1.0, y + 4.1), 0.22)
-	if d.has("ledge"):
-		var lg: Array = d["ledge"]
-		var out: float = lg[2]
-		fbox(face, lg[0], lg[1], o - 0.5, o + out, y - 1.4, y, Callable(self, "sh_deck"))
-		# two stepped corbels under it
-		for tt in [float(lg[0]) + 1.5, float(lg[1]) - 1.5]:
-			prism(w3(face, tt - 0.8, o, 0.0), n3(face), t3(face), cove(0.0, y - 1.4, out - 0.3, out * 1.2), 0.0, 1.6, shp)
-		_rail(w3(face, lg[0], o + out - 0.25, y), w3(face, lg[1], o + out - 0.25, y))
-		_rail(w3(face, lg[0], o, y), w3(face, lg[0], o + out - 0.25, y))
-		_rail(w3(face, lg[1], o, y), w3(face, lg[1], o + out - 0.25, y))
+func _walk_setup(w: Dictionary) -> void:
+	if w.is_empty():
+		return
+	WY = float(w.get("y", L2))
+	_walk = {"y": WY, "rects": [], "draw": [], "open": [], "gates": [], "solid": [], "blockers": [], "corner_faces": []}
+	for a: Dictionary in w.get("along", []):
+		var f := face(a["face"])
+		if f.is_empty():
+			push_error("[foot] %s: walk along an unknown face %s" % [_name(), str(a["face"])])
+			continue
+		var dv: Vector2 = f["dir"]
+		if not (absf(dv.x) > 0.999 or absf(dv.y) > 0.999):
+			push_error("[foot] %s: the walk on the oblique face %s is not supported yet (plan rects are axis-aligned)" % [_name(), f["name"]])
+			continue
+		var t0 := float(a.get("t0", f["t0"]))
+		var t1 := float(a.get("t1", f["t1"]))
+		var oo: float = f["o"]
+		var r := plan_rect(f, t0, t1, oo, o1(f))
+		_walk["rects"].append(r)
+		_walk["draw"].append(plan_rect(f, t0, t1, oo - INSET, o1(f)))
+		_walk_t[f["name"]] = [t0, t1]
+		# the host behind the walk: no rail along it, and a blocker (the host has no colliders)
+		_walk["solid"].append(plan_rect(f, t0, t1, oo - 1.5, oo))
+		_walk["blockers"].append(plan_rect(f, t0, t1, oo - 1.5, oo - 0.5))
+		var ends: Array = a.get("ends", ["wall", "wall"])
+		for k in 2:
+			var kind := String(ends[k])
+			var te := t0 if k == 0 else t1
+			var s := -1.0 if k == 0 else 1.0
+			if kind == "gate":
+				_walk["gates"].append(plan_rect(f, minf(te, te + s * 1.0), maxf(te, te + s * 1.0), oo, o1(f)))
+			elif kind == "open":
+				_walk["open"].append(plan_rect(f, minf(te, te + s * 1.0), maxf(te, te + s * 1.0), oo, o1(f)))
+	for c in w.get("corners", []):
+		var fa := face(c[0])
+		var fb := face(c[1])
+		if fa.is_empty() or fb.is_empty():
+			push_error("[foot] %s: corner of unknown faces %s" % [_name(), str(c)])
+			continue
+		var a_is_x := absf((fa["n"] as Vector2).x) > 0.5
+		var fx := fa if a_is_x else fb
+		var fd := fb if a_is_x else fa
+		var rx := plan_rect(fx, 0.0, 0.0, fx["o"], o1(fx))
+		var rd := plan_rect(fd, 0.0, 0.0, fd["o"], o1(fd))
+		var r := [rx[0], rx[1], rd[2], rd[3]]
+		if c.size() > 2 and c[2] is Dictionary and (c[2] as Dictionary).has("rect"):
+			r = c[2]["rect"]
+		_walk["rects"].append(r)
+		_walk["draw"].append(r)
+		var cf := {"name": "%s-%s" % [fa["name"], fb["name"]], "rect": r, "corner": true, "at": Vector2.ZERO,
+			"dir": Vector2(1, 0), "n": Vector2(0, 1), "side": -1, "o": 0.0, "wall": 0.0, "root": 0.0, "back": 0.0,
+			"depth": 0.0, "keepout": [], "t0": 0.0, "t1": 0.0,
+			"parts": (c[2] as Dictionary).get("parts", []) if c.size() > 2 and c[2] is Dictionary else []}
+		_walk["corner_faces"].append(cf)
+	for r in w.get("rects", []):
+		_walk["rects"].append(r)
+		_walk["draw"].append(r)
+	_walk["open"].append_array(w.get("open", []))
+	_walk["gates"].append_array(w.get("gates", []))
+	_walk["solid"].append_array(w.get("solid", []))
+	_walk["blockers"].append_array(w.get("blockers", []))
 
 
-## The lift slot: a housing with a dark slot down its front, a thin warm line on both edges, a lit
-## doorway in the slot's back at every stop, railed ledges at the listed stops. No cab.
-func _lift(l: Dictionary) -> void:
-	var face: int = l["face"]
-	var tc: float = l["t"]
-	var ob: float = l["back"]
-	var of_: float = l["front"]
-	var y0: float = l["y0"]
-	var top: float = l["top"]
-	var shp := Callable(self, "sh_pier")
-	var shs := Callable(self, "sh_slot")
-	for s: float in [-1.0, 1.0]:
-		fbox(face, minf(tc + s * SLOT_HW, tc + s * LIFT_HW), maxf(tc + s * SLOT_HW, tc + s * LIFT_HW), ob, of_, y0, top, shp)
-	fbox(face, tc - SLOT_HW, tc + SLOT_HW, ob, of_ - SLOT_IN, y0, top, shs)
-	fbox(face, tc - SLOT_HW, tc + SLOT_HW, of_ - SLOT_IN, of_, y0 - 1.0, y0, shs)
-	# the cap: two steps, and the slot's head
-	fbox(face, tc - LIFT_HW - 0.8, tc + LIFT_HW + 0.8, ob, of_ + 0.6, top, top + 3.0, shp)
-	fbox(face, tc - LIFT_HW + 1.0, tc + LIFT_HW - 1.0, ob, of_ - 0.4, top + 3.0, top + 6.0, shp)
-	# the thin warm lines on the slot's edges (painted light of the shaft)
-	for s: float in [-1.0, 1.0]:
-		var e := tc + s * SLOT_HW
-		var up := Vector3(0, top - y0, 0)
-		var f0 := w3(face, e + s * 0.04, of_ + 0.02, y0)
-		var f1 := w3(face, e + s * 0.2, of_ + 0.02, y0)
-		b.quad(f0, f1, f1 + up, f0 + up, LINE_WARM, n3(face))
-	for y in l["stops"]:
-		var ys := float(y)
-		pane(face, tc - 1.3, tc + 1.3, of_ - SLOT_IN + 0.05, ys, ys + 3.1, DOOR_LIT, 1.0, 2, 1)
-		fbox(face, tc - SLOT_HW - 0.6, tc + SLOT_HW + 0.6, of_ - 0.3, of_ + 0.9, ys + 3.6, ys + 4.6, shp)
-		halo(face, tc, of_ + 0.05, ys + 1.6, SLOT_HW, 1.7, 3.0, 0.35)
-	for y in l.get("ledges", []):
-		var ys := float(y)
-		fbox(face, tc - LIFT_HW - 3.0, tc + LIFT_HW + 3.0, of_ - 0.3, of_ + 4.2, ys - 1.4, ys, Callable(self, "sh_deck"))
-		prism(w3(face, tc - 0.8, of_, 0.0), n3(face), t3(face), cove(0.0, ys - 1.4, 3.9, 5.0), 0.0, 1.6, shp)
-		var tl := tc - LIFT_HW - 3.0
-		var tr := tc + LIFT_HW + 3.0
-		_rail(w3(face, tl, of_ + 3.95, ys), w3(face, tr, of_ + 3.95, ys))
-		_rail(w3(face, tl + 0.25, of_ - 0.3, ys), w3(face, tl + 0.25, of_ + 3.95, ys))
-		_rail(w3(face, tr - 0.25, of_ - 0.3, ys), w3(face, tr - 0.25, of_ + 3.95, ys))
+func add_floor(r: Array) -> void:
+	if _walk.is_empty():
+		return
+	_walk["rects"].append(r)
+	_walk["draw"].append(r)
 
 
-func _sign(s: Dictionary) -> void:
-	var face: int = s["face"]
-	var p := w3(face, float(s["t"]), float(s["o"]), float(s["y"]))
-	b.view_origin = p + n3(face) * 1000.0
-	Letters.emit(b, String(s["text"]), p, n3(face), float(s["h"]), Color(pal["LIT_HOT"]), {"depth": 0.2, "side": Color(pal["LIT"]).darkened(0.4)})
-	halo(face, float(s["t"]), float(s["o"]) - 0.02, float(s["y"]) + float(s["h"]) * 0.5,
-		Letters.width(String(s["text"]), float(s["h"])) * 0.5, float(s["h"]) * 0.5, 1.6, 0.25)
+func add_open(r: Array) -> void:
+	if not _walk.is_empty():
+		_walk["open"].append(r)
 
 
-# =============================================================================================
-# walk colliders (the same outline as the drawn deck, rails and furniture)
-# =============================================================================================
-
-func _floor_f(face: int, t0: float, t1: float, o0: float, o1: float, y: float) -> void:
-	var a := xd(face, t0, o0)
-	var c := xd(face, t1, o1)
-	_floor_w(minf(a.x, c.x), maxf(a.x, c.x), minf(a.y, c.y), maxf(a.y, c.y), y)
+func add_gate(r: Array) -> void:
+	if not _walk.is_empty():
+		_walk["gates"].append(r)
 
 
-func _floor_w(x0: float, x1: float, d0: float, d1: float, y: float) -> void:
+func add_solid(r: Array) -> void:
+	if not _walk.is_empty():
+		_walk["solid"].append(r)
+
+
+static func _in_any(qq: Vector2, rects: Array) -> bool:
+	for r in rects:
+		if qq.x > float(r[0]) and qq.x < float(r[1]) and qq.y > float(r[2]) and qq.y < float(r[3]):
+			return true
+	return false
+
+
+## One walkable level from plan rects: slabs (draw rects, default = rects), a front band and a rail
+## on every edge not shared with another floor, a solid or an opening (a gate where it runs into a
+## gate rect), and with reach = true the floors and the blockers (the same runs). A ledge nothing
+## leads to: reach = false (drawn, no floor collider).
+func outline(y: float, rects: Array, opens: Array, gates: Array, solids: Array, reach := true, slab := DECK_T, draw: Array = [], band := FASCIA_H) -> void:
+	var dr: Array = draw if not draw.is_empty() else rects
+	for r in dr:
+		box(float(r[0]), float(r[1]), y - slab, y, float(r[2]), float(r[3]), SH_DECK)
+	if reach:
+		for r in rects:
+			floor_w(float(r[0]), float(r[1]), float(r[2]), float(r[3]), y)
+	var step := 0.5
+	for r in rects:
+		var x0: float = r[0]
+		var x1: float = r[1]
+		var d0: float = r[2]
+		var d1: float = r[3]
+		var edges := [
+			[Vector2(x0, d0), Vector2(x1, d0), Vector2(0, -1)],
+			[Vector2(x0, d1), Vector2(x1, d1), Vector2(0, 1)],
+			[Vector2(x0, d0), Vector2(x0, d1), Vector2(-1, 0)],
+			[Vector2(x1, d0), Vector2(x1, d1), Vector2(1, 0)],
+		]
+		for e in edges:
+			var p0: Vector2 = e[0]
+			var p1: Vector2 = e[1]
+			var out: Vector2 = e[2]
+			var L := p0.distance_to(p1)
+			var m := maxi(1, int(round(L / step)))
+			var run_s := -1.0
+			var run_k := 0
+			for i in m + 1:
+				var s := L * float(i) / m
+				var k := 0             # 0 nothing, 1 rail, 2 gate
+				if i < m:
+					var c := p0.lerp(p1, (s + L / m * 0.5) / L)
+					var qq := c + out * PROBE
+					if _in_any(qq, gates):
+						k = 2
+					elif not (_in_any(qq, rects) or _in_any(qq, solids) or _in_any(qq, opens)):
+						k = 1
+				if k != run_k:
+					if run_k != 0:
+						_edge_run(p0.lerp(p1, run_s / L), p0.lerp(p1, s / L), out, y, run_k == 2, reach, band)
+					run_s = s
+					run_k = k
+
+
+## One railed run of an outline edge: the front band (flush, under the edge), the rail (RAIL_IN in),
+## the blocker (flush, BLOCK_T thick).
+func _edge_run(a: Vector2, c: Vector2, out: Vector2, y: float, gate: bool, reach: bool, band := FASCIA_H) -> void:
+	var lo := Vector2(minf(a.x, c.x), minf(a.y, c.y))
+	var hi := Vector2(maxf(a.x, c.x), maxf(a.y, c.y))
+	var band_lo := lo
+	var band_hi := hi
+	var blk_lo := lo
+	var blk_hi := hi
+	if out.x != 0.0:
+		band_lo.x = minf(a.x, a.x - out.x * FASCIA_T)
+		band_hi.x = maxf(a.x, a.x - out.x * FASCIA_T)
+		blk_lo.x = minf(a.x, a.x - out.x * BLOCK_T)
+		blk_hi.x = maxf(a.x, a.x - out.x * BLOCK_T)
+	else:
+		band_lo.y = minf(a.y, a.y - out.y * FASCIA_T)
+		band_hi.y = maxf(a.y, a.y - out.y * FASCIA_T)
+		blk_lo.y = minf(a.y, a.y - out.y * BLOCK_T)
+		blk_hi.y = maxf(a.y, a.y - out.y * BLOCK_T)
+	box(band_lo.x, band_hi.x, y - band, y + CURB, band_lo.y, band_hi.y, SH_WALL)
+	var ra := a - out * RAIL_IN
+	var rc := c - out * RAIL_IN
+	rail(Vector3(ra.x, y + CURB, -ra.y), Vector3(rc.x, y + CURB, -rc.y), gate)
+	if reach:
+		wall_w(blk_lo.x, blk_hi.x, blk_lo.y, blk_hi.y, y)
+
+
+## Blocker slices [x0, x1, d0, d1] covering a round pipe (centre x, d; radius r) through a walk.
+static func disc(cx: float, cd: float, r: float, n := 6) -> Array:
+	var out: Array = []
+	for i in n:
+		var a := -r + 2.0 * r * float(i) / float(n)
+		var c := -r + 2.0 * r * float(i + 1) / float(n)
+		var near := 0.0 if a * c <= 0.0 else minf(absf(a), absf(c))
+		var hw := sqrt(maxf(r * r - near * near, 0.0))
+		out.append([cx - hw, cx + hw, cd + a, cd + c])
+	return out
+
+
+# ---- colliders (collision layer 1, as plaza/regions/nav.gd) ----------------------------------
+
+func floor_f(f, t0: float, t1: float, oa: float, ob: float, y: float) -> void:
+	var r := plan_rect(f, t0, t1, oa, ob)
+	floor_w(r[0], r[1], r[2], r[3], y)
+
+
+func floor_w(x0: float, x1: float, d0: float, d1: float, y: float) -> void:
 	b.solid_box(Vector3((x0 + x1) * 0.5, y - 0.5, -(d0 + d1) * 0.5), Vector3(x1 - x0, 1.0, d1 - d0))
 
 
-func _wall_f(face: int, t0: float, t1: float, o0: float, o1: float, y: float, hh := RAIL_H + 0.2) -> void:
-	var a := xd(face, t0, o0)
-	var c := xd(face, t1, o1)
-	_wall_w(minf(a.x, c.x), maxf(a.x, c.x), minf(a.y, c.y), maxf(a.y, c.y), y, hh)
+func wall_f(f, t0: float, t1: float, oa: float, ob: float, y: float, hh := RAIL_H + 0.2) -> void:
+	var r := plan_rect(f, t0, t1, oa, ob)
+	wall_w(r[0], r[1], r[2], r[3], y, hh)
 
 
-func _wall_w(x0: float, x1: float, d0: float, d1: float, y: float, hh := RAIL_H + 0.2) -> void:
+func wall_w(x0: float, x1: float, d0: float, d1: float, y: float, hh := RAIL_H + 0.2) -> void:
 	b.solid_box(Vector3((x0 + x1) * 0.5, y + (hh - 0.1) * 0.5, -(d0 + d1) * 0.5), Vector3(maxf(x1 - x0, 0.2), hh + 0.1, maxf(d1 - d0, 0.2)))
 
 
-func _nav() -> void:
-	for f: Dictionary in S["faces"]:
-		var face: int = f["face"]
-		var t0: float = f["t0"]
-		var t1: float = f["t1"]
-		var wall: float = f["wall"]
-		_floor_f(face, t0, t1, O0 - 0.5, O1, L2)
-		_wall_f(face, t0, t1, O0 - 1.5, O0 - 0.5, L2, 4.0)       # the host's wall (it has no colliders)
-		var gaps: Array = []
-		if f.has("stub"):
-			var st: Dictionary = f["stub"]
-			var tc: float = st["t"]
-			gaps.append([tc - 2.2, tc + 2.2])
-			_floor_f(face, tc - 2.2, tc + 2.2, O1 - 0.6, O1 + float(st["len"]), L2)
-			for s: float in [-1.0, 1.0]:
-				_wall_f(face, minf(tc + s * 1.7, tc + s * 2.2), maxf(tc + s * 1.7, tc + s * 2.2), O1, O1 + float(st["len"]), L2)
-			_wall_f(face, tc - 2.2, tc + 2.2, O1 + float(st["len"]) - 0.5, O1 + float(st["len"]), L2)
-		for seg in _minus(t0, t1, gaps):
-			_wall_f(face, seg[0], seg[1], O1 - 0.5, O1, L2)
-		var ends: Array = f.get("ends", ["wall", "wall"])
-		for k in 2:
-			if String(ends[k]) == "join":
-				continue
-			var te: float = t0 if k == 0 else t1
-			_wall_f(face, minf(te, te + (0.5 if k == 0 else -0.5)), maxf(te, te + (0.5 if k == 0 else -0.5)), O0 - 0.5, O1, L2)
-		if f.has("shop"):
-			var ts: float = f["shop"]
-			_wall_f(face, ts - 6.2, ts + 6.2, wall - 0.5, wall + 1.1, L2, 6.0)
-		if f.has("stair"):
-			var st2: Dictionary = f["stair"]
-			var td: float = st2["t"]
-			var dir: float = st2["dir"]
-			var yl := L2 + STAIR_RISE
-			_floor_f(face, td - 3.0, td + 3.0, wall - 0.5, wall + 3.4, yl)
-			var pa := w3(face, td + dir * (3.0 + 5.4), wall + 1.1, L2)
-			var pb := w3(face, td + dir * 3.0, wall + 1.1, yl)
-			b.solid_ramp(pa, pb, 2.2, 0.5)
-			_wall_f(face, td - 3.0, td + 3.0, wall + 3.3, wall + 3.5, yl)
-			_wall_f(face, td - 3.0 - 0.2 if dir > 0 else td + 3.0, td - 3.0 if dir > 0 else td + 3.2, wall - 0.5, wall + 3.4, yl)
-			_wall_f(face, td - 3.0, td + 3.0, wall - 1.5, wall - 0.3, yl, 4.0)
-			# the stair's open side: a blocker beside it, from the walk up
-			var ta := td + dir * 3.0
-			var tb := td + dir * (3.0 + 5.4)
-			_wall_f(face, minf(ta, tb), maxf(ta, tb), wall + 2.2, wall + 2.4, L2, STAIR_RISE + RAIL_H)
-	for c in S.get("corners", []):
-		var sx: float = c[0]
-		var sd: float = c[1]
-		var x0 := minf(sx * O0, sx * O1)
-		var x1 := maxf(sx * O0, sx * O1)
-		var d0 := minf(sd * O0, sd * O1)
-		var d1 := maxf(sd * O0, sd * O1)
-		_floor_w(x0, x1, d0, d1, L2)
-		var xo := sx * O1
-		var do_ := sd * O1
-		_wall_w(minf(xo, xo - sx * 0.5), maxf(xo, xo - sx * 0.5), d0, d1, L2)
-		_wall_w(x0, x1, minf(do_, do_ - sd * 0.5), maxf(do_, do_ - sd * 0.5), L2)
-	for bl in S.get("blockers", []):
-		_wall_w(bl[0], bl[1], bl[2], bl[3], L2, 4.0)
-	for d: Dictionary in S.get("doors", []):
-		if not d.has("ledge"):
-			continue
-		var face: int = d["face"]
-		var lg: Array = d["ledge"]
-		var o: float = d["o"]
-		var y: float = d["y"]
-		_floor_f(face, lg[0], lg[1], o - 0.5, o + float(lg[2]), y)
-		_wall_f(face, lg[0], lg[1], o + float(lg[2]) - 0.5, o + float(lg[2]), y)
-		_wall_f(face, lg[0], float(lg[0]) + 0.5, o - 0.5, o + float(lg[2]), y)
-		_wall_f(face, float(lg[1]) - 0.5, lg[1], o - 0.5, o + float(lg[2]), y)
-		_wall_f(face, lg[0], lg[1], o - 1.5, o - 0.5, y, 4.0)
-	if S.has("lift"):
-		var l: Dictionary = S["lift"]
-		var face: int = l["face"]
-		var tc: float = l["t"]
-		var of_: float = l["front"]
-		# the housing blocks the walk where it stands; its slot is the cab's (blocked until a cab runs)
-		_wall_f(face, tc - LIFT_HW, tc + LIFT_HW, float(l["back"]), of_, L2, 6.0)
-		for y in l.get("ledges", []):
-			var ys := float(y)
-			var tl := tc - LIFT_HW - 3.0
-			var tr := tc + LIFT_HW + 3.0
-			_floor_f(face, tl, tr, of_ - 0.3, of_ + 4.2, ys)
-			_wall_f(face, tl, tr, of_ + 3.7, of_ + 4.2, ys)
-			_wall_f(face, tl, tl + 0.5, of_ - 0.3, of_ + 4.2, ys)
-			_wall_f(face, tr - 0.5, tr, of_ - 0.3, of_ + 4.2, ys)
-			_wall_f(face, tl, tr, of_ - 1.3, of_ - 0.3, ys, 4.0)
+func ramp(p0: Vector3, p1: Vector3, w: float, th := 0.5) -> void:
+	b.solid_ramp(p0, p1, w, th)
+
+
+# =============================================================================================
+# the lift dictionary (openworld/lift/lift.gd SPEC) from a lift part
+# =============================================================================================
+
+const LIFT_SLOT := Vector2(3.8, 2.6)   ## the slot's width and depth (the cab 2.6 x 3.1 x 2.3 fits)
+
+## The lift.gd SPEC of a lift part p on face f (host-local; a host-side actor or the core uses it).
+static func lift_dict(f, p: Dictionary, host := "foot") -> Dictionary:
+	var fr := _fr(f)
+	var tc: float = p["t"]
+	var front: float = p["front"]
+	var slot: Vector2 = p.get("slot", LIFT_SLOT)
+	var out: float = float(p.get("stand", 1.4))
+	var stops: Array = []
+	var names := ["L1", "L2", "L3", "L4"]
+	for s in p["stops"]:
+		var y: float = float(s["y"]) if s is Dictionary else float(s)
+		var nm: String = String(s.get("name", "")) if s is Dictionary else ""
+		if nm == "":
+			nm = names[clampi(OpenPlan.layer_at(y), 0, 3)] if absf(OpenPlan.layer_y(OpenPlan.layer_at(y)) - y) < 1.0 else "%.0f" % y
+		stops.append({"y": y, "name": nm, "stand": w3(fr, tc, front + out, y), "look": n3(fr)})
+	return {
+		"id": String(p.get("id", host + "_lift")),
+		"at": w3(fr, tc, front, 0.0),
+		"normal": n3(fr),
+		"slot": slot,
+		"bottom": float(p["y0"]),
+		"top": float(p["top"]),
+		"face_top": float(p["top"]) + 3.0,
+		"cab": p.get("cab", Vector3(2.6, 3.1, 2.3)),
+		"speed": float(p.get("speed", 10.0)),
+		"ramp": float(p.get("ramp", 6.0)),
+		"home": int(p.get("home", 0)),
+		"stops": stops,
+		"camera": p.get("camera", {"out": 26.0, "side": 9.0, "rise": 0.8, "lag": 0.8}),
+	}
+
+
+## THE ONE CALL for a host: the lift.gd SPEC of the (first, or id) lift part in a host spec.
+static func lift_spec(spec: Dictionary, id := "") -> Dictionary:
+	var fl: Array = spec.get("faces", [])
+	for i in fl.size():
+		var fd: Dictionary = fl[i]
+		for p in fd.get("parts", []):
+			var kind := String(p.get("kind", ""))
+			if kind == "lift" or kind.begins_with("lift/"):
+				if id == "" or String(p.get("id", "")) == id:
+					var f := norm_face(fd, i)
+					return lift_dict(f, p, String(spec.get("name", "foot")).to_lower().replace(" ", "_"))
+	return {}
+
+
+## Spawns a working lift (openworld/lift/lift.gd) under the region's root from its SPEC.
+func spawn_lift(d: Dictionary) -> void:
+	if b.mats.is_empty() or b.root == null:
+		return
+	var shim = _shim()
+	var node := Node3D.new()
+	node.set_script(LiftMod)
+	node.name = "foot_lift_" + String(d["id"])
+	b.root.add_child(node)
+	node.setup_lift(shim, _opts(), d)
+
+
+func _opts() -> Dictionary:
+	var o := {}
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--"):
+			var kv := a.substr(2).split("=", true, 1)
+			o[kv[0]] = kv[1] if kv.size() > 1 else "1"
+	return o
+
+
+var _shim_node = null
+
+func _shim():
+	if _shim_node == null:
+		_shim_node = Shim.new()
+		_shim_node.name = "foot_world"
+		_shim_node.mats = b.mats
+		b.root.add_child(_shim_node)
+	return _shim_node
 
 
 # =============================================================================================
@@ -964,16 +1195,16 @@ func _figures() -> void:
 	var figs: Array = S.get("figures", [])
 	if figs.is_empty() or OS.get_cmdline_user_args().has("--no-figures") or b.mats.is_empty():
 		return
-	var shim = WorldShim.new()
-	shim.name = "foot_world"
-	shim.mats = b.mats
-	b.root.add_child(shim)
+	var shim = _shim()
 	var i := 0
 	for m in figs:
+		var f := face(m[0])
+		if f.is_empty():
+			continue
 		var rig = PersonRig.new()
 		rig.name = "foot_figure_%d" % i
 		rig.setup(shim, {"coat": "#15191c", "trousers": "#121518", "shoes": "#0b0a09"})
-		rig.position = w3(int(m[0]), float(m[1]), float(m[2]), float(m[3]))
+		rig.position = w3(f, float(m[1]), float(m[2]), float(m[3]))
 		rig.rotation.y = deg_to_rad(float(m[4]))
 		b.root.add_child(rig)
 		i += 1

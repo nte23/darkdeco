@@ -278,6 +278,33 @@ func arc_col(p: Vector3, n: Vector3) -> Color:
 	return _mul(ARC_X if absf(n.x) > absf(n.z) else ARC, _amb(p.y) / _amb(ARC_TOP))
 
 
+## PUBLIC for the foot kit (foot/foot.gd, tower/regions/foot_shared.gd): the foot's stone against
+## the shaft (Callable(base, p, n) -> Color). Up to the arcade's top (ARC_TOP) it is the ARCADE's own
+## colour (arc_col: the palette colour pulled toward DEEP as ARC / ARC_X, times the gradient relative
+## to ARC_TOP), so the foot's piers in front of the arcade posts do not step; above it the shaft's
+## sky gradient (_amb) on the foot's palette colour. Faces looking up are TOP, down ARC_UNDER, as arc_col.
+func foot_stone(base: Color, p: Vector3, n: Vector3) -> Color:
+	if n.y > 0.5:
+		return TOP
+	if n.y < -0.3:
+		return ARC_UNDER
+	if p.y <= ARC_TOP:
+		var xf := absf(n.x) > absf(n.z)
+		return _mul(base.lerp(Plan.DEEP, 0.3 if xf else 0.35), _amb(p.y) / _amb(ARC_TOP))
+	return _mul(base, _amb(p.y))
+
+
+## PUBLIC for the foot kit: the heights where the shaft's stone bends (the gradient's knots, the
+## arcade's top, portal_y0()): a foot's faces are cut there.
+static func stone_cuts() -> Array:
+	var r: Array = []
+	for k in AMB_KNOTS:
+		r.append(float(k[0]))
+	r.append(ARC_TOP)
+	r.append(Plan.portal_y0())
+	return r
+
+
 ## The dark back plates of the arcade bays.
 func bay_col(_p: Vector3, n: Vector3) -> Color:
 	if n.y > 0.5:
