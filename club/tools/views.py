@@ -39,7 +39,7 @@ W, F, U0 = 1672.0, 1000.0, 530.0                     # = scripts/builder.gd
 
 # = club/plan.gd (only used to aim the cameras)
 HALF_FOOT = 56.0
-HALF_A = 52.0
+HALF_A = 50.0
 HALF_CORNICE = 60.0
 CORNICE_ABOVE = 80.0     # cornice top = L5 + 80
 REVEAL_STEP = 3.0
@@ -85,7 +85,7 @@ def views(gap, depth):
         ("top", tp, "the cornice and loggia from the south-west, slightly below"),
         ("gate", pose_for((0, gate + 30, -HALF_A), 0, 120), "THE GATE at L4 from 120 m: arch, reveals, court glow"),
         ("landing", (14.0, gate + 9.0, HALF_A + 40.0, -12, 6), "the landing: apron and court floor from a car's approach"),
-        ("shop_l2", pose_for((-40, layer_y(1, gap) + 12, -HALF_A), 15, 90), "L2: the tobacconist's ledge west of the gate"),
+        ("shop_l2", pose_for((-30, layer_y(1, gap) + 10, -HALF_A), 12, 80), "L2: the tobacconist and the speakeasy door west of the gate"),
         ("dock_l1", pose_for((0, layer_y(0, gap) + 20, HALF_A), 160, 110), "L1: the coal dock and the flue on the back"),
         ("lift_east", pose_for((HALF_A, gate, -20), -70, 200), "the lift slot on the east face"),
         ("foot", pose_for((0, layer_y(0, gap) - 60, 0), 30, HALF_FOOT + 260), "the trunk and buttresses from ~260 m"),

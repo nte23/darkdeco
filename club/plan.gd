@@ -8,49 +8,68 @@ extends RefCounted
 ##
 ## DESIGN
 ##   name / purpose ......... THE QUORUM, a members' club. No name on the building, only a bronze
-##                            Q medallion (10 m) in the gate arch's keystone. "Members only.
+##                            Q medallion (10 m) over the gate's inner arch. "Members only.
 ##                            Minutes never kept."
 ##   lore (two lines) ....... The men who own the city (mayor, commissioner, judges, the casino's,
 ##                            VALMONT's and the newspaper's owners) dine here in private rooms; cars
 ##                            drive in through the gate so nobody sees who arrives. After midnight
 ##                            the cellar is a speakeasy behind a tobacconist's shop, the detective's
 ##                            way in (speakeasy -> service lift -> the loggia: who dined with whom).
-##   silhouette ............. THE MONOLITH UNDER ONE CORNICE: one sheer, almost blind square block
-##                            (+-52) with NO setback, from L1 to 380, capped by one massive
-##                            overhanging cornice slab (to +-60, 380 .. 396) on a continuous two-
-##                            step bed (no separate corbels: NOTES.md decision 2). The only building of the street that does not step. Below
-##                            L1 a broader trunk (+-56) with two buttresses a face into the haze.
-##   signature features ..... 1. the monolith itself: blind stone, a strong height ramp, lighter
-##                               edge strips on the corners; two faces without openings above L2.
-##                            2. the cornice: one giant shadow band 8 m out.
-##                            3. THE LOGGIA under it: five tall narrow lit openings on the front,
-##                               three round the corner on the local-west face, a free square pier
-##                               at the corner; lit warm from inside: the "lantern" of the crown.
-##                            4. the GATE ARCH (40 x 76, three reveals) with its drive-in court
-##                               glowing at the back; the Q medallion in the keystone (later pass).
-##   human-scale places ..... a. THE GATE, L4 (rich door, layer_y(3)), front (local SOUTH = world
-##                               EAST): the arch, two pylons flanking it, an 8 m apron slab with
-##                               rails on its side edges, the court behind (28 wide x 24 deep,
-##                               coffered soffit at L4 + 60), the members' door 6 x 12 at its back
-##                               under a lit glass column 6 x 30.
+##   silhouette ............. A FLORENTINE PALAZZO BLOCK UNDER ONE GIANT CORNICE: one broad, sheer,
+##                            almost blind square block (+-50, FLUSH corners: no corner pylons, no
+##                            reveal joints; that is BOURSE's vocabulary), from L1 to 380, capped by a
+##                            massive cornicione (to +-60: 10 m overhang, 380 .. 396) on a two-step
+##                            bed; just under it the LOGGIA as one continuous dark-and-gold belt on
+##                            both street faces. One strong horizontal at L5 (the band course over
+##                            the gate). Below L1 a heavier trunk (+-56) on a plinth (+-58) with two
+##                            broad stepped buttresses a face into the haze. Top 396, wide and low
+##                            against BOURSE (480, slender, stepped lid): the street's squat cube.
+##   signature features ..... 1. the monolith: blind stone, the strongest height ramp of the row, a
+##                               clear face step (E/W faces lighter), thin edge strips on the corners.
+##                            2. the cornice: one giant shadow band 10 m out, 16 m tall, its soffit
+##                               and the 24 m painted shadow under it the darkest stone.
+##                            3. THE LOGGIA: five broad openings (11 m, palazzo rooms, not belfry
+##                               slots) on 5.25 m piers from corner pier to corner pier (+-38), on
+##                               BOTH the front and the local-west face, symmetric about the gate,
+##                               the free square corner pier between them; a balcony course at the
+##                               floor; lit warm from inside: the crown's "lantern".
+##                            4. THE GATE: a deco portal, two SQUARE-headed reveals (40 x 72 to the
+##                               L5 band, 34 x 66) and ONE round inner arch (28 wide, crown L4 + 60)
+##                               with the drive-in court glowing behind; two pylons flanking it from
+##                               L3 up through the band to the loggia sill.
+##   human-scale places ..... a. THE GATE, L4 (rich door, gate_y()), front (local SOUTH = world EAST):
+##                               the portal, the pylons, an 8 m apron slab 44 wide (kerbs on its side
+##                               edges), the court behind (28 wide x 24 deep, soffit at L4 + 60), the
+##                               members' door 6 x 12 at its back under a lit glass column 6 x 30.
 ##                            b. THE LANDING = the court floor: a clear 16 x 10 bay (court_bay()),
-##                               roofed, walled on three sides; the open edge is the arch.
+##                               roofed, walled on three sides; the open edge is the inner arch.
+##                               Fallback: the apron (44 x 8). Speeder approach untested.
 ##                            c. THE TOBACCONIST + speakeasy door, L2, front, west of the gate: a
-##                               shop recess 12 x 10 on a railed ledge 20 x 8 on coved corbels.
+##                               shop recess 12 x 10 (SHOP_X) and the door beside it (SPEAKEASY_X) on
+##                               a railed ledge 20 x 8 (LEDGE_X) on stepped corbels.
 ##                            d. THE COAL AND CELLAR DOCK, L1, back (local NORTH = world WEST): a
-##                               hooded bay 20 x 12, a deck 24 x 8 on truss brackets; the kitchen
-##                               flue rises above it as one broad channel to a blunt head under the
-##                               cornice (the back's one composition).
+##                               hooded bay 20 x 12, a deck 24 x 8 on brackets; the kitchen flue
+##                               rises above it as one broad channel to a blunt head under the
+##                               cornice (the back's one composition). The trunk's top forms a
+##                               4.5 m ledge round the block at L1 (the way from the dock to the lift).
 ##                            e. THE LOGGIA floor at loggia_floor_y() (members at the balustrade).
+##                            f. THE LIFT landings (east face): ledges 12 x 4 at L2, L4, the loggia.
 ##   what is lit ............ the loggia (both faces), the court (door, glass column, its walls and
-##                            soffit), later: the grille, the medallion's uplight, two torcheres on
-##                            the apron, the tobacconist and the speakeasy lamp, the dock lamp, the
-##                            skylight (dim), the lift cab, ONE pair of window runs (east face).
-##                            The least lit hero of the row on purpose, well under the casino.
+##                            soffit), the tobacconist; the roof lantern (from above only, dim);
+##                            later: the grille, the medallion's uplight, two torcheres on the apron,
+##                            the speakeasy lamp, the dock lamp, the lift cab, ONE pair of window
+##                            runs (east face). The least lit hero of the row, under the casino.
 ##   downstairs ............. L2: tobacconist + unmarked speakeasy door (front). L1: coal and
-##                            cellar dock (back). Trunk: plain, two buttresses a face.
+##                            cellar dock (back). Trunk: plain, plinth, two buttresses a face.
 ##   the lift ............... ONE dark slot 8 x 4 on the local-EAST face (world NORTH), lift_slot(),
-##                            stops L1 (dock), L2 (speakeasy), L4 (court service door), the loggia.
+##                            lift_spec(); stops LIFT_STOPS: L1 (trunk ledge, from the dock round
+##                            the north-east corner), L2 (landing; inside: the speakeasy), L4
+##                            (landing; inside: a staff corridor west along d -20 to the court's
+##                            east wall, a service door at x +14: NAV NOTE ONLY, never a solid),
+##                            the loggia floor (landing; inside: the gallery's east end).
+##   keep-outs .............. keepouts() (local AABBs x, y, d; the owner part named): the arch
+##                            approach, the court bay, the apron's open front edge, the dock deck and
+##                            van bay, the L2 ledge's walk strip, the lift slot and its stands.
 ##   parts and seams ........ see PARTS below.
 ##
 ## AXES (as in the open world): x east, d = depth NORTH, world z = -d, y up. The building's axis is
@@ -63,14 +82,15 @@ extends RefCounted
 ## Top: cornice_y1() = L5 + 80 = 396 (below VALMONT's grand terrace at L6).
 ##
 ## SIZE: lot 120 m; solids inside +-60. Add-ons into the canyons (all faces are on 30 m side
-## canyons here): at most 8 m: the apron (front), the L2 ledge (front), the dock deck (back).
+## canyons here): at most 8 m: the apron (front), the L2 ledge (front), the dock deck (back);
+## the lift landings 4 m (east).
 ##
 ## PARTS (one region file and one owner each; flat seams; each closes its own top and bottom):
-##   foot   ground_y() .. foot_y1() (= L1)     trunk + buttresses               regions/massing.gd FOOT
-##   block  L1 .. loggia_y0() (332)            the sheer block, the gate arch and court, pylons,
-##                                             the L2 shop, the dock and flue, the lift slot       BLOCK
-##   top    loggia_y0() .. cornice_y1()         the loggia, the beam, corbels, cornice, inward roof,
-##                                             skylight                                            TOP
+##   foot   ground_y() .. foot_y1() (= L1)     plinth, trunk, buttresses, dock deck   regions/massing.gd FOOT
+##   block  L1 .. loggia_y0() (332)            the sheer block, base course, L5 band, the gate
+##                                             portal and court, pylons, apron, the L2 shop and
+##                                             ledge, the dock and flue, the lift slot + landings  BLOCK
+##   top    loggia_y0() .. cornice_y1()         the loggia, the bed, cornice, inward roof, lantern  TOP
 ##   front  add-ons (later pass): grille leaves, apron rails, torcheres, medallion, shop front.
 ##   Until the split, all of them are sections of regions/massing.gd (helpers in club/solid.gd).
 
@@ -89,6 +109,7 @@ const LIT := Color("#d08e4d")         ## warm strips and windows (amber only as 
 const LIT_HOT := Color("#f6c27a")     ## the brightest light
 const EDGE := Color("#6f8b93")        ## the light the thin edge strips lean toward
 const TEAL := Color("#3c5764")        ## the city's haze teal: the stone's light end
+const FACE_STEP := 1.16              ## east / west faces this much lighter, after the teal lerp
 
 ## Layers (indices into OpenPlan.layer_y).
 const DOCK_LAYER := 0          ## L1: the coal dock, the foot | block seam
@@ -97,16 +118,22 @@ const GATE_LAYER := 3          ## L4: THE RICH DOOR, the court, the landing
 const TOP_LAYER := 4           ## L5: the cornice is measured from here
 
 ## Half widths (m).
-const HALF_FOOT := 56.0        ## the trunk ground .. L1
-const BUTTRESS_W := 10.0       ## two a face, centred at +-BUTTRESS_T
+const HALF_FOOT := 56.0        ## the trunk ground .. L1 (its top is a 4.5 m ledge round the block)
+const HALF_PLINTH := 58.0      ## the plinth at the trunk's foot ...
+const PLINTH_H := 100.0        ## ... ground .. ground + 100
+const BUTTRESS_W := 14.0       ## two a face, centred at +-BUTTRESS_T
 const BUTTRESS_T := 28.0
-const BUTTRESS_OUT := 4.0      ## proud of the trunk (to +-60)
-const HALF_A := 52.0           ## THE BLOCK (fly_cam.gd and views.py aim with it)
-const CORNER_W := 12.0         ## the corner pylons of the block (= the loggia's free corner pier): the monolith's verticals ...
-const CORNER_OUT := 3.0        ## ... stand this far proud of it
+const BUTTRESS_OUT := 4.0      ## proud of the trunk (to +-60) up to the first step ...
+const BUTTRESS_STEP_F := 0.667 ## ... (fraction of ground .. L1), then half as proud ...
+const BUTTRESS_END_F := 0.911  ## ... dying into the trunk here
+const HALF_A := 50.0           ## THE BLOCK (fly_cam.gd and views.py aim with it); corners FLUSH
+const CORNER_W := 12.0         ## the loggia's free corner pier (and the plain stone at each corner)
 const BASE_H := 10.0           ## the block's base course at L1, BASE_OUT proud
 const BASE_OUT := 1.5
-const HALF_CORNICE := 60.0     ## the cornice slab: 8 m overhang
+const BAND_H := 6.0            ## THE BAND COURSE at L5 (the gate's lintel line), round all four faces
+const BAND_OUT := 1.5
+const HALF_CORNICE := 60.0     ## the cornice slab: 10 m overhang
+const BED_OUT := Vector2(3.0, 6.0)   ## the two steps of the bed under the cornice, out from the block
 
 ## Heights above / below the top layer (L5).
 const CORNICE_ABOVE := 80.0    ## cornice top = L5 + 80 = 396
@@ -115,41 +142,46 @@ const LOGGIA_H := 48.0         ## the loggia part: 332 .. 380 (sill, openings, b
 const LOGGIA_SILL := 6.0       ## 332 .. 338: the balustrade course; the loggia floor is at 338
 const LOGGIA_BEAM := 10.0      ## 370 .. 380: the heavy beam under the cornice (in the cornice's painted shadow)
 const LOGGIA_DEPTH := 10.0     ## the gallery, measured from the block face
-const LOGGIA_OPEN_W := 6.0     ## opening width (brief: 4; 6 so it reads at 600 m)
-const LOGGIA_PIER_W := 5.0
+const LOGGIA_OPEN_W := 11.0    ## opening width (brief: 4; 11 so it reads as a gallery of rooms)
 const LOGGIA_PIER_D := 2.5     ## the piers' depth from the face (shallow: the glow shows from 45 deg)
-const LOGGIA_FRONT_N := 5      ## openings on the front (from the local-west corner eastward)
-const LOGGIA_WEST_N := 3       ## openings on the local-west face (from the south corner north)
-const CORBEL_W := 6.0          ## UNUSED since pass 1 (teeth read as a castle; NOTES.md 2) ...
-const CORBEL_T := [-36.0, -18.0, 0.0, 18.0, 36.0]
-const CORBEL_H := 10.0         ## ... two steps, the beam's height
+const LOGGIA_FRONT_N := 5      ## openings on the front, corner pier to corner pier
+const LOGGIA_WEST_N := 5       ## openings on the local-west face, the same span
+const BALCONY_OUT := 1.5       ## the balcony course at the loggia floor, proud ...
+const BALCONY_H := 2.0         ## ... and tall
 const ROOF_DROP := 10.0        ## the four roof planes fall inward from the cornice top ...
-const HALF_SKYLIGHT := 15.0    ## ... to the lead skylight 30 x 30
+const HALF_LANTERN := 15.0     ## ... to the glass lantern 30 x 30 ...
+const LANTERN_H := 4.0         ## ... a low flat-topped glass box (seen only from above)
+const LANTERN_MULLION := 5.0   ## its mullion spacing
 
-## THE GATE (front, L4): a round arch in three reveals, the court behind.
-const ARCH_W := 40.0           ## outer opening; the reveals step in REVEAL_STEP a side ...
-const ARCH_H := 76.0           ## ... crown above the door layer; spring = crown - ARCH_W / 2
-const REVEAL_STEP := 3.0       ## each reveal 3 m narrower a side and 3 m deeper
-const REVEALS := 3
-const COURT_W := 28.0          ## = ARCH_W - 2 x (REVEALS - 1) x REVEAL_STEP
-const COURT_D := 24.0          ## behind the last reveal
-const COURT_H := 60.0          ## the coffered soffit at L4 + 60
+## THE GATE (front, L4): two square-headed reveals and one round inner arch; the court behind.
+const ARCH_W := 40.0           ## outer opening; the reveals step in REVEAL_STEP a side and back
+const REVEAL_STEP := 3.0
+const REVEALS := 3             ## reveal 0 and 1 square-headed, reveal 2 the round inner arch
+const REVEAL_DROP := 6.0       ## reveal 1's head this far under reveal 0's (= the L5 band)
+const COURT_W := 28.0          ## = ARCH_W - 2 x (REVEALS - 1) x REVEAL_STEP = the inner arch's span
+const COURT_D := 24.0          ## behind the inner arch
+const COURT_H := 60.0          ## the court soffit at L4 + 60 = the inner arch's crown
 const BAY := Vector2(16.0, 10.0)   ## the clear landing bay on the court floor (x, d)
 const DOOR := Vector2(6.0, 12.0)   ## the members' door at the court's back wall ...
 const COLUMN := Vector2(6.0, 30.0) ## ... and the lit glass column above it
-const PYLON_W := 8.0           ## two pylons flanking the arch, L2 .. loggia_y0()
-const PYLON_GAP := 2.0         ## between the arch's outer edge and the pylon
-const PYLON_OUT := 1.5
-const APRON_W := 44.0          ## the doorstep slab in front of the arch, L4
+const PYLON_W := 8.0           ## two pylons flanking the portal, L3 .. loggia_y0()
+const PYLON_GAP := 2.0         ## between the portal's outer edge and the pylon
+const PYLON_OUT := 2.5         ## proud of the block (1 m proud of the L5 band)
+const PYLON_LAYER := 2         ## L3: the pylons start here (clear of the L2 shop)
+const APRON_W := 44.0          ## the doorstep slab in front of the portal, L4
 const APRON_OUT := 8.0
 const APRON_T := 3.0           ## its thickness; two stepped brackets under it
+const BRACKET_A := 9.0         ## every stepped bracket under a slab: the upper step this tall ...
+const BRACKET_B := 18.0        ## ... the lower step ending this far under the slab's underside
 
-## THE TOBACCONIST (front, L2), west of the gate.
-const SHOP_X := Vector2(-48.0, -36.0)  ## the shop recess (x range); the speakeasy door east of it
+## THE TOBACCONIST (front, L2), west of the gate, clear of the pylons (which start at L3).
+const SHOP_X := Vector2(-38.0, -26.0)  ## the shop recess (x range)
+const SPEAKEASY_X := Vector2(-24.0, -21.0)  ## the unmarked speakeasy door, east of the shop
 const SHOP_H := 10.0
 const SHOP_DEPTH := 3.0
-const LEDGE_X := Vector2(-50.0, -30.0) ## the railed ledge 20 x 8 at L2
+const LEDGE_X := Vector2(-40.0, -20.0) ## the railed ledge 20 x 8 at L2
 const LEDGE_OUT := 8.0
+const LEDGE_T := 3.0
 
 ## THE COAL AND CELLAR DOCK (back, L1) and the flue.
 const DOCK_BAY_W := 20.0
@@ -158,15 +190,20 @@ const DOCK_BAY_DEPTH := 6.0
 const HOOD_OUT := 4.0
 const DOCK_DECK_W := 24.0
 const DOCK_DECK_OUT := 8.0
+const DOCK_DECK_T := 2.0
 const FLUE_W := 12.0
 const FLUE_OUT := 3.0
 const FLUE_HEAD_W := 16.0
 const FLUE_HEAD_OUT := 5.0
 const FLUE_HEAD_H := 16.0      ## the blunt head under the loggia part's seam
 
-## THE LIFT: one slot on the local-east face (+x), d range LIFT_D, LIFT_DEPTH deep.
+## THE LIFT: one slot on the local-east face (+x), d range LIFT_D, LIFT_DEPTH deep; landings.
 const LIFT_D := Vector2(-24.0, -16.0)
 const LIFT_DEPTH := 4.0
+const LIFT_STOPS := [0, 1, 3]  ## layer indices (L1, L2, L4); the loggia floor is the last stop
+const LIFT_LANDING := Vector2(12.0, 4.0)   ## (d length, x out) of the landings at L2, L4, loggia
+const LIFT_LANDING_T := 2.0
+const LIFT_HEAD := 8.0         ## the slot runs this far over the top stop (the cab stands in it)
 
 
 static func ground_y() -> float:
@@ -216,12 +253,31 @@ static func loggia_open_y1() -> float:
 	return cornice_y0() - LOGGIA_BEAM
 
 
+## THE BAND COURSE at L5: the outer reveal's head.
+static func band_y0() -> float:
+	return OpenPlan.layer_y(TOP_LAYER)
+
+
+static func band_y1() -> float:
+	return band_y0() + BAND_H
+
+
+static func pylon_y0() -> float:
+	return OpenPlan.layer_y(PYLON_LAYER)
+
+
+## Head of square reveal k (0, 1); the inner round arch's crown is court_top_y().
+static func reveal_head_y(k: int) -> float:
+	return band_y0() - REVEAL_DROP * k
+
+
+## The inner round arch: crown = the court soffit, spring = crown - half span.
 static func arch_crown_y() -> float:
-	return gate_y() + ARCH_H
+	return court_top_y()
 
 
 static func arch_spring_y() -> float:
-	return arch_crown_y() - ARCH_W * 0.5
+	return arch_crown_y() - COURT_W * 0.5
 
 
 static func court_top_y() -> float:
@@ -251,14 +307,103 @@ static func court_bay() -> Rect2:
 
 
 ## The loggia openings: [[t0, t1], ...] along the face's own t; front: x from the west corner
-## eastward; west face: d from the south corner northward. The first pier is the free corner pier.
-static func loggia_openings(n: int) -> Array:
+## eastward; west face: d from the south corner northward. n openings of LOGGIA_OPEN_W spread
+## evenly over t0 .. t1 (default: corner pier to corner pier, +-38), so the row is symmetric
+## about the gate's axis; the piers between come out (span - n * w) / (n - 1) = 5.25 m.
+static func loggia_openings(n: int, t0: float = -HALF_A + CORNER_W, t1: float = HALF_A - CORNER_W) -> Array:
 	var out := []
-	var t := -HALF_A + CORNER_W
+	var pier := (t1 - t0 - n * LOGGIA_OPEN_W) / maxf(n - 1, 1)
+	var t := t0
 	for i in n:
 		out.append([t, t + LOGGIA_OPEN_W])
-		t += LOGGIA_OPEN_W + LOGGIA_PIER_W
+		t += LOGGIA_OPEN_W + pier
 	return out
+
+
+## THE LIFT. The slot in local (x, y, d): x from the face inward LIFT_DEPTH, d LIFT_D, L1 .. loggia floor.
+static func lift_slot() -> AABB:
+	return AABB(Vector3(HALF_A - LIFT_DEPTH, foot_y1(), LIFT_D.x),
+		Vector3(LIFT_DEPTH, lift_top_y() - foot_y1(), LIFT_D.y - LIFT_D.x))
+
+
+## The slot's head: the cab's height over the top stop.
+static func lift_top_y() -> float:
+	return loggia_floor_y() + LIFT_HEAD
+
+
+## The stop heights: LIFT_STOPS layers, then the loggia floor.
+static func lift_stop_ys() -> Array:
+	var out := []
+	for i in LIFT_STOPS:
+		out.append(OpenPlan.layer_y(i))
+	out.append(loggia_floor_y())
+	return out
+
+
+## The SPEC for openworld/lift/lift.gd (node-local x, y, z; z = -d), in the shape of
+## exchange/plan.gd lift_spec(). Stands 3 m out from the east face, on the trunk ledge (L1) or on
+## the landings (L2, L4, loggia), looking east into the side canyon.
+static func lift_spec() -> Dictionary:
+	var dc := (LIFT_D.x + LIFT_D.y) * 0.5
+	var names := ["COAL DOCK", "TOBACCONIST", "THE COURT", "THE LOGGIA"]
+	var ys := lift_stop_ys()
+	var stops: Array = []
+	for k in ys.size():
+		stops.append({"y": ys[k], "name": names[k], "stand": Vector3(HALF_A + 3.0, ys[k], -dc),
+			"look": Vector3(1, 0, 0), "zone": 2.0})
+	return {
+		"id": "quorum",
+		"at": Vector3(HALF_A, 0.0, -dc),
+		"normal": Vector3(1, 0, 0),
+		"slot": Vector2(LIFT_D.y - LIFT_D.x, LIFT_DEPTH),
+		"bottom": foot_y1(),
+		"top": lift_top_y(),
+		"face_top": loggia_y0(),
+		"cab": Vector3(6.0, 4.0, 3.2),
+		"speed": 6.0, "ramp": 2.0, "home": 0,
+		"stops": stops,
+		"camera": {"out": 26.0, "side": 10.0, "rise": 3.0, "lag": 0.25},
+	}
+
+
+## The lift landings (L2, L4, the loggia floor) in local (x, y, d): slabs on the east face.
+static func lift_landings() -> Array:
+	var out := []
+	var dc := (LIFT_D.x + LIFT_D.y) * 0.5
+	var ys := lift_stop_ys()
+	for k in range(1, ys.size()):
+		out.append(AABB(Vector3(HALF_A, ys[k] - LIFT_LANDING_T, dc - LIFT_LANDING.x * 0.5),
+			Vector3(LIFT_LANDING.y, LIFT_LANDING_T, LIFT_LANDING.x)))
+	return out
+
+
+## KEEP-OUTS: local AABBs (x, y, d) nothing solid may enter except the owner part named.
+##   arch_approach (front.gd: nothing; grille leaves fold within 1.5 m of the reveals, outside it)
+##   court_bay     (nav: the car's clear bay, 8 m tall)
+##   apron_edge    (front.gd: only the kerb and two low marker lamps; the car's way in)
+##   dock          (lower pass: the deck's walk + the van bay in front of the hooded door)
+##   ledge_walk    (lower pass: the L2 ledge's walk strip; rails only on its outer edge)
+##   lift          (the lift module: the slot and a 3 m stand zone at each stop)
+static func keepouts() -> Dictionary:
+	var g := gate_y()
+	var ri := ARCH_W * 0.5 - 1.5
+	var cb := court_bay()
+	var ao := -HALF_A - APRON_OUT
+	var dk := DOCK_DECK_W * 0.5
+	var sl := lift_slot()
+	var dc := (LIFT_D.x + LIFT_D.y) * 0.5
+	var ys := lift_stop_ys()
+	var lift := [sl]
+	for y in ys:
+		lift.append(AABB(Vector3(HALF_A, y, dc - 3.0), Vector3(3.0, 3.0, 6.0)))
+	return {
+		"arch_approach": AABB(Vector3(-ri, g, ao - 12.0), Vector3(ri * 2.0, reveal_head_y(1) - g, court_d1() - ao + 12.0)),
+		"court_bay": AABB(Vector3(cb.position.x, g, cb.position.y), Vector3(cb.size.x, 8.0, cb.size.y)),
+		"apron_edge": AABB(Vector3(-APRON_W * 0.5, g, ao), Vector3(APRON_W, 4.0, 1.5)),
+		"dock": AABB(Vector3(-dk, dock_y(), HALF_A - DOCK_BAY_DEPTH), Vector3(dk * 2.0, DOCK_BAY_H, DOCK_BAY_DEPTH + DOCK_DECK_OUT)),
+		"ledge_walk": AABB(Vector3(LEDGE_X.x, shop_y(), -HALF_A - LEDGE_OUT + 1.0), Vector3(LEDGE_X.y - LEDGE_X.x, 3.0, LEDGE_OUT - 1.0)),
+		"lift": lift,
+	}
 
 
 ## The unlit stone's height ramp (Light.stone stops [y, extra brightness]): the strongest ramp of
@@ -269,11 +414,17 @@ static func stone_lift() -> Array:
 
 ## The unlit stone at point p with outward normal n, for a base colour (WALL / WALL_X / PIER).
 ## Faces looking up or down are DEEP.
+## Faces looking up or down blend to DEEP smoothly (curved soffits have no hard break); faces
+## looking east / west get FACE_STEP after the teal lerp, so the step between the faces survives it.
 static func stone_col(base: Color, p: Vector3, n: Vector3) -> Color:
-	if absf(n.y) > 0.5:
+	var up := absf(n.y)
+	if up > 0.8:
 		return DEEP
 	var c := Light.stone(base, n, p.y, stone_lift(), 1.0)
-	return c.lerp(TEAL, Light._ramp(teal_mix(), p.y))
+	c = c.lerp(TEAL, Light._ramp(teal_mix(), p.y))
+	if absf(n.x) > absf(n.z):
+		c = Color(c.r * FACE_STEP, c.g * FACE_STEP, c.b * FACE_STEP)
+	return c.lerp(DEEP, smoothstep(0.3, 0.8, up))
 
 
 ## How far the stone leans toward the haze teal with height (as THE COURIER's body): almost none

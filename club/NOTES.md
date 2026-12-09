@@ -4,58 +4,76 @@ Brief: `C:/code/darkdeco/screenshots/citypass/_data/street/club.md` (row: `BIBLE
 Design and every shared number: `club/plan.gd` (DESIGN block at the top). Style rules:
 `.agents/skills/darkdeco-style/SKILL.md`. Builder guide: `docs/BUILDING_GUIDE.md`.
 
-## State after pass 1 of 6 (plan and massing)
+## State after pass 1 of 6 (plan and massing, after the judges' fix round)
 
 - `plan.gd`: the design, all dimensions, the seams (`foot_y1()` = L1, `loggia_y0()` = 332),
-  the rich door at `gate_y()` = L4, the arch / reveals / court functions, the loggia openings,
-  the stone ramp (`stone_lift()` + `teal_mix()`, the strongest of the row: it is the monolith's
-  only ornament).
+  the rich door at `gate_y()` = L4, the band course at L5 (`band_y0()`), the portal / court
+  functions, the loggia openings (spread over a span), the stone ramp (`stone_lift()` +
+  `teal_mix()` + `FACE_STEP`), `lift_slot()`, `lift_stop_ys()`, `lift_spec()` (shape of
+  exchange/plan.gd), `lift_landings()`, `keepouts()`.
 - `solid.gd`: a small cell-grid solid builder (ordered boxes, air boxes cut recesses, the outer
-  skin emitted with explicit normals; always closed). Use it for every new box-made part.
-  `KEEP` (255) reserves cells that a hand-built solid fills (the arch spandrels).
-  `light_zone()` subdivides faces only near the light sources (build-time budget).
-- `regions/massing.gd`: all parts as three sections (FOOT / BLOCK / TOP), the arch by hand,
-  the inward roof by hand; two lit signature elements: the loggia's glowing back walls and the
-  court's door + glass column, each with painted falloff (`tower/light.gd` area sources).
-- `tools/views.py`: aimed at a 396 m top; place views `gate`, `landing`, `shop_l2`, `dock_l1`,
-  `lift_east`, `roof` added.
-- Checks of the m5 run: 15 views ok, log errors/warnings 0, inside check 0 magenta pixels,
-  `massing` built in 851 ms (42 855 verts).
+  skin emitted with explicit normals; always closed). `KEEP` (255) reserves cells that a
+  hand-built solid fills (the round inner arch). `light_zone()` subdivides faces only near light.
+- `regions/massing.gd`: all parts as three sections (FOOT / BLOCK / TOP), the inner arch by hand,
+  the inward roof and its lantern by hand; two lit signature elements: the loggia's glowing back
+  walls and the court's door + glass column, with painted falloff (`tower/light.gd`).
+- `tools/views.py`: aimed at HALF_A 50 and a 396 m top; place views `gate`, `landing`,
+  `shop_l2`, `dock_l1`, `lift_east`, `roof`.
+- Checks of the m6 run: 15 views ok, log errors/warnings 0, inside check 0 magenta pixels,
+  `massing` built in 1049 ms (73 422 verts). Face step measured on m6_corner_full (west face vs
+  front, plain wall): y300 (48,70,79) vs (41,58,67); y420 (42,62,70) vs (35,51,58); y600
+  (38,56,63) vs (32,47,53); y800 (33,49,55) vs (28,42,47): 5-12 levels.
 
 ## Decisions taken where the brief was open or had to bend
 
-1. CORNICE 16 m (380..396), not 12 (384..396): at 12 m the cap vanished at 600 m. Top stays 396.
-2. NO SEPARATE CORBELS: five 6 m teeth a face under the cornice read as machicolations (the
-   rejected "castle"). Replaced by a continuous two-step bed (out 3.5 / ~6 m) over the loggia
-   beam, in the cornice's painted shadow (`_shadow()`: stone darkens toward the cornice over
-   24 m). Later passes: do not bring back rows of teeth.
-3. CORNER PYLONS 12 m wide, 3 m proud, L1 .. cornice, with lighter edge strips at both edges:
-   the monolith's strong verticals (the brief's "edge strips doing all the work" was not enough;
-   the block read as a grey box). The loggia's free corner pier is the south-west pylon.
-4. LOGGIA openings 6 m wide (brief 4), piers 5 m, pier depth 2.5 m (brief implied 4+) so the
-   glow shows from 45 deg. Five on the front (x -40..10), three on the west face (d -40..-12).
-5. GATE PYLONS: two 8 m pylons 1.5 m proud flanking the arch, L2 .. the seam (the contract's
-   "pylons" in the giant composition).
-6. BASE COURSE: a 10 m band 1.5 m proud at L1 (the block's foot over the trunk's ledge).
-7. The reveals share one spring line (300); crowns 320 / 317 / 314. The court ceiling is at
-   L4 + 60 = 304, so a lunette (304 .. 314) closes the inner arch over the court: the place for
-   the lit fanlight / grille head and the medallion's glow.
-8. The tobacconist sits WEST of the gate (local x -48..-36), seen first from the Kreuzung place
-   (world south). The L2 ledge is x -50..-30.
-9. Lift slot on the east face at d -24..-16 (toward the front, so the street corner sees the cab),
-   L1 .. the loggia floor (338).
+1. CORNICE 16 m (380..396), not 12: at 12 m the cap vanished at 600 m. Top stays 396.
+   Overhang 10 m from the block (+-50 to +-60), bed steps 3 / 6 m, its soffit DEEP and the 24 m
+   painted shadow under it at 85 % toward DEEP.
+2. NO SEPARATE CORBELS: five teeth a face read as machicolations (the rejected "castle"). A
+   continuous two-step bed instead. Later passes: do not bring back rows of teeth.
+3. NO CORNER PYLONS (fix round): proud light corner pylons parted from the box are BOURSE's
+   vocabulary; THE QUORUM keeps FLUSH corners with thin edge strips only (the brief's "edge
+   strips doing all the work"), and the face step (FACE_STEP 1.16 on E/W faces, after the teal
+   lerp) carries the depth. Do not add corner pylons or full-height reveals in later passes.
+4. LOGGIA (fix round): five openings 11 m wide (brief 4: belfry slots read as a campanile) on
+   5.25 m piers, corner pier to corner pier (+-38), on BOTH street faces (brief: 3 on the west;
+   five so the belt reads all round the corner from the Kreuzung place), symmetric about the gate.
+   A balcony course (1.5 proud, 2 m) at the loggia floor along both faces.
+5. GATE (fix round): a deco portal, not a church portal: reveal 0 square-headed 40 x 72 (L4 ..
+   the L5 band), reveal 1 square 34 x 66, ONE round inner arch 28 wide, crown L4 + 60 = the court
+   soffit (spring L4 + 46). The brief's 76 m arch became 72 to sit under the L5 band.
+6. BAND COURSE at L5 (316 .. 322, 1.5 proud) round all four faces: the gate's lintel line and the
+   one strong horizontal that stops the shaft reading as one belfry tower.
+7. GATE PYLONS: 8 m, 2.5 proud, from L3 (not L2, so the shop is free) up through the band to the
+   loggia sill.
+8. TOBACCONIST at x -38..-26 (12 m, brief 14), speakeasy door x -24..-21, ledge x -40..-20 at L2.
+9. LIFT on the east face at d -24..-16, L1 .. loggia floor + 8. Stops L1 (the trunk's 4.5 m top
+   ledge, reached from the dock round the north-east corner), L2, L4, the loggia floor, each on a
+   12 x 4 landing ledge. Inside routes are NAV NOTES only (L4: a staff corridor west along d -20
+   to a service door in the court's east wall at x +14).
+10. ROOF: four inward planes in two DEEP tones (N/S DEEP, E/W DEEP 12 % toward teal), thin lighter
+    hip lines, and a low flat-topped glass lantern 30 x 30 x 4 with dark mullions every 5 m (seen
+    only from above, e.g. from VALMONT's L6 terrace).
+11. FOOT: plinth +-58 (ground .. ground + 100), trunk +-56, buttresses 14 m wide, to +-60 up to
+    BUTTRESS_STEP_F, then half as proud to BUTTRESS_END_F. The dock deck projects 8 m from the
+    trunk face (to 64: 4 m into the canyon).
 
 ## Open points (for the owner / the judges)
 
-- Corner pylons and gate pylons are an addition to the brief's "blind monolith"; if the owner
-  wants it purer, reduce CORNER_OUT to 1.5 first.
-- The landing is the court (roofed). Whether the speeder can fly in under a 60 m soffit is
-  untested (brief risk c); fallback: the apron (44 x 8).
-- The roof hopper and skylight are only seen from above (the roof view); the skylight is dim.
+- From the ground-to-top views THE QUORUM and BOURSE are both tall square shafts (the 450 m
+  trunk dominates both); they now differ in the cap (10 m cornice vs stepped lettered lid), the
+  lit belt, the band at L5, flush corners vs pylons, and the top (396 vs 480). In the open world
+  (fog below L1) the difference should be larger; not yet checked there. The exchange builder was
+  not contacted (no channel from this pass): decision 3 says THE QUORUM gave the pylons up.
+- The landing is the court (roofed, 28 wide inside the inner arch). Whether the speeder can fly
+  in is untested; fallback: the apron (44 x 8, exactly the minimum). Decide in pass 3 before the
+  grille leaves (folded within 1.5 m of the reveals, outside keepouts()["arch_approach"]).
+- The members' door and the glass column are one lit bar (6 x 42 m): split in pass 3.
 
 ## What each later pass must do
 
-- PASS 2 (body and side faces): split `massing.gd` into `regions/foot.gd`, `block.gd`, `top.gd`
+- PASS 2 (body and side faces): (minor from the judges) the trunk may get a battered face or a
+  second plinth step if it still reads as the shaft continued. split `massing.gd` into `regions/foot.gd`, `block.gd`, `top.gd`
   (+ `front.gd` for add-ons); list them in `scene.gd` REGIONS. Calm stone stays calm: ONE
   composition per face: front = gate + loggia; back = dock + flue (give the flue broad flutes
   and a blunt head, it is only a plain box now); east = lift slot + ONE pair of library window
