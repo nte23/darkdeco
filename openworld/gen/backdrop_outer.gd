@@ -8,10 +8,12 @@ extends RefCounted
 
 const Plan = preload("res://openworld/plan.gd")
 const DK = preload("res://openworld/gen/deco_kit.gd")
+const Tops = preload("res://openworld/gen/tops.gd")
 
 const RINGS := 6
 
 static var stats := {}
+static var _forms := {}   # Vector2i(c, r) -> the blunt top of that lot (neighbours differ)
 
 
 ## Half extents (x, d) of everything this file builds, for the far skyline to stay outside.
@@ -22,6 +24,7 @@ static func half_extent() -> Vector2:
 static func emit(ctx: Dictionary) -> void:
 	var b = ctx["decor"]
 	stats = {"lots": 0, "towers": 0, "panes": 0, "ribs": 0, "strips": 0}
+	_forms = {}
 	var H := Plan.top_y()
 	var dep := maxf(float(Plan.tune["depth"]), 50.0)
 	var gy := Plan.ground_y()
@@ -35,7 +38,12 @@ static func emit(ctx: Dictionary) -> void:
 			if rng.randf() < 0.05:
 				continue
 			stats["lots"] += 1
-			_lot(b, rng, Plan.lot_rect(c, r), ring, H, dep, gy)
+			# the lot's top family: the grid quarter it lies off, never its west / north neighbour's
+			var trng := Tops.rng_of(Plan.lot_seed(c, r) ^ 0x70B5EED1)
+			var avoid: Array = [_forms.get(Vector2i(c - 1, r), ""), _forms.get(Vector2i(c, r - 1), "")]
+			var form := Tops.pick(trng, Tops.table_for(c, r), avoid)
+			_forms[Vector2i(c, r)] = form
+			_lot(b, rng, Plan.lot_rect(c, r), ring, H, dep, gy, form, trng)
 	_canyon_ends(b, H, dep, gy)
 
 
@@ -59,10 +67,10 @@ static func _style(rng: RandomNumberGenerator, ring: int) -> Dictionary:
 	return {"ribbed": ribbed, "storey": rng.randf_range(3.5, 4.0), "pane_h": rng.randf_range(1.7, 2.6),
 		"colors": DK.pane_colors(rng, 0.85, 0.03), "cols": [0, 2] if ring <= 1 else ([0, 1] if ring <= 3 else [0, 0]),
 		"slot_p": 0.35, "pair_p": 0.3, "gap": 1.0 + ring * 0.25, "layers": false,
-		"pn": sky_pal(DK.pier_pal_n(), Plan.top_y()), "pe": sky_pal(DK.pier_pal_e(), Plan.top_y())}
+		"pn": sky_pal(DK.pier_pal_n(), Plan.top_y()), "pe": sky_pal(DK.pier_pal_e(), Plan.top_y()), "calm": true}
 
 
-static func _lot(b, rng: RandomNumberGenerator, rc: Rect2, ring: int, H: float, dep: float, gy: float) -> void:
+static func _lot(b, rng: RandomNumberGenerator, rc: Rect2, ring: int, H: float, dep: float, gy: float, form := "attic", trng: RandomNumberGenerator = null) -> void:
 	var p := DK.wall_pal()
 	var gpal := sky_pal(DK.wall_pal(), H)
 	var f := [rc.position.x + rng.randf_range(4.0, 14.0), rc.end.x - rng.randf_range(4.0, 14.0),
@@ -120,14 +128,15 @@ static func _lot(b, rng: RandomNumberGenerator, rc: Rect2, ring: int, H: float, 
 		# with the maroon tip on their highest piece and sometimes tall lit strips
 		var giant := top > H * 1.1
 		var parts := DK.tower(b, rng, ft[0], y0, top, {"pal": gpal, "tip": giant,
-			"spire_p": 0.6 if giant else (0.45 if top > 0.0 else 0.6), "setback_p": 0.75 if giant else 0.55, "tiers_min": 2 if giant else 1})
+			"spire_p": 0.6 if giant else (0.45 if top > 0.0 else 0.6), "setback_p": 0.75 if giant else 0.55, "tiers_min": 2 if giant else 1,
+			"top": Tops.dk_top(b, form, gpal, trng if trng != null else Tops.rng_of(0))})
 		stats["towers"] += 1
 		var gst := st
 		if giant:
 			gst = st.duplicate()
 			gst["ribbed"] = false
 			if rng.randf() < 0.4:
-				stats["strips"] += DK.lit_strips(b, rng, parts, 0.3, 40.0, 100.0)
+				stats["strips"] += DK.lit_strips(b, rng, parts, 0.3, 40.0, 100.0, 1)
 		for pp in parts:
 			_dress(b, rng, pp[0], pp[1], pp[2], gst)
 
@@ -171,6 +180,8 @@ static func _canyon_ends(b, H: float, dep: float, gy: float) -> void:
 	for side in [-1, 1]:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = Plan.lot_seed(side * 100, 3) ^ 0x0C0FFEE5
+		var trng := Tops.rng_of(Plan.lot_seed(side * 100, 3) ^ 0x70B5EED1)
+		var last := ""
 		for ring in [4, 5, 6]:
 			if rng.randf() < 0.25:
 				continue
@@ -182,7 +193,9 @@ static func _canyon_ends(b, H: float, dep: float, gy: float) -> void:
 			var dc := main_mid + rng.randf_range(-12.0, 12.0)
 			var f := [xc - w * 0.5, xc + w * 0.5, dc - wd * 0.5, dc + wd * 0.5]
 			var top := H * rng.randf_range(0.2, 1.3)
-			var parts := DK.tower(b, rng, f, gy, top, {"pal": p, "spire_p": 0.6})
+			var form := Tops.pick(trng, Tops.WEIGHTS["canyon"], [last])
+			last = form
+			var parts := DK.tower(b, rng, f, gy, top, {"pal": p, "spire_p": 0.6, "top": Tops.dk_top(b, form, p, trng)})
 			var st := _style(rng, ring)
 			for pp in parts:
 				_dress(b, rng, pp[0], pp[1], pp[2], st)

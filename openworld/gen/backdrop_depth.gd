@@ -17,6 +17,7 @@ const Massing = preload("res://openworld/gen/massing.gd")
 const DK = preload("res://openworld/gen/deco_kit.gd")
 const EmitDecks = preload("res://openworld/gen/emit_decks.gd")
 const PK = preload("res://openworld/gen/place_kit.gd")
+const Tops = preload("res://openworld/gen/tops.gd")
 
 const SIDE_CLEAR := 18.0      # side canyons keep this much clear between bases
 const MAIN_CLEAR := 60.0      # the main canyon keeps this much clear between bases
@@ -31,7 +32,7 @@ static var last_free: Array = []
 static func emit(ctx: Dictionary) -> void:
 	var b = ctx["decor"]
 	var specs: Array = ctx["specs"]
-	stats = {"bases": 0, "ribs": 0, "panes": 0, "free": 0, "viaducts": 0, "crossings": 0}
+	stats = {"bases": 0, "ribs": 0, "panes": 0, "free": 0, "viaducts": 0, "crossings": 0, "lit_groups": 0, "lit_strips": 0}
 	var by := {}
 	var by_gen := {}   # the same, with Plan.DEPTH_AS_GENERATED lots as their generated towers
 	for sp in specs:
@@ -107,7 +108,7 @@ static func _wall_pal() -> Array:
 static func _style(rng: RandomNumberGenerator, ribbed: bool) -> Dictionary:
 	return {"ribbed": ribbed, "storey": rng.randf_range(3.5, 4.0), "pane_h": rng.randf_range(1.7, 2.6),
 		"colors": DK.pane_colors(rng, 0.85, 0.04), "cols": [1, 2], "slot_p": 0.5, "pair_p": 0.3,
-		"pn": DK.pier_pal_n(), "pe": DK.pier_pal_e(), "gap": 1.0}
+		"pn": DK.pier_pal_n(), "pe": DK.pier_pal_e(), "gap": 1.0, "calm": true}
 
 
 # ---------------------------------------------------------------------------------------------
@@ -256,6 +257,9 @@ static func _dress(b, specs: Array, base_top: Dictionary) -> void:
 		st["piers"] = PIERS
 		st["key"] = Vector2i(int(spec["c"]), int(spec["r"]))
 		st["bands"] = _obstacles(spec) + (bands.get(st["key"], []) as Array)
+		var slots: Array = []
+		st["slots_out"] = slots
+		var cut: Dictionary = spec.get("top_cut", {})
 		var bt: float = base_top.get(i, -1.0e9)
 		var si := -1
 		for s in solids:
@@ -263,6 +267,9 @@ static func _dress(b, specs: Array, base_top: Dictionary) -> void:
 			var f := [float(s["x0"]), float(s["x1"]), float(s["d0"]), float(s["d1"])]
 			var ya := maxf(float(s["y0"]), bt)
 			var yb := float(s["y1"])
+			if cut.has(si):
+				# a blunt top (gen/emit_towers.gd) stands here: dress only the solid's own faces below it
+				yb = minf(yb, float(cut[si]))
 			if yb - ya < 10.0:
 				continue
 			var role := String(s.get("role", "shaft"))
@@ -277,6 +284,80 @@ static func _dress(b, specs: Array, base_top: Dictionary) -> void:
 				var res := DK.dress_face(b, frng, face, f, ya, yb, sst)
 				stats["ribs"] += int(res[0])
 				stats["panes"] += int(res[1])
+		_lit_group(b, spec, slots)
+
+
+## LIT GROUP (few windows, the owner's rule): about one lot tower in three gets ONE group of two or
+## three tall narrow lit strips, high on its main shaft, on one face that looks onto a canyon the
+## player uses (the main canyon from its two rows; else toward the grid's middle), in the pier
+## slots where the face is ribbed. Every other window run is dark glass (style "calm").
+const LIT_P := 0.34
+const LIT_COL := Color("#d08e4d")
+
+
+static func _lit_group(b, spec: Dictionary, slots: Array) -> void:
+	var c := int(spec["c"])
+	var r := int(spec["r"])
+	var rng := _rng(c, r, 0x4C17A5E3)
+	if rng.randf() > LIT_P:
+		return
+	var sh = null
+	for s in spec["solids"]:
+		if String(s.get("role", "")) == "shaft" and (sh == null or float(s["y1"]) > float(sh["y1"])):
+			sh = s
+	if sh == null:
+		return
+	var f := [float(sh["x0"]), float(sh["x1"]), float(sh["d0"]), float(sh["d1"])]
+	var face: int
+	if r == Plan.MAIN_AFTER_ROW - 1:
+		face = 1
+	elif r == Plan.MAIN_AFTER_ROW:
+		face = 0
+	elif rng.randf() < 0.5:
+		face = 2 if c < Plan.COLS / 2 else 3
+	else:
+		face = 1 if r < Plan.MAIN_AFTER_ROW else 0
+	var fo := DK.face_of(f, face)
+	var plane: float = fo[0]
+	var h := rng.randf_range(28.0, 50.0)
+	# the highest stretch of the shaft clear of every layer (no strip runs through a deck band)
+	var y_top := float(sh["y1"]) - 6.0
+	var lo_lim := maxf(float(sh["y0"]) + 4.0, -40.0)
+	while y_top - h > lo_lim and not DK.clear_of_layers(y_top - h, y_top, 10.0):
+		y_top -= 6.0
+	if y_top - h <= lo_lim:
+		return
+	var y0 := y_top - h
+	var n := rng.randi_range(2, 3)
+	var spots: Array = []   # [t0, t1]
+	var mine: Array = []
+	for sl in slots:
+		if int(sl[0]) == face and absf(float(sl[1]) - plane) < 0.05 and float(sl[4]) <= y0 and float(sl[5]) >= y_top:
+			mine.append(sl)
+	mine.sort_custom(func(a, bb): return float(a[2]) < float(bb[2]))
+	if mine.size() >= n:
+		var i0 := clampi(int(mine.size() / 2) - n / 2 + rng.randi_range(-1, 1), 0, mine.size() - n)
+		for k in n:
+			var sl: Array = mine[i0 + k]
+			var sw := clampf(float(sl[3]) - float(sl[2]) - 1.2, 0.8, 2.2)
+			var m := (float(sl[2]) + float(sl[3])) * 0.5
+			spots.append([m - sw * 0.5, m + sw * 0.5])
+	else:
+		var L: float = float(fo[2]) - float(fo[1])
+		var sw := rng.randf_range(1.6, 2.2)
+		var gap := sw * rng.randf_range(1.0, 1.4)
+		var tot := n * sw + (n - 1) * gap
+		if tot > L - 10.0:
+			return
+		var t0: float = float(fo[1]) + (L - tot) * rng.randf_range(0.3, 0.7)
+		for k in n:
+			spots.append([t0 + k * (sw + gap), t0 + k * (sw + gap) + sw])
+	var col := DK.c_fw(LIT_COL, 0.8)
+	var rows := maxi(1, int(h / 10.0))
+	for sp in spots:
+		DK.pane(b, face, plane, sp[0], sp[1], y0, y_top, col, rows, 1, 0.012, 1.0)
+	stats["lit_groups"] += 1
+	stats["lit_strips"] += spots.size()
 
 
 # ---------------------------------------------------------------------------------------------
@@ -429,6 +510,7 @@ static func _free_towers(b, vias: Array, by := {}) -> Array:
 	var main_mid := Plan.D_TOP - Plan.MAIN_AFTER_ROW * Plan.PITCH + Plan.SIDE - Plan.MAIN * 0.5
 	var want := rng.randi_range(26, 32)
 	var tries := 0
+	var last_form := ""
 	var x_lo := Plan.X0 + 10.0
 	var x_hi := -Plan.X0 - 10.0
 	while out.size() < want and tries < 160:
@@ -485,7 +567,8 @@ static func _free_towers(b, vias: Array, by := {}) -> Array:
 			b.glowbuf = gb.new()
 			b.over = gb.new()
 			b.target = b.surf
-			DK.tower(b, rng, f, gy, top, {"pal": p, "spire_p": 0.65, "max_y": cap, "setback_p": 0.7})
+			DK.tower(b, rng, f, gy, top, {"pal": p, "spire_p": 0.65, "max_y": cap, "setback_p": 0.7,
+				"top": Tops.dk_top(b, "attic", p, Tops.rng_of(0))})
 			b.surf = keep[0]
 			b.win = keep[1]
 			b.glowbuf = keep[2]
@@ -503,7 +586,11 @@ static func _free_towers(b, vias: Array, by := {}) -> Array:
 			out.append([f[0], f[1], minf(top + wx * 1.3, cap), row])
 			stats["kept_clear"] = int(stats.get("kept_clear", 0)) + 1
 			continue
-		var parts := DK.tower(b, rng, f, gy, top, {"pal": p, "spire_p": 0.65, "max_y": cap, "setback_p": 0.7})
+		var trng := Tops.rng_of(Plan.lot_seed(-91, out.size()) ^ 0x70B5EED1)
+		var form := Tops.pick(trng, Tops.WEIGHTS["canyon"], [last_form])
+		last_form = form
+		var parts := DK.tower(b, rng, f, gy, top, {"pal": p, "spire_p": 0.65, "max_y": cap, "setback_p": 0.7,
+			"top": Tops.dk_top(b, form, p, trng)})
 		# the dressing draws from its own rng, so the placement never depends on it
 		var drng := _rng(-91, out.size(), 0x2F6B1D37)
 		var st := _style(drng, false)

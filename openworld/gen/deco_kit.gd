@@ -54,6 +54,11 @@ const WIN_COOL := Color("#71848f")
 const WIN_COOL2 := Color("#83949c")
 const WIN_GREY := Color("#97877a")
 const WIN_WARM := Color("#d08e4d")
+## CALM FACES (style "calm"): a window column is one continuous run of dark glass (DARK_RUN at the
+## slots' fog weight), no lit panes; the few lit strips are placed apart (lot towers:
+## backdrop_depth.gd _lit_group; big outer / far towers: lit_strips()).
+const DARK_RUN := Color("#05080b")
+static var dark_runs := 0
 
 
 static func c_fw(c: Color, fw: float) -> Color:
@@ -139,6 +144,7 @@ static func begin() -> void:
 	_floor = Plan.bank(0).x
 	piers = {}
 	tower_log = []
+	dark_runs = 0
 
 
 ## Move the batched geometry into bld.surf (UV zero, UV2 = (bld.light, 0), CUSTOM zero).
@@ -447,6 +453,7 @@ static func window_column(bld, rng: RandomNumberGenerator, face: int, plane: flo
 	var cols: int = st.get("cols", 1)
 	var gap_k: float = st.get("gap", 1.0)
 	var colors: Array = st["colors"]
+	var dry: bool = st.get("dry", false)   # draw nothing, only make the same random draws
 	var sill := (storey - ph) * 0.5
 	# storeys on a global grid, so neighbouring columns line up
 	var k := int(ceil((ya - sill) / storey))
@@ -461,7 +468,8 @@ static func window_column(bld, rng: RandomNumberGenerator, face: int, plane: flo
 		var col: Color = colors[rng.randi_range(0, colors.size() - 1)]
 		var y_top := (k + run - 1) * storey + sill + ph
 		var bar := (storey - ph) * 0.5 / maxf(y_top - y, 0.1)
-		pane(bld, face, plane, t0, t0 + w, y, y_top, col, run, cols, bar, 1.0)
+		if not dry:
+			pane(bld, face, plane, t0, t0 + w, y, y_top, col, run, cols, bar, 1.0)
 		made += 1
 		k += run
 		# dark gap: mostly short, sometimes a long break
@@ -530,6 +538,8 @@ static func dress_face(bld, rng: RandomNumberGenerator, face: int, f: Array, ya:
 					ribs += 1
 				if i < n - 1:
 					slots.append([t + wp, t + wp + sl])
+					if s.has("slots_out"):
+						(s["slots_out"] as Array).append([face, plane, t + wp, t + wp + sl, rib_lo, yb - 1.5])
 				t += wp + sl
 	var cols: Array = []   # [t0, w, ncols]
 	if not slots.is_empty():
@@ -537,7 +547,7 @@ static func dress_face(bld, rng: RandomNumberGenerator, face: int, f: Array, ya:
 			if rng.randf() < float(s.get("slot_p", 0.45)):
 				var sw: float = float(sl2[1]) - float(sl2[0])
 				var w := minf(rng.randf_range(0.5, 1.0), sw - 2.0)
-				cols.append([(float(sl2[0]) + float(sl2[1]) - w) * 0.5, w, 1])
+				cols.append([(float(sl2[0]) + float(sl2[1]) - w) * 0.5, w, 1, sw])
 	else:
 		var rr: Array = s.get("cols", [1, 3])
 		var nc := rng.randi_range(int(rr[0]), int(rr[1]))
@@ -551,10 +561,21 @@ static func dress_face(bld, rng: RandomNumberGenerator, face: int, f: Array, ya:
 		return [ribs, 0]
 	var wlo := maxf(ya + 1.0, _floor)
 	var wbands: Array = s.get("bands", [])
+	var calm: bool = s.get("calm", false)
 	for c in cols:
 		var st := {"t0": c[0], "w": c[1], "cols": c[2], "storey": s["storey"], "pane_h": s["pane_h"] * rng.randf_range(0.85, 1.1),
-			"colors": s["colors"], "gap": float(s.get("gap", 1.0)) * rng.randf_range(0.7, 1.4)}
+			"colors": s["colors"], "gap": float(s.get("gap", 1.0)) * rng.randf_range(0.7, 1.4), "dry": calm}
 		var segs2 := _cut(wlo, yb - 3.0, _blocked(wbands, face, plane, float(c[0]) - 0.5, float(c[0]) + float(c[1]) + 0.5, 0.5))
+		if calm:
+			# one dark glass run per unbroken stretch: at least 1 m wide (in a slot: the slot less 0.6 m
+			# each side), centred where the lit column was
+			var mid := float(c[0]) + float(c[1]) * 0.5
+			var dw := maxf(float(c[1]), 1.0 if int(c[2]) == 1 else 2.0)
+			if c.size() > 3:
+				dw = clampf(float(c[3]) - 1.2, 0.8, 2.4)
+			for sg in segs2:
+				if float(sg[1]) - float(sg[0]) >= 8.0:
+					dark_run(bld, face, plane, mid - dw * 0.5, mid + dw * 0.5, sg[0], sg[1])
 		if bool(s.get("layers", true)):
 			# a fresh start at every layer height (no gap there): the lit runs cluster round the
 			# layers as before, the column itself is not interrupted
@@ -562,8 +583,34 @@ static func dress_face(bld, rng: RandomNumberGenerator, face: int, f: Array, ya:
 		for sg in segs2:
 			if sg[1] - sg[0] < float(s["storey"]) * 1.5:
 				continue
-			panes += window_column(bld, rng, face, plane, sg[0], sg[1], st)
+			var made := window_column(bld, rng, face, plane, sg[0], sg[1], st)
+			if not calm:
+				panes += made
 	return [ribs, panes]
+
+
+## A run of dark glass on a face (an opaque quad PROUD off the plane, like a pane, but unlit):
+## the calm faces' window runs.
+static func dark_run(bld, face: int, plane: float, t0: float, t1: float, y0: float, y1: float) -> void:
+	var col := c_fw(DARK_RUN, FW_SLOT)
+	var n := face_normal(face)
+	var a: Vector3
+	var c: Vector3
+	match face:
+		0:
+			a = Vector3(t0, 0, -(plane + PROUD))
+			c = Vector3(t1, 0, -(plane + PROUD))
+		1:
+			a = Vector3(t0, 0, -(plane - PROUD))
+			c = Vector3(t1, 0, -(plane - PROUD))
+		2:
+			a = Vector3(plane + PROUD, 0, -t0)
+			c = Vector3(plane + PROUD, 0, -t1)
+		_:
+			a = Vector3(plane - PROUD, 0, -t0)
+			c = Vector3(plane - PROUD, 0, -t1)
+	quad(null, Vector3(a.x, y0, a.z), Vector3(c.x, y0, c.z), Vector3(c.x, y1, c.z), Vector3(a.x, y1, a.z), n, col, col, col, col, 0.0)
+	dark_runs += 1
 
 
 ## A random lit-pane colour list (alpha = fog weight): mostly pale cool, some warm grey, a few warm.
@@ -681,7 +728,12 @@ static func clear_of_layers(y0: float, y1: float, margin: float) -> bool:
 ## Builds a tower on footprint f = [x0, x1, d0, d1] from y0 to roof `top` (spire above that):
 ## 0-2 mid-shaft setbacks, 1-3 crown tiers, maybe a spire. o = {"spire_p", "max_y" (nothing
 ## above), "tip": bool (maroon tip on the top 5-20 m of the highest piece), "pal", "setback_p",
-## "tiers_min" (crown tiers at least)}.
+## "tiers_min" (crown tiers at least), "top": Callable(f, y0, y_roof, y_lim, tip) -> bool}.
+## TOP (o.top, gen/tops.gd): the crown tiers and spire are still rolled (the same random draws, so
+## every later draw of the caller's generator is unchanged) but not drawn; instead the callable
+## draws one blunt top on the shaft's footprint from the shaft top (y0) with the old flat roof at
+## y_roof (the crown's top) and the old spire's tip as its ceiling y_lim; if it returns false, the
+## crown tiers are drawn as before (without a spire).
 ## Returns the stacked parts [[f, y0, y1], ...] (bottom up) for facade dressing.
 static func tower(bld, rng: RandomNumberGenerator, f: Array, y0: float, top: float, o: Dictionary) -> Array:
 	var p: Array = o["pal"]
@@ -720,6 +772,8 @@ static func tower(bld, rng: RandomNumberGenerator, f: Array, y0: float, top: flo
 	box_f(bld, cur, y, shaft_top, p)
 	parts.append([cur, y, shaft_top])
 	y = shaft_top
+	var top_cb = o.get("top", null)
+	var cur_shaft: Array = cur
 	# TIP (o.tip): the maroon-violet tip (TIP, almost unfogged) on the top TIP_LEN of the highest
 	# piece only: the spire if there is one, else the last crown tier (split so the ramp covers
 	# only its top). The crown tiers are collected first and emitted once that is known.
@@ -736,6 +790,22 @@ static func tower(bld, rng: RandomNumberGenerator, f: Array, y0: float, top: flo
 		cur = nf
 		y += th
 	var spire := rng.randf() < float(o.get("spire_p", 0.5)) and y < max_y - 6.0
+	if top_cb != null:
+		var apex := y
+		if spire:
+			var sh2 := minf(cw * rng.randf_range(0.35, 1.3), max_y - y)
+			var k2 := rng.randf()
+			if k2 < 0.5:
+				rng.randf_range(0.08, 0.15)
+			elif k2 < 0.8:
+				rng.randf_range(0.11, 0.17)
+			apex = y + sh2
+		if not bool((top_cb as Callable).call(cur_shaft, shaft_top, y, minf(maxf(apex, y), max_y), tip)):
+			for tr in tiers:
+				box_f(bld, tr[0], tr[1], tr[2], p)
+		if log_on:
+			tower_log.append([f, y0, top, max_y, parts])
+		return parts
 	for i in tiers.size():
 		var tr: Array = tiers[i]
 		if tip and not spire and i == tiers.size() - 1:
@@ -791,7 +861,8 @@ static func _tip_pal(p: Array, y0: float, y1: float) -> Array:
 ## A group of 3-4 tall lit strips high on the top shaft of a big tower: cool above, warm at the
 ## feet (each strip a cool pane over a shorter warm one). parts = DK.tower()'s result.
 ## Returns the number of strips.
-static func lit_strips(bld, rng: RandomNumberGenerator, parts: Array, fw: float, h_lo: float, h_hi: float) -> int:
+## n_less: that many strips fewer per group (the same random draws).
+static func lit_strips(bld, rng: RandomNumberGenerator, parts: Array, fw: float, h_lo: float, h_hi: float, n_less := 0) -> int:
 	if parts.is_empty():
 		return 0
 	var sh: Array = parts[parts.size() - 1]
@@ -810,6 +881,10 @@ static func lit_strips(bld, rng: RandomNumberGenerator, parts: Array, fw: float,
 	if total > L - 8.0:
 		return 0
 	var t0: float = float(fo[1]) + (L - total) * 0.5
+	if n_less > 0:
+		# fewer strips, centred where the full group was (the fit test above stays the full group's)
+		n = maxi(n - n_less, 1)
+		t0 += (total - (n * sw + (n - 1) * sp)) * 0.5
 	var cool := c_fw(Color("#8a9aa3"), fw)
 	var warm := c_fw(Color("#c0905e"), fw)
 	var yw := y1 - hh * rng.randf_range(0.25, 0.35)

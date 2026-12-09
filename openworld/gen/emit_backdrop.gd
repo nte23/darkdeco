@@ -11,6 +11,7 @@ const Outer = preload("res://openworld/gen/backdrop_outer.gd")
 const Far = preload("res://openworld/gen/backdrop_far.gd")
 const DK = preload("res://openworld/gen/deco_kit.gd")
 const EmitDecks = preload("res://openworld/gen/emit_decks.gd")
+const EmitTowers = preload("res://openworld/gen/emit_towers.gd")
 
 
 static func emit(ctx: Dictionary) -> void:
@@ -33,6 +34,7 @@ static func emit(ctx: Dictionary) -> void:
 	print("[backdrop] depth %d ms (%d verts, %d win verts) %s | outer %d ms (%d, %d) %s | far %d ms (%d, %d) %s" % [
 		_ms(t0, t1), v1, w1, str(Depth.stats), _ms(t1, t2), v2 - v1, w2 - w1, str(Outer.stats),
 		_ms(t2, t3), v3 - v2, (b.win.size() + DK.pending_win()) - w2, str(Far.stats)])
+	print("[backdrop] lot tower tops %s, dark window runs %d" % [str(EmitTowers.stats), DK.dark_runs])
 	if DK.log_on:
 		_dump(ctx)
 
@@ -49,6 +51,8 @@ static func _dump(ctx: Dictionary) -> void:
 		spires.append([s2["name"], s2.get("spires", [])])
 		s2.erase("spires")
 		s2.erase("spire")
+		s2.erase("top_form")
+		s2.erase("top_cut")
 		if s2.has("gen"):
 			(s2["gen"] as Dictionary).erase("spires")
 			(s2["gen"] as Dictionary).erase("spire")
