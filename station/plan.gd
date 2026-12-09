@@ -39,8 +39,7 @@ extends RefCounted
 ##                               blade sign MERIDIAN;
 ##                            5. at the foot: the station colonnade, over it the TALL FRONT (up to
 ##                               upper_top()) with STATION WEST in big lit capitals and three tall
-##                               glowing bays, seen through the bridge's opening; out from it at L2
-##                               THE CONCOURSE under the bridge (glass roof, a plain stone head);
+##                               glowing bays, seen through the bridge's opening;
 ##                               the tunnel (28 x 30 m) with its portals, the trains on 150 m of track.
 ##   human-scale places ..... the arcade walk at L4 (the city's walkway layer, like THE COURIER's
 ##                            entrance): the plaza, the inner portal, the tower archways and two
@@ -51,8 +50,7 @@ extends RefCounted
 ##                            centre arch, the blade sign, lit pier-front bays in loose groups
 ##                            (LIT_BAYS), a few strips in the towers' front slots (TOWER_LIT),
 ##                            the light columns; the station's glass back wall, its tall front's
-##                            bays and sign, the concourse's glass roof; a few
-##                            strips on the other faces (regions/body.gd LIT_PLAN); LIT_BUDGET a part.
+##                            bays and sign; a few strips on the other faces (regions/body.gd LIT_PLAN); LIT_BUDGET a part.
 ##
 ## AXES (as in the open world): x east, d = depth NORTH, world z = -d, y up. Axis x 0, d 0; the
 ## FRONT is the long SOUTH face. The tunnel runs along x; its mouths are on the west and east faces.
@@ -60,9 +58,8 @@ extends RefCounted
 ## ground -450, L1 0, L2 80, L3 144, L4 244, L5 316, L6 412, L7 480, L8 568.
 ## SIZE: one lot: every solid inside x +-LOT_X / 2 = 60 and d +-LOT_D / 2 = 60, except named
 ## add-ons: THE PLAZA (to o 86) with its brackets, the two walkway stub heads at L4 (into the
-## side canyons, for later bridges), THE BRIDGE across the main canyon, THE CONCOURSE at L2 under
-## it (to o 152, with its bracket and piers), the gargoyles' heads (about 3 m
-## past the lot) and the track STUBS, which carry the deck and its two tracks out of both mouths to
+## side canyons, for later bridges), THE BRIDGE across the main canyon, the gargoyles' heads (about
+## 3 m past the lot) and the track STUBS, which carry the deck and its two tracks out of both mouths to
 ## x = +-STUB_X on one slim pier each (STUB_PIER_X, mid canyon).
 ##
 ## PARTS (region files, flat seams):
@@ -75,8 +72,6 @@ extends RefCounted
 ##   station  the colonnade on the front at L2, the tall front over it with the sign and the tall
 ##            bays, the platforms, the hall's glass back wall, platform-end railings and the
 ##            hall's painted light (regions/station.gd)
-##   concourse THE CONCOURSE at L2 out under the bridge: deck, forecourt, hall with its glass
-##            roof, the stepped head, bracket and piers (regions/concourse.gd)
 ##   store    the store front between the towers from the shop band to the cornice: the arcade
 ##            (arch wall, walk floor, inner wall with portal and show windows, painted light),
 ##            the stub heads, the centre pavilion, the sign, the string course
@@ -246,27 +241,6 @@ const PARAPET := [0.5, 0.4]    ## the low parapet round it: height above the dec
 const BRIDGE_WIDE_HW := 10.0   ## the bridge's half width round the opening (x)
 const BRIDGE_WIDE_O := 149.0   ## the wide part runs from the plaza's front to here (o), then chamfers in
 const PAVE := 6.0              ## the paving squares (m), one pattern over plaza and bridge
-## THE CONCOURSE (user decision 2026-12-01, "b"; regions/concourse.gd): STATION WEST reaches out at
-## L2 (deck_y()) from the colonnade under the bridge, so that looking down through the opening one
-## sees the station's own roof: ONE long calm form on the axis, a deck with an open FORECOURT
-## before the colonnade (its light spills onto it), then the concourse hall under a long glowing
-## glass roof, and a stepped stone HEAD with a chamfered prow, its roof plain dark stone.
-## Carried by a stepped bracket off the store's foot and two pairs of slim piers into the haze.
-## In the open world the canyon under it is kept clear (openworld/plan.gd TOWER_KEEP_CLEAR). No
-## colliders (nobody walks there yet). In this design scene it simply ends in the air.
-const CONC_HW := 16.0          ## half width (x) of the hall and the head
-const CONC_O := [58.0, 152.0]  ## from the colonnade's parapet front to the prow's tip (o)
-const CONC_PROW := 8.0         ## the prow's 45 deg chamfers (m along x and o)
-const CONC_LIP := 1.0          ## the deck stands this far out round the hall
-const CONC_T := 3.0            ## deck thickness under deck_y()
-const CONC_FORE := 70.0        ## the forecourt runs from the colonnade to here (o), the hall from here
-const CONC_HALL_H := 8.0       ## the hall's stone mass above the deck
-const CONC_GLASS := [10.0, 1.5, 2.0]   ## the glass roof's lantern: half width, rise, inset from the hall's ends (o)
-const CONC_HEAD_O := 128.0     ## the stone head from here (o) to the prow
-const CONC_HEAD := [[10.0, 0.0], [2.5, 2.0]]   ## the head's steps: [height, inset]
-const CONC_PIERS := [[11.0, 100.0], [11.0, 138.0]]   ## slim piers down to the ground: [|x|, o]
-const CONC_PIER_W := 3.0
-const CONC_BRACKET := [[72.0, 8.0], [65.0, 20.0]]   ## the bracket off the store's foot: [out to o, depth under the deck]
 ## The furniture: tall lanterns on plinths [x, o] (the same kind on the plaza and along the
 ## bridge; the last pair stands at the Courier's end), benches [x, o, yaw], the stand.
 const LANTERNS := [[-10.5, 84.4], [10.5, 84.4], [-36.0, 84.4], [36.0, 84.4],
@@ -452,18 +426,6 @@ static func upper_bays() -> Array:
 		var y1 := upper_top() - (UPPER_HEAD * 0.4 if absf(xc) < 0.1 else UPPER_HEAD)
 		r.append([xc - hw, xc + hw, sign_top() + UPPER_SILL, y1])
 	return r
-
-
-## THE CONCOURSE's plan outline (x, o), convex, counter-clockwise from above: the hall's sides,
-## the prow's chamfers, its tip; grown by `grow` m all round (the deck's lip).
-static func conc_outline(grow := 0.0) -> PackedVector2Array:
-	var h := CONC_HW + grow
-	var o0: float = CONC_O[0]
-	var o1: float = CONC_O[1] + grow
-	# the chamfer line x + o = const, moved out by grow * sqrt(2)
-	var k := CONC_HW + float(CONC_O[1]) - CONC_PROW + grow * sqrt(2.0)
-	return PackedVector2Array([Vector2(-h, o0), Vector2(h, o0), Vector2(h, k - h), Vector2(k - o1, o1),
-		Vector2(-(k - o1), o1), Vector2(-h, k - h)])
 
 
 ## The keep-out on the west and east faces round each mouth, in the face frame t (along the face)
