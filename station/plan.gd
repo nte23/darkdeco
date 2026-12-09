@@ -351,13 +351,15 @@ const HALL_BENCHES := [[24.0, -40.0], [0.0, -40.0], [-18.0, -40.0]]
 const HALL_BENCH_L := 4.2
 const HALL_KIOSK := [14.0, -42.0]               ## the ticket booth's centre (x, d)
 const HALL_KIOSK_SIZE := [6.0, 3.6, 3.6]        ## x, height, d
-## THE FOCAL GROUP (as station_hall): the hanging clock over the departure board, ON THE GATE's AXIS
-## (x = the centre of opening GATE), facing south toward the gate: the first thing one sees walking in.
-const HALL_CLOCK := [-31.2, 12.9, -30.0]        ## hanging clock centre (x, y above the platform, d)
-const HALL_CLOCK_R := 2.0
-const HALL_BOARD := [-31.2, 5.2, -30.0]         ## the departure board's bottom edge centre (x, y above the platform, d)
+## THE FOCAL GROUP (as station_hall): the departure board STANDING on two posts with the clock
+## hung just over it, ON THE GATE's AXIS (x = the centre of opening GATE), facing south toward the
+## gate: the first thing one sees walking in. Low enough for the walking camera (its lens shows
+## little above ~4 m at 20-30 m). Blocker: regions/nav_l2.gd _fittings().
+const HALL_CLOCK := [-31.2, 5.65, -30.0]        ## clock centre (x, y above the platform, d)
+const HALL_CLOCK_R := 0.95
+const HALL_BOARD := [-31.2, 1.0, -30.0]         ## the departure board's bottom edge centre (x, y above the platform, d)
 const HALL_BOARD_W := 8.0
-const HALL_BOARD_H := 3.7
+const HALL_BOARD_H := 3.3
 const HALL_LINES := ["STATION WEST", "21:40  CENTRAL     2", "21:55  HARBOUR     1", "22:10  NORTH HILL  2"]
 
 

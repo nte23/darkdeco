@@ -4,16 +4,16 @@ extends "res://station/kit.gd"
 ## floor.gd) to this hall's real heights (theirs + S.plat_y()) and to station/kit.gd's shading
 ## (the hall light hall_k under the open world's fog). Plan: station/plan.gd (HALL_*).
 ##   lanterns  dark plinth, slim post, a tall glowing box with a dark cap and a crossed halo; their
-##             light falls on their own post and plinth and on what stands near (vertical faces
-##             only: no round pools on the floor);
+##             light falls on their own post and plinth and on what stands near; the pool on the
+##             floor and the pier by the gate come from station/kit.gd lantern_srcs();
 ##   benches   dark stone seats on two end blocks with a back, facing the track;
 ##   kiosk     the ticket booth: a dark block with a stepped deco top, a warm window band on its
 ##             north (track) and west (gate) faces, a soft wash on the platform in front, TICKETS
 ##             small over the north window;
-##   clock     a dark drum hanging from the ceiling on a long thin rod, a lit dial on both faces;
-##   board     the departure board under it on two rods, facing WEST (toward the gate and the
-##             watching spot), dot-matrix lines in lit amber; its moving bottom line is the actor
-##             station/actors/board.gd;
+##   clock     a dark drum hung on a long thin rod just over the board, a lit dial on both faces;
+##   board     the departure board STANDING on two posts on the gate's axis, facing SOUTH toward
+##             the gate (the focal group, low enough for the walking camera), dot-matrix lines in
+##             lit amber; its moving bottom line is the actor station/actors/board.gd;
 ##   floor     thin lighter joints over the platform's top every 6 m and a lighter strip along the
 ##             track edge, just inside the edge railing (regions/station.gd).
 ## Not ported (and why): station_hall's shell, sky, mirror floor, hall faces, colonnade, glass
@@ -314,9 +314,11 @@ func _board() -> void:
 	sbox(x - w * 0.5, x + w * 0.5, by, by + h, d - 0.3, d + 0.3, dark, 1.2)
 	sbox(x - w * 0.5 - 0.15, x + w * 0.5 + 0.15, by + h, by + h + 0.25, d - 0.4, d + 0.4, dark, 1.2)
 	sbox(x - w * 0.5 - 0.05, x + w * 0.5 + 0.05, by - 0.12, by, d - 0.35, d + 0.35, dark, 1.2)
+	# two dark posts down to the platform
 	for e in [-1.0, 1.0]:
 		var xl: float = x + e * (w * 0.5 - 0.6)
-		b.beam(Vector3(xl, by + h + 0.25, -d), Vector3(xl, S.hall_top(), -d), 0.08, 0.08, _flat(Color("#0d141a")))
+		sbox(xl - 0.12, xl + 0.12, y0, by - 0.12, d - 0.12, d + 0.12, dark, 1.0)
+		sbox(xl - 0.3, xl + 0.3, y0, y0 + 0.15, d - 0.3, d + 0.3, dark, 1.0)
 	var zf := board_face_z()
 	var face := [Vector3(x - w * 0.5 + 0.15, by + 0.15, zf), Vector3(x + w * 0.5 - 0.15, by + 0.15, zf),
 		Vector3(x + w * 0.5 - 0.15, by + h - 0.15, zf), Vector3(x - w * 0.5 + 0.15, by + h - 0.15, zf)]

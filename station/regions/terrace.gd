@@ -47,10 +47,10 @@ func _light() -> void:
 	# the lantern: a warm pool on the floor, the parapet and its own plinth (rule 5: the light reaches
 	# the stone round it), from its head down and out on all four sides
 	_tsrcs.append(Light.area(Vector3(lx, ys + S.LANTERN_H - 0.9, lo), Vector3(0, -1, 0), Vector3(0.3, 0, 0), Vector3(0, 0, 0.3),
-		0.34, 4.0, Vector2.ZERO, 0.5))
+		0.34, 2.6, Vector2.ZERO, 0.5))
 	for nn in [Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0, 0, -1)]:
 		_tsrcs.append(Light.area(Vector3(lx, ys + S.LANTERN_H - 0.9, lo) + nn * 0.3, nn, Vector3(nn.z, 0, nn.x) * 0.26,
-			Vector3(0, 0.4, 0), 0.3, 3.8, Vector2.ZERO, 0.6))
+			Vector3(0, 0.4, 0), 0.3, 2.6, Vector2.ZERO, 0.6))
 	# the hall's light falling out of the gate (low and weak)
 	var g: Vector2 = S.openings()[S.GATE]
 	_tsrcs.append(Light.area(Vector3((g.x + g.y) * 0.5, ys + 2.5, -S.FRONT_PIER - 0.2), Vector3(0, 0, 1),

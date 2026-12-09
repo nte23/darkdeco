@@ -16,7 +16,7 @@ extends "res://backdrop/base.gd"
 const S = preload("res://station/plan.gd")
 const Light = preload("res://tower/light.gd")
 
-const FILL := 0.022          ## warm fill everywhere inside the hall (slate stays slate)
+const FILL := 0.008          ## warm fill everywhere inside the hall (tiny: slate stays slate, dark fittings do not turn brown)
 
 static var _srcs: Array = []
 static var _lsrcs: Array = []

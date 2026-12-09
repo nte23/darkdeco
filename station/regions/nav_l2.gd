@@ -114,6 +114,10 @@ func _fittings() -> void:
 	var hw: float = float(S.HALL_KIOSK_SIZE[0]) * 0.5
 	var hd: float = float(S.HALL_KIOSK_SIZE[2]) * 0.5
 	_wall_box(kx - hw - 0.3, kx + hw + 0.35, -(kd + hd + 0.35), -(kd - hd - 0.2), 3.0)
+	# the departure board standing on its posts (he does not walk under it)
+	var bx: float = S.HALL_BOARD[0]
+	var bd: float = S.HALL_BOARD[2]
+	_wall_box(bx - S.HALL_BOARD_W * 0.5 - 0.1, bx + S.HALL_BOARD_W * 0.5 + 0.1, -bd - 0.45, -bd + 0.45, 4.5)
 
 
 ## The lift's portals stand proud of the tower's front (on the plaza at L4, on the terrace at
