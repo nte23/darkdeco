@@ -37,14 +37,13 @@ EYE = 1.7
 LAYER_STEPS = [1.0, 0.8, 1.25, 0.9, 1.2, 0.85, 1.1]   # = openworld/plan.gd
 W, F, U0 = 1672.0, 1000.0, 530.0                     # = scripts/builder.gd
 
-# = <scene>/plan.gd (only used to aim the cameras)
-HALF_FOOT = 58.0
-HALF_A = 52.0
-HALF_C = 38.0
-HALF_TOP = 26.0
-BODY_LAYER = 1
-TOP_LAYER = 6
-TOP_SPAN = 80.0 + 34.0 + 70.0      # TOP_H + CAP_H + MAST_H
+# = opera/plan.gd (only used to aim the cameras)
+HALF = 58.0                 # face plane
+TERRACE_OUT = 12.0          # the carriage terrace d -70 .. -58
+FLY_D0, FLY_D1 = 14.0, 58.0
+TOP = 563.0                 # the statue's raised hand (fly top 520 + 6 + 32 + arm)
+LIFT_D = 26.0               # the lift slot's centre on the east face
+DOCK_D = 32.0               # the scenery dock's centre on the west face
 
 
 def layer_y(i, gap):
@@ -67,24 +66,30 @@ def pose_for(target, yaw, dist, pitch=0.0, centre=True):
 
 def views(gap, depth):
     ground = -depth
-    body0 = layer_y(BODY_LAYER, gap)
-    top0 = layer_y(TOP_LAYER, gap)
-    mast = top0 + TOP_SPAN
-    mid = 0.5 * (ground + mast)
-    far = (mast - ground) * 1.12
-    tp = pose_for((0, top0 + 60, 0), 38, 380)
-    tp = (tp[0], top0 + 20, tp[2], tp[3], -9)
+    l1, l2, l4, l5, l6 = (layer_y(i, gap) for i in (0, 1, 3, 4, 5))
+    mid = 0.5 * (ground + TOP)
+    far = (TOP - ground) * 1.12
+    tp = pose_for((0, TOP - 40, FLY_D0 + 20), 38, 260)
+    tp = (tp[0], TOP - 70, tp[2], tp[3], -9)
     return [
         # name, pose (x, y, z, yaw deg right of north, pitch deg down), label
         ("front_full", pose_for((0, mid, 0), 0, far), "the whole building from far south"),
         ("corner_full", pose_for((0, mid, 0), 45, far), "from the south-west, 45 deg"),
-        ("east_full", pose_for((0, mid, 0), -90, far), "from the east"),
+        ("east_full", pose_for((0, mid, 0), -90, far), "from the east (the casino side)"),
         ("north_full", pose_for((0, mid, 0), 180, far), "from the north"),
-        ("mid_front", pose_for((0, layer_y(4, gap), 0), 0, HALF_A + 250), "the body's front from ~250 m at L5"),
-        ("top", tp, "the top part from the south-west, slightly below"),
-        ("foot", pose_for((0, body0 + 10, 0), 30, HALF_FOOT + 220), "the foot | body seam at L2, ~220 m"),
-        ("down", (0.0, layer_y(5, gap) + EYE, HALF_A + 110.0, 0, 38), "L6 height, lens down the front"),
-        ("up", (0.0, layer_y(1, gap) + EYE, HALF_FOOT + 45.0, 0, -42), "from L2 looking up the front"),
+        ("mid_front", pose_for((0, l5 + 40, 0), 0, HALF + 300), "the arch front from ~300 m"),
+        ("corner_mid", pose_for((0, l5 + 40, 0), 45, HALF + 340), "screen, drum and fly tower from the south-west, ~340 m"),
+        ("east_mid", pose_for((0, l5 + 40, 0), -90, HALF + 340), "the east side (casino side), ~340 m"),
+        ("top", tp, "fly tower and statue from the south-west"),
+        ("foot", pose_for((0, l1 + 10, 0), 30, HALF + 260), "podium and trunk, ~260 m"),
+        ("down", (0.0, l6 + 40 + EYE, HALF + 130.0, 0, 34), "above the screen, lens down the front"),
+        ("up", (0.0, l2 + EYE, HALF + 60.0, 0, -40), "from L2 across the canyon looking up"),
+        # the human-scale places
+        ("entry", pose_for((0, l4 + 24, -HALF), 0, 150, 4), "THE RICH DOOR at L4: arch foot, marquee, terrace"),
+        ("landing", pose_for((0, l4 + 4, -HALF - 6), 35, 110, 10), "the carriage terrace (landing) from the south-west"),
+        ("stage_door", pose_for((0, l2 + 10, -HALF), 0, 110, 2), "the stage door at L2 on the front"),
+        ("dock", pose_for((-HALF, l1 + 18, DOCK_D), 90, 120, 4), "the scenery dock at L1, west face"),
+        ("lift", pose_for((HALF, l4, LIFT_D), -90, 220), "the lift slot, east face"),
     ]
 
 

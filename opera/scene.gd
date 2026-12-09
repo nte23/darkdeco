@@ -7,7 +7,7 @@ extends RefCounted
 ## ["env", "foot", "body", "front", "top"]. A listed file that does not exist yet is skipped
 ## silently by scripts/world.gd, so you may list the parts before they are written.
 
-const TITLE := "OPERA"
+const TITLE := "THE ORPHEON"
 
 const REGION_DIR := "res://opera/regions/"
 const REGIONS := ["env", "massing"]
