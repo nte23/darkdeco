@@ -10,7 +10,7 @@ extends RefCounted
 const TITLE := "AUCTION"
 
 const REGION_DIR := "res://auction/regions/"
-const REGIONS := ["env", "massing"]
+const REGIONS := ["env", "stem", "box", "body", "roof", "front"]
 const OPTIONAL_REGIONS := []
 
 const LOOK := "res://tower/look_params.gd"   ## the tower scene's fog-free look and red sky

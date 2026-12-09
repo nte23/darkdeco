@@ -39,13 +39,16 @@ extends RefCounted
 ##                               lid with a thick edge; lit evenly warm gold.
 ##                            2. FOUR CHAMFER SLITS ("four gems at the corners"): one tall lit slit
 ##                               per body chamfer face (SLIT_*), in a 14 m DEEP-toned outer reveal.
-##                            3. ESTREL in 9 m lit capitals on the front's sign band (SIGN_*).
-##                            4. THE SALON WINDOW: one tall lit window over the door, inside the
-##                               door's stepped frame (SALON_*), clean glass, two thin bars.
+##                            3. NO LARGE NAME (the street's letters rule): ESTREL & CIE small
+##                               (letters at most 2.5 m) on the door frame only (pass 3). The SIGN_*
+##                               band of pass 1 is gone; SIGN_* constants are unused.
+##                            4. THE SALON WINDOW: over the door, inside the door's stepped frame
+##                               (SALON_*): DARK glass with its light low and deep inside (only the
+##                               lowest 7 m glow), two thin bars (pass 3).
 ##   human-scale places ..... * THE RICH DOOR, L4 (entry_y()), local south (world west), on the set-
 ##                              back front face (d BODY_D0): a tall narrow portal DOOR_W x DOOR_H
 ##                              with bronze doors at the back of a FRAME_W x FRAME_H stepped frame
-##                              (three 2 m reveals) that also holds the salon window; ESTREL above;
+##                              (three 2 m reveals) that also holds the salon window; ESTREL & CIE small on it;
 ##                              a bronze canopy and two lamp standards (pass 3).
 ##                            * THE WEST TERRACE, L4: the box's top in front of the set-back face,
 ##                              d -HALF_BOX .. BODY_D0, x +-(HALF_BOX - CHAMF_BOX) plus the two
@@ -66,7 +69,7 @@ extends RefCounted
 ##                              stone frame) in its back wall, a deck (DECK_*), guard lamps, an
 ##                              armoured van, two guards.
 ##   what is lit ............ the pavilion, the four slits, the salon window, the door and canopy,
-##                            ESTREL, the two vitrines' canyon faces only (dimmer than the salon),
+##                            the two vitrines' canyon faces only (dark glass, a low glow),
 ##                            terrace lamps, the shop, the dock's mouth and guard lamps, the lift
 ##                            cab. ONLY three window runs in all (the cutters' workshop on local
 ##                            north, one lit). Very dark otherwise.
@@ -85,18 +88,44 @@ extends RefCounted
 ##                            hatch lead up to THE ROOF WALK, roof_walk_rect(): the plinth's ring on
 ##                            the pavilion's local-east side, 6 x 10 at roof_walk_y()).
 ##                            lift_stop_rect(layer) = the landing floor in front of the cab door.
-##   parts and seams ........ (pass 1: everything is in regions/massing.gd, marked by part)
+##   parts and seams ........ (pass 2: regions/*.gd extend auction/kit.gd: shared light sources,
+##                            stone colours, helpers; scene.gd REGIONS lists them)
 ##                            stem    ground_y() .. box_y0()     stem, piers, buttresses, spine,
-##                                                               shop recess, dock mouth
-##                            box     box_y0() .. top_y()        sill, box (to L4), body (L4..L5,
-##                                                               set back on the front only), door
-##                                                               frame, salon, slits, ESTREL,
-##                                                               cheeks, cornice
-##                            roof    top_y() .. lid_y1()        lead roofs, plinth, pavilion, lid
-##                            front   add-ons                    canopy, vitrines, parapets, lamps,
-##                                                               shop ledge, dock deck + hood
-##                            Seams: box_y0(), L4 (entry_y()), L5 (top_y()). Each part closes its own
-##                            top and bottom. Build time target: well under 3 s.
+##                                                               shop recess, dock mouth (as massed)
+##                            box     box_y0() .. entry_y()      profiled sill (2 steps), box to
+##                                                               L4, chamfer channels, piers, lift
+##                                                               cheeks, lower halves of the north
+##                                                               and west fields, lower cutters' runs
+##                            body    entry_y() .. top_y()       the box above L4 (front set back),
+##                                                               door frame (kept clear), salon,
+##                                                               slits, pylons, upper fields and
+##                                                               runs, cheeks, slot head, profiled
+##                                                               cornice (2 steps)
+##                            roof    top_y() .. lid top         lead roofs, 8 hip ribs, standing
+##                                                               seams, plinth, pavilion (proud
+##                                                               corner piers, barred glass), lid +
+##                                                               a smaller flat step, halo
+##                            front   add-ons                    parapets, vitrines (dark glass, low
+##                                                               glow), warm floor, shop ledge, dock
+##                                                               deck + hood
+##                            Seams: box_y0(), L4 (entry_y()), L5 (top_y()). Fields that cross L4
+##                            (north, west) are cut there (kit.gd clip_hole: no floor / head at the
+##                            seam). Each part closes its own top and bottom.
+##   faces (one composition each, calm stone between):
+##                            front (local S, world W)  the door frame between two pylons running
+##                                                      L4 into the cornice; two piers below L4
+##                            chamfers                  the four lit slits; dark channels below L4
+##                            local N (world E)         THE CUTTERS' PANEL: recessed field PANEL_HW
+##                                                      between the piers, panel_y0()..panel_y1(),
+##                                                      three tall dark window runs (RUN_T), broken
+##                                                      round L4; two lit stretches (run_lit())
+##                            local W (world N)         THE VAULT FACE: the same field blind, a
+##                                                      deeper field (VAULT_IN_*) nested in it
+##                            local E (world S)         the lift's lighter cheeks and the slot
+##   keep-outs .............. entry_clear() (door composition, pass 3); landing_rect(); the
+##                            footbridge door the rail plan reserves (front face, local x -20..-24,
+##                            L4 + 19.5..23, only if the high line goes north) stays plain stone;
+##                            roof_walk_rect(); the slot; bridge_socket_rect().
 ## ===========================================================================================
 ##
 ## AXES (as in the open world): x east, d = depth NORTH, world z = -d, y up. The building's axis is
@@ -238,6 +267,37 @@ const SLIT_DEEP := 3.0
 const SLIT_REVEAL_W := 14.0    ## the outer DEEP-toned reveal round the slit
 const SLIT_REVEAL_DEEP := 3.0
 
+const SLIT_LIGHT := 1.1        ## the slits' painted light (the pavilion is the one bright thing)
+
+## ---- the side faces' compositions (pass 2), one per face, calm stone between -------------
+## local NORTH (world east): THE CUTTERS' PANEL: one recessed field between the face's two piers,
+## from the sill to under the cornice, with three tall window runs (the cutters' workshop), broken
+## once round L4; one lit stretch high on the middle run, one low on the west run.
+const PANEL_HW := 12.7         ## half width (the piers' inner sides stand at PIER_T - PIER_W / 2)
+const PANEL_DEEP := 2.5
+const PANEL_Y0 := 26.0         ## above box_y0() + SILL_H
+const PANEL_Y1 := 12.0         ## below top_y() - CORNICE_H
+const RUN_W := 2.4             ## the window runs
+const RUN_T := [-7.0, 0.0, 7.0]
+const RUN_BREAK := 8.0         ## stone between the lower and upper runs, centred on L4
+const RUN_END := 7.0           ## stone above / below the runs inside the panel
+## local WEST (world north, over the armoured dock): THE VAULT FACE: the same field, blind, with a
+## second deeper field inside it (nested, no windows: the strongrooms are behind it)
+const VAULT_IN_HW := 6.5
+const VAULT_IN_DEEP := 2.0
+const VAULT_IN_INSET := 12.0   ## the inner field stops this far inside the outer one (top, bottom)
+## local EAST (world south): the lift's lighter cheeks and slot are the composition (no field)
+## the profiled bands: sill (two steps) and cornice (two steps)
+const SILL_STEP := 2.5         ## the sill's lower, prouder step (SILL_OUT); above it SILL_OUT / 2
+const CORNICE_STEP := 1.4      ## the cornice's lower step (CORNICE_OUT / 2); above it CORNICE_OUT
+## the roof: hips and a few standing seams on the lead
+const RIB_W := 0.9
+const RIB_H := 0.8
+const SEAMS := [0.3, 0.5, 0.7] ## standing seams on the four main roof planes (fractions along)
+const LANTERN_PIER_OUT := 0.9  ## the pavilion's corner piers stand this far proud of the glass
+const LID_TOP_HALF := 20.0     ## a second, smaller flat step on the lid ...
+const LID_TOP_H := 1.6         ## ... this high
+
 ## ---- THE JEWELLER'S SHOP (L2, local south, on the stem) -----------------------------------
 const SHOP_W := 16.0           ## the lit shopfront ...
 const SHOP_H := 9.0
@@ -331,6 +391,25 @@ static func sign_y0() -> float:
 
 static func lift_slot_y1() -> float:
 	return top_y() - CORNICE_H - LIFT_SLOT_END
+
+
+## The side-face field (north: the cutters' panel; west: the vault face): y range.
+static func panel_y0() -> float:
+	return box_y0() + SILL_H + PANEL_Y0
+
+
+static func panel_y1() -> float:
+	return top_y() - CORNICE_H - PANEL_Y1
+
+
+## The cutters' window runs [y0, y1] (each of the three columns): one below L4, one above.
+static func run_spans() -> Array:
+	return [[panel_y0() + RUN_END, entry_y() - RUN_BREAK * 0.5], [entry_y() + RUN_BREAK * 0.5, panel_y1() - RUN_END]]
+
+
+## The lit stretches of the cutters' runs: [column index, y0, y1, intensity].
+static func run_lit() -> Array:
+	return [[1, entry_y() + 22.0, entry_y() + 44.0, 0.95], [0, entry_y() - 48.0, entry_y() - 32.0, 0.8]]
 
 
 ## The stone's soft height gradient [y, extra brightness] (Light.stone): darker low in the fog,

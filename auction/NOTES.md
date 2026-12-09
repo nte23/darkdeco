@@ -25,6 +25,37 @@ faces, 3 entrance and signs, 4 lower levels, 5 light and figures, 6 polish.
 - Painted light: `_lights()` builds Light.area sources; `rect()` cuts a face into cells only where a
   source reaches. Keep that rule when adding sources.
 
+## State after pass 2 (body, side faces, top) -- see the end of this file for numbers
+- SPLIT: `regions/massing.gd` is gone. Parts: `stem.gd` (ground..box_y0, as massed), `box.gd`
+  (box_y0..L4), `body.gd` (L4..L5), `roof.gd` (L5..lid), `front.gd` (add-ons). All extend
+  `auction/kit.gd` (shared light sources, colours, helpers: prism with holes, clip_hole for fields
+  that cross a seam, window_run with its painted falloff). scene.gd REGIONS lists them.
+- LETTERS RULE (session brief 23:40): no large name. The 9 m ESTREL on the front band is removed;
+  pass 3 puts ESTREL & CIE small (letters <= 2.5 m) on the door frame. The pylons now run from L4
+  into the cornice (no sign band between).
+- FACES: front = the door frame between the pylons (entry_clear() kept clear, door is pass 3);
+  chamfers = the slits (painted light SLIT_LIGHT 1.1, glass 0.95); local north (world east) = THE
+  CUTTERS' PANEL (recessed field between the piers, three tall dark runs broken round L4, two lit
+  stretches); local west (world north) = THE VAULT FACE (the same field blind, a deeper field in
+  it); local east (world south) = the lift cheeks and slot (unchanged).
+- BANDS: sill in two steps (lower 1.5 proud, upper 0.75), cornice in two steps (lower 0.6, upper
+  1.2). Nothing beyond +-59.5.
+- CROWN: lead roofs with 8 hip ribs and 3 standing seams per main plane (lead-grey rib sides,
+  DEEP tops); pavilion glass with 3 x 2 bars, eight proud corner piers (edge stone), lid + a
+  second smaller flat step (top lid_y1() + 1.6 = 352.6).
+- LIT SHARE: the salon is dark glass with only its lowest 7 m glowing (source low and weak); the
+  vitrines are dark glass with a 3.2 m glow at the foot; the slits a little dimmer. The pavilion
+  stays the bright thing.
+
+## Rail reservation (rail/RESERVATIONS.md, ESTREL entry) -- proposals only, nothing built
+- Nothing for ESTREL is marked "needed in every variant": the entry applies only if the high line
+  goes north up the E|F canyon (owner question 1).
+- If it does (way out 1): the car's opening moves from the axis to the terrace's south-west chamfer
+  edge (local x 43.3..54.7 / d -54.7..-43.3), and a 4 m footbridge from the halt lands on a door in
+  the body's front face at local x -20..-24, L4 + 19.5..23. Pass 2 keeps that patch of the front
+  face plain stone (no window run, no relief there). The deck would pass 18.4 m above the terrace,
+  31 m in front of the body: it crosses the salon window's view; judge in pass 3.
+
 ## Decisions taken where the brief was open (and in the fix round)
 - Judges' round 1: the old massing (trunk +-56, podium +-58, body +-50) read as a lighthouse at
   600 m. Now the box is widest and the stem pulled in to +-45: the brief's "podium +-58 to L4" is
