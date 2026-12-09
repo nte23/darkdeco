@@ -50,6 +50,7 @@ extends RefCounted
 ##                                               rail may pass in front)
 ##       "over"  float                           the overhang's underside (y)
 ##       "haunch" float                          the coves' radius under the deck (default HAUNCH_R)
+##       "recess_top" float                      top of the dark recesses between the piers (L1 - 8)
 ##       "band"  float                           the tie band's top (y), arches under it
 ##       "shop"  float (t) | absent              "stair" {"t", "dir" +1/-1} | absent
 ##       "stub"  {"t", "len"} | absent           "slits" Array[[t, y0, y1]]
