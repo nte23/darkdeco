@@ -34,11 +34,13 @@ func build(p_b) -> void:
 			"panes": [[0.0, Plan.SLIT_W, y0 + Plan.SLIT_Y0, y0 + Plan.SLIT_Y1, {"color": Plan.LIT_HOT, "cols": 1, "rows": 1, "bar": 0.0, "intensity": 0.95, "bottom_boost": 0.3, "top_dim": 0.2, "mullion": 0.3}]]}
 		_add_hole(holes, o, nd.normalized(), {"tc": 0.0, "w": Plan.SLIT_REVEAL_W, "y0": y0 + Plan.SLIT_Y0 - 3.0, "y1": y0 + Plan.SLIT_Y1 + 3.0,
 			"dep": Plan.SLIT_REVEAL_DEEP, "sub": [slit], "back_kind": "deep"})
-	var clip := Vector2(y0, yc)
+	var clip := Vector2(y0 - 0.15, yc)   ## overlap box.gd's half by 15 cm: no hairline at the seam
 	_add_hole(holes, o, Vector2(0, 1), cutters_panel(), clip)
 	# the west edge of the body runs d -24..40 (the front is set back): centre the field on d 0
 	var vf := vault_face()
 	vf["tc"] = Plan.BODY_DC
+	for sub in vf["sub"]:
+		sub["tc"] = Plan.BODY_DC
 	_add_hole(holes, o, Vector2(-1, 0), vf, clip)
 	prism(o, y0, yc, sh("wall"), holes, true, false, true)
 	# the slot's back (deep) and its stone head under the cornice
@@ -75,9 +77,10 @@ func build(p_b) -> void:
 func _door_frame(y0: float) -> Dictionary:
 	var sy0 := y0 + Plan.SALON_Y0
 	var back_panes := [
-		[0.0, Plan.DOOR_W, y0, y0 + Plan.DOOR_H, {"color": Plan.LIT, "cols": 2, "rows": 3, "bar": 0.03, "intensity": 0.65, "bottom_boost": 0.45, "top_dim": 0.35, "mullion": 0.2}],
+		[0.0, Plan.DOOR_W, y0, y0 + Plan.DOOR_H, {"dark": true}],
+		[0.0, Plan.DOOR_W, y0, y0 + 11.0, {"color": Plan.LIT, "cols": 2, "rows": 2, "bar": 0.03, "intensity": 0.7, "bottom_boost": 0.45, "top_dim": 0.5, "mullion": 0.2}],
 		[0.0, Plan.SALON_W, sy0, sy0 + Plan.SALON_H, {"dark": true}],
-		[0.0, Plan.SALON_W, sy0, sy0 + 7.0, {"color": Plan.LIT, "cols": 3, "rows": 1, "bar": 0.02, "intensity": 0.6, "bottom_boost": 0.5, "top_dim": 0.85, "mullion": 0.25}],
+		[0.0, Plan.SALON_W, sy0, sy0 + 5.0, {"color": Plan.LIT, "cols": 3, "rows": 1, "bar": 0.02, "intensity": 0.6, "bottom_boost": 0.5, "top_dim": 0.85, "mullion": 0.25}],
 	]
 	var h: Dictionary = {}
 	for k in range(Plan.REVEALS - 1, -1, -1):

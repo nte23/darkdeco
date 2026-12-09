@@ -260,7 +260,7 @@ const VITRINE_LID := 2.0
 const SOCKET_W := 4.0
 
 ## ---- the four chamfer slits (body chamfer faces), above entry_y() ------------------------
-const SLIT_W := 4.0
+const SLIT_W := 3.0            ## (pass 2: 4 -> 3, the lit share)
 const SLIT_Y0 := 6.0
 const SLIT_Y1 := 58.0
 const SLIT_DEEP := 3.0

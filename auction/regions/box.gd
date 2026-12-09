@@ -54,12 +54,12 @@ func _box() -> void:
 		var tc: float = fr[3] * 0.5
 		for s in [-1.0, 1.0]:
 			var t: float = tc + s * Plan.PIER_T
-			fbox(fr, t - Plan.PIER_W * 0.5, t + Plan.PIER_W * 0.5, -0.3, Plan.PIER_OUT, ys, y1, sh("pier"), true, false)
+			fbox(fr, t - Plan.PIER_W * 0.5, t + Plan.PIER_W * 0.5, -0.3, Plan.PIER_OUT, ys, y1, sh("pier"), true, true)
 	# the lift's two lighter cheeks on the east face
 	var fe := frame(sq[2], sq[3])
 	for s in [-1.0, 1.0]:
 		var t: float = fe[3] * 0.5 + s * (Plan.LIFT_W * 0.5 + Plan.LIFT_CHEEK_W * 0.5)
-		fbox(fe, t - Plan.LIFT_CHEEK_W * 0.5, t + Plan.LIFT_CHEEK_W * 0.5, -0.3, Plan.LIFT_CHEEK_OUT, ys, y1, sh("frame"), true, false)
+		fbox(fe, t - Plan.LIFT_CHEEK_W * 0.5, t + Plan.LIFT_CHEEK_W * 0.5, -0.3, Plan.LIFT_CHEEK_OUT, ys, y1, sh("frame"), true, true)
 	# the slot's back, painted deep
 	var xb := Plan.HALF_BOX - Plan.LIFT_DEEP + 0.05
 	rect(Vector3(xb, 0, 0), Vector3(0, 0, -1), UP, -Plan.LIFT_W * 0.5, Plan.LIFT_W * 0.5, Plan.box_y0(), y1, Vector3(1, 0, 0), sh("deep"))
