@@ -247,19 +247,43 @@ const TERRACE_HALF := 24.0
 const TERRACE_OUT := 12.0        ## d -70 .. -58
 const TERRACE_SLAB := 3.0
 const ARM_OUT := 5.0             ## the terrace's two arms: d -63 .. -58, from the terrace to the portals
-const CAR_BAY_X := 8.0           ## the car bay: x 8 .. 23, d -69 .. -59 (15 x 10), east of the walk ...
-const CAR_BAY := Vector2(15.0, 10.0)
+const CAR_BAY_X := 9.5           ## the car bay: x 9.5 .. 22.5, d -69 .. -61 (13 x 8), east of the walk ...
+const CAR_BAY := Vector2(13.0, 8.0)   ## (pass 3: was 15 x 10; the door lamps stand at its inner corner)
 const PROMENADE_HALF := 7.0      ## ... the axis x +-7 is the walk from THE PROMENADE's opening to the doors
 const RAIL_H := 1.2
+## THE PROMENADE (pass 3, regions/promenade.gd): the footbridge at L4 on the axis from the terrace's
+## outer edge (d -70, world d 35) to the hotel's landing deck edge (hotel/NOTES.md: world d -33 =
+## local d -138 here), 14 m wide, a thin deck on ONE flat arch springing from the two faces.
+const PROM_D1 := -138.0          ## the hotel's deck edge (world d -33)
+const PROM_SLAB := 2.2           ## the deck: a thin band
+const PROM_HOTEL_FACE := -152.0  ## the hotel's front face plane (world d -47): the arch's far springing
+const PROM_SPRING_BELOW := 34.0  ## the arch springs this far under L4 at both faces ...
+const PROM_RIB_HALF := 5.0       ## ... a rib 10 m wide ...
+const PROM_RIB_T := 2.6          ## ... 2.6 m deep (radial)
+const PROM_LAMPS := [-92.0, -116.0]   ## lamp standards on both rails (d)
+## THE RICH DOOR (pass 3, regions/front.gd): a dark bronze DOOR SCREEN in the arch's foot, in front of
+## the glass, from L4 to the marquee's underside: seven doors 6 x 12 between 2.25 m posts; the middle
+## three stand OPEN (the lit lobby), the outer four shut (dark leaves, a lit seam).
+const SCREEN_T := 1.1            ## the door screen's depth (d GLASS_D - 1.1 .. GLASS_D)
+const DOOR_POST := 2.25
+const DOORS_OPEN := [-1, 0, 1]   ## door indices (-3 .. 3) that stand open
+const DOOR_LAMP_X := 10.0        ## the pair of door lamps either side of the walk, on the terrace's
+const DOOR_LAMP_D := -59.6       ## inner edge right under the marquee's front edge ...
+const DOOR_LAMP_H := 9.0         ## ... 9 m to the top of the lamp head
+const DOTS := "TONIGHT  LA NOTTE NERA"   ## the marquee's one dot-matrix line under the name
+const DOT_PITCH := 0.42
+const PILLAR := [-16.0, -65.0, 1.6, 7.0]   ## the programme pillar on the west terrace: x, d, r, h
+const BENCH := [-22.6, -21.4, -68.6, -62.0]  ## the stone bench along the west end: x0, x1, d0, d1
 const BRACKET_X := 18.0          ## centres of the two quadrant consoles under the terrace
 const BRACKET_W := 6.0
 const CONSOLE_OUT := 13.0        ## the consoles: a quarter ellipse 13 m out from the podium bay ...
 const CONSOLE_H := 44.0          ## ... and 44 m down
-const MARQUEE_HALF := 32.0
+const MARQUEE_HALF := 33.0       ## pass 3: its ends rest on the two portals' inner jambs (x +-33)
 const MARQUEE_OUT := 2.0         ## d -60 .. the glass: the terrace in front stays open to the sky
 const MARQUEE_Y0 := 16.0
 const MARQUEE_Y1 := 30.0
-const LETTER_H := 10.0
+const LETTER_H := 9.0            ## pass 3: 9 m (was 10) to make room for the dot line under it
+const LETTER_Y := 4.4            ## the letters' foot above the marquee's underside (dots below)
 const DOORS := 7                 ## seven glass doors 6 x 12 m (pass 3)
 const DOOR_W := 6.0
 const DOOR_H := 12.0
@@ -429,6 +453,37 @@ static func lift_spec() -> Dictionary:
 ## The car bay on the terrace: (x_min, d_min, x_size, d_size), east of the axis walk, open to the sky.
 static func car_bay() -> Rect2:
 	return Rect2(CAR_BAY_X, SCREEN_D0 - TERRACE_OUT + 1.0, CAR_BAY.x, CAR_BAY.y)
+
+
+## The centre (x) of door k (-3 .. 3) in the door screen.
+static func door_x(k: int) -> float:
+	return float(k) * (DOOR_W + DOOR_POST)
+
+
+## The door screen's half width: the glass's (its ends close the arch's foot to ring 3's jambs).
+static func door_screen_half() -> float:
+	return ARCH_HALF
+
+
+## The terrace arms run from the terrace to the arch's outer jamb (x +-48), where they meet the
+## front pylons (x 48 .. 58, from d -59.5): the rail's end is joined to the pylon.
+static func arm_x1() -> float:
+	return ring_half(0)
+
+
+## THE PROMENADE's arch: its springing points (d, y) at the opera's and the hotel's face and the
+## crown under the deck at the middle; returns the rib's lower edge y at depth d (a circular arc).
+static func prom_arch_y(d: float) -> float:
+	var d0 := -HALF
+	var d1 := PROM_HOTEL_FACE
+	var ys := door_y() - PROM_SPRING_BELOW
+	var yc := door_y() - PROM_SLAB - PROM_RIB_T
+	var half := (d0 - d1) * 0.5
+	var rise := yc - ys
+	var r := (half * half + rise * rise) / (2.0 * rise)
+	var dm := (d0 + d1) * 0.5
+	var t := d - dm
+	return yc - r + sqrt(maxf(r * r - t * t, 0.0))
 
 
 ## KEEP-OUTS: local AABBs (x, y, d). Only the part named may put anything inside one, and only

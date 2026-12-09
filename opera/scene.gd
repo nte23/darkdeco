@@ -10,13 +10,13 @@ extends RefCounted
 const TITLE := "THE ORPHEON"
 
 const REGION_DIR := "res://opera/regions/"
-const REGIONS := ["env", "foot", "house", "fly", "front"]
+const REGIONS := ["env", "foot", "house", "fly", "front", "promenade", "nav"]
 const OPTIONAL_REGIONS := []
 
 const LOOK := "res://tower/look_params.gd"   ## the tower scene's fog-free look and red sky
 
 const ACTOR_DIR := "res://opera/actors/"
-const ACTORS := []                           ## e.g. ["entry_people"] (the game's own rig only)
+const ACTORS := ["entry_people"]             ## the figures at THE RICH DOOR (the game's own rig only)
 
 const CONCEPT := ""   ## no reference picture (F1/F2 compare off)
 

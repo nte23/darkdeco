@@ -57,11 +57,14 @@ func _setup() -> void:
 	cuts += [Plan.spring_y(), Plan.layer_y(4), Plan.stage_eave_y(), Plan.screen_top_y(), Plan.drum_top_y(),
 		Plan.slit_y0(), Plan.fly_top_y()]
 	cuts.sort()
+	cuts += [y4 + 1.2, y4 + 12.0, y4 + 16.0]
+	cuts.sort()
 	var gz := -Plan.GLASS_D + 0.05
 	srcs = [
-		# the arch glass's lit lower third, shining south onto the reveals, terrace and marquee
-		Light.area(Vector3(0, y4 + 22.0, gz), Vector3(0, 0, 1), Vector3(Plan.ARCH_HALF, 0, 0),
-			Vector3(0, 22.0, 0), 2.2, 20.0, Vector2(0.7, 0.4), 0.3),
+		# the arch glass's lit lower third ABOVE the marquee (pass 3: below it stands the dark door
+		# screen), shining south onto the reveals; dimmer than in pass 2 (lit share)
+		Light.area(Vector3(0, y4 + 42.0, gz), Vector3(0, 0, 1), Vector3(Plan.ARCH_HALF, 0, 0),
+			Vector3(0, 12.0, 0), 1.0, 13.0, Vector2(0.7, 0.4), 0.3),
 		# the fly slit's lit back panel (1.5 m inside the face), onto its jambs and the south face
 		# round it: the source plane is behind the face plane, so the face is in front of it
 		Light.area(Vector3(0, (Plan.slit_y0() + Plan.slit_y1()) * 0.5, -(Plan.FLY_D0 + Plan.SLIT_DEEP - 0.1)),
@@ -74,6 +77,21 @@ func _setup() -> void:
 			Vector3(0, 0.6, -0.8), Vector3(8, 0, 0), Vector3(0, 0, 0.4), 1.6, 14.0, Vector2(0.6, 0.0), 0.4),
 	]
 	srcs_low = [srcs[1], srcs[3]]
+	# pass 3, THE RICH DOOR: the three open doors (the lobby's light falls out onto the porch floor,
+	# the terrace, the posts' sides and the marquee's soffit), the two door lamps (down onto the
+	# floor round them), the box office window, the lift portal's lit mouth
+	var sz := -(Plan.GLASS_D - 0.3)
+	for k in Plan.DOORS_OPEN:
+		srcs.append(Light.area(Vector3(Plan.door_x(k), y4 + 5.5, sz), Vector3(0, 0, 1), Vector3(Plan.DOOR_W * 0.5, 0, 0),
+			Vector3(0, 5.5, 0), 1.5, 8.5, Vector2(0.3, 0.2), 0.5))
+	for sx in [-1.0, 1.0]:
+		srcs.append(Light.area(Vector3(sx * Plan.DOOR_LAMP_X, y4 + Plan.DOOR_LAMP_H - 1.6, -Plan.DOOR_LAMP_D), Vector3(0, -1, 0),
+			Vector3(0.6, 0, 0), Vector3(0, 0, 0.6), 0.9, 3.2, Vector2.ZERO, 0.6))
+	var nb := -Plan.HALF + Plan.LIFT_DEPTH     # the niche's back (d -52)
+	srcs.append(Light.area(Vector3(-Plan.LIFT_X, y4 + 2.5, -nb + 0.1), Vector3(0, 0, 1), Vector3(2.4, 0, 0),
+		Vector3(0, 1.2, 0), 1.1, 3.5))
+	srcs.append(Light.area(Vector3(Plan.LIFT_X, y4 + 3.0, Plan.HALF - 0.6), Vector3(0, 0, 1), Vector3(Plan.LIFT_HW - 0.4, 0, 0),
+		Vector3(0, 3.0, 0), 0.45, 3.5))
 	var s0 := Plan.slit_y0()
 	var fz := -Plan.FLY_D0 + 0.6
 	slit_spill = [Paint.segment(Vector3(0, s0 + 2.0, fz), Vector3(0, Plan.slit_y1() - 4.0, fz), 12.0, 1.4, Plan.LIT, 0.7)]
@@ -192,9 +210,13 @@ func _house() -> void:
 	var lx0 := Plan.LIFT_X - Plan.LIFT_HW
 	var lx1 := Plan.LIFT_X + Plan.LIFT_HW
 	var slot_back := -h + Plan.LIFT_DEPTH
-	box(-r0, lx0, y4 - 6.0, y4, -h, Plan.GLASS_D, fc, true, true, 4)
-	box(lx1, r0, y4 - 6.0, y4, -h, Plan.GLASS_D, fc)
-	box(lx0, lx1, y4 - 6.0, y4, slot_back, Plan.GLASS_D, fc)
+	# (pass 3: the tops are fine grids, so the lobby's light falls out onto the floor in pools)
+	box(-r0, lx0, y4 - 6.0, y4, -h, Plan.GLASS_D, fc, false, true, 4)
+	box(lx1, r0, y4 - 6.0, y4, -h, Plan.GLASS_D, fc, false)
+	box(lx0, lx1, y4 - 6.0, y4, slot_back, Plan.GLASS_D, fc, false)
+	_floor_grid(-r0, lx0, -h, Plan.GLASS_D, y4, 36, 7)
+	_floor_grid(lx1, r0, -h, Plan.GLASS_D, y4, 3, 7)
+	_floor_grid(lx0, lx1, slot_back, Plan.GLASS_D, y4, 4, 4)
 	# ---- the glass: a dark solid behind, the lit lower third painted on its face
 	var gd := Plan.GLASS_D
 	box(-Plan.ARCH_HALF, Plan.ARCH_HALF, y4, sp, gd, d3.y, Callable(self, "recess_col"))
@@ -653,86 +675,69 @@ func _statue(ft: float) -> void:
 
 
 # =============================================================================================
-# FRONT: the carriage terrace and its brackets, the marquee with ORPHEON, the stage-door ledge,
-# the scenery-dock deck
+# SHARED BY FRONT AND PROMENADE (pass 3): railings, lamp standards, halos
 # =============================================================================================
 
-func _front() -> void:
-	var y4 := Plan.door_y()
-	var h := Plan.HALF
-	var th := Plan.TERRACE_HALF
-	var d_out := -h - Plan.TERRACE_OUT
+## A railing on a straight run (x0, d0) -> (x1, d1) at floor height y, centred on that line: a low
+## kerb, a slim top rail at RAIL_H and posts at both ends and at most POST_STEP apart. Ends that
+## meet another run's end share the post (joined corners). Dark bronze, lit by the sources near it.
+const POST_STEP := 3.0
+func _rail(x0: float, d0: float, x1: float, d1: float, y: float) -> void:
+	var rc := Callable(self, "rail_col")
+	var a := Vector2(x0, d0)
+	var e := Vector2(x1, d1)
+	var ln := a.distance_to(e)
+	if ln < 0.05:
+		return
+	var hw := 0.14
+	var top := y + Plan.RAIL_H
+	# kerb and top rail as boxes along the run (axis-aligned runs only)
+	var xa := minf(x0, x1) - hw
+	var xb := maxf(x0, x1) + hw
+	var da := minf(d0, d1) - hw
+	var db := maxf(d0, d1) + hw
+	box(xa, xb, y, y + 0.3, da, db, rc)
+	box(xa - 0.04, xb + 0.04, top - 0.16, top, da - 0.04, db + 0.04, rc)
+	var n := maxi(1, int(ceil(ln / POST_STEP)))
+	for i in n + 1:
+		var q := a.lerp(e, float(i) / n)
+		box(q.x - 0.11, q.x + 0.11, y + 0.3, top - 0.16, q.y - 0.11, q.y + 0.11, rc)
+	# a thin middle rail
+	box(xa + 0.04, xb - 0.04, y + 0.62, y + 0.7, da + 0.04, db - 0.04, rc)
+
+
+## A lamp standard on the floor at (x, d), y: a stone base, a slim dark shaft, a glowing lantern
+## (LIT_HOT, brighter low) under a dark cap, and a small halo crossed in two planes.
+func _lamp(x: float, d: float, y: float, h: float) -> void:
+	var z := -d
 	var pc := Callable(self, "pier_col")
-	var lx0 := Plan.LIFT_X - Plan.LIFT_HW
-	var lx1 := Plan.LIFT_X + Plan.LIFT_HW
-	var pj := Plan.PORTAL_JAMB
-	var px1 := lx1 + pj                    # the portals' outer edge (x 45)
-	var arm := -h - Plan.ARM_OUT
-	# ---- the terrace: a slab at L4, its top a lit grid (the light of the arch and the marquee)
-	box(-th, th, y4 - Plan.TERRACE_SLAB, y4, d_out, -h, pc, false, true)
-	_floor_grid(-th, th, d_out, -h, y4, 12, 6)
-	# the two arms along the front to the portals (the east one is the lift's L4 stop)
-	for sx in [-1.0, 1.0]:
-		var xa: float = minf(sx * th, sx * px1)
-		var xb: float = maxf(sx * th, sx * px1)
-		box(xa, xb, y4 - Plan.TERRACE_SLAB, y4, arm, -h, pc, false, true)
-		_floor_grid(xa, xb, arm, -h, y4, 4, 1)
-	# rails on the open edges, joined at the corners (pass 3 makes them railings): the terrace's
-	# south edge with THE PROMENADE's opening on the axis, its two short ends out to the arms,
-	# the arms' south edges and their ends at the portals
-	var rh := y4 + Plan.RAIL_H
-	var ph := Plan.PROMENADE_HALF
-	var rw := 0.5
-	box(-th, -ph, y4, rh, d_out, d_out + rw, pc)
-	box(ph, th, y4, rh, d_out, d_out + rw, pc)
-	box(-th, -th + rw, y4, rh, d_out + rw, arm, pc)
-	box(th - rw, th, y4, rh, d_out + rw, arm, pc)
-	box(-px1, -th + rw, y4, rh, arm, arm + rw, pc)
-	box(th - rw, px1, y4, rh, arm, arm + rw, pc)
-	box(-px1, -px1 + rw, y4, rh, arm + rw, -h, pc)
-	box(px1 - rw, px1, y4, rh, arm + rw, -h, pc)
-	# the two giant QUADRANT CONSOLES under the terrace (a quarter ellipse: the arch's curve),
-	# back into the podium bays
-	var bw := Plan.BRACKET_W * 0.5
-	var yt := y4 - Plan.TERRACE_SLAB
-	var back := -Plan.PODIUM_CORE
-	var cl := Callable(self, "low_col")
-	for sx in [-1.0, 1.0]:
-		var pts := PackedVector2Array([Vector2(back, yt)])
-		var n := 10
-		for i in n + 1:
-			var a := PI * 0.5 * float(i) / n
-			pts.append(Vector2(back - Plan.CONSOLE_OUT * cos(a), yt - Plan.CONSOLE_H * sin(a)))
-		pts.remove_at(pts.size() - 1)   # the last point is back, yt - H: keep it once
-		pts.append(Vector2(back, yt - Plan.CONSOLE_H))
-		b.prism_x(pts, sx * Plan.BRACKET_X - bw, sx * Plan.BRACKET_X + bw, cl)
-	# ---- the marquee across the arch's foot, only 2 m proud (the terrace stays open to the sky)
-	var mh := Plan.MARQUEE_HALF
-	var m0 := Plan.marquee_y0()
-	var m1 := Plan.marquee_y1()
-	var md := -h - Plan.MARQUEE_OUT
-	box(-mh, mh, m0, m1, md, Plan.GLASS_D - 0.2, pc)
-	Letters.emit(b, Plan.SIGN, Vector3(0, m0 + 2.0, -md + 0.05), Vector3(0, 0, 1), Plan.LETTER_H, Plan.LIT_HOT,
-		{"depth": 0.35, "side": Plan.LIT})
-	# its lit underside edge
-	var uy := m0 - 0.05
-	b.quad(Vector3(-mh, uy, -md), Vector3(mh, uy, -md), Vector3(mh, uy, -md - 1.6), Vector3(-mh, uy, -md - 1.6),
-		Plan.LIT, Vector3.DOWN)
-	# ---- the two PORTALS at the arch's foot, flanking the marquee to its top line: EAST the
-	# lift's head (the slot runs on up from the podium), WEST the box office niche (its twin)
-	var pt := Plan.portal_top_y()
-	var lin := pt - 4.0
-	var pd1 := -h + Plan.LIFT_DEPTH
-	var rc := Callable(self, "recess_col")
-	for sx in [-1.0, 1.0]:
-		var ia: float = minf(sx * lx0, sx * lx1)
-		var ib: float = maxf(sx * lx0, sx * lx1)
-		var oa: float = minf(sx * (lx0 - pj), sx * (lx1 + pj))
-		var ob: float = maxf(sx * (lx0 - pj), sx * (lx1 + pj))
-		_pylon(oa, ia, y4, lin, -h, pd1 + Plan.PORTAL_BACK)
-		_pylon(ib, ob, y4, lin, -h, pd1 + Plan.PORTAL_BACK)
-		box(oa, ob, lin, pt, -h, pd1 + Plan.PORTAL_BACK, pc)
-		box(ia, ib, y4, lin, pd1, pd1 + Plan.PORTAL_BACK, rc)
+	box(x - 0.7, x + 0.7, y, y + 1.0, d - 0.7, d + 0.7, pc)
+	box(x - 0.24, x + 0.24, y + 1.0, y + h - 2.4, d - 0.24, d + 0.24, Callable(self, "rail_col"))
+	var lb := y + h - 2.4
+	var lt := y + h - 0.5
+	var lc := Callable(self, "lantern_col").bind(lb, lt)
+	box(x - 0.55, x + 0.55, lb, lt, d - 0.55, d + 0.55, lc)
+	box(x - 0.8, x + 0.8, lt, y + h, d - 0.8, d + 0.8, Callable(self, "rail_col"))
+	_halo(Vector3(x, (lb + lt) * 0.5, z), 2.2, Plan.LIT, 0.5)
+
+
+## A halo crossed in two planes (as tower/regions/crown.gd): b.glow alone faces south only.
+func _halo(pos: Vector3, radius: float, col: Color, inten: float) -> void:
+	b.glow(pos, radius, col, inten, 2.2, 0.6, 1.0, 1.0)
+	var c := col
+	c.a = 1.0
+	var cu0 := Color(inten, 1.0, 2.2, 0.6)
+	var right := Vector3(0, 0, radius)
+	var up := Vector3(0, radius, 0)
+	var qa := pos - right - up
+	var qb := pos + right - up
+	var qc := pos + right + up
+	var qd := pos - right + up
+	var n := Vector3(1, 0, 0)
+	for t in [[qa, qb, qc, Vector2(0, 1), Vector2(1, 1), Vector2(1, 0)], [qa, qc, qd, Vector2(0, 1), Vector2(1, 0), Vector2(0, 0)]]:
+		b.glowbuf.add_vertex(t[0], n, c, t[3], Vector2.ZERO, cu0)
+		b.glowbuf.add_vertex(t[1], n, c, t[4], Vector2.ZERO, cu0)
+		b.glowbuf.add_vertex(t[2], n, c, t[5], Vector2.ZERO, cu0)
 
 
 # =============================================================================================
@@ -868,6 +873,21 @@ func glass_shade(p: Vector3, _n: Vector3) -> Color:
 func slit_shade(p: Vector3, _n: Vector3) -> Color:
 	var t := clampf((p.y - Plan.slit_y0()) / (Plan.slit_y1() - Plan.slit_y0()), 0.0, 1.0)
 	return Plan.LIT_HOT.lerp(Plan.LIT, smoothstep(0.0, 0.3, t)).lerp(Plan.LIT_LOW, smoothstep(0.55, 1.0, t))
+
+
+## Railings, lamp shafts, the door screen: dark bronze, lit by the sources near them.
+func rail_col(p: Vector3, n: Vector3) -> Color:
+	var c := Plan.BRONZE.lerp(Plan.DEEP, 0.2)
+	if n.y < -0.5:
+		c = Plan.DEEP
+	return Light.lit(c, p, n, _s(p), 0.8)
+
+
+## A lantern's glass between lb and lt: hot at the bottom, warm at the top.
+func lantern_col(p: Vector3, n: Vector3, lb: float, lt: float) -> Color:
+	if absf(n.y) > 0.5:
+		return Plan.DEEP if n.y > 0.0 else Plan.LIT
+	return Plan.LIT_HOT.lerp(Plan.LIT, clampf((p.y - lb) / (lt - lb), 0.0, 1.0))
 
 
 func statue_col(p: Vector3, n: Vector3) -> Color:
