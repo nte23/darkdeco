@@ -10,7 +10,7 @@ extends RefCounted
 const TITLE := "The Courier"
 
 const REGION_DIR := "res://press/regions/"
-const REGIONS := ["env", "hall", "body", "front", "top"]
+const REGIONS := ["env", "hall", "body", "front", "top", "foot_shared"]   ## foot_shared: the shared foot (foot/foot.gd)
 const OPTIONAL_REGIONS := []
 
 const LOOK := "res://tower/look_params.gd"   ## the tower scene's fog-free look and red sky
