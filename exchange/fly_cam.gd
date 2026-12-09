@@ -11,7 +11,7 @@ const HOME_DIST_BLANK := 400.0   ## m in front of the body's lowest tier
 
 
 static func home_pos_blank() -> Vector3:
-	return Vector3(0.0, BldPlan.layer_y(3) + Plan.EYE, BldPlan.HALF_A + HOME_DIST_BLANK)
+	return Vector3(0.0, BldPlan.layer_y(3) + Plan.EYE, BldPlan.HALF_PIER + HOME_DIST_BLANK)
 
 
 func setup(p_look, p_cfg, p_opts: Dictionary) -> void:

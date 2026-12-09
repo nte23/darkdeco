@@ -37,14 +37,18 @@ EYE = 1.7
 LAYER_STEPS = [1.0, 0.8, 1.25, 0.9, 1.2, 0.85, 1.1]   # = openworld/plan.gd
 W, F, U0 = 1672.0, 1000.0, 530.0                     # = scripts/builder.gd
 
-# = <scene>/plan.gd (only used to aim the cameras)
-HALF_FOOT = 58.0
-HALF_A = 52.0
-HALF_C = 38.0
-HALF_TOP = 26.0
-BODY_LAYER = 1
-TOP_LAYER = 6
-TOP_SPAN = 80.0 + 34.0 + 70.0      # TOP_H + CAP_H + MAST_H
+# = exchange/plan.gd (only used to aim the cameras)
+HALF_FOOT = 60.0                   # HALF_PYLON
+HALF_A = 58.0                      # HALF_PIER
+HALF_C = 44.0                      # ATTIC_HX
+HALF_TOP = 44.0
+BODY_LAYER = 0                     # WORKS_LAYER (L1)
+TOP_LAYER = 5                      # ROOF_LAYER (L6): parapet = L6 + 6
+PARAPET_UP = 6.0
+TOP_SPAN = 6.0 + 40.0              # PARAPET_UP + ATTIC_H (the attic top over L6)
+ENTRY_LAYER = 3                    # L4: the rich door, the brokers' dock
+OFFICE_LAYER = 1                   # L2: the telegraph office (south)
+DOCK_D = 70.0                      # the dock's outer edge (d = -70)
 
 
 def layer_y(i, gap):
@@ -70,10 +74,13 @@ def views(gap, depth):
     body0 = layer_y(BODY_LAYER, gap)
     top0 = layer_y(TOP_LAYER, gap)
     mast = top0 + TOP_SPAN
-    mid = 0.5 * (ground + mast)
-    far = (mast - ground) * 1.12
-    tp = pose_for((0, top0 + 60, 0), 38, 380)
-    tp = (tp[0], top0 + 20, tp[2], tp[3], -9)
+    mid = 0.5 * (ground + mast) + 12.0
+    far = (mast - ground) * 1.2
+    tp = pose_for((0, top0 + 20, 0), 38, 260)
+    tp = (tp[0], top0 - 10, tp[2], tp[3], -9)
+    entry = layer_y(ENTRY_LAYER, gap)
+    office = layer_y(OFFICE_LAYER, gap)
+    works = layer_y(BODY_LAYER, gap)
     return [
         # name, pose (x, y, z, yaw deg right of north, pitch deg down), label
         ("front_full", pose_for((0, mid, 0), 0, far), "the whole building from far south"),
@@ -81,10 +88,14 @@ def views(gap, depth):
         ("east_full", pose_for((0, mid, 0), -90, far), "from the east"),
         ("north_full", pose_for((0, mid, 0), 180, far), "from the north"),
         ("mid_front", pose_for((0, layer_y(4, gap), 0), 0, HALF_A + 250), "the body's front from ~250 m at L5"),
-        ("top", tp, "the top part from the south-west, slightly below"),
-        ("foot", pose_for((0, body0 + 10, 0), 30, HALF_FOOT + 220), "the foot | body seam at L2, ~220 m"),
+        ("top", tp, "the lid from the south-west, slightly below"),
+        ("foot", pose_for((0, body0 + 10, 0), 30, HALF_FOOT + 220), "L1 and the trunk, ~220 m"),
         ("down", (0.0, layer_y(5, gap) + EYE, HALF_A + 110.0, 0, 38), "L6 height, lens down the front"),
         ("up", (0.0, layer_y(1, gap) + EYE, HALF_FOOT + 45.0, 0, -42), "from L2 looking up the front"),
+        ("entry_l4", pose_for((0, entry + 30, -50), 0, 150, 6), "THE RICH DOOR at L4 from the canyon, ~150 m"),
+        ("landing", pose_for((0, entry + 4, -64), 35, 70, 10), "the brokers' dock (landing) from the south-west"),
+        ("l2_door", pose_for((0, office + 10, -58), -20, 70, 4), "the telegraph office at L2, south"),
+        ("l1_service", pose_for((0, works + 12, 58), 150, 90, 4), "the tube works at L1, north"),
     ]
 
 
