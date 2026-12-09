@@ -39,14 +39,17 @@ const RATE := [
 	[30.5, 0.08], [33.0, 0.6], [34.0, 1.0],                   # GLASS: the burst, then back to 1
 ]
 
-## [id, kind ("hold"|"tap"|"dodge"), key, t_open, t_close, hold_seconds, label]
+## [id, kind ("gate"|"tap"), key, t_open, t_close, hold_seconds, label] (DESIGN.md section 11;
+## set by the ui owner from the placeholder path, the shots owner retimes them).
+## gate: the clock holds at t_open (= t_close) until the key; tap: a window, never stops the clock.
+## key: the physical key's name (OS.find_keycode_from_string). label: the line, "KEY · Verb".
 const QTES := [
-	["Q1", "hold", "SPACE", 12.6, 16.4, 1.2, "HOLD SPACE"],
-	["Q2", "tap", "SPACE", 17.8, 19.2, 0.0, "SPACE  LIFT"],
-	["Q3", "tap", "SPACE", 24.6, 26.3, 0.0, "SPACE  PUNCH IT"],
-	["Q4", "dodge", "D", 36.0, 37.4, 0.0, "D"],
-	["Q5", "dodge", "A", 39.0, 40.4, 0.0, "A"],
-	["Q6", "hold", "E", 43.2, 46.0, 1.0, "HOLD E  PULL UP"],
+	["G1", "gate", "F", 12.8, 12.8, 0.0, "F · Motor starten"],   # he sits in the car, before the turbines (path: engine from 13)
+	["G2", "gate", "W", 15.3, 15.3, 0.0, "W · Gas geben"],       # the engine runs; then the car leaves the plinth
+	["T1", "tap", "E", 17.4, 18.6, 0.0, "E · Hochziehen"],       # charging the dais, before the hop (slow motion from 18.9)
+	["T2", "tap", "A", 34.2, 35.4, 0.0, "A · Ausweichen"],       # the dive: the pier head at y 400 (car there about t 35.3)
+	["T3", "tap", "D", 38.4, 39.6, 0.0, "D · Ausweichen"],       # the pier head at y 304 (car there about t 39.7)
+	["T4", "tap", "E", 41.6, 42.8, 0.0, "E · Abfangen"],         # the bottom of the dive, before the pull-out
 ]
 
 ## Sim.t = SIM_T0 + s while the sequence runs (the train on the viaduct is timed by it)

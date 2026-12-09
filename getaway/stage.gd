@@ -13,8 +13,13 @@ extends Node3D
 ##           listens to the mouse) and foreground (a stage flat for the casino's table camera only).
 ##           The node "hall" carries hall_xf (identity: the hall stands at the world origin).
 ##   city    the open world: CityGen (openworld/gen/city_gen.gd) under "city", with the
-##           getaway's options: --gw-city=full|lite|tower, the live building watch off, the lot
-##           labels off (unless --ow-labels is given).
+##           getaway's options: --gw-city=full|lite|flight|tower, the live building watch off, the
+##           lot labels off (unless --ow-labels is given). build_open_world() then builds what
+##           openworld/scene.gd lists as ACTORS (figures, speeder) under "city/actors", the way
+##           scripts/actors/actors.gd does (named capitalized, added, setup(world, opts)), so that
+##           after the hand-over the open world plays as --scene=openworld gives it. The speeder's
+##           berths come from the plans (its home berth is MERIDIAN's forecourt, lot F4, also when
+##           the store itself is not built, --gw-city=tower); --gw-city=flight is tower + MERIDIAN.
 ##   studio  an empty dark stage for sheets: a floor and a back wall in the hall's palette, no
 ##           fog, at the world origin (x -20..20, z -14..20). Built only on request.
 ## fx_hall (under hall: hall-local) and fx_world (world space, always shown) are for modules'
@@ -48,8 +53,11 @@ const WIN_CITY := Transform3D(Basis(Vector3.UP, PI), Vector3(-75.0, 480.0, -76.9
 const CITY_MODES := {
 	"full": [],
 	"lite": ["police", "mailyard"],
+	"flight": ["press", "valmont", "plaza", "police", "mailyard", "dropin"],   ## tower + MERIDIAN (the speeder's home berth)
 	"tower": ["press", "store", "valmont", "plaza", "police", "mailyard", "dropin"],
 }
+## openworld/scene.gd ACTOR_DIR / ACTORS: the open world's own actors, built into the city set
+const OW_SCENE := "res://openworld/scene.gd"
 
 var world          ## scripts/world.gd (main's World: mats, registry, new_builder)
 var look           ## scripts/look.gd
@@ -74,6 +82,10 @@ var city_mode := ""
 var reflection: Node
 var hall_people: Node
 var timings: Dictionary = {}
+var city_opts: Dictionary = {}   ## the options CityGen and the open world's actors were built with
+var ow_actors: Node3D            ## city/actors: openworld/scene.gd ACTORS (figures, speeder)
+var vehicle                      ## the speeder (WorldSpeeder), or null
+var collision                    ## openworld/speeder/collisions.gd (the flight colliders), or null
 
 
 func setup(p_world, p_look, p_opts: Dictionary) -> void:
@@ -250,8 +262,45 @@ func build_city(mode: String) -> void:
 	citygen.name = "CityGen"
 	city.add_child(citygen)
 	citygen.setup(world.mats, world.registry, copts)
+	city_opts = copts
 	timings["city"] = Time.get_ticks_msec() - t0
 	print("[getaway] city (%s) built in %d ms" % [mode, timings["city"]])
+
+
+## The open world's actors (openworld/scene.gd ACTORS) under city/actors, as
+## scripts/actors/actors.gd builds them. only: the actor names to build (default all).
+func build_open_world(only: Array = []) -> void:
+	if city == null or ow_actors != null:
+		return
+	var t0 := Time.get_ticks_msec()
+	var cfg = load(OW_SCENE)
+	ow_actors = Node3D.new()
+	ow_actors.name = "actors"
+	city.add_child(ow_actors)
+	for m in cfg.ACTORS:
+		if not only.is_empty() and not only.has(m):
+			continue
+		var p := String(cfg.ACTOR_DIR) + "%s.gd" % m
+		var scr = load(p) if FileAccess.file_exists(p) else null
+		if scr == null or not scr.can_instantiate():
+			push_error("[getaway] open-world actor %s failed to load - skipped" % m)
+			continue
+		var n = scr.new()
+		n.name = String(m).capitalize()
+		ow_actors.add_child(n)
+		if n.has_method("setup"):
+			n.setup(world, city_opts)
+	vehicle = get_tree().get_first_node_in_group("speeder_vehicle")
+	collision = get_tree().get_first_node_in_group("speeder_world_collision")
+	timings["ow_actors"] = Time.get_ticks_msec() - t0
+	print("[getaway] open-world actors %s built in %d ms (vehicle %s)" % [only if not only.is_empty() else cfg.ACTORS, timings["ow_actors"], "yes" if vehicle != null else "NONE: no MERIDIAN berth in --gw-city=%s" % city_mode])
+
+
+## The flight colliders (copies of the city meshes) follow the city's visibility at once, not
+## at the collision service's next scan (1 s).
+func refresh_colliders() -> void:
+	if collision != null and is_instance_valid(collision):
+		collision.refresh()
 
 
 # ---------------------------------------------------------------------------------------------
@@ -326,6 +375,7 @@ func show_set(set_name: String) -> void:
 			var gc := String(opts["gap-color"])
 			look.env.background_color = Color(1, 0, 1) if gc == "1" else Color(gc)
 	_outskirts(city_look)
+	refresh_colliders()
 
 
 func _apply_look(params) -> void:

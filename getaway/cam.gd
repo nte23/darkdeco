@@ -26,9 +26,9 @@ extends RefCounted
 ##                        spaces differ it returns a for u < 0.5, else b)
 ##   Cam.shake(pose, t, amp)   a deterministic wobble (sum of sines of t, no random state);
 ##                        amp in degrees of rotation, plus amp * 0.02 m of translation
-##   Cam.chase(car_xf)    the speeder's chase pose for a car pivot frame (world). Spine version:
-##                        see the function's comment; the hand-over agent must verify it against
-##                        speeder/camera.gd _update_view before the hand-over relies on it
+##   Cam.chase(car_xf)    the speeder's chase pose for a car pivot frame (world): EXACTLY what
+##                        speeder/camera.gd shows after the hand-over (see the function)
+##   Cam.from_camera(camera)   the pose a Camera3D shows now; Cam.diff(a, b) -> {pos, ang, lens}
 ##   Cam.apply(camera, pose)   set a Camera3D from a WORLD pose (FRUSTUM projection)
 ##   Cam.to_world(pose, hall_xf, win_xf, car_xf)   resolve the space
 ##   Cam.project(pose, p) -> Vector2   frame px of point p (same space as the pose), INF if behind
@@ -119,19 +119,55 @@ static func shake(p: Dictionary, t: float, amp: float) -> Dictionary:
 	return out
 
 
-## The speeder's chase pose for the car's pivot frame car_xf (world, -Z nose): position =
-## pivot + F.z * CHASE_BACK + F.y * CHASE_UP, basis F, the scene-1 lens (f 1000) with the
-## principal point solved so the pivot sits at the style lens' anchor (530, 440) shifted to the
-## frame's middle column. SPINE STUB: speeder/camera.gd also adds its own frustum offset and its
-## smoothing; read its _update_view() and make this exact before the hand-over uses it.
+## The speeder's chase pose for the car's pivot frame car_xf (world, -Z nose), EXACTLY what
+## speeder/camera.gd _update_view(0, true) shows for a vehicle in flight whose pivot frame is
+## car_xf, with no roll, no bank, no free look and nothing in the boom's way:
+##   basis = the flight frame F (view_frame = F * roll 0 * look identity),
+##   origin = pivot + F.z * FLIGHT_DISTANCE 10.8 + F.y * 3.1,
+##   lens: FRUSTUM, size = H * near / F 1000 (the scene-1 lens), frustum_offset = the pivot's
+##   camera-space (x, y) * near / depth, i.e. the pivot lands on the frame centre:
+##   f 1000, pp = (W / 2, H / 2 - 1000 * 3.1 / 10.8) = (836, 183.46).
+## Not modelled (the director's hand-over check measures them): the boom's sphere sweep against
+## the flight colliders (it pulls the camera in when a wall is within 10.8 m behind the car) and
+## the floor clamp y >= ground + hover (never near the route).
 static func chase(car_xf: Transform3D) -> Dictionary:
 	var fb := car_xf.basis.orthonormalized()
 	var org := car_xf.origin + fb.z * CHASE_BACK + fb.y * CHASE_UP
 	var q := (car_xf.origin - org) * fb
 	var pp := Vector2(W * 0.5, H * 0.5)
 	if -q.z > 1e-4:
-		pp = Vector2(W * 0.5 - CHASE_F * q.x / -q.z, H * 0.62 + CHASE_F * q.y / -q.z)
+		pp = Vector2(W * 0.5 - CHASE_F * q.x / -q.z, H * 0.5 + CHASE_F * q.y / -q.z)
 	return pose("world", org, fb, CHASE_F, pp)
+
+
+## The pose a Camera3D shows now (world), in the same terms (f, pp in the 1672 x 941 frame).
+## FRUSTUM: f = H * near / size, pp from frustum_offset; PERSPECTIVE: a centred lens from fov.
+static func from_camera(camera: Camera3D) -> Dictionary:
+	if camera == null:
+		return {}
+	var xf := camera.global_transform
+	if camera.projection == Camera3D.PROJECTION_FRUSTUM and camera.size > 0.0:
+		var f := H * camera.near / camera.size
+		var s := camera.near / f
+		var off := camera.frustum_offset
+		return pose("world", xf.origin, xf.basis, f, Vector2(W * 0.5 - off.x / s, H * 0.5 + off.y / s))
+	var fp := (H * 0.5) / tan(deg_to_rad(clampf(camera.fov, 1.0, 179.0)) * 0.5)
+	return pose("world", xf.origin, xf.basis, fp, Vector2(W * 0.5, H * 0.5))
+
+
+## How far apart two WORLD poses are: {pos (m), ang (deg), lens (px: the larger of the pp shift
+## and the image-scale change f at the frame's half height)}.
+static func diff(a: Dictionary, b: Dictionary) -> Dictionary:
+	if a.is_empty() or b.is_empty():
+		return {"pos": INF, "ang": INF, "lens": INF}
+	var qa := Quaternion((a["basis"] as Basis).orthonormalized())
+	var qb := Quaternion((b["basis"] as Basis).orthonormalized())
+	var df := absf(float(a["f"]) - float(b["f"])) / maxf(float(a["f"]), 1.0) * H * 0.5
+	return {
+		"pos": (a["origin"] as Vector3).distance_to(b["origin"]),
+		"ang": rad_to_deg(qa.angle_to(qb)),
+		"lens": maxf((a["pp"] as Vector2).distance_to(b["pp"]), df),
+	}
 
 
 ## Resolve a pose into world space. hall_xf: hall-local -> world; win_xf: the window frame of

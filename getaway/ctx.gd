@@ -8,6 +8,7 @@ var s := 0.0            ## story time, s (getaway/clock.gd)
 var dt := 0.0           ## screen step this frame (0 in a still)
 var ds := 0.0           ## story step this frame (0 in a still)
 var rate := 1.0         ## ds / dt at t
+var idle := 0.0         ## seconds waited at gates (summed over all gates, never reset; 0 in a still)
 
 var beat := ""          ## id of the beat (timeline BEATS) at t
 var bu := 0.0           ## its progress 0..1
@@ -29,6 +30,10 @@ var cam: Dictionary = {}              ## this frame's camera, WORLD pose {origin
 var q: Dictionary = {}                ## quick-time results: id -> {state, grade, t}
 var still := false                    ## rendering a still (tools/shot.py --time)
 var free_flight := false              ## true after the hand-over (not `free`: Object.free)
+var phase := "script"                 ## "script" (the sequence), "grace" (after T_HANDOVER, cruising
+                                      ## straight on until the first flight key), "free" (the
+                                      ## speeder's own physics), "ghost" (no speeder built: the car
+                                      ## cruises on under Cam.chase)
 
 
 func hit(id: String) -> bool:

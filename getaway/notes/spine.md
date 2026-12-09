@@ -1,54 +1,40 @@
 # Spine notes (remarks for the lead and the next spine agent)
 
-## What the skeleton is
-- `getaway/scene.gd` has empty REGIONS and ACTORS: main.gd's World and Actors build nothing.
-  The director (CAMERA_RIG) builds the sets through `getaway/stage.gd` in its `setup`, because
-  what is built depends on `--gw-set` and the shot time.
-- LOOK is the open world's; `stage.show_set()` switches fog, background and post per set.
-- The hall: casino REGIONS without `nav` (its colliders: the car is scripted), then
-  `getaway/hall/*.gd` (sorted), under `Stage/hall/regions` (a world_shim; regions are its direct
-  children for the reflection). Actors under `Stage/hall/actors`: people, players, reflection.
-  NOT built: `seat` (takes the player, mouse handlers) and `foreground` (a stage flat that only
-  makes sense from the casino's table camera). The casino detective is removed from group
-  "player", `_active = false`, no physics / input, put in group `getaway_detective` (the cast
-  owner can find him there).
-- The table shot (`--pose=table` of the casino) renders WITHOUT the casino's table-stage mood
-  (the dark ring wash and the screen frame live in `casino/camera_rail.gd`, which we do not run):
-  the floor around the dais reads brighter and more orange than in the casino scene. The shots
-  or hall-set owner should decide whether to rebuild that mood.
+## State after the second shift (2026-12-09)
+- Live play is testable unseen: `--gw-live[=STEP]` (fixed step per PHYSICS tick, Engine.time_scale
+  10, the director takes the shot), `--gw-snap`, `--gw-keys`, `getaway/tools/live.py` (one run,
+  many frames, a sheet). `python getaway/tools/selftest.py` passes 17 checks + (g).
+- Gates hold the clock (`c.idle`), `--gw-auto`, director fallback keys when no ui module.
+- The city set builds the open world's ACTORS (figures always; speeder with berths + flight
+  colliders in live play only) and the speeder camera (`d.controller`, passive until the hand-over).
+- The hand-over: `Cam.chase` is exact (measured 0.0000 m / 0.0000 deg / 0.000 px against
+  speeder/camera.gd in the same frame), car body reparented with its world transform kept,
+  grace (closed form, at most 4 s), release recipe, restart (Backspace after the hand-over).
+- Held first picture (real play only): a dark card "THE GETAWAY", then the build.
 
-## Deviations from the contract (DESIGN.md sections 5 and 6 are updated to match)
-- `Cam.free` is `Cam.free_cam`; ctx `set` is `set_id`, ctx `free` is `free_flight`; stage
-  `show(set)` is `show_set(set)`. Reason: `free`, `set` and `show` are methods of Object / Node3D,
-  GDScript refuses members of those names.
-- `--gw-cam` style / free overrides show the city (hall override shows the hall); with
-  `--gw-set=studio` the studio.
-- Added `--gw-standin=0`.
-- `--gw-prop` places props in the FIRST shown set's frame (the set of the shot at the start time).
+## Workarounds for code outside getaway/ (no file outside getaway/ was edited)
+- `tools/shot.py` / `scripts/main.gd` count PROCESS frames for the shot; a live run needs physics
+  ticks. The director erases `opts["shot"]` (main's opts dictionary, shared by reference) in its
+  setup so main never takes the shot, and saves the PNG itself. Hook wanted in main.gd: a
+  `rig.has_method("take_shot")` check before `_take_shot.call_deferred()`.
+- `speeder/camera.gd` setup() captures the mouse: the director restores the mouse mode after it.
+- The vehicle's `_physics_process` switched on inside a physics frame starts only with the next
+  frame: the director carries the car on (closed form) until it has moved (`d.physics_live`).
+- The speeder's members are written from outside (`_flight_frame`, `_flight_ready`, `heading`,
+  `_visual_pitch`, `_visual_bank`, `roll`, `_steering_idle`, `_update_visual`,
+  `camera._update_view`): recon read_vehicles.md section 4. A hook trio
+  `set_scripted(on)` / `place(pivot_xf)` / `release(velocity)` in speeder/actors/vehicle.gd would
+  make this safe against renames.
+- In Flight state the speeder's assembly bobs 3.2 cm with Sim.t (vehicle.gd `_update_visual`):
+  the car body keeps its world transform at the reparent, so its offset in the assembly is the
+  bob of that frame (measured 1.4 cm), permanently.
 
-## Measured (this machine, one render at a time, 6-10 other Godot processes running)
-- hall still: 5.4-5.7 s wall clock (hall build 1.06 s, regions 0.65 s).
-- studio still: 3.9 s.
-- city still `--gw-city=tower`: 13.5 s (city build 8.7 s, of which the casino tower 8.1 s).
-- city still `--gw-city=full`: 57 s (city build 52.4 s).
-
-## Open (for the next spine agent; also in the final report)
-- Live play is NOT tested (no visible Godot allowed): the clock advance, Sim.t freezing, the set
-  switches in a running game, the hand-over stub.
-- The speeder (`d.vehicle`) is not set up; the car mount is the director's own node.
-- The hand-over is a stub: at T_HANDOVER Sim.t runs free, modules get `release(d)`, the camera
-  holds the last shot pose, the car stops at the path's last key.
-- Live quick-time events: no input yet; a window that closes while pending counts as a hit
-  with grade 0.5 (`director._live_q`). The ui owner replaces that.
-- `place_hall("tower")` is written, not tested (and the mirror cannot work there).
-- The city's flight colliders are not refreshed on a set switch (no vehicle yet).
-- Keys 1-7 / M / Esc are not consumed during the sequence.
-- `Cam.chase` is an approximation of `speeder/camera.gd`; verify before the hand-over.
-- The hall's hidden colliders: none built (nav skipped); the casino people's detective is a
-  CharacterBody3D with physics off.
-
-## Suggestion for DESIGN.md section 3 (lead)
-- Recon said the tower window is on the tier face d 69 (scout_tower); section 3 says the glass
-  plane is d 76.94 (portal.gd). The GLASS still (`screenshots/getaway_work/spine/city_tower_t027.60.png`)
-  with the car pivot at z -76.7 shows the car on the terrace in front of the lit window, which
-  is consistent with 76.94 being the glass, but nobody has measured the hole yet.
+## Not done / not tested
+- Real play (frame-delta clock, the title card, M menu pause and close, leaving with a digit key,
+  the restart key) is NOT run: no visible Godot. The fixed-step path is what the self-test covers.
+- During the grace the speeder HUD shows 0 km/h (it reads `get_real_velocity()`, which only
+  move_and_slide sets) and its prompt line reads "Zum Landen abbremsen · Leertaste".
+- The grace is closed form: it does not collide; the speeder camera's boom sweep is not in
+  `Cam.chase` (a wall within 10.8 m behind the car at T_HANDOVER would make the camera jump in).
+- `place_hall("tower")` still untested; the ghost phase (no home berth) not reached in any run.
+- The placeholder last shot (e3) is ~380 m from the car: the 1.2 s ease reads as a fast zoom.
