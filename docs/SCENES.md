@@ -6,7 +6,7 @@ The game has several scenes that share one framework (camera, look, builder, act
 | name | config | what |
 |---|---|---|
 | `city` | `scripts/scenes/city.gd` | the concept-art vignette (walkways, viaduct, shop) |
-| `speeder` | `speeder/scene.gd` | self-righting flight trial (key 1): agile movement, full A/D rolls and unrestricted local mouse pitch through loops and inverted flight; combined attitude recovers upright after quiet input at every speed. W/S thrust, wheel 5–350 km/h, Q/E height, arrows strafe, Space brake/undock, F dock/exit/enter at one test jetty, R reset. Chase camera follows large rolls and settles upright; V cockpit, held-right-mouse free look. Scene 7 shares this flight controller; `--classic-flight` selects the previous model for comparison. `--inspect` (or `--pose` / `--free`) preserves the empty workshop. Controls and scope: `speeder/README.md`. |
+| `speeder` | `speeder/scene.gd` | self-righting flight trial (scene menu, M): agile movement, full A/D rolls and unrestricted local mouse pitch through loops and inverted flight; combined attitude recovers upright after quiet input at every speed. W/S thrust, wheel 5–350 km/h, Q/E height, arrows strafe, Space brake/undock, F dock/exit/enter at one test jetty, R reset. Chase camera follows large rolls and settles upright; V cockpit, held-right-mouse free look. Scene 7 shares this flight controller; `--classic-flight` selects the previous model for comparison. `--inspect` (or `--pose` / `--free`) preserves the empty workshop. Controls and scope: `speeder/README.md`. |
 | `rooftops` | `rooftops/scene.gd` | the snowy high levels: rooftops, a skywalk, a super-red sky |
 | `undercity` | `undercity/scene.gd` | the snowy street at the canyon bottom: black foundations, mist, a thin sun shaft, a kiosk (key 3) |
 | `interior` | `interior/scene.gd` | first time inside: a Hopper-style room seen through a doorway, the murder scene (scene menu, M) |
@@ -19,6 +19,7 @@ The game has several scenes that share one framework (camera, look, builder, act
 | `blank` | `blank/scene.gd` | template (menu, no key; `--scene=blank`): ONE EMPTY BUILDING at the open world's scale (foot, three body tiers, setback block, cap, mast; the stone gradient and light corner edges, no windows, lights or signs), under the tower scene's red sky with NO fog (reuses `tower/regions/env.gd`, `tower/fly_cam.gd`). Copy the folder to start a new building: `docs/BUILDING_GUIDE.md`. Plan: `blank/plan.gd`; one region `blank/regions/massing.gd`. Check: `python blank/tools/views.py` (`--inside-check`, `--only`, `--post`), `python blank/tools/lit_share.py` |
 | `backdrop` | `backdrop/scene.gd` | (menu, no key) five plain background buildings in a row (works, slab, octagon, twin, ziggurat), each buildable alone round x 0, d 0 for later placement in open-world lots; free fly |
 | `bank` | `bank/scene.gd` | AUREL RESERVE (key 4; `--scene=bank`): a lower, broad bank with rounded setbacks, a six-column Roman rooftop temple, a public terrace at L3 and a sheltered air dock at L4. H overview, J public entry, T temple, B dock, F city haze. Separate design scene at city scale; no permanent lot assigned. Notes: `bank/README.md`. |
+| `templebank` | `templebank/scene.gd` | AUREL BANK (key 1; `--scene=templebank`): an Art Deco bank with a compact vertical 192 × 152 m base, broadly rounded corners and varied shopping streets with projecting signs, switchback stair halls and side courts. Inclined upper tiers carry windows, corner glazing, Babylon-inspired garden terraces and a small classical temple. Shopping passage at L2 (y80 m), upper gardens at L3 (y144 m), temple ridge y246 m. H upper pyramid, J passage, K stacked base galleries, L shop close-up, T garden terrace, B full building, F city haze. Separate exterior design scene; no permanent city lot or playable interior. Notes: `templebank/README.md`. |
 | `station` | `station/scene.gd` | WIP (menu, no key): one building, the department store MERIDIAN with the train station STATION WEST at its foot; free fly. Installed in open-world lot F4, facing THE COURIER across the main canyon, with a plaza and a street bridge to the Courier's doorstep |
 | `station_hall` | `station_hall/scene.gd` | WIP (menu, no key): inside STATION WEST, walkable, with its own rail camera (notes: `station_hall/DESIGN.md`) |
 | `powerplant` | `powerplant/scene.gd` | WIP (menu, no key): the power plant, a megastructure on the city's outskirts; free fly |
@@ -61,7 +62,7 @@ After a switch, main.gd moves it to `SPAWNS[spawn]` and sets its `yaw`.
 
 ## Switching
 - In game: the **scene menu** (key **M** in every scene), the digit keys **1-7** (`SCENE_KEYS`:
-  speeder, rooftops, undercity, bank, casino, cornertest, openworld), or walk into a portal.
+  templebank, rooftops, undercity, bank, casino, cornertest, openworld), or walk into a portal.
   The screen fades, `Sim.scene` / `Sim.spawn` change, and main.tscn reloads. `Sim.t` keeps running.
 - The scene menu (`scripts/scene_menu.gd`) lists every scene of `SCENES` with its `TITLE`, a
   one-line description and its key, grouped by `SCENE_GROUPS` / `SCENE_INFO` next to `SCENES` in

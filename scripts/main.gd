@@ -33,7 +33,7 @@ const Builder = preload("res://scripts/builder.gd")
 
 const SCENES := {
 	"city": "res://scripts/scenes/city.gd",
-	"speeder": "res://speeder/scene.gd",   ## playable speeder prototype (key 1)
+	"speeder": "res://speeder/scene.gd",   ## playable speeder prototype (scene menu)
 	"cornertest_b": "res://cornertest_b/junction/scene.gd",
 	"rooftops": "res://rooftops/scene.gd",
 	"undercity": "res://undercity/scene.gd",
@@ -46,6 +46,7 @@ const SCENES := {
 	"police": "res://police/scene.gd",   ## WIP: one building, the police headquarters CENTRAL (menu, no key)
 	"press": "res://press/scene.gd",   ## WIP: one building, the newspaper house, free fly (menu, no key)
 	"blank": "res://blank/scene.gd",   ## template: an empty building to copy (menu, no key)
+	"templebank": "res://templebank/scene.gd",   ## AUREL BANK: stepped temple and gardens (key 1)
 	"bank": "res://bank/scene.gd",   ## AUREL RESERVE: a stepped bank with a rooftop temple (key 4)
 	"valmont": "res://valmont/scene.gd",   ## WIP: one building, VALMONT, a billionaire's party tower, free fly (menu, no key)
 	"plaza": "res://plaza/scene.gd",   ## WIP: THE PLAZA in lot E3 (a square at L2, a flight garage whose roof at L4 is the casino's and VALMONT's flight deck), free fly (menu, no key)
@@ -55,7 +56,7 @@ const SCENES := {
 	"mailyard": "res://mailyard/scene.gd",   ## WIP: the Mail Yard, the air-mail complex outside the city (hall, air yard, sheds, HQ, tube exchange), free fly (menu, no key)
 	"station_hall": "res://station_hall/scene.gd",   ## WIP: inside STATION WEST, walkable, a rail camera (menu, no key)
 }
-const SCENE_KEYS := ["speeder", "rooftops", "undercity", "bank", "casino", "cornertest", "openworld"]   ## keys 1-7; every scene is in the menu (M)
+const SCENE_KEYS := ["templebank", "rooftops", "undercity", "bank", "casino", "cornertest", "openworld"]   ## keys 1-7; every scene is in the menu (M)
 ## The scene menu (scripts/scene_menu.gd): its headings, and per scene [group, one-line description].
 ## A scene of SCENES missing here still appears, under "Other", with its config TITLE only.
 const SCENE_GROUPS := [["game", "The game"], ["world", "The open world and its buildings"], ["dev", "Tests and dev"]]
@@ -71,6 +72,7 @@ const SCENE_INFO := {
 	"police": ["world", "CENTRAL: the police headquarters, watch head to cell block"],
 	"press": ["world", "THE COURIER, the newspaper house, free fly"],
 	"blank": ["world", "An empty building: the template to copy"],
+	"templebank": ["world", "AUREL BANK: stepped temple, shopping passage and gardens"],
 	"bank": ["world", "AUREL RESERVE: rooftop temple, terraces and an air dock"],
 	"valmont": ["world", "VALMONT, a billionaire's party tower, free fly"],
 	"plaza": ["world", "THE PLAZA: a square at station level and the shared flight deck above it, free fly"],

@@ -1,6 +1,7 @@
 # Speeder flight prototype
 
-Open with **1**, **M → Speeder · Flugtest**, or `--scene=speeder`.
+Open with **M → Speeder · Flugtest** or `--scene=speeder`.
+Key **1** opens the AUREL BANK temple branch.
 The original city remains available through **M → City** and `--scene=city`.
 **Scene 7** now starts beside this speeder on the MERIDIAN forecourt, with the city’s
 terraces, roofs and loading platforms available; see `openworld/speeder/README.md`.
@@ -9,9 +10,9 @@ The scene now starts seated at **Teststeg 01**, one floating practice jetty abov
 untextured slate floor. There are no walls, ceiling or fog. **Space** releases the berth
 and moves the speeder clear of the platform; **F** exits onto the jetty instead.
 
-## Self-righting flight trial (scene 1)
+## Self-righting flight trial
 
-Scenes 1 and 7 use the same agile flight controller with full axial rolls and a
+The speeder trial and scene 7 use the same agile flight controller with full axial rolls and a
 idle attitude assistance. Full loops, inverted flight and connected roll/pitch
 manoeuvres remain controllable. The city subclass adds landing and ground starts;
 all flight tuning is inherited unchanged. `--classic-flight` selects the earlier
