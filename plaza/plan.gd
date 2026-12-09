@@ -90,7 +90,18 @@ const SIGN_H := 7.0            ## the letters' height
 ## the lift tower at the inner corner [x0, x1, d0, d1]; it rises LIFT_TOP above the deck
 const LIFT := [-33.0, -22.0, 19.0, 33.0]
 const LIFT_TOP := 7.0
-const LIFT_DOOR := [2.2, 3.4]  ## half width, height of its doors (plaza: south face; deck: north face)
+const LIFT_DOOR := [2.2, 3.4]  ## half width, height of its doors (historic; the lift's gates now: SLOT)
+## THE LIFT (openworld/lift/lift.gd, actor plaza/actors/lift.gd): a cab rides a vertical SLOT cut
+## into the lift tower's south face on the square's main axis (x ROUTE_X), from the square (L2) to
+## the deck (L4). Its upper door opens onto a small LANDING at deck level in front of the tower's
+## south face, joined to the west arm's deck (its inner parapet opens there; the canopy's west run
+## ends at it).
+const SLOT := [3.4, 2.8]       ## the slot's width and depth
+const SLOT_TOP := 4.6          ## the slot's head above the deck
+const CAB := [2.6, 3.1, 2.3]   ## the cab's width, height, depth
+const LANDING := [-24.4, 15.6] ## the upper landing (L4): its east edge x and south edge d (it runs
+                               ## from the west arm's deck edge x W_ARM[1] to the tower's face d LIFT[2])
+const LIFT_STAND := 1.6        ## the standing spot in front of each door (m out from the face)
 
 ## The necks at L4 (contract above).
 const NECK_HALF := 8.0
@@ -195,9 +206,35 @@ static func deck_parapets() -> Array:
 		[n[0], -h, n[3] - t, n[3]], [h, n[1], n[3] - t, n[3]],          # north edge, either side of the north neck
 		[n[1] - t, n[1], n[2], n[3] - t],                               # the north arm's east end
 		[w[0] + t, w[1], w[2], w[2] + t],                               # the west arm's south end
-		[w[1] - t, w[1], w[2] + t, l[2]],                               # the west arm's inner edge, to the lift tower
+		[w[1] - t, w[1], w[2] + t, LANDING[1]],                         # the west arm's inner edge, to the lift's landing
+		[w[1] - t, LANDING[0], LANDING[1], LANDING[1] + t],             # the landing's south edge
+		[LANDING[0] - t, LANDING[0], LANDING[1] + t, l[2]],             # the landing's east edge, to the lift tower
 		[l[1], n[1] - t, n[2], n[2] + t],                               # the north arm's inner edge, from the lift tower
 	]
+
+
+## The lift's spec for openworld/lift/lift.gd (node coordinates: x, y, z = -d).
+static func lift_spec() -> Dictionary:
+	var face := float(LIFT[2])
+	var out := face - LIFT_STAND
+	return {
+		"id": "plaza",
+		"at": Vector3(ROUTE_X, 0.0, -face),
+		"normal": Vector3(0, 0, 1),
+		"slot": Vector2(SLOT[0], SLOT[1]),
+		"bottom": plaza_y() - 0.6,
+		"top": deck_y() + SLOT_TOP,
+		"face_top": deck_y() + LIFT_TOP,
+		"cab": Vector3(CAB[0], CAB[1], CAB[2]),
+		"speed": 10.0,
+		"ramp": 6.0,
+		"home": 0,
+		"stops": [
+			{"y": plaza_y(), "name": "PLATZ", "stand": Vector3(ROUTE_X, plaza_y(), -out), "look": Vector3(0, 0, -1)},
+			{"y": deck_y(), "name": "FLUGDECK", "stand": Vector3(ROUTE_X, deck_y(), -out), "look": Vector3(-1, 0, -1).normalized()},
+		],
+		"camera": {"out": 26.0, "side": 9.0, "rise": 0.8, "lag": 0.8},
+	}
 
 
 ## The plaza's open edges at plaza_y() (the garage closes the rest): parapet runs [x0, x1, d0, d1].
