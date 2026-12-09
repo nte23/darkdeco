@@ -97,7 +97,9 @@ static func _box(f: Array, y0: float, y1: float) -> Dictionary:
 ## the old flat roof y_roof keeps its place within it) and may rise up to y_lim (>= y_roof).
 ## Returns [{"t": "box", "f", "y0", "y1"} | {"t": "oct", "x", "d", "r", "y0", "y1"} |
 ## {"t": "vault", "f", "y0", "r", "ax"}], bottom up; [] if nothing fits (then draw the plain solid).
-static func plan(form: String, f: Array, y0: float, y_roof: float, y_lim: float, rng: RandomNumberGenerator) -> Array:
+## steps_below: how many setbacks the stack already has under it (the tiers then take fewer steps,
+## so no stack piles up into the "castle" the owner rejected).
+static func plan(form: String, f: Array, y0: float, y_roof: float, y_lim: float, rng: RandomNumberGenerator, steps_below := 0) -> Array:
 	var wx: float = f[1] - f[0]
 	var wd: float = f[3] - f[2]
 	var w := minf(wx, wd)
@@ -122,7 +124,7 @@ static func plan(form: String, f: Array, y0: float, y_roof: float, y_lim: float,
 			out.append(_box(_inset(f, 0.03, 0.03), y1 - s - band, y1 - s))
 			out.append(_box(_inset(f, rng.randf_range(0.14, 0.2), rng.randf_range(0.14, 0.2)), y1 - s, y1))
 		"tiers":
-			var n := 3 if (H > 0.9 * w and rng.randf() < 0.5) else 2
+			var n := 3 if (H > 0.9 * w and rng.randf() < 0.5 and steps_below == 0) else 2
 			var fr: Array = [0.58, 0.42] if n == 2 else [0.46, 0.32, 0.22]
 			var cur: Array = f
 			var y := y0
@@ -177,7 +179,7 @@ static func plan(form: String, f: Array, y0: float, y_roof: float, y_lim: float,
 			var r := 0.5 * w * 0.86
 			r = minf(r, 0.5 * H)
 			if r < 4.0:
-				return plan("attic", f, y0, y_roof, y_lim, rng)
+				return plan("attic", f, y0, y_roof, y_lim, rng, steps_below)
 			var base_top := y1 - r * 1.35
 			out.append(_box(f, y0, base_top))
 			var ins := 0.5 * (w - 2.0 * r)
@@ -254,32 +256,12 @@ static func _kit_col(n: Vector3) -> Color:
 	return Kit.MASS if absf(n.z) >= absf(n.x) else Kit.MASS_X
 
 
-## ... or into deco_kit's batch with a palette p (backdrop towers). tip: the maroon tip on the
-## top TIP_LEN of the highest piece (as DK.tower's spires had it), but only where that piece is
-## small (a drum, a fin, a stack, a mast): a maroon lid over a whole flat roof would read as red
-## stone, and red belongs to the sky.
-static func emit_dk(bld, prims: Array, p: Array, tip := false) -> void:
-	var yt := top_of(prims)
-	var base_w := 1.0
-	if not prims.is_empty() and String(prims[0]["t"]) == "box":
-		var f0: Array = prims[0]["f"]
-		base_w = maxf(f0[1] - f0[0], f0[3] - f0[2])
+## ... or into deco_kit's batch with a palette p (backdrop towers). tip: ignored. DK.tower's
+## maroon tip sat on the top metres of a needle; on a blunt top it became a maroon lid over a
+## roof or a drum, which reads as red stone (red belongs to the sky), so the tops carry none.
+static func emit_dk(bld, prims: Array, p: Array, _tip := false) -> void:
 	for pr in prims:
 		var pp := p
-		var small := true
-		if String(pr["t"]) == "box":
-			var fp: Array = pr["f"]
-			small = minf(fp[1] - fp[0], fp[3] - fp[2]) < 0.3 * base_w
-		var hi := small and String(pr["t"]) != "vault" and absf(float(pr["y1"]) - yt) < 0.01
-		if tip and hi:
-			var L := clampf((float(pr["y1"]) - float(pr["y0"])) * 0.6, DK.TIP_LEN.x, DK.TIP_LEN.y)
-			var ys := maxf(float(pr["y0"]), float(pr["y1"]) - L)
-			if String(pr["t"]) == "box":
-				var f: Array = pr["f"]
-				DK.box(bld, f[0], f[1], pr["y0"], ys, f[2], f[3], p, DK.F_SIDES)
-				DK.box(bld, f[0], f[1], ys, pr["y1"], f[2], f[3], DK._tip_pal(p, ys, pr["y1"]))
-				continue
-			pp = DK._tip_pal(p, ys, pr["y1"])
 		match String(pr["t"]):
 			"box":
 				var f: Array = pr["f"]
@@ -294,8 +276,8 @@ static func emit_dk(bld, prims: Array, p: Array, tip := false) -> void:
 
 ## The callable DK.tower's o.top wants: plans `form` with trng and draws it with palette p.
 static func dk_top(b, form: String, p: Array, trng: RandomNumberGenerator) -> Callable:
-	return func(f: Array, y0: float, y_roof: float, y_lim: float, tip: bool) -> bool:
-		var pr := plan(form, f, y0, y_roof, y_lim, trng)
+	return func(f: Array, y0: float, y_roof: float, y_lim: float, tip: bool, steps := 0) -> bool:
+		var pr := plan(form, f, y0, y_roof, y_lim, trng, steps)
 		if pr.is_empty():
 			return false
 		emit_dk(b, pr, p, tip)

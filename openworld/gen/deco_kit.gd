@@ -728,7 +728,7 @@ static func clear_of_layers(y0: float, y1: float, margin: float) -> bool:
 ## Builds a tower on footprint f = [x0, x1, d0, d1] from y0 to roof `top` (spire above that):
 ## 0-2 mid-shaft setbacks, 1-3 crown tiers, maybe a spire. o = {"spire_p", "max_y" (nothing
 ## above), "tip": bool (maroon tip on the top 5-20 m of the highest piece), "pal", "setback_p",
-## "tiers_min" (crown tiers at least), "top": Callable(f, y0, y_roof, y_lim, tip) -> bool}.
+## "tiers_min" (crown tiers at least), "top": Callable(f, y0, y_roof, y_lim, tip, steps_below) -> bool}.
 ## TOP (o.top, gen/tops.gd): the crown tiers and spire are still rolled (the same random draws, so
 ## every later draw of the caller's generator is unchanged) but not drawn; instead the callable
 ## draws one blunt top on the shaft's footprint from the shaft top (y0) with the old flat roof at
@@ -800,7 +800,7 @@ static func tower(bld, rng: RandomNumberGenerator, f: Array, y0: float, top: flo
 			elif k2 < 0.8:
 				rng.randf_range(0.11, 0.17)
 			apex = y + sh2
-		if not bool((top_cb as Callable).call(cur_shaft, shaft_top, y, minf(maxf(apex, y), max_y), tip)):
+		if not bool((top_cb as Callable).call(cur_shaft, shaft_top, y, minf(maxf(apex, y), max_y), tip, parts.size() - 1)):
 			for tr in tiers:
 				box_f(bld, tr[0], tr[1], tr[2], p)
 		if log_on:

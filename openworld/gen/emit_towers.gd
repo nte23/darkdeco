@@ -71,7 +71,7 @@ static func _tops(spec: Dictionary, forms: Dictionary) -> Dictionary:
 					and float(sp["d"]) > float(s["d0"]) and float(sp["d"]) < float(s["d1"]):
 				y_lim = maxf(y_lim, float(sp["y1"]))
 		var f := [float(s["x0"]), float(s["x1"]), float(s["d0"]), float(s["d1"])]
-		var prims := Tops.plan(form, f, float(s["y0"]), float(s["y1"]), y_lim, rng)
+		var prims := Tops.plan(form, f, float(s["y0"]), float(s["y1"]), y_lim, rng, _steps_below(solids, i))
 		if prims.is_empty():
 			stats["flat"] += 1
 			continue
@@ -80,6 +80,17 @@ static func _tops(spec: Dictionary, forms: Dictionary) -> Dictionary:
 		stats["tops"][form] = int(stats["tops"].get(form, 0)) + 1
 	spec["top_cut"] = cut
 	return out
+
+
+## Setbacks already under solid i in its stack (solids under it in plan, above layer 0).
+static func _steps_below(solids: Array, i: int) -> int:
+	var s: Dictionary = solids[i]
+	var n := 0
+	for o in solids:
+		if float(o["y1"]) <= float(s["y0"]) + 0.01 and float(o["y0"]) > Plan.layer_y(0) and float(o["x0"]) < float(s["x1"]) \
+				and float(o["x1"]) > float(s["x0"]) and float(o["d0"]) < float(s["d1"]) and float(o["d1"]) > float(s["d0"]):
+			n += 1
+	return n
 
 
 ## True when another solid of the spec stands on solid i (it is not the top of its stack).
