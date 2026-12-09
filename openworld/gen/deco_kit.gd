@@ -59,6 +59,9 @@ const WIN_WARM := Color("#d08e4d")
 ## backdrop_depth.gd _lit_group; big outer / far towers: lit_strips()).
 const DARK_RUN := Color("#05080b")
 static var dark_runs := 0
+## STRIP LOG (gen/paint.gd strips_spill): the warm panes lit_strips() drew, [face, plane, t0, t1,
+## y0, y1] each (a record only: what lit_strips draws is unchanged).
+static var strip_log: Array = []
 
 
 static func c_fw(c: Color, fw: float) -> Color:
@@ -145,6 +148,7 @@ static func begin() -> void:
 	piers = {}
 	tower_log = []
 	dark_runs = 0
+	strip_log = []
 
 
 ## Move the batched geometry into bld.surf (UV zero, UV2 = (bld.light, 0), CUSTOM zero).
@@ -897,6 +901,7 @@ static func lit_strips(bld, rng: RandomNumberGenerator, parts: Array, fw: float,
 		else:
 			pane(bld, face, fo[0], a, a + sw, yw + 0.6, y1, cool, 1, 1, 0.0, 1.0)
 		pane(bld, face, fo[0], a, a + sw, y1 - hh, yw, warm, 1, 1, 0.0, 1.0)
+	strip_log.append([face, fo[0], t0, t0 + n * sw + (n - 1) * sp, y1 - hh, yw])
 	return n
 
 

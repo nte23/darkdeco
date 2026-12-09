@@ -9,6 +9,7 @@ extends RefCounted
 const Plan = preload("res://openworld/plan.gd")
 const DK = preload("res://openworld/gen/deco_kit.gd")
 const Tops = preload("res://openworld/gen/tops.gd")
+const Paint = preload("res://openworld/gen/paint.gd")
 
 const RINGS := 6
 
@@ -76,7 +77,7 @@ static func _style(rng: RandomNumberGenerator, ring: int) -> Dictionary:
 	return {"ribbed": ribbed, "storey": rng.randf_range(3.5, 4.0), "pane_h": rng.randf_range(1.7, 2.6),
 		"colors": DK.pane_colors(rng, 0.85, 0.03), "cols": [0, 2] if ring <= 1 else ([0, 1] if ring <= 3 else [0, 0]),
 		"slot_p": 0.35, "pair_p": 0.3, "gap": 1.0 + ring * 0.25, "layers": false,
-		"pn": sky_pal(DK.pier_pal_n(), Plan.top_y()), "pe": sky_pal(DK.pier_pal_e(), Plan.top_y()), "calm": true}
+		"pn": sky_pal(Paint.dk_flat("pier", "flank", PAINT_Y), Plan.top_y()), "pe": sky_pal(Paint.dk_flat("flank", "pier", PAINT_Y), Plan.top_y()), "calm": true}
 
 
 ## form / trng / table / avoid: the lot's blunt top (gen/tops.gd), fitted per tower to its stack
@@ -85,8 +86,8 @@ static func _style(rng: RandomNumberGenerator, ring: int) -> Dictionary:
 ## that fills it (Tops WEIGHTS "wide").
 static func _lot(b, rng: RandomNumberGenerator, rc: Rect2, ring: int, H: float, dep: float, gy: float, form := "attic", trng: RandomNumberGenerator = null,
 		table := {}, avoid := [], got := {}, canyon := 0) -> void:
-	var p := DK.wall_pal()
-	var gpal := sky_pal(DK.wall_pal(), H)
+	var p := Paint.dk_flat("wall", "wall", PAINT_Y)
+	var gpal := sky_pal(p, H)
 	var f := [rc.position.x + rng.randf_range(4.0, 14.0), rc.end.x - rng.randf_range(4.0, 14.0),
 		rc.position.y + rng.randf_range(4.0, 14.0), rc.end.y - rng.randf_range(4.0, 14.0)]
 	var st := _style(rng, ring)
@@ -153,9 +154,13 @@ static func _lot(b, rng: RandomNumberGenerator, rc: Rect2, ring: int, H: float, 
 			gst = st.duplicate()
 			gst["ribbed"] = false
 			if rng.randf() < 0.4:
+				var nl := DK.strip_log.size()
 				stats["strips"] += DK.lit_strips(b, rng, parts, 0.3, 40.0, 100.0, 1, true)
+				Paint.strips_spill(b, nl)
 		for pp in parts:
 			_dress(b, rng, pp[0], pp[1], pp[2], gst)
+			if ring <= EDGE_RINGS:
+				Paint.edges_dk(pp[0], maxf(float(pp[1]), DK._floor), minf(float(pp[2]), H * 0.75))
 		if canyon != 0 and not parts.is_empty():
 			_canyon_group(b, Tops.rng_of(Plan.lot_seed(int(rc.position.x), int(rc.position.y)) ^ 0x3A7C11F5 ^ stats["towers"]), parts, canyon)
 
@@ -187,11 +192,11 @@ static func _canyon_group(b, rng: RandomNumberGenerator, parts: Array, canyon: i
 			return
 		var inset := rng.randf_range(1.2, 2.0)
 		var t0: float = float(fo[1]) + inset if north_row else float(fo[2]) - inset - tot
-		var out_s := 1.0 if face == 2 else -1.0
-		var col := DK.c_fw(LIT_COL, 0.8)
+		var strips: Array = []
 		for k in n:
 			var a := t0 + k * (sw + gap)
-			DK.pane(b, face, float(fo[0]) + out_s * 1.0, a, a + sw, yc - hh * 0.5, yc + hh * 0.5, col, 1, 1, 0.0, 1.0)
+			strips.append([a, a + sw])
+		Paint.group(b, Paint.src(face, float(fo[0]), t0, t0 + tot, yc - hh * 0.5, yc + hh * 0.5, 0.45, 3.0), strips, DK.c_fw(LIT_COL, 0.8))
 		stats["canyon_groups"] = int(stats.get("canyon_groups", 0)) + 1
 		return
 
@@ -200,6 +205,10 @@ static func _canyon_group(b, rng: RandomNumberGenerator, parts: Array, canyon: i
 ## layer height, ramping to SKY_TOP (before fog; with SKY_FW about #222e37) at 1.15 of it, so
 ## whatever stands against the red sky from the upper layers reads as a dark silhouette (the
 ## painting's #1e2831..#283641), not as pale haze.
+## THE PAINT of the outer city (gen/paint.gd): the stone as it is at PAINT_Y (the ramp of the
+## sky palette above takes the upper part); light edges on the towers of rings 1..EDGE_RINGS.
+const PAINT_Y := 120.0
+const EDGE_RINGS := 2
 const SKY_TOP := Color("#1b2129")
 const SKY_TOP_X := Color("#1e242c")
 const SKY_FW := 0.15
@@ -230,7 +239,7 @@ static func _shrink(rng: RandomNumberGenerator, f: Array, k: float) -> Array:
 ## Slim towers standing in the main canyon line out in rings 4-6, east and west: the long
 ## canyon view ends in layered towers. Rings 1-3 stay open.
 static func _canyon_ends(b, H: float, dep: float, gy: float) -> void:
-	var p := sky_pal(DK.wall_pal(), H)
+	var p := sky_pal(Paint.dk_flat("wall", "wall", PAINT_Y), H)
 	var main_mid := Plan.D_TOP - Plan.MAIN_AFTER_ROW * Plan.PITCH + Plan.SIDE - Plan.MAIN * 0.5
 	for side in [-1, 1]:
 		var rng := RandomNumberGenerator.new()

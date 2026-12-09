@@ -29,6 +29,7 @@ extends RefCounted
 const Plan = preload("res://openworld/plan.gd")
 const Kit = preload("res://openworld/gen/kit.gd")
 const DK = preload("res://openworld/gen/deco_kit.gd")
+const Paint = preload("res://openworld/gen/paint.gd")
 
 ## How far (x the top's short side) a form may rise above the old flat roof into the budget the
 ## old spire left (never above the old spire's tip).
@@ -376,17 +377,15 @@ static func emit_kit(b, prims: Array) -> void:
 		match String(pr["t"]):
 			"box":
 				var f: Array = pr["f"]
-				Kit.box(b, f[0], f[1], pr["y0"], pr["y1"], f[2], f[3], Kit.MASS, null, Kit.MASS_X)
+				Paint.box_b(b, f[0], f[1], pr["y0"], pr["y1"], f[2], f[3])
 			"oct":
-				_oct(pr, func(a, bb, c, d, n): b.quad(a, bb, c, d, _kit_col(n), n), func(a, bb, c, n): b.tri(a, bb, c, _kit_col(n), n))
+				_oct(pr, func(a, bb, c, d, n): b.quad(a, bb, c, d, _kit_col(n, a.y), n), func(a, bb, c, n): b.tri(a, bb, c, _kit_col(n, a.y), n))
 			"vault":
-				_vault(pr, func(a, bb, c, d, n): b.quad(a, bb, c, d, _kit_col(n), n), func(a, bb, c, n): b.tri(a, bb, c, _kit_col(n), n))
+				_vault(pr, func(a, bb, c, d, n): b.quad(a, bb, c, d, _kit_col(n, a.y), n), func(a, bb, c, n): b.tri(a, bb, c, _kit_col(n, a.y), n))
 
 
-static func _kit_col(n: Vector3) -> Color:
-	if n.y > 0.55:
-		return Kit.ROOF
-	return Kit.MASS if absf(n.z) >= absf(n.x) else Kit.MASS_X
+static func _kit_col(n: Vector3, y := 0.0) -> Color:
+	return Paint.stone("wall", y, n)
 
 
 ## ... or into deco_kit's batch with a palette p (backdrop towers). tip: ignored. DK.tower's

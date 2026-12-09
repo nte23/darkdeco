@@ -13,12 +13,14 @@ const DK = preload("res://openworld/gen/deco_kit.gd")
 const EmitDecks = preload("res://openworld/gen/emit_decks.gd")
 const EmitTowers = preload("res://openworld/gen/emit_towers.gd")
 const Tops = preload("res://openworld/gen/tops.gd")
+const Paint = preload("res://openworld/gen/paint.gd")
 
 
 static func emit(ctx: Dictionary) -> void:
 	var b = ctx["decor"]
 	var t0 := Time.get_ticks_usec()
 	DK.begin()
+	Paint.begin()
 	DK.log_on = (ctx["opts"] as Dictionary).has("bg-dump")
 	Depth.emit(ctx)
 	var t1 := Time.get_ticks_usec()
@@ -36,6 +38,7 @@ static func emit(ctx: Dictionary) -> void:
 		_ms(t0, t1), v1, w1, str(Depth.stats), _ms(t1, t2), v2 - v1, w2 - w1, str(Outer.stats),
 		_ms(t2, t3), v3 - v2, (b.win.size() + DK.pending_win()) - w2, str(Far.stats)])
 	print("[backdrop] lot tower tops %s, dark window runs %d" % [str(EmitTowers.stats), DK.dark_runs])
+	print("[backdrop] painted light %s" % str(Paint.stats))
 	print("[backdrop] deco tower tops (forms; visible steps: setbacks + top) %s" % str(Tops.counts))
 	if DK.log_on:
 		_dump(ctx)

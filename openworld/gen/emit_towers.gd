@@ -22,6 +22,7 @@ const Plan = preload("res://openworld/plan.gd")
 const Massing = preload("res://openworld/gen/massing.gd")
 const DK = preload("res://openworld/gen/deco_kit.gd")
 const Tops = preload("res://openworld/gen/tops.gd")
+const Paint = preload("res://openworld/gen/paint.gd")
 
 static var stats := {}
 
@@ -29,7 +30,7 @@ static var stats := {}
 static func emit(ctx: Dictionary) -> void:
 	var b = ctx["b"]
 	var fw0: float = b.fog
-	b.fog = DK.FW_WALL   # the walls lag the aerial perspective a little (deco_kit.gd FOG WEIGHTS)
+	b.fog = Paint.FW   # the hand-built buildings' stone and fog weight (gen/paint.gd)
 	stats = {"tops": {}, "flat": 0, "steps": {}, "merged": 0}
 	Tops.counts = {}
 	Tops.halls = []
@@ -43,7 +44,7 @@ static func emit(ctx: Dictionary) -> void:
 			si += 1
 			if skip.has(si):
 				continue
-			Kit.box(b, s["x0"], s["x1"], s["y0"], s["y1"], s["d0"], s["d1"], Kit.MASS, null, Kit.MASS_X)
+			Paint.box_b(b, s["x0"], s["x1"], s["y0"], s["y1"], s["d0"], s["d1"])
 		for k in plans:
 			Tops.emit_kit(b, plans[k])
 	b.fog = fw0

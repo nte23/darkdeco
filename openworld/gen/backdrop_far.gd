@@ -13,6 +13,7 @@ const Plan = preload("res://openworld/plan.gd")
 const DK = preload("res://openworld/gen/deco_kit.gd")
 const Outer = preload("res://openworld/gen/backdrop_outer.gd")
 const Tops = preload("res://openworld/gen/tops.gd")
+const Paint = preload("res://openworld/gen/paint.gd")
 
 ## Per ring: offset beyond the outer city (m) lo/hi, spacing along the ring lo/hi, footprint lo/hi,
 ## roof height lo/hi (x the top layer height), fog weight high up ("fw", at and above the top
@@ -90,4 +91,6 @@ static func _tower(b, rng: RandomNumberGenerator, pos: Vector2, w: float, wd: fl
 	# the big ones often carry a group of tall lit strips: cool above, warm at the feet
 	if rng.randf() > (0.55 if top > H * 1.6 else 0.12):
 		return
+	var nl := DK.strip_log.size()
 	stats["strips"] += DK.lit_strips(b, rng, parts, STRIP_FW, 60.0, 140.0, 1, true)
+	Paint.strips_spill(b, nl, 0.5, 7.0)
