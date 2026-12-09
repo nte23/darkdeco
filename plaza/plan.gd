@@ -231,9 +231,9 @@ static func lift_spec() -> Dictionary:
 		"home": 0,
 		"stops": [
 			{"y": plaza_y(), "name": "PLATZ", "stand": Vector3(ROUTE_X, plaza_y(), -out), "look": Vector3(0, 0, -1)},
-			{"y": deck_y(), "name": "FLUGDECK", "stand": Vector3(ROUTE_X, deck_y(), -out), "look": Vector3(-1, 0, -1).normalized()},
+			{"y": deck_y(), "name": "FLUGDECK", "stand": Vector3(ROUTE_X, deck_y(), -out), "look": Vector3(-1, 0, 0)},
 		],
-		"camera": {"out": 26.0, "side": 9.0, "rise": 0.8, "lag": 0.8},
+		"camera": {"out": 26.0, "side": 9.0, "rise": 1.6, "lag": 0.8},
 	}
 
 
