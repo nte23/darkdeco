@@ -54,6 +54,7 @@ const SCENES := {
 	"powerplant": "res://powerplant/scene.gd",   ## WIP: the power plant, a megastructure on the outskirts, free fly (menu, no key)
 	"mailyard": "res://mailyard/scene.gd",   ## WIP: the Mail Yard, the air-mail complex outside the city (hall, air yard, sheds, HQ, tube exchange), free fly (menu, no key)
 	"station_hall": "res://station_hall/scene.gd",   ## WIP: inside STATION WEST, walkable, a rail camera (menu, no key)
+	"getaway": "res://getaway/scene.gd",
 }
 const SCENE_KEYS := ["speeder", "rooftops", "undercity", "bank", "casino", "cornertest", "openworld"]   ## keys 1-7; every scene is in the menu (M)
 ## The scene menu (scripts/scene_menu.gd): its headings, and per scene [group, one-line description].
@@ -82,6 +83,7 @@ const SCENE_INFO := {
 	"cornertest_b": ["dev", "Spike: the junction as solids, a hand-over camera"],
 	"charsheet": ["dev", "The detective's character sheet"],
 	"speeder": ["dev", "Fly the speeder, dock at the test jetty and walk on the platform"],
+	"getaway": ["game", "The casino getaway: a quick-time chase from the poker table through the window and down the tower into free flight"],
 }
 const SceneMenu = preload("res://scripts/scene_menu.gd")
 const FADE_TIME := 0.45

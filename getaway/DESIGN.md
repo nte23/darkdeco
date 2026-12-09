@@ -1,0 +1,481 @@
+# The Getaway (scene `getaway`): design notes
+
+A scripted, playable set piece. The detective sits at the casino's poker table, is found out,
+runs to a prize car, starts it, drives through the hall, crashes through the casino's front
+window in slow motion, dives down the tower's south face, pulls out under the train viaduct and
+is handed the controls in free flight over the open world. Quick-time events on the way. One
+scene, nothing loads after the start.
+
+**Read this whole file before touching anything.** Then your own section of the ownership table
+(section 8) and the notes of the owners you depend on (`getaway/notes/*.md`). The recon reports
+this design rests on are in `screenshots/getaway_work/recon/*.md` (git-ignored, local): read the
+one for your subsystem, it has the line numbers.
+
+## 1. What the user asked for (their words), and the lead's calls
+- "a scene where ur inside the casino and u drive a car and then crash epic through a window and
+  race straight down the building. like as a scripted camera movement etc scene. the inside
+  casino scene already looks soooo so good. we gotta do something like that with a fancy car"
+- "we need some quicktime like events etc. like really make this feel like a polished game. and
+  work with the camera angles. it should look like a painting/comic. take scene 1 as reference.
+  epic camera etc. all seamless no loads from cutscene to starting engine to jumping into
+  freefly and the slow mo detailed glass break etc."
+- On the first prompt mock-up (`screenshots/getaway/ui_mockup_01.png`: key caps in rings, HOLD /
+  TAP / DODGE labels, a bar strip, a score card): "ui mockup looks bad and not what i want. i
+  want simpler in line like u sit in the car and then press f to ignite engine etc". Section 11
+  is the answer to that; `getaway/notes/qte.md` was written before it and is OUT OF DATE in
+  everything that concerns the look, the keys and the grading.
+- They steer from pictures and keep `C:/code/darkdeco/screenshots/getaway/` open. Post early
+  and often (section 9). They have had "agents going rogue and creating a 3D model or something
+  super weird": the style rules of section 7 are not optional.
+
+Calls made by the lead (the main session), NOT yet confirmed by the user; do not present them
+as the user's decisions:
+1. "Scene 1" is the city junction look (`reference/concept.jpg`, the Kreuzung): flat layers,
+   teal haze, near-black edge masses, painted light, red only in the sky.
+2. The window is a new entrance window at the hall's far end on the axis (through the great
+   arch). Outside, the car comes out of the tower's real front window (south face, terrace
+   level). Inside he drives north, outside he leaves south; the cut hides it.
+3. He goes OVER the poker table, under the chandelier (cards fly), then through the arch.
+4. Prompts are the game's own one-line prompt (section 11). Two of them wait for the key (in
+   the car: F starts the engine, then W sets off). The ones during the ride never stop it and
+   never end the scene: without the key a rougher variant plays (sparks, a scrape, a clipped
+   chandelier).
+5. The car is a new hero car built for close views, not the speeder's body; after the
+   hand-over the player keeps flying it with the speeder's flight model.
+6. The dive ends under the Kreuzung's train viaduct while the train crosses, then free flight
+   eastward toward MERIDIAN and THE COURIER.
+7. No sound in the first build (nobody here can judge it by ear).
+8. Prompts are German like the speeder's HUD ("F · Einsteigen"). No caption boxes in the first
+   build; at most one title in English capitals like the world's signs.
+9. The scene needs about 40 s to build at its start, like the open world today.
+
+## 2. The sequence (v0; `getaway/timeline.gd` is the source of truth once it exists)
+t = screen time in seconds. Slow motion changes the story clock, never t.
+
+| beat | t | what happens | set | prompt (section 11) |
+|---|---|---|---|---|
+| TABLE | 0-6 | the close view down onto the poker table (the casino's `table` pose), a caption; two house men appear at the head of the grand staircase; he looks up, lays down his cards | hall | |
+| RUN | 6-12 | he stands and runs to the car on its plinth (a high crane view by lens shift, then low at the car); he vaults in | hall | |
+| IGNITION | 12-17 | close on the car: turbines spin up, lamps flare, the beams sweep the hall, guests and players scatter | hall | G1 `F · Motor starten` (the scene waits), then G2 `W · Gas geben` (waits) |
+| HALL | 17-23 | the car leaves the plinth, charges the dais, hops over the poker table under the chandelier (cards and chips in the air, a short slow motion), goes through the great arch | hall | T1 `E · Hochziehen` |
+| VESTIBULE | 23-26.5 | the run across the far zone, climbing to window height; the sunburst window grows; time slows as the nose reaches the glass | hall | none: the glass is to be watched |
+| GLASS | 26.5-34 | slow motion: the glass bursts in detail. Cut on the impact to the outside of the real tower: close on the window, the hero view from below, the wide painting with a freeze and the title, then the car's view tipping over the terrace edge; time returns to 1 | city | |
+| DIVE | 34-43 | straight down the south face, nose first, the wall at arm's length; the pier heads at y 400 and y 304 come up like teeth | city | T2 `A · Ausweichen`, T3 `D · Ausweichen` |
+| PULL-OUT | 43-49 | he pulls up, threads an opening of the train viaduct while the train crosses above, climbs east | city | T4 `E · Abfangen` |
+| HAND-OVER | 49-52 | the camera settles into the speeder's chase camera and the speeder's own HUD comes in; the player has the car at t 52, and it keeps cruising until the first key | city | |
+
+Priorities. P0: the whole chain plays live from t 0 into free flight without a load or a script
+error, every shot reads as the game's painting, every prompt works, the glass break
+is detailed. P1: the breakout as ONE continuous shot through the glass (section 4, "placing the
+hall on the tower"), damage that stays on the car, a result card, replay without reloading.
+P2: a title card while the city builds, skipping the opening, sound.
+
+## 3. Facts and numbers (measured by the recon readers at origin/main 92d03cf; verify before
+you build on one, and correct this file through the lead if it is wrong)
+
+### The hall (`casino/`, its own coordinates: entry camera (0, 3.1, 0) looking -Z, floor y 0, depth d = -z)
+- Lens of the entry frame: F 2600 px, principal point (1068, 450), frame 1672 x 941
+  (`casino/regions/kit.gd`, helpers `K.*`; the builder's `*_px` helpers are WRONG here).
+- Floor x -45..40, z +5..-70. Far zone (through the arch): x -22..52, d 65.1..165.
+- Dais centre (0, -48.8), step radii 5.9 / 5.6 / 5.3 / 5.0, top y 0.6. Table top y 1.45, oval
+  2.06 x 1.5. The detective's chair: index 2, about (-1.42, 0.6, -47.36).
+- Chandelier on the axis at d 48.8: tiers y 4.92..8.49, radius up to 1.42, stem to y 20.
+  Clear air between the seated players' heads (about y 2.0) and the chandelier: about 2.9 m.
+- Great arch: wall front d 63.5, 1.6 m thick; opening x -6.05..6.38, springs about y 9.5, inner
+  apex y 14.15.
+- East piers: inner face x 8.1 (P1 d 38.7..43.2, P2 d 50.6..58.8); bay wall x 9.7.
+- Slot machines at about (7.1, -37.9), (6.6, -38.6), (6.0, -39.2); the gambler at the middle one.
+- Grand staircase: first riser from (-11.2, d 38.3) to (-7.7, d 49.5), landing y 3.5.
+- Far wall d 143.5 (x -20.9..52, y 0..34). The central recess is an alcove x -9..10, d 143.5..165;
+  its back wall at d 165 is plain today. THE NEW WINDOW GOES THERE.
+- Not built (magenta in `screenshots/getaway/scout_hall_0*.png`): everything south of z 0, the
+  west wall south of the stair foot, the far zone's south side, any ceiling (walls stop at
+  y 32 / 34). The built camera envelope looks north, at most 40 degrees right.
+- The floor is mirrored about WORLD y = 0 by `casino/actors/reflection.gd` (two SubViewport
+  cameras). Things on visual layer 1 mirror by themselves. Layers 19 and 20 are reserved; floor
+  paint added later (lamp pools, skid marks, fallen shards) must set `layers = 1 << 19`.
+- People today: the detective (start (-5.25, 0, -26.9)), the gambler, two balcony watchers, five
+  seated players. All rigs are detail 0, flat and dark (`casino/actors/people.gd`, `players.gd`).
+- Car display spot (lead's pick): about (4.5, 0, -25), the empty floor right of the medallion,
+  in front of the slot machines.
+- The casino's table view gets its dark surround from the casino's own camera rig
+  (`casino/camera_rail.gd`: a ring wash and a screen frame on canvas layer 90). This scene does
+  not run that rig, so the same pose shows the floor around the dais bright orange (first tile
+  of `screenshots/getaway/spine_04.png`). The shots owner rebuilds that mood or opens elsewhere.
+
+### The tower's front (world coordinates; tower-local x - 75, y, z - 105; d = -z)
+- Layers: L1 0, L2 80, L3 144, L4 244, L5 316, L6 412, L7 480, L8 568. Ground -450. Main canyon
+  d -45..45. Lot D3 x -135..-15, d 45..165; the tower's axis x -75.
+- Front window (`tower/regions/portal.gd` `_glass`): glass plane d 76.94 (z -76.94),
+  x -78.5..-71.5, y 480..491; transom y 483.96, arch springs y 487.5; doors x -76.45..-73.55,
+  y 480..483. It is merged into the mesh `portal/surfaces`; 0.06 m behind it stands the solid
+  core wall. There is no room behind the glass.
+- Nested arch around it: 8 rings, opening 50 m wide and 86 m high at the face (d 69).
+- Terrace: floor y 480, half disc radius 8, outer edge at d 61 on the axis; balustrade 1.05 m.
+  Four figures (`tower/actors/terrace_people.gd`, nodes `terrace_figure_0..3`): a woman and a
+  man in the doorway at about (-76.5 / -73.7, 480, d 75), two men at the rail. A palm at
+  (-77.75, 480, d 76.2) with fronds to 2.5 m.
+- THE FALL LINE on the axis, top to bottom: corbel y 469.5..478.5; a pier under it to y 440
+  (d 65); the flat shaft top at y 440. Ring 1 of fluted piers, front face d 55.5: centre pier
+  (x -84.5..-65.5) head at y 400, then 384 / 360 / 330 toward the corners, corner cells 292.
+  Ring 2, front face d 45.5: centre head y 304, then 276 / 242 / 200 / 150, corners 96. Face
+  pipes at x -50 (top 176) and x -110 (top 128), corner trunks to 212 / 190. Lit slit runs on
+  the pier fronts (they stay bright in haze). Nothing crosses the canyon in front of D3.
+- The Kreuzung's train viaduct (`cornertest/regions/train_bridge.gd`, with its train): deck top
+  y 262.4, arcade soffit 259.9, openings 23.75 m wide, piers 6.78 m wide down to y -356. It runs
+  33.7 degrees north of east: its front face enters the main canyon at about (x -30, d -45),
+  crosses d 0 at about x 37 and leaves at d 45 near x 105. NOT measured in a render: verify.
+- Other things near the route: the spawn bridge C3-C4 at x -225 (L4 and L8), MERIDIAN's bridge
+  at L4 near x 225, the plaza's flight deck in E3 at y 244, the start berth on MERIDIAN's
+  forecourt at about (243, 244.6, z 29). Generated free towers may stand in the north half of
+  the main canyon in columns D and E, tops at most y 218: not verified.
+- Haze: looking down from L7 the fog reaches its cap of 70 % about 200 m below the eye, so
+  everything under y 280 is flat teal silhouettes plus unfogged slits. The ground is never seen.
+- The other session keeps this air clear for us: x -135..-15, d 45..0, y 80..480, and the main
+  canyon from there east to the viaduct. Its lower-level trials add things to the tower's face
+  only from L3 (y 144) down.
+
+### The vehicle (`speeder/actors/vehicle.gd` -> `roadster.gd` -> `openworld/speeder/vehicle.gd`)
+- Node "WorldSpeeder", group `speeder_vehicle`, a CharacterBody3D without gravity. Its true
+  attitude is `_flight_frame` (a Basis, -Z is the nose); everything visible hangs under
+  `vehicle.assembly` (model space: nose at -X), which carries pitch and roll around
+  `BODY_PIVOT (0.3428, 0.93, 0)`. The speeder's body is `assembly/Model` (scale 0.8), the seated
+  detective `assembly/Driver`. Hull collider: a cylinder 6.7 m long, radius 1.31.
+- It can be driven from outside without editing any speeder file: physics and input off,
+  `_flight_frame`, `heading`, `rotation`, `global_position` written each frame; at the hand-over
+  `reset_attitude()`, then frame, `aim_yaw`, `aim_pitch`, `velocity`, `speed_limit_index`,
+  physics and input on, mouse captured, `camera._update_view(0, true)`. The exact recipe is in
+  `recon/read_vehicles.md` section 4. Traps: an uncaptured mouse brakes; without W held the car
+  brakes at 32.5 m/s2; R teleports to MERIDIAN; self-righting levels a dive in about 1 s.
+- The chase camera the player ends in (`speeder/camera.gd`): position = pivot + F.z * 10.8 +
+  F.y * 3.1 for the flight frame F, the scene-1 lens (F 1000 px), a frustum offset onto the car.
+- Do NOT edit `speeder/` or `openworld/speeder/` (another session and another person work
+  there). If a hook is really needed, write the exact lines into your notes and stop: the lead
+  clears it with the other session first.
+
+### The framework
+- One scene config; `scripts/main.gd` builds Look, World (regions), Actors, then the camera rig
+  (`CAMERA_RIG`, a Node with `setup(look, cfg, opts)`). A builder can build onto any node
+  (`world.new_builder(node, name)`, then `commit()`); `openworld/lots/buildings/building.gd` with
+  `world_shim.gd` is the precedent for building another scene's regions and actors under a node.
+- The open world is ONE region (`openworld/regions/city.gd` creates `CityGen`, group
+  `openworld_city`); it builds synchronously: about 38 s for everything today (casino tower 6 s,
+  police 8.5 s, store 4.4 s, mail yard 4 s, press 3 s, Kreuzung 2.9 s, generated city 0.6 s).
+  The hall's regions build in 0.3 s. A hall render takes about 4 s, a full city render about 50 s.
+- Fog is 14 global shader uniforms plus `Builder.fog_params`; background, fog and post filter
+  can all be switched in one frame. The hall has fog 0 and final colours (`K.begin`: fog 0,
+  light 0); the open world has the city haze (`Haze.apply`, and `outskirts_fog` rewrites it).
+- The post filter (`shaders/postfx.gdshader`) has blur, lift / gamma / gain, contrast, saturation,
+  vignette; no outline pass. All looks use blur 0.45 px and everything else neutral.
+- Time: `Sim.t` advances by the frame delta unless `Sim.frozen`. `tools/shot.py --time T`
+  freezes it at T and saves one frame. Nothing uses `Engine.time_scale`; do not start.
+- Input is raw physical key codes. Taken: Esc (quits), 1-7 (switch scene), M (menu, pauses),
+  F1 / F2 / F12, and by the speeder W S A D Q E arrows Space F L V Tab R F3, mouse, wheel.
+  The speeder reads keys only while the mouse is captured.
+
+## 4. Architecture
+**One scene, two sets, one director.**
+- `getaway/scene.gd` is the config. Its `CAMERA_RIG` is `getaway/director.gd`.
+- `getaway/stage.gd` owns the SETS and what is shown:
+  - `hall`: the casino's regions and the actors the sequence needs, built under one node that
+    stands at the world origin, plus the getaway's own hall regions (`getaway/hall/*.gd`);
+  - `city`: the open world (`CityGen`) and the speeder actor, in their normal world coordinates;
+  - `studio`: an empty dark stage for sheets (car, poses, effects), built only on request.
+  Showing a set means: its node visible, the other hidden, fog globals, background, post
+  values, the mirror floor on or off, the city's flight colliders refreshed, all in one frame.
+- `getaway/director.gd` owns the clock, calls the path, the shots and the modules every frame,
+  applies the camera, runs the quick-time windows and does the hand-over.
+- **Everything is a pure function of time.** There are two clocks: `t` screen seconds, and `s`
+  story seconds (`getaway/clock.gd`: `s_of(t)` integrates the RATE keys of the timeline; slow
+  motion is a rate below 1). The camera may use `t` (it keeps moving while the world crawls);
+  the car, people, shards, cards and sparks use `s`. No module may keep state that builds up
+  frame by frame (no springs, no `+= delta` positions, no particles with a history): a frame at
+  any t must render the same alone as in a live run. That is what makes stills, sheets, slow
+  motion and replay work. Closed-form motion only: p0 + v0 * u + 0.5 * g * u * u, with fixed seeds.
+- While the sequence runs the director freezes `Sim.t` and sets it to `SIM_T0 + s`, so the
+  ambient actors that read `Sim.t` (the players' idle motion, the gambler, the train on the
+  viaduct) slow down with the story and can be timed (the train is where we need it at the
+  pull-out by the choice of `SIM_T0`). At the hand-over `Sim.t` runs free again.
+- Prompts (section 11) come in two kinds. A GATE holds the clock: when `t` reaches a pending
+  gate it stays there and `c.idle` runs instead (seconds waited, summed over all gates, never
+  reset, 0 in a still), so that a waiting picture can breathe: idle motion is f(`c.idle`) times
+  a weight that is 1 at the gate's time and falls to 0 within half a second after it, so
+  nothing jumps when the key comes. A TAP has a window in t and never changes the timing; its
+  result (`hit` or `miss`) is kept in `director.q` and every function takes it as an input, so
+  variants are also pure. Stills default to all hits (`--gw-q`). A frame is a function of
+  (t, idle, q) and of nothing else.
+
+**Coordinates.** Hall things are authored in HALL-LOCAL coordinates (the casino's own: entry
+camera at (0, 3.1, 0)), city things in WORLD coordinates. `stage.hall_xf` maps hall-local to
+world; it is the identity while the hall stands at the origin. The WINDOW FRAME joins the two
+spaces: origin on the glass plane at the middle of the window's foot line, +Y up, -Z the way
+the car goes OUT. In the hall that is (0, 0, -165) with -Z = hall -Z; on the tower it is
+(-75, 480, -76.94) with -Z = world +Z (south). Glass, shards and the breakout camera are
+authored in window space, so they work on both sides.
+
+**Placing the hall on the tower (P1).** `stage.place_hall("tower")` sets `hall_xf` so that the
+hall's window frame lies exactly on the tower's: hall-local (x, y, z) -> world
+(-75 - x, 480 + y, -76.94 - (z + 165)). With the casino's painted city and backstop hidden and
+the mirror off, the real terrace and city are then seen through the hall's window, the car's
+path is continuous in world space, and the camera can follow it through the glass in one shot.
+The hall is hidden the moment the camera is outside (it is larger than the tower tier). P0 is
+the simple version: the hall stays at the origin and the picture CUTS on the impact.
+
+**The car is one object from the plinth to free flight.** Through the whole scripted part it
+hangs under the director's own `d.car_mount` (a child of `d.car_pivot`, which the director moves
+to `c.car` every frame; the mount is the model space of the speeder's assembly: nose at -X,
+`BODY_PIVOT` at the pivot). The speeder's vehicle stays hidden and parked until the hand-over.
+At the hand-over the director puts the vehicle exactly on the car's pose and velocity, hides
+the speeder's own body (`assembly/Model`), moves the hero car's node from `d.car_mount` under
+`vehicle.assembly` (the same model space, so nothing jumps), shows the speeder's own seated
+driver in place of the cast's, and gives the picture to the speeder's chase camera, which the
+last scripted shot has already reached. So the hero car is built around the speeder's hard
+points (seat, grips, eye line, pivot, hull length), and the cast's driver ends in the speeder
+driver's rest pose. A hall-only or studio build never needs the vehicle.
+
+**Who draws the new window.** Its shape is data in `getaway/window_plan.gd` (window space; taken
+from the tower's real front window so that inside and outside are the same window). The hall
+set builds the wall, the stone frame, the reveal, the doors and what is seen through the
+glass. The glass owner draws every pane and every thin glazing bar, intact, cracked and
+broken, and everything that flies. Outside, the tower's own window cannot be changed (it is
+merged into one mesh): the glass owner covers it from the moment of the break with a card of
+the broken window a hand's width in front of it.
+
+## 5. Interfaces (the contract; the spine owner implements it and keeps this section true)
+```
+python tools/shot.py OUT.png --scene getaway --time T [--extra=--gw-...]     # the frame at screen time T
+```
+| game argument | meaning |
+|---|---|
+| `--gw-set=auto\|hall\|city\|both\|studio` | which sets to BUILD. `auto`: live play builds hall and city; a still builds only the set its first frame needs (the set of the shot at T, or the space of `--gw-cam`: hall -> hall, style / free -> city). A set that is not built is never shown: the frame falls back to a built one (one log line) |
+| `--gw-city=full\|lite\|tower` | how much city: everything; without police and mail yard; only the generated city and the casino tower (no press, store, VALMONT, plaza, police, mail yard, Kreuzung: fast, for close work on the tower). The live building watch is always off, the lot labels too (unless `--ow-labels=...` is given) |
+| `--gw-cam=hall:x,y,z,yaw,pitch,f,ppu,ppv[,roll]` | camera override in the casino's pose format (hall-local; yaw to the RIGHT and pitch DOWN in degrees, focal length in px, principal point in frame px; roll clockwise in degrees). Shows the hall |
+| `--gw-cam=style:x,y,z,yaw[,pitch]` | override in the open world's `--pose` format (z = -d, yaw degrees right of north, pitch down as a lens shift capped at 1.3 frame heights, verticals stay vertical). Shows the city |
+| `--gw-cam=free:x,y,z,yaw,pitch[,vfov[,roll]]` | override as a free perspective camera in main's `--cam` format (yaw 0 = north, +90 = west, pitch positive UP, vfov default 55). Shows the city. With `--gw-set=studio` the override is in studio (= world) coordinates and the studio is shown |
+| `--gw-q=all-hit\|all-miss\|Q1:hit,Q2:miss,...` | quick-time results (a still defaults to all-hit; ids not named stay hit). Live play without this argument starts every event `pending` |
+| `--gw-mods=a,b` / `--gw-mods=` / `--gw-no-mods` | load only these modules (ids of `director.MODULES` or `res://` paths) / none / none |
+| `--gw-prop=res://path.gd@x,y,z,yaw[,look]` | build a prop script (`static func build(world, parent: Node3D, look: String) -> Node3D`) at that place in the frame of the FIRST shown set (hall-local, world, or studio = world at the origin), yaw degrees to the RIGHT; repeatable. `look` (default: that set's name) is passed through. The prop hangs under the set's node (`stage.fx_hall`, `stage.props`, `stage.studio`), so it shows and hides with the set |
+| `--gw-hall=origin\|tower` | where the hall stands (`tower`: built, NOT tested) |
+| `--gw-from=T` | live play starts at screen time T |
+| `--gw-info` | print the timeline (beats, shots, rate keys with s, quick-time windows, T_GLASS, T_HANDOVER) |
+| `--gw-captions=0`, `--gw-bars=0` | no captions, no cinema bars (`d.captions`, `d.bars` for the ui module) |
+| `--gw-standin=0` | no stand-in car under the car mount (for the car owner) |
+
+Example: `python tools/shot.py OUT.png --scene getaway --time 0 --extra=--gw-set=studio --extra=--gw-prop=res://getaway/standin_car.gd@0,0,0,30 --extra=--gw-cam=free:6,2.2,11,28.6,-6,40`
+
+The frame context `c` (`getaway/ctx.gd`, one object the director fills every frame; read it,
+never keep it):
+| field | meaning |
+|---|---|
+| `t`, `s`, `dt`, `ds`, `rate` | screen time, story time, their steps this frame (0 in a still), ds/dt |
+| `beat`, `bu` | id of the beat and its progress 0..1 |
+| `shot`, `st`, `su` | id of the shot, seconds since it began, its progress 0..1 (to the next shot, or T_HANDOVER) |
+| `set_id` | `"hall"`, `"city"` or `"studio"`: the set on screen (NOT `set`: that is Object.set) |
+| `hall_xf`, `win_xf` | hall-local -> world; the window frame of the set on screen -> world (the hall's in the hall and the studio) |
+| `car` | Transform3D of the car's pivot frame in WORLD space: -Z nose, +Y up (the pivot is the speeder's BODY_PIVOT, 0.93 m above the car's floor line) |
+| `car_v`, `car_k`, `car_space` | world velocity (m per story second); `{engine, lamps, hover, boost, damage}`; the space path.gd keyed this frame in |
+| `cam` | this frame's camera as a WORLD pose `{space, origin, basis, f, pp}` (after shots.gd; a module may replace it, the director applies it after the modules) |
+| `q` | quick-time results: id -> `{state: "pending"\|"hit"\|"miss", grade: 0..1, t: press time}` |
+| `still`, `free_flight` | rendering a still; true after the hand-over (NOT `free`: that is Object.free) |
+| `hit(id)` | `q[id].state == "hit"` |
+
+Scripts the director calls, in this order every frame (all loaded defensively: a script that is
+missing or does not compile is skipped with one log line, the frame still renders):
+1. `getaway/path.gd`: `static func car(s: float, q: Dictionary) -> Dictionary` returning
+   `{space: "hall"|"world", xf: Transform3D, v: Vector3, k: Dictionary}`.
+2. `getaway/shots.gd`: `static func pose(c) -> Dictionary` returning a pose
+   `{space: "hall"|"world"|"win"|"car", origin, basis, f, pp}` built with the helpers of
+   `getaway/cam.gd`: `Cam.hall(x, y, z, yaw, pitch, f, ppu, ppv, roll = 0)` / `Cam.hall_arr(a)`
+   (= the casino's `--pose`), `Cam.style(x, y, z, yaw, pitch = 0)` (= the open world's
+   `--pose`), `Cam.free_cam(x, y, z, yaw, pitch, vfov = 55, roll = 0)` (= main's `--cam`; NOT
+   `Cam.free`: that is Object.free), `Cam.look(from, at, f = 1000, at_px = centre, pitch = 0,
+   space = "world", roll = 0)` (yaw toward `at`, pp solved so `at` lands on `at_px`),
+   `Cam.chase(car_xf)` (the speeder's chase pose: STUB, see cam.gd), `Cam.mix(a, b, u)` /
+   `Cam.ease_mix`, `Cam.shake(pose, t, amp)` (deterministic, amp in degrees), plus
+   `Cam.apply(camera, pose)`, `Cam.to_world(pose, hall_xf, win_xf, car_xf)`,
+   `Cam.project(pose, p)`, `Cam.parse(spec)`. Spaces: "win" = the window frame of the set on
+   screen, "car" = the car's pivot frame.
+3. The modules of `director.MODULES`, in this order: `car` `res://getaway/car/car.gd`, `cast`
+   `res://getaway/cast/cast.gd`, `fx` `res://getaway/fx/fx.gd`, `ext` `res://getaway/ext/ext.gd`,
+   `ui` `res://getaway/ui/ui.gd`. Each is a script with `func setup(d) -> void` (once, after the
+   sets and the car mount exist), `func update(c) -> void` (every frame) and optionally
+   `func release(d)` (at the hand-over). A module that extends Node is added as a child of the
+   director (`mod_<id>`; it may have its own `_input` / `_process`); any other script is kept as
+   a plain object. A missing file, a script that does not compile or one without `update` is
+   skipped with one log line `[getaway] module X skipped: ...`. GDScript has no try / catch: a
+   runtime error inside `update` aborts that call only (the others still run), but it is not
+   detected; keep `update` simple.
+4. Then the camera is applied (`c.cam`, or the `--gw-cam` override, or the studio's own view),
+   and the car pivot node is moved to `c.car` (hidden in the studio).
+
+What a module may use on the director `d`: `d.world` (`.mats`, `.registry`,
+`.new_builder(node, name)`), `d.look` (`.camera`, `.env`, `.post_mat`), `d.opts`, `d.stage`
+(`.hall`, `.hall_regions` (the casino regions, direct children), `.hall_actors`, `.city`,
+`.citygen`, `.studio`, `.fx_hall` for moving things in hall-local space, `.fx_world` (world,
+always shown), `.hall_xf`, `.win_hall`, `.win_city` (world transforms), `.shown`,
+`.show_set(name)`, `.place_hall(mode)`, `.set_xf(name)`, `.add_prop(...)`, `.reflection`,
+`.hall_people`), `d.car_pivot` (world: the pivot frame) and `d.car_mount` (its child: model space
+of the speeder's assembly, nose at -X, BODY_PIVOT at the pivot; the hero car hangs here),
+`d.standin` (the stand-in car under the mount: hide it or free it when the hero car is there),
+`d.vehicle` (null: the speeder is not set up yet), `d.hit(id) -> bool`, `d.q`, `d.clock`
+(`s_of`, `t_of`, `rate_at`), `d.c` (the context), `d.timeline` (the constants of timeline.gd),
+`d.shot_at(t)`, `d.beat_at(t)`, `d.still`, `d.captions`, `d.bars`.
+
+Prop scripts (`--gw-prop`): `static func build(world, parent: Node3D, look: String) -> Node3D`;
+build under `parent` (its own node, already placed and turned); return your node. The stand-in
+car (`getaway/standin_car.gd`) is one, drawn in the car's model space: at yaw 0 its nose points
+to -X.
+
+Data in `getaway/timeline.gd`: `BEATS` `[id, t0, t1]`, `SHOTS` `[id, t0, set]`, `RATE`
+`[t, rate]` (piecewise linear; `getaway/clock.gd`: s(0) = 0, closed form), `QTES` `[id, kind
+("hold"|"tap"|"dodge"), key, t_open, t_close, hold_seconds, label]`, `SIM_T0`, `T_GLASS` (the
+nose reaches the glass), `T_HANDOVER`.
+
+## 6. Tools (run from the worktree root; scratch renders in `screenshots/getaway_work/OWNER/`)
+**Never start Godot yourself**: no editor, no exe, no `--headless`, never `--visible`. The user
+plays fullscreen on this machine. Render only through `tools/shot.py` or the wrappers below.
+**The render cap is shared with two other sessions: at most 8 Godot processes on the machine.**
+Before every render: `tasklist | grep -ci godot`; if it prints more than 8, wait 20 s and look
+again; render anyway after 5 minutes. One render at a time per agent. The wrappers do this
+for you (`getaway/tools/gwrender.py`).
+```
+python getaway/tools/at.py 12.5 [26.6 ...] [--owner OWNER] [--out DIR] [--name PREFIX] [--extra=--gw-...]   # stills at screen times
+python getaway/tools/sheet.py --times 0,3,6 | --from 26 --to 34 --n 12 [--cols 4] --out OUT.png [--title "..."] [--owner OWNER] [--extra=...]
+python getaway/tools/post.py IMG OWNER "what it shows; what is still missing"           # captioned copy into the watch folder
+```
+`at.py` writes `PREFIX_t<T>.png` plus the full Godot log `.log` into
+`screenshots/getaway_work/OWNER/` (OWNER default `misc`) and prints the render time, t, s, beat,
+shot, set and every SCRIPT ERROR / Parse Error from getaway files. `sheet.py` renders one still
+per time (frames in `screenshots/getaway_work/OWNER/sheet_<name>/`) and labels every tile with
+t, s, beat, shot, set and its render time. `post.py` writes
+`C:/code/darkdeco/screenshots/getaway/OWNER_NN.png` (the main checkout, also from a worktree)
+with the caption burned in under the picture; NN counts up per owner.
+Render times measured: a hall still about 5.5 s, a studio still about 4 s, a city still with
+`--gw-city=tower` about 13.5 s, with `full` about 57 s (52 s of it building the city).
+Godot prints script errors into the shot log (`SCRIPT ERROR`, `Parse Error`): fix yours first.
+Other owners work in the same worktree at the same time: their modules may be half done; judge
+your own pixels. Use `--gw-mods=` to render without them.
+
+## 7. The look (measured; every frame is judged against it)
+1. Low key: median luma about 0.14, 95 % of pixels below 0.37.
+2. Stone is blue-slate and teal: `#1e2c32`, `#223238`, `#283840`, recesses and every face that
+   looks up or down `#10181d`, haze `#3c5764`. "Black" is `#0d141a`, never `#000000`. In the hall
+   use the constants of `casino/regions/kit.gd`.
+3. Amber only on things that give light: `#d08e4d`, hot `#f6c27a`, over-exposed `#ffd08a`,
+   never white. Warm pixels stay under about 6 % of a frame.
+4. Red only in the sky (and the poker felt). No red car, no red flash.
+5. A dark proscenium: about a quarter of the frame near-black, most of it at the edges.
+6. Layers: 5-7 flat depths, each a little lighter than the one in front, haze rising from below.
+7. Flat paint: one tone per face plus at most a soft vertical ramp. No gloss, no texture, no
+   outlines, no motion blur, no engine lights (`b.omni`, `b.spot`, SpotLight3D), no shadows.
+8. Thin things are 1-2 px lines at their depth; nothing modelled is finer than that.
+9. One warm focus per frame; halos are small and tight; never a round pool on a floor.
+10. People are the game's rig only (`scripts/actors/person_rig.gd`), faceless, dark, simple
+    hands. New poses go into `getaway/cast/poses.gd`; the rig file is not edited.
+
+Painted light: `b.glow`, `b.glow_poly` (cones and beams, additive, per-vertex alpha),
+`b.overlay_poly` (washes), in the hall `K.amber` and `K.light_shape`; outside `tower/light.gd`
+(`Light.area`, `Light.lit`, `Light.stone`) and `tower/paint.gd` (`Paint.point`, `Paint.spill`).
+A light must visibly fall on what stands next to it and end within a few metres.
+
+Recipes for the new things (the lead's proposals unless marked):
+- **Car**: 5-8 large closed solids; body near-black blue-slate (`#101617`..`#142528`, sampled
+  from the cars in `tower/reference/concept_exterior.png` and `concept_service_dock.png`); top
+  and fender rims one cool step lighter (`#344d53`); ONE thin warm chrome line; flat lamp lenses
+  (core `#ffecb6`, rim `#dd933e`) with a small two-ring glow; the driver is the rig.
+- **Head-lamp beams**: one additive `glow_poly` trapezoid per lamp, alpha about 0.5 at the lens
+  falling to 0 within 15-25 m, cooling from `#d7a56b` to `#636a66`; a painted spill where a beam
+  meets a wall, the floor or a person.
+- **Glass**: flat convex shards, one tone each (`#283a46` / `#364c57`), a 1 px rim of amber on the
+  edge that faces the light as the only glint; a few large shards, many small ones; one hot
+  flare at the point of impact for about 0.3 s; cracks follow the sunburst's rays.
+- **Sparks**: 1-2 px streaks, hot amber fading out, each lighting the stone beside it a little.
+- **Speed**: thin pale streaks (`#6f8b93`) toward the vanishing point and lit slits passing as
+  dashes. No blur.
+- **Dust and haze**: flat veils (`overlay_poly`), teal outside, warm `#534237` in the hall.
+- **The dive** looks straight down, so verticals converge; that breaks the usual lens rule on
+  purpose. It must still be ONE vanishing point, no second one from camera roll during a hold,
+  the far end the lightest teal, the wall a dark mass on one side, the car's lamps the one warm
+  focus. The form gate fails such frames by construction; they are judged by eye.
+- **On screen**: only the prompt line of section 11, in the speeder HUD's own look. No cinema
+  bars, no rings or meters, no caption boxes, no score card: the user rejected a designed
+  mock-up of those. At most one small title in deco capitals (`press/letters.gd` `shapes()`).
+  No onomatopoeia, no halftone, no white flash. The user has rejected "overly large letters".
+
+What gets a frame thrown away: grey or default-shaded boxes, faces lit by a lamp, bright or
+saturated frames, many small modelled parts, anything that reads as a 3D render instead of the
+painting. **Never post a grey blockout**: a first frame is already in final colours.
+
+Gates (they are a floor, not a verdict; the user's own concepts fail them):
+`python tools/style_check.py IMG`, `python openworld/tools/style_gate.py IMG` for city frames;
+for hall frames compare luma grids with the casino concepts (`casino/tools/rail_mood.py` has
+`grid()` / `luma()`). Verdicts come from blind judges and the user.
+
+## 8. Who owns what (one owner per file; never edit another owner's file)
+| owner | files | what |
+|---|---|---|
+| lead (the main session) | `getaway/DESIGN.md` | the brief, the calls, the order of work, commits |
+| spine | `getaway/scene.gd`, `director.gd`, `stage.gd`, `clock.gd`, `cam.gd`, `ctx.gd`, `selftest*.gd`, `standin_car.gd`, `tools/*`, the two registry lines in `scripts/main.gd`, section 5 and 6 of this file | the scene, sets, clock, camera math, module loop, hand-over, self-test, tools |
+| path | `getaway/path.gd`, `notes/path.md` | where the car is at every story second, in the hall and outside; clearances and collision check |
+| shots | `getaway/shots.gd`, `getaway/timeline.gd`, `notes/shots.md` | the cameras, the cuts, the rate keys |
+| car | `getaway/car/*` (concept stage: one builder per file `concept_a.gd`, `concept_b.gd`, `concept_c.gd`) | the hero car, its driver seat, lamps, beams, turbines, damage |
+| hall set | `getaway/hall/*` (regions built with the casino kit) | the wall, stone frame, reveal and doors of the new window in the recess (not its glass), what is seen through it, the plinth, anything new the hall needs |
+| glass | `getaway/window_plan.gd`, `getaway/fx/fx.gd` (only a dispatcher that loads the effect files next to it), `getaway/fx/glass*` | the window's shape as data; every pane and glazing bar intact, cracked and broken; shards, flare and dust of the break, from inside and outside |
+| cast | `getaway/cast/*` | poses and people: the detective, the house men, guests, players, the terrace figures |
+| fx | the other files of `getaway/fx/`, one file per effect (`cards.gd`, `sparks.gd`, `streaks.gd`, ...) | cards and chips, sparks, speed streaks, dust |
+| outside | `getaway/ext/*` | the hole and its glow on the tower, anything added on the tower or in the canyon, the train's timing |
+| ui | `getaway/ui/*`, the `QTES` list in `getaway/timeline.gd` (until the shots owner takes that file over) | the prompt line and its input (section 11), the title |
+
+Need something in a file you do not own? Work around it locally and write it into your notes
+(`getaway/notes/<owner>.md`), with the exact lines you want. Files outside `getaway/` are not
+edited, with two allowed exceptions that need a before / after render proving the casino or
+tower scene is unchanged: a default-off hook in `casino/regions/arch.gd` so that the recess wall
+can have a real window opening, and nothing else without the lead.
+Agents do not commit; the lead commits at checkpoints. Godot's `.uid` files are committed.
+
+## 9. Posting frames for the user (mandatory)
+The watch folder is `C:/code/darkdeco/screenshots/getaway/` (in the main checkout, git-ignored).
+Post with `getaway/tools/post.py`; it writes `OWNER_NN.png` with your caption on it. Post your
+first frame within your first three renders, then at least every second render that changed the
+picture. Say in the caption what is still missing. Look at every frame you post (read the PNG)
+before you go on, and compare it with `reference/concept.jpg` or the casino concept: if it reads
+as a 3D model and not the painting, fix that before anything else.
+
+## 10. Checks before the lead commits a part
+- No script errors from your files; the scene still renders at t = 0, T_GLASS and T_HANDOVER.
+- Your part renders the same as a still and inside a sheet (purity), and under slow motion.
+- Hall frames: nothing unbuilt shows (`--extra=--gap-color=#ff00ff --hide=backstop` on a copy).
+- City frames: the car's path keeps 3.2 m from every flight collider (the path owner's check).
+- `python getaway/tools/selftest.py` (once it exists) prints PASS for every line.
+
+## 11. Prompts (after the user's correction; replaces the look, the keys and the grading of `notes/qte.md`)
+The user's words are in section 1. The lead's reading: the player gets the game's ordinary
+interaction line at the moment the figure would act, with the key the game already uses for
+that, and nothing else.
+
+- **The line** is the speeder HUD's own prompt (`speeder/hud.gd`, `_panel` and `_label`): a dark
+  panel `Color(0.025, 0.04, 0.05, 0.88)` with a 2 px left border `#526b72`, amber text `#f6c27a`
+  18 px, font Avenir Next / Arial, bottom centre (offsets top -188, bottom -144, at most 740
+  wide), canvas layer 105. Text is `KEY · Verb` in German, as the game writes "F · Einsteigen".
+  After the hand-over the speeder's own HUD shows its own line in the same place.
+- **Keys are the flight model's**: F interacts, W is the throttle, E lifts (Q sinks), A and D
+  roll, Space brakes.
+
+| id | kind | line | when | with the key | without the key |
+|---|---|---|---|---|---|
+| G1 | gate | `F · Motor starten` | he sits in the car, the house men are on the stairs | turbines spin up, lamps on | the scene waits (the men come to the foot of the stairs and stop there) |
+| G2 | gate | `W · Gas geben` | the engine runs | the car leaves the plinth | the scene waits, the engine idling |
+| T1 | tap | `E · Hochziehen` | charging the dais | a clean hop over the poker table | a late, low hop: chairs fly, the chandelier's lowest tier is clipped |
+| T2 | tap | `A · Ausweichen` | the dive, the pier head at y 400 comes up | a clean roll past it | a scrape with sparks, one lamp dies |
+| T3 | tap | `D · Ausweichen` | the dive, the pier head at y 304 | a clean roll past it | a scrape with sparks |
+| T4 | tap | `E · Abfangen` | the bottom of the dive | a clean pull-out through the viaduct opening | a late pull-out that scrapes the opening's edge |
+
+- The sides of T2 and T3 follow the path: the key is the side the car rolls to on screen.
+- Nothing is asked at the glass: the break is to be watched.
+- A tap needs a fresh press inside its window; a key that is already down does not count.
+  Wrong keys do nothing. Time may slow while a tap's line is up (rate keys of the timeline);
+  it never stops.
+- `--gw-auto`: gates open by themselves after one second and every tap hits (watch mode,
+  tests, and whenever the ui module is not loaded, so that the scene can never hang).
+- Open: whether a timed line should show how long it stays (a hairline under the text that
+  runs out). Both variants go to the user on real frames.
