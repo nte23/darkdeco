@@ -15,6 +15,7 @@ const Plan = preload("res://opera/plan.gd")
 const Light = preload("res://tower/light.gd")
 const Letters = preload("res://press/letters.gd")
 const Kit = preload("res://openworld/gen/kit.gd")
+const Paint = preload("res://tower/paint.gd")
 
 const EDGE_W := 0.9          ## the lighter corner strips: width on each face (m) ...
 const EDGE_O := 0.08         ## ... how far they stand proud ...
@@ -27,6 +28,8 @@ var cuts: Array = []         ## y levels where tall faces are cut (gradient stop
 var srcs: Array = []         ## the painted light sources (Light.area)
 var srcs_low: Array = []     ## the same without the ones at L4 (they must not light the podium below)
 var y_cut := 0.0             ## below this the L4 sources are off
+var slit_spill: Array = []   ## the fly slit's glow on the face round it (tower/paint.gd segment, with
+                             ## wrap: a source flush with a face cannot light it by Lambert alone)
 
 
 func build(p_b) -> void:
@@ -41,8 +44,11 @@ func build(p_b) -> void:
 
 func _setup() -> void:
 	var y4 := Plan.door_y()
-	cuts = [Plan.ground_y(), Plan.BUTTRESS_STEP_Y, Plan.layer_y(0) - Plan.TRUNK_HEAD_H, Plan.layer_y(0),
-		Plan.stage_door_y(), Plan.layer_y(2), y4]
+	y_cut = y4 - Plan.TERRACE_SLAB - 0.2
+	# every face is cut exactly where the L4 sources switch off (y_cut) and at the slab's foot,
+	# so no quad interpolates the arch light down over the unlit podium below
+	cuts = [Plan.ground_y(), Plan.buttress_step_y(), Plan.layer_y(0) - Plan.TRUNK_HEAD_H, Plan.layer_y(0),
+		Plan.stage_door_y(), Plan.layer_y(2), y_cut, y4 - Plan.TERRACE_SLAB, y4]
 	for t in [6.0, 14.0, 24.0, 36.0, 50.0, 66.0, 84.0]:
 		cuts.append(y4 + t)
 	cuts += [Plan.spring_y(), Plan.layer_y(4), Plan.stage_eave_y(), Plan.screen_top_y(), Plan.fly_top_y()]
@@ -52,9 +58,10 @@ func _setup() -> void:
 		# the arch glass's lit lower third, shining south onto the reveals, terrace and marquee
 		Light.area(Vector3(0, y4 + 22.0, gz), Vector3(0, 0, 1), Vector3(Plan.ARCH_HALF, 0, 0),
 			Vector3(0, 22.0, 0), 2.2, 20.0, Vector2(0.7, 0.4), 0.3),
-		# the fly slit, onto the fly tower's south face round it
-		Light.area(Vector3(0, Plan.screen_top_y() + Plan.SLIT_H * 0.5, -Plan.FLY_D0 + 0.1), Vector3(0, 0, 1),
-			Vector3(Plan.SLIT_HALF, 0, 0), Vector3(0, Plan.SLIT_H * 0.5, 0), 0.9, 7.0, Vector2(0.0, 1.0)),
+		# the fly slit's lit back panel (1.5 m inside the face), onto its jambs and the south face
+		# round it: the source plane is behind the face plane, so the face is in front of it
+		Light.area(Vector3(0, Plan.screen_top_y() + Plan.SLIT_H * 0.5, -(Plan.FLY_D0 + Plan.SLIT_DEEP - 0.1)),
+			Vector3(0, 0, 1), Vector3(Plan.SLIT_HALF, 0, 0), Vector3(0, Plan.SLIT_H * 0.5, 0), 0.9, 9.0, Vector2(0.0, 1.0)),
 		# the marquee's lit underside edge, down onto the terrace
 		Light.area(Vector3(0, Plan.marquee_y0() - 0.1, Plan.HALF + Plan.MARQUEE_OUT - 1.0), Vector3(0, -1, 0),
 			Vector3(Plan.MARQUEE_HALF, 0, 0), Vector3(0, 0, 0.8), 0.8, 12.0, Vector2(0.8, 0.0)),
@@ -63,7 +70,9 @@ func _setup() -> void:
 			Vector3(0, 0.6, -0.8), Vector3(8, 0, 0), Vector3(0, 0, 0.4), 1.6, 14.0, Vector2(0.6, 0.0), 0.4),
 	]
 	srcs_low = [srcs[1], srcs[3]]
-	y_cut = y4 - Plan.TERRACE_SLAB - 0.2
+	var s0 := Plan.screen_top_y()
+	var fz := -Plan.FLY_D0 + 0.6
+	slit_spill = [Paint.segment(Vector3(0, s0 + 2.0, fz), Vector3(0, s0 + Plan.SLIT_H - 4.0, fz), 12.0, 1.4, Plan.LIT, 0.7)]
 
 
 # =============================================================================================
@@ -82,8 +91,8 @@ func _foot() -> void:
 	for face in 4:
 		for t in (Plan.BUTTRESS_SN if face < 2 else Plan.BUTTRESS_EW):
 			var hw := Plan.BUTTRESS_W * 0.5
-			_face_box(face, t - hw, t + hw, Plan.TRUNK_CORE - 0.5, h, g, Plan.BUTTRESS_STEP_Y)
-			_face_box(face, t - hw + 1.0, t + hw - 1.0, Plan.TRUNK_CORE - 0.5, h - 2.0, Plan.BUTTRESS_STEP_Y, y1 - hb)
+			_face_box(face, t - hw, t + hw, Plan.TRUNK_CORE - 0.5, h, g, Plan.buttress_step_y())
+			_face_box(face, t - hw + 1.0, t + hw - 1.0, Plan.TRUNK_CORE - 0.5, h - 2.0, Plan.buttress_step_y(), y1 - hb)
 	# ---- podium: inner core (the dark backs of the recesses) + outer slabs round the recesses
 	var pc := Plan.PODIUM_CORE
 	var pi := Plan.PODIUM_INNER
@@ -91,22 +100,29 @@ func _foot() -> void:
 	var wc := Callable(self, "wall_col")
 	box(-pi, pi, y1, y4, -pi, pi, rc)
 	box(-pc, pc, y1, y4, pi, pc, wc)
-	# south slab round the stage-door recess
+	# south slab round the stage-door recess and the lift slot (x LIFT_X +- 4, open L1 .. L4)
 	var sy0 := Plan.stage_door_y()
 	var sy1 := sy0 + Plan.STAGE_DOOR_H
 	var sh := Plan.STAGE_DOOR_HALF
+	var lx0 := Plan.LIFT_X - Plan.LIFT_HW
+	var lx1 := Plan.LIFT_X + Plan.LIFT_HW
 	box(-pc, -sh, y1, y4, -pc, -pi, wc)
-	box(sh, pc, y1, y4, -pc, -pi, wc)
+	box(sh, lx0, y1, y4, -pc, -pi, wc)
+	box(lx1, pc, y1, y4, -pc, -pi, wc)
 	box(-sh, sh, y1, sy0, -pc, -pi, wc)
 	box(-sh, sh, sy1, y4, -pc, -pi, wc)
+	# the lift slot's two side walls stand out to the face plane (the pier line), so the slot
+	# reads as one clean 6 m deep cut from L1 to the portal
+	var pj := Plan.PORTAL_JAMB
+	box(lx0 - pj, lx0, y1, y4, -h, -pc, Callable(self, "pier_col"))
+	box(lx1, lx1 + pj, y1, y4, -h, -pc, Callable(self, "pier_col"))
 	# west slab round the scenery dock
 	var dy1 := y1 + Plan.DOCK_H
 	box(-pc, -pi, y1, y4, -pi, Plan.DOCK_D0, wc)
 	box(-pc, -pi, y1, y4, Plan.DOCK_D1, pc, wc)
 	box(-pc, -pi, dy1, y4, Plan.DOCK_D0, Plan.DOCK_D1, wc)
-	# east slab round the lift slot (open full height); the slot's back is the inner core
-	box(pi, pc, y1, y4, -pi, Plan.LIFT_D0, wc)
-	box(pi, pc, y1, y4, Plan.LIFT_D1, pc, wc)
+	# east slab: plain (the drum flank composition above it is pass 2's)
+	box(pi, pc, y1, y4, -pi, pc, wc)
 	# ---- podium piers (to the face plane HALF), the big rhythm of every face
 	for x in Plan.PIERS_SN:
 		_face_box(1, x - Plan.PIER_W * 0.5, x + Plan.PIER_W * 0.5, pc - 0.5, h, y1, y4)
@@ -114,9 +130,9 @@ func _foot() -> void:
 	for face in [2, 3]:
 		for dd in Plan.PIERS_EW:
 			_face_box_d(face, dd - Plan.PIER_W * 0.5, dd + Plan.PIER_W * 0.5, pc - 0.5, h, y1, y4)
-	# east: the lift slot between two piers; west: the dock between two piers
-	_face_box_d(2, Plan.LIFT_D0 - Plan.PIER_W, Plan.LIFT_D0, pc - 0.5, h, y1, y4)
-	_face_box_d(2, Plan.LIFT_D1, Plan.LIFT_D1 + Plan.PIER_W, pc - 0.5, h, y1, y4)
+	# east: two back piers over the buttresses; west: the dock between two piers
+	for dd in Plan.PIERS_E_BACK:
+		_face_box_d(2, dd - Plan.PIER_W * 0.5, dd + Plan.PIER_W * 0.5, pc - 0.5, h, y1, y4)
 	_face_box_d(3, Plan.DOCK_D0 - Plan.PIER_W, Plan.DOCK_D0, pc - 0.5, h, y1, y4)
 	_face_box_d(3, Plan.DOCK_D1, h - Plan.CORNER_W, pc - 0.5, h, y1, y4)
 	# ---- the corner pylons: the two front ones run from the ground to above the screen (house
@@ -151,12 +167,22 @@ func _house() -> void:
 			box(minf(sx * (w + Plan.REVEAL), sx * h), maxf(sx * (w + Plan.REVEAL), sx * h), y4, sp, dr.x, dr.y, wc)
 		_ring(w, w + Plan.REVEAL, sp, dr.x, dr.y, Callable(self, "ring_col").bind(k))
 		_spandrel(w + Plan.REVEAL, sp, rtop, dr.x, dr.y)
-	# the screen's back roof pitched down toward the drum (DEEP)
+	# the screen's back: flat behind the parapet to d -40, then a steep (61 deg) stone slope down
+	# to 390 at the drum (stone colour: it is seen from the hotel's upper floors)
 	var d3 := Plan.ring_d(Plan.REVEALS)
-	b.prism_x(PackedVector2Array([Vector2(d3.x, top - Plan.SCREEN_PITCH), Vector2(d3.y, top - Plan.SCREEN_PITCH),
-		Vector2(d3.x, top)]), -h, h, wc)
-	# the threshold floor in the arch's foot (closes the podium bays under the opening)
-	box(-Plan.ring_half(0), Plan.ring_half(0), y4 - 6.0, y4, -h, Plan.GLASS_D, Callable(self, "floor_col"), true, true, 4)
+	var pb := top - Plan.SCREEN_PITCH
+	b.prism_x(PackedVector2Array([Vector2(d3.x, pb), Vector2(d3.y, pb),
+		Vector2(d3.y - Plan.SCREEN_PITCH_D, top), Vector2(d3.x, top)]), -h, h, wc)
+	# the threshold floor in the arch's foot (closes the podium bays under the opening; the walk
+	# from the terrace to the doors and the arms); open over the lift slot
+	var fc := Callable(self, "floor_col")
+	var r0 := Plan.ring_half(0)
+	var lx0 := Plan.LIFT_X - Plan.LIFT_HW
+	var lx1 := Plan.LIFT_X + Plan.LIFT_HW
+	var slot_back := -h + Plan.LIFT_DEPTH
+	box(-r0, lx0, y4 - 6.0, y4, -h, Plan.GLASS_D, fc, true, true, 4)
+	box(lx1, r0, y4 - 6.0, y4, -h, Plan.GLASS_D, fc)
+	box(lx0, lx1, y4 - 6.0, y4, slot_back, Plan.GLASS_D, fc)
 	# ---- the glass: a dark solid behind, the lit lower third painted on its face
 	var gd := Plan.GLASS_D
 	box(-Plan.ARCH_HALF, Plan.ARCH_HALF, y4, sp, gd, d3.y, Callable(self, "recess_col"))
@@ -331,30 +357,30 @@ func _fly() -> void:
 	# the grid's winch house: low, broad, flat (fills the roof; equipment sized to the building)
 	var rh: Array = Plan.ROOF_HOUSE
 	box(-float(rh[0]), float(rh[0]), ft, ft + float(rh[3]), float(rh[1]), float(rh[2]), wc)
-	# ---- the lit fly slit (painted panel, brighter at the bottom)
-	var sz := -Plan.FLY_D0 + 0.12
+	# ---- the lit fly slit: a real 1.5 m recess, the lit panel on its back plane (brighter at
+	# the bottom), its jambs and the face round it lit by it; sill and head DEEP
+	var z0 := -Plan.FLY_D0
+	var sz := -(Plan.FLY_D0 + Plan.SLIT_DEEP)
 	var s0 := Plan.screen_top_y()
+	var s1 := s0 + Plan.SLIT_H
 	var sh := Plan.SLIT_HALF
-	var slit_ys: Array = [s0, s0 + 8.0, s0 + 24.0, s0 + 50.0, s0 + Plan.SLIT_H]
+	var slit_ys: Array = [s0, s0 + 8.0, s0 + 24.0, s0 + 50.0, s1]
 	for i in slit_ys.size() - 1:
 		var ya: float = slit_ys[i]
 		var yb: float = slit_ys[i + 1]
 		b.quad(Vector3(-sh, ya, sz), Vector3(sh, ya, sz), Vector3(sh, yb, sz), Vector3(-sh, yb, sz),
 			Callable(self, "slit_shade"), Vector3(0, 0, 1))
-	# ---- the stage-house wings, lean-to roofs rising to the tower; the east one holds the lift
+		b.quad(Vector3(-sh, ya, z0), Vector3(-sh, ya, sz), Vector3(-sh, yb, sz), Vector3(-sh, yb, z0), Callable(self, "fly_face_col"), Kit.N_EAST)
+		b.quad(Vector3(sh, ya, sz), Vector3(sh, ya, z0), Vector3(sh, yb, z0), Vector3(sh, yb, sz), Callable(self, "fly_face_col"), Kit.N_WEST)
+	b.quad(Vector3(-sh, s0, z0), Vector3(sh, s0, z0), Vector3(sh, s0, sz), Vector3(-sh, s0, sz), Plan.DEEP, Kit.N_UP)
+	b.quad(Vector3(-sh, s1, z0), Vector3(sh, s1, z0), Vector3(sh, s1, sz), Vector3(-sh, s1, sz), Plan.DEEP, Kit.N_DOWN)
+	# ---- the stage-house wings: a wall to the eave, then a steep (61 deg) stone slope to the
+	# tower; steep enough to read as battered stone from the canyons, never as a dark lid
 	var ey := Plan.stage_eave_y()
 	var ry := ey + Plan.STAGE_RISE
 	for sx in [-1.0, 1.0]:
 		var pts := PackedVector2Array([Vector2(sx * fh, y4), Vector2(sx * h, y4), Vector2(sx * h, ey), Vector2(sx * fh, ry)])
-		if sx < 0.0:
-			b.prism_z(pts, Plan.FLY_D0, Plan.FLY_D1, wc)
-		else:
-			b.prism_z(pts, Plan.FLY_D0, Plan.LIFT_D0, wc)
-			b.prism_z(pts, Plan.LIFT_D1, Plan.FLY_D1, wc)
-			var lx := Plan.LIFT_BACK_X
-			var ly := ey + (h - lx) / (h - fh) * Plan.STAGE_RISE
-			var sp := PackedVector2Array([Vector2(fh, y4), Vector2(lx, y4), Vector2(lx, ly), Vector2(fh, ry)])
-			b.prism_z(sp, Plan.LIFT_D0, Plan.LIFT_D1, Callable(self, "recess_col"))
+		b.prism_z(pts, Plan.FLY_D0, Plan.FLY_D1, wc)
 	# the back corner pylons above L4, to just above the eave
 	for sx in [-1.0, 1.0]:
 		var xa: float = minf(sx * (h - Plan.CORNER_W), sx * h)
@@ -369,20 +395,26 @@ func _fly_south_face(y4: float, ft: float) -> void:
 	var z := -Plan.FLY_D0
 	var n := Vector3(0, 0, 1)
 	var y_lo := Plan.drum_lid_y(Plan.FLY_D0) - 4.0
-	var wc := Callable(self, "wall_col")
+	var wc := Callable(self, "fly_face_col")
 	b.quad(Vector3(-fh, y4, z), Vector3(fh, y4, z), Vector3(fh, y_lo, z), Vector3(-fh, y_lo, z), wc, n)
 	var xs: Array = [-fh, -16.0, -8.0, -4.0, -Plan.SLIT_HALF, Plan.SLIT_HALF, 4.0, 8.0, 16.0, fh]
-	var ys: Array = [y_lo]
+	var s0 := Plan.screen_top_y()
+	var s1 := s0 + Plan.SLIT_H
+	var ys: Array = [y_lo, s0, s1]
 	var y := y_lo
 	while y < ft - 0.1:
 		y = minf(y + 8.0, ft)
-		ys.append(y)
+		if absf(y - s0) > 1.0 and absf(y - s1) > 1.0:
+			ys.append(y)
+	ys.sort()
 	for j in ys.size() - 1:
 		for i in xs.size() - 1:
 			var xa: float = xs[i]
 			var xb: float = xs[i + 1]
 			var ya: float = ys[j]
 			var yb: float = ys[j + 1]
+			if i == 4 and ya >= s0 - 0.01 and yb <= s1 + 0.01:
+				continue    # the slit's opening
 			b.quad(Vector3(xa, ya, z), Vector3(xb, ya, z), Vector3(xb, yb, z), Vector3(xa, yb, z), wc, n)
 
 
@@ -432,26 +464,50 @@ func _front() -> void:
 	var th := Plan.TERRACE_HALF
 	var d_out := -h - Plan.TERRACE_OUT
 	var pc := Callable(self, "pier_col")
+	var lx0 := Plan.LIFT_X - Plan.LIFT_HW
+	var lx1 := Plan.LIFT_X + Plan.LIFT_HW
+	var pj := Plan.PORTAL_JAMB
+	var px1 := lx1 + pj                    # the portals' outer edge (x 45)
+	var arm := -h - Plan.ARM_OUT
 	# ---- the terrace: a slab at L4, its top a lit grid (the light of the arch and the marquee)
 	box(-th, th, y4 - Plan.TERRACE_SLAB, y4, d_out, -h, pc, false, true)
 	_floor_grid(-th, th, d_out, -h, y4, 12, 6)
-	# rails on the open edges (pass 3 makes them railings): south with the promenade opening
+	# the two arms along the front to the portals (the east one is the lift's L4 stop)
+	for sx in [-1.0, 1.0]:
+		var xa: float = minf(sx * th, sx * px1)
+		var xb: float = maxf(sx * th, sx * px1)
+		box(xa, xb, y4 - Plan.TERRACE_SLAB, y4, arm, -h, pc, false, true)
+		_floor_grid(xa, xb, arm, -h, y4, 4, 1)
+	# rails on the open edges, joined at the corners (pass 3 makes them railings): the terrace's
+	# south edge with THE PROMENADE's opening on the axis, its two short ends out to the arms,
+	# the arms' south edges and their ends at the portals
 	var rh := y4 + Plan.RAIL_H
 	var ph := Plan.PROMENADE_HALF
-	box(-th, -ph, y4, rh, d_out, d_out + 0.5, pc)
-	box(ph, th, y4, rh, d_out, d_out + 0.5, pc)
-	box(-th, -th + 0.5, y4, rh, d_out + 0.5, -h, pc)
-	box(th - 0.5, th, y4, rh, d_out + 0.5, -h, pc)
-	# the two giant stepped brackets under it, back into the podium bays
+	var rw := 0.5
+	box(-th, -ph, y4, rh, d_out, d_out + rw, pc)
+	box(ph, th, y4, rh, d_out, d_out + rw, pc)
+	box(-th, -th + rw, y4, rh, d_out + rw, arm, pc)
+	box(th - rw, th, y4, rh, d_out + rw, arm, pc)
+	box(-px1, -th + rw, y4, rh, arm, arm + rw, pc)
+	box(th - rw, px1, y4, rh, arm, arm + rw, pc)
+	box(-px1, -px1 + rw, y4, rh, arm + rw, -h, pc)
+	box(px1 - rw, px1, y4, rh, arm + rw, -h, pc)
+	# the two giant QUADRANT CONSOLES under the terrace (a quarter ellipse: the arch's curve),
+	# back into the podium bays
 	var bw := Plan.BRACKET_W * 0.5
+	var yt := y4 - Plan.TERRACE_SLAB
+	var back := -Plan.PODIUM_CORE
+	var cl := Callable(self, "low_col")
 	for sx in [-1.0, 1.0]:
-		var x0: float = sx * Plan.BRACKET_X - bw
-		var x1: float = sx * Plan.BRACKET_X + bw
-		var back := -Plan.PODIUM_CORE
-		box(x0, x1, y4 - Plan.TERRACE_SLAB - 11.0, y4 - Plan.TERRACE_SLAB, d_out + 2.0, back, pc)
-		box(x0, x1, y4 - Plan.TERRACE_SLAB - 29.0, y4 - Plan.TERRACE_SLAB - 11.0, d_out + 6.0, back, pc)
-		box(x0, x1, y4 - Plan.TERRACE_SLAB - 53.0, y4 - Plan.TERRACE_SLAB - 29.0, d_out + 9.0, back, pc)
-	# ---- the marquee across the arch's foot, from the canyon edge back to the glass
+		var pts := PackedVector2Array([Vector2(back, yt)])
+		var n := 10
+		for i in n + 1:
+			var a := PI * 0.5 * float(i) / n
+			pts.append(Vector2(back - Plan.CONSOLE_OUT * cos(a), yt - Plan.CONSOLE_H * sin(a)))
+		pts.remove_at(pts.size() - 1)   # the last point is back, yt - H: keep it once
+		pts.append(Vector2(back, yt - Plan.CONSOLE_H))
+		b.prism_x(pts, sx * Plan.BRACKET_X - bw, sx * Plan.BRACKET_X + bw, cl)
+	# ---- the marquee across the arch's foot, only 2 m proud (the terrace stays open to the sky)
 	var mh := Plan.MARQUEE_HALF
 	var m0 := Plan.marquee_y0()
 	var m1 := Plan.marquee_y1()
@@ -463,12 +519,30 @@ func _front() -> void:
 	var uy := m0 - 0.05
 	b.quad(Vector3(-mh, uy, -md), Vector3(mh, uy, -md), Vector3(mh, uy, -md - 1.6), Vector3(-mh, uy, -md - 1.6),
 		Plan.LIT, Vector3.DOWN)
-	# ---- the stage-door ledge at L2 (corbels, rails, lamp: pass 4)
+	# ---- the two PORTALS at the arch's foot, flanking the marquee to its top line: EAST the
+	# lift's head (the slot runs on up from the podium), WEST the box office niche (its twin)
+	var pt := Plan.portal_top_y()
+	var lin := pt - 4.0
+	var pd1 := -h + Plan.LIFT_DEPTH
+	var rc := Callable(self, "recess_col")
+	for sx in [-1.0, 1.0]:
+		var ia: float = minf(sx * lx0, sx * lx1)
+		var ib: float = maxf(sx * lx0, sx * lx1)
+		var oa: float = minf(sx * (lx0 - pj), sx * (lx1 + pj))
+		var ob: float = maxf(sx * (lx0 - pj), sx * (lx1 + pj))
+		_pylon(oa, ia, y4, lin, -h, pd1 + Plan.PORTAL_BACK)
+		_pylon(ib, ob, y4, lin, -h, pd1 + Plan.PORTAL_BACK)
+		box(oa, ob, lin, pt, -h, pd1 + Plan.PORTAL_BACK, pc)
+		box(ia, ib, y4, lin, pd1, pd1 + Plan.PORTAL_BACK, rc)
+	# ---- the stage-door ledge at L2 (corbels, rails, lamp: pass 4) and the 4 m walk east to the lift
 	var sy := Plan.stage_door_y()
 	box(-Plan.LEDGE_HALF, Plan.LEDGE_HALF, sy - 2.0, sy, -h - Plan.LEDGE_OUT, -Plan.PODIUM_CORE, pc)
+	box(Plan.LEDGE_HALF, lx1 + pj, sy - 2.0, sy, -h - Plan.WALK_OUT, -h, pc)
+	# ---- the porters' landing at L1, at the foot of the lift slot
+	var y1 := Plan.dock_y()
+	box(Plan.LIFT_X - Plan.LANDING_HW, Plan.LIFT_X + Plan.LANDING_HW, y1 - 2.0, y1, -h - Plan.LANDING_OUT, -Plan.TRUNK_HEAD, pc)
 	# ---- the scenery dock's steel deck at L1, 8 m into the west side canyon
-	var dy := Plan.dock_y()
-	box(-h - Plan.DOCK_OUT, -Plan.TRUNK_HEAD, dy - 2.5, dy, Plan.DOCK_D0, Plan.DOCK_D1, pc)
+	box(-h - Plan.DOCK_OUT, -Plan.TRUNK_HEAD, y1 - 2.5, y1, Plan.DOCK_D0, Plan.DOCK_D1, pc)
 
 
 # =============================================================================================
@@ -528,7 +602,7 @@ func _floor_grid(x0: float, x1: float, d0: float, d1: float, y: float, nx: int, 
 # ---- colours ----------------------------------------------------------------------------------
 
 func _s(p: Vector3) -> Array:
-	return srcs if p.y >= y_cut else srcs_low
+	return srcs if p.y > y_cut + 0.01 else srcs_low
 
 
 func wall_col(p: Vector3, n: Vector3) -> Color:
@@ -542,6 +616,12 @@ func ring_col(p: Vector3, n: Vector3, k: int) -> Color:
 	if n.z > 0.5:
 		c = c.lerp(Plan.DEEP, Plan.RING_DARKEN * float(k))
 	return Light.lit(c, p, n, _s(p))
+
+
+## Stone under the terrace: never the L4 sources (a single polygon cannot be cut at y_cut).
+func low_col(p: Vector3, n: Vector3) -> Color:
+	var base: Color = Plan.PIER.lightened(0.04) if absf(n.x) > absf(n.z) else Plan.PIER
+	return Light.lit(Plan.stone_col(base, p, n), p, n, srcs_low)
 
 
 func pier_col(p: Vector3, n: Vector3) -> Color:
@@ -562,6 +642,11 @@ func drum_col(p: Vector3, n: Vector3) -> Color:
 	if n.dot(Vector3(0, 0, -1)) > 0.2:
 		c = c.lerp(Plan.DEEP, 0.15)
 	return Light.lit(c, p, n, _s(p))
+
+
+## The fly tower's south face (and the slit's jambs): stone plus the slit's glow round it.
+func fly_face_col(p: Vector3, n: Vector3) -> Color:
+	return Paint.shade(wall_col(p, n), 1.0, slit_spill, p, n)
 
 
 func recess_col(p: Vector3, n: Vector3) -> Color:

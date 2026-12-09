@@ -30,23 +30,41 @@ extends RefCounted
 ##   human-scale places ..... THE RICH DOOR, south, L4: seven glass doors 6 x 12 m in the arch's foot
 ##                              under the marquee (pass 3), inside the giant arch.
 ##                            THE CARRIAGE TERRACE, south, L4: 48 x 12 m, cantilevered into the main
-##                              canyon on two giant stepped brackets; a clear 20 x 10 car bay on the
-##                              axis; rails on the open edges with a 14 m opening on the axis where
-##                              THE PROMENADE lands. The marquee shades it.
+##                              canyon on two giant QUADRANT CONSOLES (a quarter ellipse 13 out, 44
+##                              down: the arch's curve, not stepped corbels); two 5 m ARMS run on
+##                              along the front to the portals at x +-39. Open to the sky: the
+##                              marquee stands only 2 m proud (d -60). The axis x +-7 is the WALK
+##                              from THE PROMENADE's 14 m rail opening to the doors; the CAR BAY
+##                              15 x 10 lies east of it (car_bay(), x 8 .. 23). Rails on the open
+##                              edges, joined at the corners.
+##                            THE TWO PORTALS at the arch's foot, x +-(33 .. 45), L4 .. L4 + 30
+##                              (the marquee's top line): stone jambs and lintel round a dark slot.
+##                              EAST = the LIFT's head (the cab arrives here); WEST = the BOX OFFICE
+##                              niche (the brief's ticket kiosk, lit in pass 3).
 ##                            THE STAGE DOOR, south, L2: a small lit door in a 12 x 20 m recess on
-##                              the axis, a ledge 18 x 8 m on corbels.
+##                              the axis, a ledge 18 x 8 m on corbels, and a 4 m WALK east along the
+##                              podium front to the lift slot.
+##                            THE PORTERS' LANDING, south, L1: 12 x 6 m at the foot of the lift slot.
 ##                            THE SCENERY DOCK, west, L1: a 24 x 36 m opening 8 m deep under the
 ##                              fly tower, a steel deck 24 x 8 m out into the side canyon.
 ##   what is lit ............ the arch's lower third and its reveals (the brightest thing on the
-##                            street), the marquee name, the fly slit, the statue's rim, later: the
-##                            dot line, the door bays, terrace lamps, two drum slits, the stage door,
-##                            the dock lamps, the lift stops. NO office windows anywhere.
-##   downstairs ............. L2 stage door on the street face; L1 scenery dock on the WEST face;
-##                            one LIFT slot on the EAST face (toward the casino); below L1 the trunk.
-##   lift ................... east face, d LIFT_D0 .. LIFT_D1 (8 m), back wall at x LIFT_BACK_X
-##                            (6 m deep behind the face): a dark slot from L1 up through the podium
-##                            and the east stage-house wing. Stops L1, L2, L4, L5 (the flymen's door
-##                            into the fly tower at L5). See lift_stops().
+##                            street), the marquee name, the fly slit (a 1.5 m recess, its panel
+##                            lights the stone round it), the statue's rim, later: the dot line,
+##                            the door bays, the box office, terrace lamps, two drum slits, the stage
+##                            door, the dock lamps, the lift cab and stops. NO office windows anywhere.
+##   downstairs ............. L2 stage door + walk on the street face; L1 porters' landing at the
+##                            lift's foot (front) and the scenery dock on the WEST face; below L1
+##                            the trunk.
+##   lift ................... FRONT (south) face, the east bay x LIFT_X +- 4 (35 .. 43), 6 m deep
+##                            (back d -52), from L1 to the portal's lintel (L4 + 26). Stops L1
+##                            (porters' landing), L2 (the stage-door walk), L4 (the terrace's east
+##                            arm, 20 m from the car bay, 40 m from the doors). lift_spec() holds the
+##                            shared lift module's SPEC (exchange format), lift_slot() its AABB.
+##                            (Moved in the fix round of pass 1 from the east stage wing, where no
+##                            stop had anywhere to stand: see NOTES.md.)
+##   keep-outs .............. keepouts(): arch_clear, car_bay, walk_axis, terrace_arms,
+##                            stage_door_clear, walk_l2, dock_clear, lift_clear, fly_slit_clear,
+##                            each with the part that owns it.
 ##
 ## AXES (as in the open world): x east, d = depth NORTH, world z = -d, y up. Axis x = 0, d = 0.
 ## FRONT = SOUTH face (toward -d, world +z). Installed front south, so local = world.
@@ -57,25 +75,27 @@ extends RefCounted
 ##
 ## THE PLAN SHAPE (plan view, d up = north):
 ##        d 58 +--------+==============+--------+
-##             | stage  |  FLY TOWER   | stage  |  wings x 34..58, lean-to roofs (DEEP)
-##        d 14 | wing W |  x +-34      | wing E |  <- lift slot on the east face, d 22..30
+##             | stage  |  FLY TOWER   | stage  |  wings x 34..58: wall to 332, then a steep
+##        d 14 | wing W |  x +-34      | wing E |  (61 deg) stone slope to 376 at the tower
 ##             +--.     +--------------+     .--+
 ##             | talus  ( DRUM r 40, c -7 )  talus|  drum bulges to x +-40, lid pitched 372 -> 392
 ##       d -28 +--------------------------------+
 ##             |  SCREEN: rings of the GREAT ARCH|  L4 .. L6, front pylons x +-48..58 to 424
-##       d -58 +====[ marquee ]=================+
-##       d -70      [ terrace +-24 ]
+##       d -58 +=[BOX]===[ marquee ]====[LIFT]==+  portals x +-(33..45) at the arch's foot
+##       d -63    [arm  [ terrace +-24 ]  arm]      arms to the portals, 5 m
+##       d -70          [ walk | car bay ]
 ##
 ## PARTS AND SEAMS (massing.gd holds them all in pass 1, one marked section each; the later
 ## passes split them into these files and list them in scene.gd REGIONS):
 ##   foot   regions/foot.gd    ground_y() .. door_y() (L4): trunk, podium, stage door, scenery dock,
-##                             the lift slot below L4, the front and back corner pylons below L4
+##                             the lift slot below L4, the front and back corner pylons below L4,
+##                             the L1 landing, the stage-door ledge and the L2 walk, the dock deck
 ##   house  regions/house.gd   door_y() .. screen_top_y(): screen + arch rings + glass, drum and its
 ##                             lid, the drum-flank taluses, the front pylons above L4
-##   fly    regions/fly.gd     door_y() .. fly_top_y() + statue: fly tower, stage-house wings, the
-##                             lift slot above L4, slit, roof house, statue
-##   front  regions/front.gd   add-ons: terrace + brackets, marquee + letters, doors, lamp pylons,
-##                             stage-door ledge, dock deck
+##   fly    regions/fly.gd     door_y() .. fly_top_y() + statue: fly tower, stage-house wings,
+##                             slit, roof house, statue
+##   front  regions/front.gd   add-ons at L4: terrace + arms + consoles, marquee + letters, the two
+##                             portals (lift head, box office), doors, lamp pylons
 ##   (later) promenade.gd, nav.gd (owner decision on THE PROMENADE; walk surfaces)
 ## Seams: L4 (foot | house and fly). The drum meets the fly tower on the plane d = FLY_D0, and the
 ## screen on d = SCREEN_D1. Build time target: under 3 s (light subdivision only near a source).
@@ -119,12 +139,13 @@ const TRUNK_HEAD_H := 16.0
 const BUTTRESS_SN := [-30.0, -12.0, 12.0, 30.0]   ## trunk buttress centres on the south / north faces (x),
 const BUTTRESS_EW := [-38.0, -12.0, 17.0, 33.0]   ## and on the east / west faces (d): under the podium piers
 const BUTTRESS_W := 8.0
-const BUTTRESS_STEP_Y := -260.0  ## below this the buttresses stand to HALF, above to HALF - 2
+const BUTTRESS_STEP_T := 0.42    ## the buttresses step back 2 m at this fraction ground .. L1 (buttress_step_y)
 const PODIUM_CORE := 55.0        ## podium wall plane (bays); piers stand out to HALF
 const PODIUM_INNER := 52.0       ## the podium's inner core (the back walls of its recesses)
 const PIER_W := 6.0
 const PIERS_SN := [-30.0, -12.0, 12.0, 30.0]   ## pier centres on the south and north faces (x)
 const PIERS_EW := [-38.0, -12.0]               ## pier centres on the east / west faces (d), south part
+const PIERS_E_BACK := [17.0, 33.0]             ## the east face's two back piers (d), over the buttresses
 const CORNER_W := 10.0           ## the corner pylons: 10 x 10 m, x / d from HALF - 10 to HALF
 
 ## The screen and the GREAT ARCH (house).
@@ -141,7 +162,8 @@ const MULLIONS := 6              ## the glass's stout bars: 6 mullions, 3 transo
 const TRANSOMS := [60.0, 82.0, 104.0]
 const BAR_W := 0.9
 const RING_DARKEN := 0.14        ## each reveal's face is this much darker (toward DEEP) than the one before
-const SCREEN_PITCH := 6.0        ## the screen's back roof falls 6 m from d -46 to the drum (DEEP)
+const SCREEN_PITCH := 22.0       ## the screen's back falls 22 m (412 -> 390, over the arch's crown 388) ...
+const SCREEN_PITCH_D := 12.0     ## ... over its last 12 m (d -40 .. -28): a 61 deg stone slope, not a lid
 
 ## The drum (auditorium): a circle in plan, clipped by the screen and the fly tower.
 const DRUM_C_D := -7.0
@@ -163,9 +185,10 @@ const PARAPET_H := 2.0
 const CHANNEL_HALF := 4.0        ## the one deep vertical channel on the fly tower's north face
 const CHANNEL_DEEP := 3.0
 const SLIT_HALF := 2.0           ## the lit fly slit on the south face: 4 m wide ...
-const SLIT_H := 90.0             ## ... from L6 up, 90 m
+const SLIT_H := 90.0             ## ... from L6 up, 90 m ...
+const SLIT_DEEP := 1.5           ## ... a real recess; its lit panel on the back plane lights the face round it
 const STAGE_EAVE := 16.0         ## the wings' outer eave: L5 + 16 = 332 ...
-const STAGE_RISE := 20.0         ## ... rising to 352 at the fly tower
+const STAGE_RISE := 44.0         ## ... a steep stone slope (61 deg) rising to 376 at the fly tower
 const ROOF_HOUSE := [20.0, 34.0, 54.0, 10.0]   ## grid winch house on the fly roof: half x, d0, d1, h
 
 ## The statue (fly).
@@ -177,13 +200,17 @@ const STATUE_D := 21.0           ## the figure's centre line (front parapet zone
 const TERRACE_HALF := 24.0
 const TERRACE_OUT := 12.0        ## d -70 .. -58
 const TERRACE_SLAB := 3.0
-const CAR_BAY := Vector2(20.0, 10.0)
-const PROMENADE_HALF := 7.0      ## the opening on the axis in the terrace's south rail
+const ARM_OUT := 5.0             ## the terrace's two arms: d -63 .. -58, from the terrace to the portals
+const CAR_BAY_X := 8.0           ## the car bay: x 8 .. 23, d -69 .. -59 (15 x 10), east of the walk ...
+const CAR_BAY := Vector2(15.0, 10.0)
+const PROMENADE_HALF := 7.0      ## ... the axis x +-7 is the walk from THE PROMENADE's opening to the doors
 const RAIL_H := 1.2
-const BRACKET_X := 18.0          ## centres of the two stepped brackets
+const BRACKET_X := 18.0          ## centres of the two quadrant consoles under the terrace
 const BRACKET_W := 6.0
+const CONSOLE_OUT := 13.0        ## the consoles: a quarter ellipse 13 m out from the podium bay ...
+const CONSOLE_H := 44.0          ## ... and 44 m down
 const MARQUEE_HALF := 32.0
-const MARQUEE_OUT := 10.0        ## d -68 .. the glass
+const MARQUEE_OUT := 2.0         ## d -60 .. the glass: the terrace in front stays open to the sky
 const MARQUEE_Y0 := 16.0
 const MARQUEE_Y1 := 30.0
 const LETTER_H := 10.0
@@ -201,10 +228,16 @@ const DOCK_D1 := 44.0            ## a 24 m opening ...
 const DOCK_H := 36.0             ## ... 36 m tall (the roller door 24 x 30 + the hoist beam above)
 const DOCK_OUT := 8.0            ## the steel deck reaches 8 m into the 30 m side canyon
 
-## The lift (east face).
-const LIFT_D0 := 22.0
-const LIFT_D1 := 30.0
-const LIFT_BACK_X := 52.0        ## the slot's back wall (6 m behind the face; = PODIUM_INNER)
+## The lift (FRONT, east bay between the pier at x 30 and the front pylon at x 48) and its twin.
+const LIFT_X := 39.0             ## the slot's centre (x); the twin, the BOX OFFICE niche, at -LIFT_X
+const LIFT_HW := 4.0             ## 8 m wide (x 35 .. 43)
+const LIFT_DEPTH := 6.0          ## back wall at d -52 (= -PODIUM_INNER)
+const PORTAL_JAMB := 2.0         ## above L4 the slot is framed by a stone portal: jambs 2 m ...
+const PORTAL_H := 30.0           ## ... to L4 + 30 (the marquee's top line), lintel 4 m
+const PORTAL_BACK := 2.0         ## ... and a back wall 2 m thick (d -52 .. -50)
+const LANDING_HW := 6.0          ## the L1 landing: 12 x 6 m on the trunk's head band at the slot
+const LANDING_OUT := 6.0
+const WALK_OUT := 4.0            ## the L2 walk: from the stage-door ledge east to the slot, 4 m out
 
 
 static func ground_y() -> float:
@@ -285,14 +318,85 @@ static func marquee_y1() -> float:
 	return door_y() + MARQUEE_Y1
 
 
-## The lift's stops (y of each floor it serves).
+static func buttress_step_y() -> float:
+	return lerpf(ground_y(), layer_y(0), BUTTRESS_STEP_T)
+
+
+static func portal_top_y() -> float:
+	return door_y() + PORTAL_H
+
+
+## The lift's stops (y of each floor it serves): L1 landing, L2 walk, L4 terrace arm.
 static func lift_stops() -> Array:
-	return [layer_y(0), layer_y(1), layer_y(3), layer_y(4)]
+	return [layer_y(DOCK_LAYER), layer_y(STAGE_DOOR_LAYER), layer_y(DOOR_LAYER)]
 
 
-## The car bay on the terrace: (x_min, d_min, x_size, d_size), clear of everything.
+## The lift slot in plan: x LIFT_X +- LIFT_HW, d -HALF .. -HALF + LIFT_DEPTH; open from L1 to
+## portal_top_y() - 4 (the lintel).
+static func lift_slot() -> AABB:
+	return AABB(Vector3(LIFT_X - LIFT_HW, dock_y(), -HALF), Vector3(2.0 * LIFT_HW, portal_top_y() - 4.0 - dock_y(), LIFT_DEPTH))
+
+
+## The SPEC for the shared lift module (format of exchange/plan.gd lift_spec(); node-local x, y,
+## z = -d). The slot opens SOUTH onto the main canyon; every stop's stand point is 3 m in front of
+## the face on the walk surface of that level (L1 landing, L2 walk, L4 terrace arm).
+static func lift_spec() -> Dictionary:
+	var face_z := HALF
+	var names := ["PORTERS' LANDING", "STAGE DOOR WALK", "CARRIAGE TERRACE"]
+	var ys := lift_stops()
+	var stops: Array = []
+	for k in ys.size():
+		var y: float = ys[k]
+		stops.append({"y": y, "name": names[k], "stand": Vector3(LIFT_X, y, face_z + 3.0),
+			"look": Vector3(0, 0, 1), "zone": 2.0})
+	return {
+		"id": "orpheon",
+		"at": Vector3(LIFT_X, 0.0, face_z),
+		"normal": Vector3(0, 0, 1),
+		"slot": Vector2(LIFT_HW * 2.0, LIFT_DEPTH),
+		"bottom": dock_y(),
+		"top": portal_top_y() - 4.0,
+		"face_top": portal_top_y(),
+		"cab": Vector3(6.0, 4.0, 3.2),
+		"speed": 6.0, "ramp": 2.0, "home": 2,
+		"stops": stops,
+		"camera": {"out": 26.0, "side": -10.0, "rise": 3.0, "lag": 0.25},
+	}
+
+
+## The car bay on the terrace: (x_min, d_min, x_size, d_size), east of the axis walk, open to the sky.
 static func car_bay() -> Rect2:
-	return Rect2(-CAR_BAY.x * 0.5, SCREEN_D0 - TERRACE_OUT + 1.0, CAR_BAY.x, CAR_BAY.y)
+	return Rect2(CAR_BAY_X, SCREEN_D0 - TERRACE_OUT + 1.0, CAR_BAY.x, CAR_BAY.y)
+
+
+## KEEP-OUTS: local AABBs (x, y, d). Only the part named may put anything inside one, and only
+## what the place itself needs. Later passes: no slits, relief, bands, furniture or figures here.
+static func keepouts() -> Dictionary:
+	var y4 := door_y()
+	var y2 := stage_door_y()
+	var y1 := dock_y()
+	var h := HALF
+	var out := {
+		# house.gd: the arch's rings and its glass, the whole opening to the crown
+		"arch_clear": AABB(Vector3(-ring_half(0), y4, SCREEN_D0), Vector3(2.0 * ring_half(0), arch_crown_y() + REVEAL * REVEALS - y4, SCREEN_D1 - SCREEN_D0)),
+		# front.gd: the car bay, open to the sky (nothing over it below the marquee's top + 20)
+		"car_bay": AABB(Vector3(CAR_BAY_X, y4, -h - TERRACE_OUT + 1.0), Vector3(CAR_BAY.x, 50.0, CAR_BAY.y)),
+		# front.gd: the walk on the axis from THE PROMENADE's opening to the doors (no furniture)
+		"walk_axis": AABB(Vector3(-PROMENADE_HALF, y4, -h - TERRACE_OUT), Vector3(2.0 * PROMENADE_HALF, 6.0, TERRACE_OUT + h + GLASS_D)),
+		# front.gd: the terrace arms, kept free as walks to the portals
+		"terrace_arms": AABB(Vector3(-LIFT_X - LIFT_HW - PORTAL_JAMB, y4, -h - ARM_OUT), Vector3(2.0 * (LIFT_X + LIFT_HW + PORTAL_JAMB), 4.0, ARM_OUT)),
+		# foot.gd: the stage door recess and its ledge
+		"stage_door_clear": AABB(Vector3(-LEDGE_HALF, y2 - 4.0, -h - LEDGE_OUT), Vector3(2.0 * LEDGE_HALF, STAGE_DOOR_H + 8.0, LEDGE_OUT + h - PODIUM_INNER)),
+		# foot.gd: the L2 walk from the ledge to the lift
+		"walk_l2": AABB(Vector3(LEDGE_HALF, y2, -h - WALK_OUT), Vector3(LIFT_X + LIFT_HW + PORTAL_JAMB - LEDGE_HALF, 4.0, WALK_OUT)),
+		# foot.gd: the scenery dock, its opening and deck (west face)
+		"dock_clear": AABB(Vector3(-h - DOCK_OUT, y1 - 3.0, DOCK_D0), Vector3(DOCK_OUT + h - PODIUM_INNER, DOCK_H + 3.0, DOCK_D1 - DOCK_D0)),
+		# foot.gd (below L4) / front.gd (the portal): the lift slot and 2 m round it, and the L1 landing
+		"lift_clear": AABB(Vector3(LIFT_X - LIFT_HW - 2.0, y1 - 2.0, -h - LANDING_OUT), Vector3(2.0 * LIFT_HW + 4.0, portal_top_y() - y1 + 2.0, LANDING_OUT + LIFT_DEPTH)),
+		# fly.gd: the fly slit's column and the statue's plinth zone
+		"fly_slit_clear": AABB(Vector3(-SLIT_HALF - 6.0, screen_top_y(), -FLY_D0 - 1.0), Vector3(2.0 * SLIT_HALF + 12.0, statue_top_y() + 12.0 - screen_top_y(), 14.0)),
+	}
+	return out
 
 
 ## The stone's lean toward the haze teal with height (as press/regions/body.gd), a soft ramp

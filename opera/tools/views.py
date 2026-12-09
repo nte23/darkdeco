@@ -42,7 +42,7 @@ HALF = 58.0                 # face plane
 TERRACE_OUT = 12.0          # the carriage terrace d -70 .. -58
 FLY_D0, FLY_D1 = 14.0, 58.0
 TOP = 563.0                 # the statue's raised hand (fly top 520 + 6 + 32 + arm)
-LIFT_D = 26.0               # the lift slot's centre on the east face
+LIFT_X = 39.0               # the lift slot's centre on the FRONT (south) face, east bay
 DOCK_D = 32.0               # the scenery dock's centre on the west face
 
 
@@ -73,10 +73,11 @@ def views(gap, depth):
     tp = (tp[0], TOP - 70, tp[2], tp[3], -9)
     return [
         # name, pose (x, y, z, yaw deg right of north, pitch deg down), label
-        ("front_full", pose_for((0, mid, 0), 0, far), "the whole building from far south"),
+        # the axial views keep the camera on x = 0 (centre=False) so the symmetric front reads as built
+        ("front_full", pose_for((0, mid, 0), 0, far, centre=False), "the whole building from far south (camera on the axis)"),
         ("corner_full", pose_for((0, mid, 0), 45, far), "from the south-west, 45 deg"),
         ("east_full", pose_for((0, mid, 0), -90, far), "from the east (the casino side)"),
-        ("north_full", pose_for((0, mid, 0), 180, far), "from the north"),
+        ("north_full", pose_for((0, mid, 0), 180, far, centre=False), "from the north (camera on the axis)"),
         ("mid_front", pose_for((0, l5 + 40, 0), 0, HALF + 300), "the arch front from ~300 m"),
         ("corner_mid", pose_for((0, l5 + 40, 0), 45, HALF + 340), "screen, drum and fly tower from the south-west, ~340 m"),
         ("east_mid", pose_for((0, l5 + 40, 0), -90, HALF + 340), "the east side (casino side), ~340 m"),
@@ -89,7 +90,8 @@ def views(gap, depth):
         ("landing", pose_for((0, l4 + 4, -HALF - 6), 35, 110, 10), "the carriage terrace (landing) from the south-west"),
         ("stage_door", pose_for((0, l2 + 10, -HALF), 0, 110, 2), "the stage door at L2 on the front"),
         ("dock", pose_for((-HALF, l1 + 18, DOCK_D), 90, 120, 4), "the scenery dock at L1, west face"),
-        ("lift", pose_for((HALF, l4, LIFT_D), -90, 220), "the lift slot, east face"),
+        ("lift", pose_for((LIFT_X - 10, 0.5 * (l2 + l4), -HALF), -32, 300, 0), "the lift slot (front, east bay): L1 landing, L2 walk, L4 arm and portal"),
+        ("street_600", (0.0, l4 + EYE, HALF + 600.0, 0, -8), "from the street at L4, 600 m south (the far read)"),
     ]
 
 
