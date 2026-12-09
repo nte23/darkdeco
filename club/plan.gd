@@ -120,7 +120,11 @@ const TOP_LAYER := 4           ## L5: the cornice is measured from here
 ## Half widths (m).
 const HALF_FOOT := 56.0        ## the trunk ground .. L1 (its top is a 4.5 m ledge round the block)
 const HALF_PLINTH := 58.0      ## the plinth at the trunk's foot ...
-const PLINTH_H := 100.0        ## ... ground .. ground + 100
+const PLINTH_H := 170.0        ## ... ground .. ground + 170 (pass 2: heavier)
+const HALF_FOOT_BASE := 60.0   ## the lowest base step, to the lot line ...
+const FOOT_BASE_H := 60.0      ## ... ground .. ground + 60
+const HALF_FOOT_CAP := 58.0    ## the trunk's cap course under the ledge at L1 ...
+const FOOT_CAP_H := 8.0        ## ... L1 - 8 .. L1
 const BUTTRESS_W := 14.0       ## two a face, centred at +-BUTTRESS_T
 const BUTTRESS_T := 28.0
 const BUTTRESS_OUT := 4.0      ## proud of the trunk (to +-60) up to the first step ...
@@ -130,6 +134,8 @@ const HALF_A := 50.0           ## THE BLOCK (fly_cam.gd and views.py aim with it
 const CORNER_W := 12.0         ## the loggia's free corner pier (and the plain stone at each corner)
 const BASE_H := 10.0           ## the block's base course at L1, BASE_OUT proud
 const BASE_OUT := 1.5
+const BASE2_H := 6.0           ## the base's second, lighter course over it
+const BASE2_OUT := 0.8
 const BAND_H := 6.0            ## THE BAND COURSE at L5 (the gate's lintel line), round all four faces
 const BAND_OUT := 1.5
 const HALF_CORNICE := 60.0     ## the cornice slab: 10 m overhang
@@ -146,11 +152,17 @@ const LOGGIA_OPEN_W := 11.0    ## opening width (brief: 4; 11 so it reads as a g
 const LOGGIA_PIER_D := 2.5     ## the piers' depth from the face (shallow: the glow shows from 45 deg)
 const LOGGIA_FRONT_N := 5      ## openings on the front, corner pier to corner pier
 const LOGGIA_WEST_N := 5       ## openings on the local-west face, the same span
+const LOGGIA_WEST_LIT := 3     ## of which only the three nearest the corner glow (the brief's three)
+const LOGGIA_GLOW_H := 8.0     ## the back wall glows warm over this height above the floor ...
+const GLOW_DARK := Color("#2d2a24")  ## ... and falls to this dark warm brown by 1.9 x it
+const LOGGIA_COL_W := 1.8      ## one dark square column in each opening ...
+const LOGGIA_COL_BACK := 2.2   ## ... this far back from the face
+const LIP_H := 1.4             ## the cornice's light top lip
 const BALCONY_OUT := 1.5       ## the balcony course at the loggia floor, proud ...
 const BALCONY_H := 2.0         ## ... and tall
 const ROOF_DROP := 10.0        ## the four roof planes fall inward from the cornice top ...
 const HALF_LANTERN := 15.0     ## ... to the glass lantern 30 x 30 ...
-const LANTERN_H := 4.0         ## ... a low flat-topped glass box (seen only from above)
+const LANTERN_H := 8.0         ## ... a raised glass box on a 1.5 m curb, a lidded top (seen from above)
 const LANTERN_MULLION := 5.0   ## its mullion spacing
 
 ## THE GATE (front, L4): two square-headed reveals and one round inner arch; the court behind.
@@ -163,11 +175,14 @@ const COURT_D := 24.0          ## behind the inner arch
 const COURT_H := 60.0          ## the court soffit at L4 + 60 = the inner arch's crown
 const BAY := Vector2(16.0, 10.0)   ## the clear landing bay on the court floor (x, d)
 const DOOR := Vector2(6.0, 12.0)   ## the members' door at the court's back wall ...
-const COLUMN := Vector2(6.0, 30.0) ## ... and the lit glass column above it
+const COLUMN := Vector2(6.0, 30.0) ## ... and the lit glass column above it ...
+const COLUMN_GAP := 4.0        ## ... over a stone lintel this tall (door and column are two things)
 const PYLON_W := 8.0           ## two pylons flanking the portal, L3 .. loggia_y0()
 const PYLON_GAP := 2.0         ## between the portal's outer edge and the pylon
 const PYLON_OUT := 2.5         ## proud of the block (1 m proud of the L5 band)
 const PYLON_LAYER := 2         ## L3: the pylons start here (clear of the L2 shop)
+const PYLON_BLADE_W := 4.0     ## the pylon's middle blade, standing further out ...
+const PYLON_BLADE_OUT := 1.5   ## ... up to the band course's top
 const APRON_W := 44.0          ## the doorstep slab in front of the portal, L4
 const APRON_OUT := 8.0
 const APRON_T := 3.0           ## its thickness; two stepped brackets under it
@@ -195,7 +210,29 @@ const FLUE_W := 12.0
 const FLUE_OUT := 3.0
 const FLUE_HEAD_W := 16.0
 const FLUE_HEAD_OUT := 5.0
-const FLUE_HEAD_H := 16.0      ## the blunt head under the loggia part's seam
+const FLUE_HEAD_H := 16.0      ## the blunt head under the cornice
+const FLUE_GROOVE := 1.0       ## two grooves part the flue into three broad flutes ...
+const FLUE_GROOVE_D := 1.4     ## ... this deep
+
+## THE CHIMNEY STACK on the roof (the flue carried through it, back = north).
+const STACK_W := 22.0
+const STACK_D := Vector2(30.0, 42.0)
+const STACK_H := 18.0         ## over the cornice top (414: still under VALMONT's L6 + a few m; at the back)
+
+## THE BLIND PORTAL on the local-west face (world south): the gate's sealed echo.
+const NICHE_W := 36.0
+const NICHE_STEP := 4.0       ## the second step this much narrower a side ...
+const NICHE_DEPTH := 1.5      ## ... and this much deeper
+const NICHE_DROP := 6.0       ## ... and its head / foot this much inside the first's
+
+## THE LIBRARY on the local-east face (world north): one frame, two glass runs, one dim stretch.
+const LIB_D := Vector2(12.0, 30.0)   ## the frame (d range)
+const LIB_DEPTH := 1.5
+const LIB_Y := Vector2(14.0, 8.0)    ## from gate_y() + 14 to band_y0() - 8
+const LIB_RUN_W := 5.0
+const LIB_TRANSOM := 7.0
+const LIB_LIT_H := 20.0
+const GLASS_DARK := Color("#141d22")
 
 ## THE LIFT: one slot on the local-east face (+x), d range LIFT_D, LIFT_DEPTH deep; landings.
 const LIFT_D := Vector2(-24.0, -16.0)
@@ -436,3 +473,46 @@ static func teal_mix() -> Array:
 ## The wall colour for a face: WALL looking north / south, WALL_X looking east / west.
 static func wall_base(n: Vector3) -> Color:
 	return WALL_X if absf(n.x) > absf(n.z) else WALL
+
+
+## PASS 2 helpers.
+## The lit glass column's foot (over the members' door and a stone lintel).
+static func column_y0() -> float:
+	return gate_y() + DOOR.y + COLUMN_GAP
+
+
+static func library_y0() -> float:
+	return gate_y() + LIB_Y.x
+
+
+static func library_y1() -> float:
+	return band_y0() - LIB_Y.y
+
+
+## The two glass runs (d ranges) in the library frame.
+static func library_runs() -> Array:
+	var m := (LIB_D.x + LIB_D.y) * 0.5
+	var g := (LIB_D.y - LIB_D.x - 2.0 * LIB_RUN_W) / 3.0
+	return [Vector2(LIB_D.x + g, LIB_D.x + g + LIB_RUN_W), Vector2(m + g * 0.5, m + g * 0.5 + LIB_RUN_W)]
+
+
+## The one dimly lit stretch: Rect2(d0, y0, w, h) on the second run.
+static func library_lit() -> Rect2:
+	var r: Vector2 = library_runs()[1]
+	return Rect2(r.x, library_y0() + 7.0, r.y - r.x, LIB_LIT_H)
+
+
+## The flue's two grooves (x).
+static func flue_grooves() -> Array:
+	return [-FLUE_W / 6.0, FLUE_W / 6.0]
+
+
+## The loggia's lit openings: [["front" | "west", t0, t1], ...] (t along the face, widened 1.5 m).
+static func loggia_lit_spans() -> Array:
+	var out := []
+	for o in loggia_openings(LOGGIA_FRONT_N):
+		out.append(["front", float(o[0]) - 1.5, float(o[1]) + 1.5])
+	var wo := loggia_openings(LOGGIA_WEST_N)
+	for i in mini(LOGGIA_WEST_LIT, wo.size()):
+		out.append(["west", float(wo[i][0]) - 1.5, float(wo[i][1]) + 1.5])
+	return out
