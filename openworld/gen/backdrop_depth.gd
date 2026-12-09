@@ -299,6 +299,8 @@ static func _dress(b, specs: Array, base_top: Dictionary) -> void:
 				var frng := _rng(c, r, 0x5EC0A7E1 ^ (si * 8 + face + 1) * 0x9E3779B1)
 				if big and fronts.has(face):
 					_compose(frng, motif, face, f, ya, yb, si, obst, pieces, runs, zones)
+				elif big and _outward(c, r, face):
+					_ring_face(frng, face, f, ya, yb, obst, pieces, runs)
 				else:
 					_calm(frng, face, f, ya, yb, obst, runs, big, pieces)
 		# 2. the lit group (it lights the pieces round it)
@@ -314,9 +316,7 @@ static func _dress(b, specs: Array, base_top: Dictionary) -> void:
 			for s2 in srcs:
 				if int(s2["face"]) == int(pc[0]) and float(pc[6]) < float(s2["y1"]) + 12.0 and float(pc[7]) > float(s2["y0"]) - 30.0:
 					sl.append(s2)
-					var y0s := float(s2["y0"])
-					var R := Paint.RIM * float(s2["r"])
-					ex.append_array([y0s - R / Paint.DOWN, y0s - 0.5 * R / Paint.DOWN, y0s - 0.2 * R / Paint.DOWN, y0s, float(s2["y1"]), float(s2["y1"]) + 0.4 * R / Paint.UP])
+					ex.append_array(Paint.src_cuts(s2))
 			Paint.fbox(int(pc[0]), float(pc[1]), float(pc[2]), float(pc[3]), float(pc[4]), float(pc[5]), float(pc[6]), float(pc[7]), String(pc[8]), sl, ex, DK.F_ALL)
 			if String(pc[8]) == "pier":
 				if not DK.piers.has(key):
@@ -453,6 +453,53 @@ static func _out(face: int) -> float:
 	return 1.0 if (face == 0 or face == 2) else -1.0
 
 
+## True for a face of lot (c, r) that looks out of the grid (seen across the outer ring).
+static func _outward(c: int, r: int, face: int) -> bool:
+	return (r == 0 and face == 0) or (r == Plan.ROWS - 1 and face == 1) or (c == 0 and face == 3) or (c == Plan.COLS - 1 and face == 2)
+
+
+## A FACE SEEN FROM THE RING (judging fix round 1: the calm faces read as grey boxes at 300 m):
+## light pier / dark bay / light pier. Three broad pier fronts (RING_PIER wide, proud, the light
+## PIER stone with its light edges), a DEEP recess channel at least 2 m wide in one bay and one
+## tall dark glass channel in the other.
+const RING_PIER := Vector2(6.0, 10.0)
+
+
+static func _ring_face(rng: RandomNumberGenerator, face: int, f: Array, ya: float, yb: float, obst: Array, pieces: Array, runs: Array) -> void:
+	var fo := DK.face_of(f, face)
+	var plane: float = fo[0]
+	var lo: float = fo[1]
+	var hi: float = fo[2]
+	var L := hi - lo
+	if L < 40.0:
+		_calm(rng, face, f, ya, yb, obst, runs, true, pieces)
+		return
+	var wp := clampf(L * rng.randf_range(0.09, 0.12), RING_PIER.x, RING_PIER.y)
+	var pr := rng.randf_range(2.0, 2.8)
+	var yp := yb - 1.5
+	var cm := lo + L * rng.randf_range(0.44, 0.56)
+	var xs := [lo, cm - wp * 0.5, hi - wp]
+	for x0: float in xs:
+		_piece(pieces, obst, face, plane, x0, x0 + wp, pr, ya, yp)
+		# the pier's arrises: the light edge strips
+		_piece(pieces, obst, face, plane, x0, x0 + 1.0, pr + 0.05, ya, yp, "edge")
+		_piece(pieces, obst, face, plane, x0 + wp - 1.0, x0 + wp, pr + 0.05, ya, yp, "edge")
+	var bays := [[lo + wp, cm - wp * 0.5], [cm + wp * 0.5, hi - wp]]
+	var deep_k := 0 if rng.randf() < 0.5 else 1
+	for k in 2:
+		var bb: Array = bays[k]
+		var mid := (float(bb[0]) + float(bb[1])) * 0.5
+		var bw: float = float(bb[1]) - float(bb[0])
+		if bw < 8.0:
+			continue
+		if k == deep_k:
+			var dw := clampf(bw * 0.3, 2.4, 5.0)
+			_piece(pieces, obst, face, plane, mid - dw * 0.5, mid + dw * 0.5, 0.25, ya, yp - 3.0, "deep")
+		else:
+			var gw := clampf(bw * 0.18, 2.0, 3.2)
+			_run(runs, obst, face, plane, mid - gw * 0.5, mid + gw * 0.5, ya, yb)
+
+
 ## A calm face: two broad corner piers (CALM_CORNER wide at most) framing the plain wall, and one
 ## or two dark glass runs.
 const CALM_CORNER := 5.5
@@ -472,7 +519,7 @@ static func _calm(rng: RandomNumberGenerator, face: int, f: Array, ya: float, yb
 	for k in n:
 		var q := 0.5 if n == 1 else (0.3 if k == 0 else 0.7)
 		var m: float = float(fo[1]) + L * (q + rng.randf_range(-0.05, 0.05))
-		var w := rng.randf_range(1.6, 2.4)
+		var w := rng.randf_range(2.0, 2.8)
 		_run(runs, obst, face, float(fo[0]), m - w * 0.5, m + w * 0.5, ya, yb)
 
 
@@ -500,9 +547,7 @@ const FREE_LIT_P := 0.6
 const FREE_LIT_SPLIT := -250.0
 const CORNER_H := Vector2(16.0, 26.0)
 const CORNER_W := Vector2(1.0, 1.3)
-## painted light of a group: strength, reach (m)
-const GROUP_S := 0.45
-const GROUP_R := 3.0
+## (painted light of a group: Paint.group_src, light falling down onto its sill and reveals)
 
 
 ## The lit group of a lot tower (not drawn): {"src": Paint source, "strips": [[t0, t1], ...]} or {}.
@@ -528,7 +573,8 @@ static func _lit_group(spec: Dictionary, zones: Array, bands: Array) -> Dictiona
 	else:
 		face = 1 if r < Plan.MAIN_AFTER_ROW else 0
 	var h := rng.randf_range(28.0, 46.0)
-	var n := rng.randi_range(2, 3)
+	# one or two tall strips (fix round 1: taller and narrower, the painting's slits)
+	var n := rng.randi_range(1, 2)
 	var gaps: Array = []
 	var pool := LIT_GAPS.duplicate()
 	if canyon_row:
@@ -558,7 +604,9 @@ static func _lit_group(spec: Dictionary, zones: Array, bands: Array) -> Dictiona
 				shi = ii
 		if sh == null:
 			continue
-		var g := _place(rng, sh, shi, face, y0, y1, n, corner, r == Plan.MAIN_AFTER_ROW - 1, zones, bands)
+		# its glass channel runs on above and below, clear of the layers' decks and cantilevers
+		var g := _place(rng, sh, shi, face, y0, y1, n, corner, r == Plan.MAIN_AFTER_ROW - 1, zones, bands,
+			maxf(Plan.layer_y(k) + 19.0, float(sh["y0"]) + 2.0), minf(Plan.layer_y(k + 1) - 4.0, float(sh["y1"]) - 3.0))
 		if not g.is_empty():
 			stats["lit_groups"] += 1
 			stats["lit_strips"] += (g["strips"] as Array).size()
@@ -583,14 +631,15 @@ static func _face_len(s: Dictionary, face: int) -> float:
 ## Where a group of n strips goes on solid sh's face between y0 and y1: in a lit zone of that face
 ## (centred), else at the canyon corner (corner groups), else loose near the face's middle; {} if
 ## something stands there. Strips: [t0, t1] each; the source covers the whole group.
-static func _place(rng: RandomNumberGenerator, sh: Dictionary, shi: int, face: int, y0: float, y1: float, n: int, corner: bool, north_row: bool, zones: Array, bands: Array) -> Dictionary:
+static func _place(rng: RandomNumberGenerator, sh: Dictionary, shi: int, face: int, y0: float, y1: float, n: int, corner: bool, north_row: bool, zones: Array, bands: Array,
+		cy_lo := -INF, cy_hi := INF) -> Dictionary:
 	var f := [float(sh["x0"]), float(sh["x1"]), float(sh["d0"]), float(sh["d1"])]
 	var fo := DK.face_of(f, face)
 	var plane: float = fo[0]
-	var sw := lerpf(CORNER_W.x, CORNER_W.y, rng.randf()) if corner else rng.randf_range(1.4, 1.9)
+	var sw := lerpf(CORNER_W.x, CORNER_W.y, rng.randf()) if corner else rng.randf_range(1.3, 1.7)
 	var gap := sw * rng.randf_range(0.8, 1.1)
 	var tot := n * sw + (n - 1) * gap
-	var fw := Paint.FRAME_W + 0.6
+	var fw := Paint.FRAME_W + Paint.CH_PAD + 0.3
 	var t0 := 0.0
 	var is_zone := false
 	var placed := false
@@ -615,15 +664,30 @@ static func _place(rng: RandomNumberGenerator, sh: Dictionary, shi: int, face: i
 			t0 = float(fo[1]) + inset if north_row else float(fo[2]) - inset - tot
 		else:
 			t0 = float(fo[1]) + (L - tot) * rng.randf_range(0.3, 0.7)
-	# nothing that stands on the face there (walkways, stair doors, lift shafts)
-	for bd in bands:
-		if int(bd[0]) == face and absf(float(bd[1]) - plane) < 0.5 and float(bd[4]) < y1 + 3.0 and float(bd[5]) > y0 - Paint.SILL_H - 2.0 \
-				and t0 + tot + fw > float(bd[2]) and t0 - fw < float(bd[3]):
+	# nothing that stands on the face there (walkways, stair doors, lift shafts): the channel's full
+	# height if it is free, else the lit stretch alone
+	var cy0 := maxf(y0 - Paint.CH_BELOW, cy_lo)
+	var cy1 := minf(y1 + Paint.CH_ABOVE, cy_hi)
+	if not _face_free(bands, face, plane, t0 - fw, t0 + tot + fw, cy0 - 2.0, cy1 + 3.0):
+		cy0 = y0 - Paint.SILL_H - 0.5
+		cy1 = y1 + 0.5
+		if not _face_free(bands, face, plane, t0 - fw, t0 + tot + fw, y0 - Paint.SILL_H - 2.0, y1 + 3.0):
 			return {}
 	var strips: Array = []
 	for k in n:
 		strips.append([t0 + k * (sw + gap), t0 + k * (sw + gap) + sw])
-	return {"src": Paint.src(face, plane, t0, t0 + tot, y0, y1, GROUP_S, GROUP_R), "strips": strips, "zone": is_zone}
+	var s := Paint.group_src(face, plane, t0, t0 + tot, y0, y1)
+	s["cy0"] = minf(cy0, y0 - Paint.SILL_H - 0.5)
+	s["cy1"] = maxf(cy1, y1 + 0.5)
+	return {"src": s, "strips": strips, "zone": is_zone}
+
+
+static func _face_free(bands: Array, face: int, plane: float, t0: float, t1: float, y0: float, y1: float) -> bool:
+	for bd in bands:
+		if int(bd[0]) == face and absf(float(bd[1]) - plane) < 0.5 and float(bd[4]) < y1 and float(bd[5]) > y0 \
+				and t1 > float(bd[2]) and t0 < float(bd[3]):
+			return false
+	return true
 
 
 ## Draw a group: its frame (lit reveals and sill), the spill on the wall, the panes.
@@ -884,14 +948,14 @@ static func _free_group(b, rng: RandomNumberGenerator, parts: Array, xc: float) 
 	if parts.is_empty() or rng.randf() > FREE_LIT_P:
 		return
 	var face := 3 if xc > FREE_LIT_SPLIT else 2
-	var n := rng.randi_range(2, 3)
+	var n := rng.randi_range(1, 2)
 	var hh := lerpf(CORNER_H.x, CORNER_H.y, rng.randf()) * 0.85
 	for i in range(parts.size() - 1, -1, -1):
 		var pt: Array = parts[i]
 		var f: Array = pt[0]
 		var y1 := float(pt[2]) - rng.randf_range(5.0, 10.0)
 		var y0 := y1 - hh
-		if y0 < float(pt[1]) + 4.0:
+		if y0 < float(pt[1]) + 4.0 + Paint.CH_BELOW:
 			continue
 		var fo := DK.face_of(f, face)
 		var L: float = float(fo[2]) - float(fo[1])
@@ -901,13 +965,15 @@ static func _free_group(b, rng: RandomNumberGenerator, parts: Array, xc: float) 
 		if L < tot + 4.0:
 			continue
 		var t0: float = float(fo[1]) + (L - tot) * 0.5
-		if t0 - Paint.FRAME_W - 0.6 < float(fo[1]) + 0.5 or t0 + tot + Paint.FRAME_W + 0.6 > float(fo[2]) - 0.5:
+		if t0 - Paint.FRAME_W - Paint.CH_PAD - 0.3 < float(fo[1]) + 0.5 or t0 + tot + Paint.FRAME_W + Paint.CH_PAD + 0.3 > float(fo[2]) - 0.5:
 			continue
 		var strips: Array = []
 		for k in n:
 			var a := t0 + k * (sw + gap)
 			strips.append([a, a + sw])
-		_draw_group(b, {"src": Paint.src(face, float(fo[0]), t0, t0 + tot, y0, y1, GROUP_S, GROUP_R), "strips": strips})
+		var gs := Paint.group_src(face, float(fo[0]), t0, t0 + tot, y0, y1)
+		gs["cy1"] = minf(y1 + Paint.CH_ABOVE, float(pt[2]) - 2.0)
+		_draw_group(b, {"src": gs, "strips": strips})
 		stats["lit_groups"] += 1
 		stats["lit_strips"] += n
 		if not stats.has("lit_at"):

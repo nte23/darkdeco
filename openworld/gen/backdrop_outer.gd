@@ -154,13 +154,16 @@ static func _lot(b, rng: RandomNumberGenerator, rc: Rect2, ring: int, H: float, 
 			gst = st.duplicate()
 			gst["ribbed"] = false
 			if rng.randf() < 0.4:
-				var nl := DK.strip_log.size()
+				# (no spill: far slits stay clean, fix round 1)
 				stats["strips"] += DK.lit_strips(b, rng, parts, 0.3, 40.0, 100.0, 1, true)
-				Paint.strips_spill(b, nl)
+		var cn := 0
 		for pp in parts:
 			_dress(b, rng, pp[0], pp[1], pp[2], gst)
 			if ring <= EDGE_RINGS:
 				Paint.edges_dk(pp[0], maxf(float(pp[1]), DK._floor), minf(float(pp[2]), H * 0.75))
+				# the near rings' faces get their composition (own generator: the layout's draws stay as they were)
+				_compose_part(b, Tops.rng_of(Plan.lot_seed(int(rc.position.x) + cn * 7, int(rc.position.y)) ^ 0x2C0B5E11 ^ stats["towers"]), pp[0], pp[1], pp[2], gst)
+			cn += 1
 		if canyon != 0 and not parts.is_empty():
 			_canyon_group(b, Tops.rng_of(Plan.lot_seed(int(rc.position.x), int(rc.position.y)) ^ 0x3A7C11F5 ^ stats["towers"]), parts, canyon)
 
@@ -177,7 +180,7 @@ static func _canyon_group(b, rng: RandomNumberGenerator, parts: Array, canyon: i
 		return
 	var face := 3 if canyon > 0 else 2
 	var north_row := absi(canyon) == 1
-	var n := rng.randi_range(2, 3)
+	var n := rng.randi_range(1, 2)
 	var hh := rng.randf_range(16.0, 26.0)
 	var yc := rng.randf_range(Plan.layer_y(2), Plan.layer_y(5))
 	for pt in parts:
@@ -190,13 +193,16 @@ static func _canyon_group(b, rng: RandomNumberGenerator, parts: Array, canyon: i
 		var tot := n * sw + (n - 1) * gap
 		if float(fo[2]) - float(fo[1]) < tot + 10.0:
 			return
-		var inset := rng.randf_range(1.2, 2.0)
+		var inset := rng.randf_range(1.2, 2.0) + Paint.CH_PAD + Paint.FRAME_W + 0.3
 		var t0: float = float(fo[1]) + inset if north_row else float(fo[2]) - inset - tot
 		var strips: Array = []
 		for k in n:
 			var a := t0 + k * (sw + gap)
 			strips.append([a, a + sw])
-		Paint.group(b, Paint.src(face, float(fo[0]), t0, t0 + tot, yc - hh * 0.5, yc + hh * 0.5, 0.45, 3.0), strips, DK.c_fw(LIT_COL, 0.8))
+		var gs := Paint.group_src(face, float(fo[0]), t0, t0 + tot, yc - hh * 0.5, yc + hh * 0.5)
+		gs["cy0"] = maxf(yc - hh * 0.5 - Paint.CH_BELOW, float(pt[1]) + 2.0)
+		gs["cy1"] = minf(yc + hh * 0.5 + Paint.CH_ABOVE, float(pt[2]) - 2.0)
+		Paint.group(b, gs, strips, DK.c_fw(LIT_COL, 0.8))
 		stats["canyon_groups"] = int(stats.get("canyon_groups", 0)) + 1
 		return
 
@@ -210,7 +216,7 @@ static func _canyon_group(b, rng: RandomNumberGenerator, parts: Array, canyon: i
 ## first render: at fog weight 1 the ring went pale and flat and stood forward of the grid; it
 ## stays darker than the lot towers, which are nearer); light edges on rings 1..EDGE_RINGS.
 const PAINT_Y := -150.0
-const PAINT_FW := 0.8
+const PAINT_FW := 0.72   # (fix round 1: 0.8 -> 0.72, the near ring sits behind the heroes)
 const EDGE_RINGS := 2
 const SKY_TOP := Color("#1b2129")
 const SKY_TOP_X := Color("#1e242c")
@@ -226,6 +232,49 @@ static func _dress(b, rng: RandomNumberGenerator, f: Array, y0: float, y1: float
 		var res := DK.dress_face(b, rng, face, f, y0, y1, st)
 		stats["ribs"] += int(res[0])
 		stats["panes"] += int(res[1])
+
+
+## THE NEAR RINGS' FACES (judging fix round 1: from 300 m the calm faces read as grey boxes with
+## hairline slits): light pier / dark bay / light pier, as the concept painting's background
+## towers. On every face COMPOSE_MIN wide: three broad pier fronts (the light PIER stone, proud),
+## a DEEP recess channel in one bay and a tall dark glass channel in the other.
+const COMPOSE_MIN := 36.0
+
+
+static func _compose_part(b, rng: RandomNumberGenerator, f: Array, y0: float, y1: float, st: Dictionary) -> void:
+	var ya := maxf(y0, DK._floor) + 1.0
+	var yb := y1 - 1.5
+	if yb - ya < 50.0:
+		return
+	var deep := sky_pal(Paint.dk_flat("deep", "deep", PAINT_Y, PAINT_FW), Plan.top_y())
+	for face in 4:
+		var fo := DK.face_of(f, face)
+		var plane: float = fo[0]
+		var lo: float = fo[1]
+		var hi: float = fo[2]
+		var L := hi - lo
+		if L < COMPOSE_MIN:
+			continue
+		var wp := clampf(L * rng.randf_range(0.1, 0.13), 5.0, 9.0)
+		var pr := rng.randf_range(1.8, 2.6)
+		var cm := lo + L * rng.randf_range(0.44, 0.56)
+		for x0: float in [lo, cm - wp * 0.5, hi - wp]:
+			DK.pilaster(b, face, plane, x0, x0 + wp, ya, yb, pr, st["pn"], st["pe"], true, true)
+			stats["ribs"] += 1
+		var bays := [[lo + wp, cm - wp * 0.5], [cm + wp * 0.5, hi - wp]]
+		var dk := 0 if rng.randf() < 0.5 else 1
+		for k in 2:
+			var bb: Array = bays[k]
+			var bw: float = float(bb[1]) - float(bb[0])
+			if bw < 7.0:
+				continue
+			var mid := (float(bb[0]) + float(bb[1])) * 0.5
+			if k == dk:
+				var dw := clampf(bw * 0.3, 2.4, 5.0)
+				DK.pilaster(b, face, plane, mid - dw * 0.5, mid + dw * 0.5, ya, yb - 3.0, 0.25, deep, deep, true, true)
+			else:
+				var gw := clampf(bw * 0.18, 2.0, 3.2)
+				DK.dark_run(b, face, plane, mid - gw * 0.5, mid + gw * 0.5, ya + 2.0, yb - 4.0)
 
 
 ## f shrunk about a random point so its width becomes k of the original (both axes).
