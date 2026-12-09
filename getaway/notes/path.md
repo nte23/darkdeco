@@ -1,10 +1,174 @@
 # The getaway: the hero car's path (owner: path)
 
-Status: **draft, not run.** Every number below comes from closed-form keys that I evaluated in
-Python (throwaway scripts in the session scratchpad) and checked against obstacle numbers read
-from the code (file:line given). Nothing has played in Godot yet, because the scene `getaway`
-does not exist. The plan drawing is `C:/code/darkdeco/screenshots/getaway/path_plan_01.png`.
-The verification renders are in `screenshots/getaway_work/path/`.
+Status: **BUILT (2026-12-09).** `getaway/path.gd` is the real path; section A below says what
+was built, where it leaves the draft (sections 0-12, kept for the reasoning and the obstacle
+numbers) and what the check measured in Godot. Where A and a later section disagree, A is
+true. The plan drawing `C:/code/darkdeco/screenshots/getaway/path_plan_01.png` shows the draft
+(the hall part is now a straight diagonal, section A.2).
+
+Files: `getaway/path.gd` (the path), `getaway/path_check.gd` (the collision check, a module),
+`getaway/tools/path_check.py` (runs it), `getaway/tools/path_times.py` (events in s and t),
+`getaway/tools/path_sheet.py` (the strip with plain check cameras).
+
+---------------------------------------------------------------------------------------------
+
+## A. As built
+
+### A.1 The contract
+`Path.car(s, q) -> {space, xf, v, k}` (DESIGN.md section 5). Space "hall" (hall-local) while
+s < EVENTS.glass (the NOSE on the glass), "world" from then on: between the nose and the pivot
+on the glass (0.11 story s) the hall keys are evaluated and carried through the window with the
+fixed map hall (x, y, z) -> world (-75 - x, 480 + y, -241.94 - z) (`Path.WIN_MAP`), so the car is
+already in the city when the picture cuts outside at T_GLASS. q accepts the ctx form
+(`{id: {state}}`) or plain strings; only `state == "miss"` changes anything; "pending" and "hit"
+give the clean line; G1 / G2 never change the route. `Path.world_xf(s, q)`, `Path.world_v`,
+`Path.samples(q, s0, s1, ds)`, `Path.state(q, id)`, `Path.EVENTS`, `Path.RATE_PROPOSAL`.
+k: `engine` (ramps 1.2 s from ignite), `lamps` (0.5 s from 13.4), `lamp_l` / `lamp_r` (the left
+lamp dies at the T2 miss scrape), `hover` (smoothstep 14.0..15.0, the lift), `boost` (on from
+launch, off over the terrace brake, on again from the pull-out), `damage` (T1 0.25, T2 0.15,
+T3 0.15, T4 0.2, each rising over 0.15 s from its scrape), `scrape` (1 at a miss's contact,
+falling to 0 in 0.4 s).
+
+### A.2 Where the build leaves the draft, and why
+1. **Display spot and heading** (decision 4): pivot at rest (4.0, 1.35, -26.5) (plinth top 0.30,
+   skids 0.12, underside 0.42), **heading 350.22**: the nose points at the apex point (0, d 49.7).
+   Why: the launch is then ONE straight charge from the plinth over the table (no turn on the
+   spot, no 1.26 m pass at the east pier), the beams look up the hall (the concept frame S08
+   wants that), and from behind (S06, S09) the car's tail faces the camera. The draft's 205
+   (nose toward the entry camera) is void. The hall set's plinth (`getaway/hall/plinth.gd`)
+   already uses 350.22.
+2. **The hall line is a diagonal**: rest -> take-off (1.98, d 38.2) -> apex (0, 3.81, d 49.7) ->
+   landing (-2.24, d 62.7) are on one straight line (9.8 degrees left of the axis), constant
+   15 m/s along the axis after a 1.56 s charge at 9.8 m/s2; the far zone brings it back onto the
+   axis by d 120 (Hermite, lateral swing to x about -3) and accelerates 3.4 m/s2 to 30.3 m/s at
+   the glass as before. The arch is passed at x about -2.4 (1.76 m to the west plinth).
+3. **Ignition and launch timing**: ignite s 13.0 (G1 at or before), lamps 13.4, the lift 14.0-15.0
+   (pivot 1.35 -> 1.83, hover), the car idles until launch s 17.0 (G2 at or before; the
+   car leaves the plinth = DESIGN beat HALL at 17). Everything after the landing is the draft
+   shifted by +0.11 s.
+4. **Prompt ids**: Q2 -> T1 (the hop), Q4 -> T2, Q5 -> T3 (both dodges D, away from the wall),
+   Q6 -> T4. Q1 and **Q3 (the glass variant) are gone** (decision: nothing is asked at the glass).
+5. **The players leave the table** (decision 8): the heads are no longer obstacles; chairs,
+   table, dais and chandelier are.
+6. **Misses deepened after the Godot check**: the draft's T2 / T3 offsets (-4.94 / -5.67 m) did
+   NOT touch the real pier heads (0.58 / 0.51 m clear): their faces at x -75 are at d 55.7 and
+   45.9, not 55.5 / 45.5. Now -6.2 / -6.85 m (velocities scaled): 0.26 / 0.18 m deep.
+7. **Pitch from the speed along the heading** (not the whole horizontal speed), so the sideways
+   dodges do not tip the nose; the T1 miss belly kisses the dais edge (0.04 m) and is accepted.
+8. **The RATE ends at 1.0** (the draft's 0.725 would make the car jump in speed at the hand-over:
+   the director cruises with v * rate, the speeder flies in real seconds).
+9. **Hand-over and cruise**: the director keeps the car on `pose + v * rate(T_HANDOVER) * u`
+   after T_HANDOVER: that is the path's own extension past its last key when the rate is 1.
+
+### A.3 Events (story s; t under Path.RATE_PROPOSAL; `python getaway/tools/path_times.py`)
+| event | s | t (proposal) | place |
+|---|---|---|---|
+| ignite | 13.0 | 13.0 | on the plinth |
+| lamps | 13.4 | 13.4 | |
+| lift / hover | 14.0 / 15.0 | 14.0 / 15.0 | pivot 1.35 -> 1.83 |
+| launch | 17.0 | 17.0 | |
+| takeoff | 18.56 | 18.61 | (1.98, 1.83, d 38.2) |
+| scrape_T1 | 18.92 | 19.78 | T1 miss: chairs, table rim |
+| apex | 19.327 | 20.78 | (0, 3.81, d 49.7) |
+| landing / arch | 20.193 / 20.247 | 21.65 / 21.70 | (-2.24, 1.83, d 62.7) / d 63.5 |
+| climb | 23.073 | 24.53 | (0, 1.83, d 120) |
+| **glass** (nose on the glass) | 24.5954 | 26.50 | window (0, 5.22, 0), 30.3 m/s |
+| pivot_glass | 24.7057 | 27.64 | world (-75, 485.23, -76.94) |
+| rail | 25.496 | 32.53 | (-75, 485.38, d 61), 10 m/s |
+| tip | 25.916 | 33.24 | (-75, 482.9, d 58.3) |
+| dive | 26.296 | 33.78 | (-75, 477.5, d 57), nose -82 |
+| dodge1 / done | 27.980 / 28.920 | 36.77 / 38.53 | y 440 -> 407, d 57 -> 50.5 |
+| head400 = scrape_T2 | 29.011 | 38.66 | |
+| cap | 29.558 | 39.68 | 46 m/s |
+| dodge2 / done | 29.985 / 31.050 | 40.90 / 42.34 | y 360 -> 311, d 50.5 -> 40.5, heading 90 -> 109 |
+| head304 = scrape_T3 | 31.13 | 42.44 | |
+| pullout | 31.289 | 42.66 | (-75, 300, d 40.5) |
+| lowest | 33.104 | 45.42 | (-25.83, 247, d 23.57) |
+| scrape_T4 / viaduct | 34.577 / 34.607 | 47.67 / 47.70 | opening 2 (36.69, 251, d 2.10) |
+| n2 | 35.81 | 49.32 | |
+| handover | 38.457 | 52.00 | (196, 276, d 20), v (40, 3, 0) |
+| cruise_end | 42.457 | 56.00 | (356, 288, d 20) |
+
+### A.4 Attitude per stretch (for the cameras)
+- Plinth to landing: nose heading 350.2 (up the hall, 9.8 degrees left), roof up; pitch half the
+  path angle in the hop (about +-7, nose up on the way up), no roll.
+- Far zone: heading swings from 350 through about 345 back to 0 (north, toward the window), roof
+  up; in the climb the nose rises a degree or two.
+- Glass to rail: heading 180 in world (south, out of the window), roof up, nose dipping to -6.
+- Tip-over (rail to dive): the nose drops to -82 while the car yaws a quarter turn LEFT (heading
+  180 -> 90): at the end the nose points down, the ROOF faces EAST, the belly WEST, the car's
+  LEFT side faces north (the wall), its right side south (away from the wall).
+- Dive: nose down (-82, so the nose leans 8 degrees east), roof east, wall on the car's left.
+  Dodges slide south (the car's right) without tipping. Dodge 2 twists the heading 90 -> 109:
+  seen from the nose the world turns 19 degrees.
+- Pull-out: a pure pitch-up in the vertical plane of bearing 109: the roof comes from east to
+  up; level at the lowest point.
+- Viaduct to hand-over: heading 109 through opening 2, banking left (roll -18) to heading 68
+  past N2, then right (6) and level to heading 90, pitch +7.3 at the hand-over, roll 0.
+
+### A.5 The check (Godot, `python getaway/tools/path_check.py`, full city, 2026-12-09)
+How: `getaway/path_check.gd` as a module; the open world's flight colliders
+(`openworld/speeder/collisions.gd`, refreshed); a capsule along the nose (segment 6.7, radius
+1.31 + margin) at every 0.02 story s, clearance by bisection to 2 cm; contacts in the window's
+own volume (x -78.6..-71.4, y 479.8..491.3, z <= -76.5: the glass, the doors, the wall right
+behind them) do not count. The hall: the hull box against point sets of the obstacles above
+(every 0.01 s). The capsule is rounder than the box: on the roof it overstates contact by
+0.64 m (the T4 scrape reads 1.26 deep with the capsule, about 0.1 with the box).
+
+| segment | min clearance | at | against | needs |
+|---|---|---|---|---|
+| hall chairs | 0.51 | s 18.90 | chair 1 | 0.30 |
+| hall chandelier | 0.38 | s 19.47 | lowest pendant | 0.30 |
+| hall table / dais | 0.74 / 0.77 | 18.93 / 18.70 | | 0.30 |
+| hall east piers / slots / arch | 2.83 / 2.28 / 1.76 | | | 1.0 |
+| hall recess / window frame / floor | 4.79 / 2.20 / 0.42 | | | 1.0 / 1.0 / 0.3 |
+| window (relaxed) | 3.00 | s 25.00 | portal | 1.0 |
+| terrace, tip-over (relaxed) | 2.11 | s 26.02 | portal (terrace edge) | 1.0 |
+| dive line 1, dodge 1 | 5.29 | s 26.87 | portal (corbel) | 3.2 |
+| dive line 2, dodge 2 | 3.70 | s 30.00 | shaft (ring 1, d 55.5) | 3.2 |
+| pull-out | 3.51 | s 31.37 | shaft (ring 2 head) | 3.2 |
+| viaduct opening 2 | 4.84 | s 34.86 | train_bridge | 3.2 |
+| east past N2 | 7.22 | s 35.95 | east_street (N2) | 3.2 |
+| cruise 4 s | >= 12 | | | 3.2 |
+| T1 miss | chairs -0.44, table -0.23, pendant -0.07, dais 0.04 | | meant | |
+| T2 / T3 miss scrape | -0.26 / -0.18 | s 29.08 / 31.18 | shaft | meant |
+| T4 miss scrape | <= -1.26 (capsule) | s 34.75 | train_bridge soffit | meant |
+| misses elsewhere | >= 2.35 | | | 1.0 |
+Result: **GETAWAY PATH PASS**.
+
+### A.6 For the other owners
+- **shots**: events above; T_GLASS = t_of(24.5954), T_HANDOVER = t_of(38.4568); the proposal puts
+  them at 26.50 and 52.00 with rate 1 at the hand-over. Gates: G1 at or before s 13.0, G2 at or
+  before s 17.0 (the placeholder G2 at 15.3 leaves the car hovering 1.7 s after W). Taps must
+  close before takeoff 18.56 (T1), dodge1 27.98 (T2), dodge2 29.98 (T3), pullout 31.29 (T4).
+  The proposal's dips put 0.35 rate in front of both dodges.
+- **outside / train**: the car is in opening 2 at s 34.607 (the draft said 34.497): SIM_T0 for
+  s_tip 30 at the passage = 30.902 - 34.607 = -3.705 = **28.295** (mod 32).
+- **cast**: at rest the pivot is (4.0, 1.35, -26.5) heading 350.22, from s 15 (1.83 high).
+  The driver's head, estimated from the speeder's seat (driver left of centre, about 0.75 m
+  behind the pivot, eye about 0.45 above it): pivot frame (-0.55, +0.45, +0.75), i.e. hall about
+  (3.6, 1.8, -25.7) on the plinth, (3.6, 2.28, -25.7) hovering. The car owner's seat is the truth.
+- **glass**: the nose meets the glass at s 24.5954 at window (0, 5.22, 0), moving -Z (outward)
+  at 30.25 m/s, pitch about +0.7 (still climbing 0.1 m/s), no roll, heading straight. The hull
+  section is x -1.30..1.30, y 4.29..5.89 (the hub of the sunburst and the rays above the
+  transom 3.96; the doors and the verticals at +-2.17 are not touched). The pivot (3.35 m behind
+  the nose) is on the glass 0.110 s later; the tail clears it at s 24.82. Story rate at the glass
+  under the proposal: 0.1 (so the 0.11 s take 1.1 screen s).
+
+### A.7 Seen, and what is weak or unchecked
+- Strip: `screenshots/getaway_work/path/path_strip.png`, posted as
+  `C:/code/darkdeco/screenshots/getaway/path_01.png` (18 tiles, plain check cameras,
+  `python getaway/tools/path_sheet.py [--reuse]`). Every tile shows the car where the keys say,
+  nose leading; the s 18.0 tile misses the car (left of the frame).
+- The hall check is a model (point sets from the casino's own numbers), not the real meshes;
+  the plinth, the hall set's new walls and the people are not in it.
+- The capsule overstates the roof (radius 1.31 vs roof 0.67): T4's depth reads as 1.26 m.
+- The cruise was checked for 4 s at the proposal's rate 1; with the current placeholder timeline
+  (s(52) = 45.3) the director's hand-over happens past the path's end: the timeline must be
+  retimed before the hand-over is right.
+- Not checked: the train itself (it is not a flight collider), the cast's figures on the terrace,
+  any glass shards. The draft's open questions 3 (the train pop-in) and 4 (the route east) stand.
+
 
 Contents:
 0. Conventions and the envelope
@@ -88,7 +252,7 @@ Measured obstacles:
   above; springs 9.48 (left) / 8.55 (right); apex 14.17 (`casino/regions/arch.gd`).
 - Recess walls x -6.09 and 7.21, d 143.2..165 (`arch.gd:457-459`).
 
-**Plinth and heading.** The pivot rests at (3.4, 1.35, -26.3), heading 205: the nose points
+**Plinth and heading.** (SUPERSEDED by A.2: rest (4.0, 1.35, -26.5), heading 350.22, a straight diagonal charge; the keys below are the draft's) The pivot rests at (3.4, 1.35, -26.3), heading 205: the nose points
 toward the entry camera and to the left. With the plinth top at 0.30 and skids at 0.12, the
 underside is at 0.42. The rest position is the hall-set owner's; if the plinth moves, move
 REST and the 15.4 / 16.2 keys with it.
@@ -149,7 +313,7 @@ REST and the 15.4 / 16.2 keys with it.
 These margins are tight on purpose: it is a hop in a room. The 3.2 m rule is impossible in
 here; the hall is checked against the hull itself (section 10).
 
-**What a Q2 miss looks like** (offset keys "Q2", section 9). The lift comes late and low:
+**What a Q2 (now T1) miss looks like** (offset keys "Q2", section 9). The lift comes late and low:
 - The pivot drops 1.05 m below the hit path by s 18.85. The underside ploughs through **chair
   backs 1 and 2** (0.62 m deep at s 18.81) and the **table rim and dressing** (0.39 m deep at
   18.83). Cards and chips go.
@@ -187,7 +351,7 @@ The car meets the glass **above the doors**:
   sunburst, as the shots owner wants.
 - Speed at the glass: 30.3 m/s.
 
-**Q3 miss** (offset keys "Q3" in the hall and "Q3w" in the world):
+**Q3 miss: VOID** (no prompt at the glass any more, A.2.4). The draft's offset keys "Q3" / "Q3w":
 - The car comes in 1.55 m lower, nose slightly down (offset velocity -0.6 m/s).
 - The underside is at window y 2.75, so the car takes the **door head (3.0) and the transom
   bar (3.96)** with it. The doors burst instead of the sunburst.
@@ -249,7 +413,7 @@ Tower numbers:
 - The keys carry these exact velocities. Inside one regime the Hermite differs from the
   parabola by under 0.05 m.
 
-**Dodge 1** (Q4): from d 57.0 to d 50.5, a smoothstep over s 27.870..28.810 (y 440 -> 407).
+**Dodge 1** (Q4, now T2; miss offset now -6.2 m, A.2.6): from d 57.0 to d 50.5, a smoothstep over s 27.870..28.810 (y 440 -> 407).
 - The car moves 6.5 m south: to the car's right, which is screen RIGHT in the chase frame with
   the wall on the left.
 - Hit: the wall side of the cylinder passes the ring-1 centre pier head (y 400) at
@@ -258,7 +422,7 @@ Tower numbers:
   as it passes y 403. **The car scrapes the y-400 head** at s 28.90 (pivot (-75, 403.3, d 54.6)).
   Sparks and the left flank; damage +0.15. Then the car rejoins dive line 2 by s 29.45.
 
-**Dodge 2** (Q5): from d 50.5 to d 40.5, over s 29.875..30.940 (y 360 -> 311).
+**Dodge 2** (Q5, now T3; miss offset now -6.85 m, A.2.6): from d 50.5 to d 40.5, over s 29.875..30.940 (y 360 -> 311).
 - 10 m south: car's right, screen RIGHT again.
 - Hit: it passes the ring-2 centre pier head (y 304) at **3.51 m** (pivot d 40.5; face 45.5).
   The heading twists 90 -> 109 during this dodge (a roll about the vertical nose axis, so on
@@ -326,7 +490,7 @@ Openings and piers (x, d; front = south-east face, back = north-west face):
 - The minimum distance from the collider to any part of the viaduct on the hit path is
   **4.87 m** (s 34.76, on the exit side near the arch fillet as the car starts its left turn).
 
-**Q6** (hold E: pull up). A miss pulls out late and low:
+**Q6** (now T4, a tap E). A miss pulls out late and low:
 - The lowest point drops 5 m (242). The car then climbs steeply (pitch +10) to make the
   opening, about 8.6 m above the hit path at the passage.
 - The roof **scrapes the soffit** (1.31 m into it at s 34.46, pivot (35.3, 259.35, d -2.6)).
@@ -401,7 +565,7 @@ S_VIA = 34.497
 SIM_T0 = 30.902 - 34.497 = -3.595   ==  28.405 (mod 32)
 ```
 
-**SIM_T0 = 28.405** (Sim.t = SIM_T0 + s while scripted).
+**SIM_T0 = 28.405** (Sim.t = SIM_T0 + s while scripted). AS BUILT the passage is s 34.607: **SIM_T0 = 28.295** (A.6).
 
 | s | t | tau | s_tip | |
 |---|---|---|---|---|
@@ -464,7 +628,7 @@ tuned for the cornertest frame, not for a camera south-west of the viaduct). See
 
 ---------------------------------------------------------------------------------------------
 
-## 8. Time table and RATE
+## 8. Time table and RATE (SUPERSEDED: A.3 and Path.RATE_PROPOSAL)
 
 RATE `[t, rate]`, piecewise linear (the clock integrates by trapezoids):
 
@@ -513,7 +677,7 @@ against the cuts):
 
 ---------------------------------------------------------------------------------------------
 
-## 9. `path.gd` (draft, not run)
+## 9. `path.gd` (draft, not run; BUILT from it, see getaway/path.gd and A)
 
 Interpolation scheme:
 - **Position**: cubic Hermite between keys with explicit velocity keys. It reproduces
