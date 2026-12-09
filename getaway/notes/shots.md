@@ -1,13 +1,126 @@
 # The getaway: shot list, cameras, cuts and timing (owner: shots)
 
-Status: **draft, not run.** Nothing here has played in the scene `getaway` yet (it does not exist).
-Every camera below was rendered on today's geometry for the storyboard
-(`C:/code/darkdeco/screenshots/getaway/storyboard_01.png`, `_02.png`; single frames in
-`screenshots/getaway_work/cine/`). Pixel numbers are computed with the lens math of
-`casino/camera_rail.gd` (`project()`, :308-313) and `openworld/fly_cam.gd` (style lens), frame
-1672 x 941. Car positions are NOMINAL (a 6.0 x 2.4 x 1.5 m box): the path owner's `path.gd` is
-the truth; the cameras that must follow the car are keyed in car space, so they survive path
-changes.
+Status: **BUILT v1 (2026-12-10).** `getaway/timeline.gd` and `getaway/shots.gd` are real; the
+cameras run on the path owner's route (`getaway/path.gd`). Section V below is TRUE; sections 1-10
+after it are the draft the storyboard was made from, kept for the reasoning. Where V and the
+draft disagree, V wins (and DESIGN.md section 12 wins over both).
+
+Files (owner shots): `getaway/timeline.gd` (beats, cuts, rate, prompts, constants),
+`getaway/shots.gd` (the cameras), `getaway/mood.gd` (table mood, per-shot grade, the title; a
+module), `getaway/shots_probe.gd` (test aid module: where the car lands in every shot, no render),
+`getaway/tools/shots_events.py` (the time-base check), `getaway/tools/shots_board.py` (the board
+and the hole test), this file.
+
+---------------------------------------------------------------------------------------------
+
+## V. As built (v1)
+
+### V.1 One time base
+Every cut, prompt and constant that sits on a path event was computed from `Path.EVENTS` through
+the timeline's RATE (`python getaway/tools/shots_events.py` prints and checks them; tolerance
+0.03 s; `--godot` also compares the director's `--gw-info`). RATE is the path owner's proposal
+unchanged (nose on the glass t 26.5035, hand-over t 51.9969, rate 1 there).
+
+### V.2 Prompts (DESIGN.md section 11)
+| id | kind | key | t | shot | sits on |
+|---|---|---|---|---|---|
+| G1 | gate | F | 12.9 | S07 | before ignite (s 13.0) |
+| G2 | gate | W | 16.9 | S08 | before launch (s 17.0); the cut to S09 is on the launch |
+| T1 | tap | E | 17.40-18.55 | S09 | closes 0.06 before takeoff t 18.613 |
+| T2 | tap | D | 35.60-36.75 | S21 | closes 0.02 before dodge1 t 36.772 |
+| T3 | tap | D | 39.70-40.85 | S23 | closes 0.05 before dodge2 t 40.902 |
+| T4 | tap | E | 41.40-42.60 | S24 | closes 0.06 before pullout t 42.658 |
+Each tap opens >= 0.40 s after its shot's cut and never crosses a cut. The car is clear of the
+prompt line (bottom centre, v 753-797, u 466-1206) in S07, S08, S09, S21, S23, S24 (probe).
+
+### V.3 The gates breathe
+S07 and S08 are compositions that hold while the clock waits: `_breathe()` adds a slow sway
+(0.10 m / 0.04 m / 0.18 deg, periods 9 / 6.5 / 11 s of c.idle, grown in over the first 1.5 s of
+waiting) times a weight that is 1 up to the gate's time and falls to 0 within 0.5 s after it.
+At idle 0 (a still) it is zero; before G2 the offset of G1's wait stands still (idle does not
+run between gates), so nothing drifts and nothing jumps. G1's weight is 0 at the S08 cut.
+
+### V.4 The shot list as built
+| id | t | set | space | lens | what (one line) |
+|---|---|---|---|---|---|
+| S01 | 0.00-3.40 | hall | hall | table view f 1950 -> 2300, pitch 8 | the casino's table pose pushing in on the felt; mood.gd draws its dark surround |
+| S02 | 3.40-5.20 | hall | hall | f 1800 -> 2000 | long lens west: the house men at the head of the stairs |
+| S03 | 5.20-6.20 | hall | hall | f 2400 | close under his eye line: he looks up |
+| S04 | 6.20-8.60 | hall | hall | f 1250 -> 1300, pp v 40 -> 90 | the high crane: the whole chase in one frame, the car lower right |
+| S05 | 8.60-10.40 | hall | hall | f 1250 | low behind the slots, a slide left |
+| S06 | 10.40-12.20 | hall | hall | f 1250 -> 1300 | low hero at the car: its tail to us, he vaults in |
+| S07 | 12.20-13.40 (+G1 wait) | hall | hall | f 1150 -> 1210, pp v 360 | the car close on its plinth from the right rear, the stairs and the house men behind; G1; breathes |
+| S08 | 13.40-17.00 (+G2 wait) | hall | hall | f 2600 pp (1068, 450) | THE concept frame: lamps, the lift; G2; breathes only while it waits |
+| S09 | 17.00-18.61 | hall | hall | f 1250, pp v 495 | the charge from behind the plinth (ease-in dolly); T1 |
+| S10 | 18.61-19.70 | hall | hall | f 1250 | low by the slots: it leaps in from the left over the dais; shake 0.22 deg / 0.3 s at the cut |
+| S11 | 19.70-21.20 | hall | hall | f 2000 | profile across the table in slow motion, the camera slides north 1.8 m with it; apex t 20.78 |
+| S12 | 21.20-22.70 | hall | hall | f 1100 | high behind the chandelier: down and away through the arch (arch t 21.70) |
+| S13 | 22.70-24.60 | hall | carh | f 1250 | chase across the far zone, heading only: the window ahead |
+| S14 | 24.60-25.40 | hall | hall | f 2600 | the keyhole reverse from the window wall: the lamps come at us |
+| S15 | 25.40-26.5035 | hall | win | f 1000 pp (530, 556) | MATCH A: locked 10.65 m behind the pivot on the window axis, y 4.4; ends exactly on the match pose (win 0, 4.4, 14) at T_GLASS |
+| S16 | 26.5035-28.40 | city | win | f 1000 pp (530, 556) | MATCH B: (win 0, 4.4, -14) yaw 180, dolly back 2 m; shake 0.3 deg / 0.35 s from the cut |
+| S17 | 28.40-30.20 | city | world style | style lens, pitch -15 -> -19 | low beside the rail: it comes over the terrace, the rail men duck |
+| S18 | 30.20-32.00 | city | world style | style lens | the wide painting with the title (mood.gd); grade gain 0.92 + vignette 0.35 |
+| S19 | 32.00-33.90 | city | car | f 800, pitch 15 | over his shoulder: tipping over the edge (rail 32.53, tip 33.24, dive 33.78) |
+| S20 | 33.90-35.20 | city | world aim | f 760, straight down, east up | the wall left, the terrace disc, it falls away |
+| S21 | 35.20-37.90 | city | car | f 950, pp v 250, (0.7, 1.9, 10) -> (-0.3, 1.7, 9.2) | the dive chase: roof side behind the nose-down car, the wall the dark mass left, the canyon right, the tooth below; T2; dodge 1 slides it right |
+| S22 | 37.90-39.30 | city | world style | style lens, x -100, y 414 -> 398 | the side painting: the wall left, the car drops past the pier head y 400 (t 38.66) |
+| S23 | 39.30-40.95 | city | car | as S21 | the second tooth; T3 |
+| S24 | 40.95-43.30 | city | world aim | f 760, looking up the dive line, south right | from below, the red sky at the vanishing point: the car comes down, dodges, pulls out; T4 |
+| S25 | 43.30-45.60 | city | car | f 950 -> 1000 | the chase through the pull-up: the world swings round it |
+| S26 | 45.60-47.10 | city | world style | style:0,249.2,137 -> x 2 | SCENE 1: the car under the arcade below the train; cut as it goes behind the near tower |
+| S27 | 47.10-51.9969 | city | car | f 1000 | from (-6, 1.5, 18) under the viaduct's arches into Cam.chase (smootherstep 3.4 s), then held; the director eases from 50.80 anyway |
+
+### V.5 Changed against the draft, and why
+1. **Route** (decision 1): the draft's attitude (roof south, wall at the bottom of the frame)
+   and route (under the viaduct at (-1, 249, z 25)) are void. The dive cameras are new: S20 looks
+   straight down with east up, S21 / S23 / S25 are car-space cameras on the roof side, so the
+   wall is the dark mass on the LEFT, the canyon right, the teeth come up from below-left and
+   both dodges (D) go to screen right. S24 looks up the dive line with south to the right.
+2. **Cuts on the path's events**: S08 on lamps, S09 on launch, S10 on takeoff, S16 on the glass.
+   The gates moved: G1 12.9 (before ignite 13.0) in S07, G2 16.9 (before launch 17.0) in S08;
+   T1 moved from S10 to S09 (it must close before the take-off), the S08 cut moved from 16.0 to
+   17.0. Q3 (the glass) is gone (decision 3).
+3. **S07** is no longer the flank shot: the probe put the car's flank under the prompt line and
+   the first render put the prompt on the plinth's GRAND PRIZE sign. Now from the right rear,
+   higher: the car, the stairs and the house men in one held picture. Yaw -26 and f >= 1150 keep
+   the unbuilt west wall (magenta at f 1000 / yaw -28) out of the frame.
+4. **The match**: the car hits the glass ABOVE the doors (window y 5.22, not 2.0). Camera height
+   4.4 (not 3.4: the car would fly through a camera at 3.4 inside), pp (530, 556), window foot
+   v 870, apex v 84, impact v 497. S15 is locked to the car (z = pivot + 10.65) so it can never
+   be flown through and lands exactly on the match pose at T_GLASS.
+5. **S11** slides 1.8 m (not 0.6) so the car crosses the frame centre at the apex.
+6. **S22** moved from x -128 to x -100 and down to the car's height: at 59 m the car was a
+   20 px speck against the tower; now about 29 m, crossing top to bottom past the tooth.
+7. **S24** from (-75, 266, d 36), on the dive line's foot, 15 m clear of the pull-out arc.
+8. **S26** holds scene 1 only 1.5 s: opening 2 itself (x 36.7) projects at u 757, BEHIND the
+   near tower of the painting; the car is seen under the visible arcade below the train (t 46.4)
+   and the cut comes as it goes behind the tower. S27 then starts under the arches (47.1) and
+   carries the passage of opening 2 from behind the car.
+9. **RATE** is the path owner's proposal unchanged (the draft's freeze at S18 would have moved
+   every later event; at 0.08 the burst already reads as frozen).
+10. **No bars, no captions** (decision 5); one title in S18 (mood.gd), cap height 34 px.
+
+### V.6 What the other owners must build or fix for these shots
+- **hall set**: nothing blocking: every hall tile passes the hole test (0.00 % magenta, board
+  `board_hole.png`). The S15 window wall reads grey and flat (low contrast against the haze):
+  a darker reveal / ring tone around the glass would make the match read as strongly as S16.
+  The GRAND PRIZE sign sits in the foreground of S06 / S09 (fine), keep it out of the bottom
+  centre band v 740-800 of S08.
+- **cast**: the detective must be SEATED in the car from S07 (in S07 he stands behind it today);
+  house men on the stairs visible above the car in S07; the players leave the table in S08.
+- **glass / fx**: the outside card must cover the window from T_GLASS (S16 shows the car's nose
+  inside the solid wall for 1.1 s: the car's body behind the glass must not show through).
+- **outside**: S26: the train is on the viaduct at t 46.4 above the car (good). Nothing else.
+- **car**: the lamp beams read in S14, S17, S22, S24; in S20 and S24 (far) the car is a dark
+  speck: a slightly hotter lamp core would carry it.
+- **spine**: add `res://getaway/mood.gd` to the director's MODULES (id "mood", after "ui" or
+  before it); the board renders with `--gw-mods=car,cast,fx,ext,ui,res://getaway/mood.gd`.
+
+
+---------------------------------------------------------------------------------------------
+
+# DRAFT (superseded where V says otherwise)
 
 Contents: 1 rules, 2 the event table the path must hit, 3 the shot list, 4 the glass beat (P0
 and P1), 5 the hand-over, 6 timeline data, 7 bars, captions, title, prompt zones, 8 what must be

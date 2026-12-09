@@ -1,60 +1,94 @@
 extends RefCounted
-## PLACEHOLDER by spine: the shots owner replaces this file (getaway/DESIGN.md section 8).
-## The getaway's timeline: beats, shots, the story clock's rate keys and the quick-time events
-## (format: getaway/DESIGN.md section 5). t = screen seconds from the start of the sequence.
-## The beats are DESIGN.md section 2; the shots are static poses from the scouts
-## (screenshots/getaway_work/recon/scout_hall.md, scout_tower.md); getaway/shots.gd returns them.
+## THE GETAWAY'S TIMELINE (owner: shots; getaway/DESIGN.md sections 2, 5, 11, 12; the reasoning
+## per shot: getaway/notes/shots.md). t = screen seconds from the start of the sequence, s = story
+## seconds (getaway/clock.gd integrates RATE). Read by the director with
+## get_script_constant_map(): constants only.
+##
+## ONE TIME BASE (decision 2). The car's path is keyed in story seconds and exports its events
+## (getaway/path.gd EVENTS). Every time below that sits on a path event was computed from
+## Path.EVENTS through this RATE when it was written: t = clock.t_of(EVENTS[x]). The comment on
+## each line names the event. After a change to RATE or to the path's events run
+##   python getaway/tools/shots_events.py
+## which prints every event in s and t, every cut and every prompt window, and flags a cut or a
+## window that no longer sits where its comment says (tolerance 0.03 s).
+## The director's own view: python tools/shot.py X.png --scene getaway --time 0 --extra=--gw-info
 
 ## [id, t0, t1]
 const BEATS := [
-	["TABLE", 0.0, 6.0],
-	["RUN", 6.0, 12.0],
-	["IGNITION", 12.0, 17.0],
-	["HALL", 17.0, 23.0],
-	["VESTIBULE", 23.0, 26.5],
-	["GLASS", 26.5, 34.0],
-	["DIVE", 34.0, 43.0],
-	["PULL-OUT", 43.0, 49.0],
-	["HAND-OVER", 49.0, 52.0],
+	["TABLE", 0.0, 6.2],
+	["RUN", 6.2, 12.2],
+	["IGNITION", 12.2, 17.0],
+	["HALL", 17.0, 22.7],
+	["VESTIBULE", 22.7, 26.5035],
+	["GLASS", 26.5035, 33.9],
+	["DIVE", 33.9, 43.3],
+	["PULL-OUT", 43.3, 48.4],
+	["HAND-OVER", 48.4, 51.9969],
 ]
 
-## [id, t0, set]: a shot lasts until the next one starts (the last one until T_HANDOVER)
+## [id, t0, set]: a shot lasts until the next one starts (the last one until T_HANDOVER).
+## @event: the cut sits on that path event (shots_events.py checks it).
 const SHOTS := [
-	["table", 0.0, "hall"],        # the casino's --pose=table: down onto the poker table
-	["entry", 6.0, "hall"],        # the concept frame: the car on its plinth lower right
-	["chase", 12.0, "hall"],       # scout_hall 4.0,1.5,-22,-4,0,1250,836,500 pulled back: behind the car spot
-	["arch", 21.0, "hall"],        # scout_hall 2,0.6,-58,0,0,900,836,470: low in the arch, toward the far wall
-	["b4", 26.5, "city"],          # scout_tower b4 --pose=-125,486,35,5,-4: the window, close
-	["f10", 28.5, "city"],         # scout_tower f10 --pose=-20,455,40,330,-35: the hero from below
-	["c1", 31.0, "city"],          # scout_tower c1 --cam=-75,530,-35,0,-80,70: the drop
-	["d3", 34.0, "city"],          # mid dive, looking down the face from above the car (scout d3 is below it)
-	["e3", 43.0, "city"],          # scout_tower e3 --pose=-230,280,0,90,-5: the pull-out, east
+	["S01", 0.0, "hall"],        # the table view, the casino's own (push in on the felt)
+	["S02", 3.4, "hall"],        # long lens west: the house men at the head of the stairs
+	["S03", 5.2, "hall"],        # close: he looks up, lays the cards down
+	["S04", 6.2, "hall"],        # the high crane: he runs for the car
+	["S05", 8.6, "hall"],        # low behind the slots: he runs past, the gambler turns
+	["S06", 10.4, "hall"],       # low hero at the car: he vaults in
+	["S07", 12.2, "hall"],       # along the flank, close: G1 (F) waits here; turbines, lamps
+	["S08", 13.4, "hall"],       # @lamps: THE concept frame: beams up the hall; G2 (W) waits here
+	["S09", 17.0, "hall"],       # @launch: the charge from behind the plinth; T1 (E)
+	["S10", 18.613, "hall"],     # @takeoff: low by the slots, the car leaps into the picture
+	["S11", 19.7, "hall"],       # profile across the table, slow: the apex under the chandelier
+	["S12", 21.2, "hall"],       # high behind the chandelier: down and away through the arch
+	["S13", 22.7, "hall"],       # chase across the far zone (car heading only), the window ahead
+	["S14", 24.6, "hall"],       # the keyhole reverse: the lamps come at us
+	["S15", 25.4, "hall"],       # MATCH A: behind the car, the window; cut on the glass
+	["S16", 26.5035, "city"],    # @glass (T_GLASS): MATCH B outside, the glass bursts at us
+	["S17", 28.4, "city"],       # low beside the rail: it comes over the terrace
+	["S18", 30.2, "city"],       # the wide painting: the tower, a speck in a cloud of glass; the title
+	["S19", 32.0, "city"],       # over his shoulder: tipping over the edge (rail 32.53, tip 33.24)
+	["S20", 33.9, "city"],       # straight down from above the terrace: it falls away
+	["S21", 35.2, "city"],       # the dive chase: the first tooth comes up; T2 (D)
+	["S22", 37.9, "city"],       # the side painting: wall left, it drops past the pier head y 400
+	["S23", 39.3, "city"],       # the dive chase again: the second tooth; T3 (D)
+	["S24", 40.95, "city"],      # from below: the lamps come down at us, he pulls out; T4 (E)
+	["S25", 43.3, "city"],       # the chase through the pull-up: the world swings round
+	["S26", 45.6, "city"],       # SCENE 1: under the arcade below the train; cut as it goes behind the near tower
+	["S27", 47.1, "city"],       # into the chase camera: from behind through opening 2 to the hand-over
 ]
 
 ## [t, rate]: the story clock's speed, piecewise linear (getaway/clock.gd). 1 = real time.
+## The path owner's proposal (Path.RATE_PROPOSAL), kept as it is: it puts the nose on the glass
+## at t 26.50 and the hand-over at t 52.00 with rate 1 there (the director cruises on with
+## v * rate(T_HANDOVER): any other rate there makes the speed jump).
 const RATE := [
 	[0.0, 1.0],
-	[18.9, 1.0], [19.3, 0.3], [20.0, 0.3], [20.4, 1.0],      # HALL: the hop over the table
-	[25.6, 1.0], [26.5, 0.08],                                # VESTIBULE: time slows at the glass
-	[30.5, 0.08], [33.0, 0.6], [34.0, 1.0],                   # GLASS: the burst, then back to 1
+	[18.4, 1.0], [18.7, 0.3], [20.4285, 0.3], [20.8285, 1.0],  # the hop: slow from the take-off past the apex
+	[25.5, 1.0], [26.5, 0.1],                                 # slowing onto the glass
+	[30.0, 0.08], [32.0, 0.3], [33.2, 0.7],                   # the burst, the wide painting, the tip-over
+	[35.4, 0.7], [35.8, 0.35], [37.4, 0.35], [37.8, 0.7],     # the dip around T2 and dodge 1
+	[39.0, 0.7], [39.4, 0.35], [40.9, 0.35], [41.3, 0.8],     # the dip around T3 and dodge 2
+	[42.4, 0.8], [42.8, 0.657], [48.0, 0.657],                # the pull-out, the viaduct, N2
+	[50.0, 1.0],                                              # real time for the hand-over
 ]
 
-## [id, kind ("gate"|"tap"), key, t_open, t_close, hold_seconds, label] (DESIGN.md section 11;
-## set by the ui owner from the placeholder path, the shots owner retimes them).
-## gate: the clock holds at t_open (= t_close) until the key; tap: a window, never stops the clock.
-## key: the physical key's name (OS.find_keycode_from_string). label: the line, "KEY · Verb".
+## [id, kind ("gate"|"tap"), key, t_open, t_close, hold_seconds, label] (DESIGN.md section 11).
+## gate: the clock holds at t_open (= t_close) until the key; tap: a window [t_open, t_close),
+## never stops the clock. No window opens within 0.4 s after a cut or runs across one.
 const QTES := [
-	["G1", "gate", "F", 12.8, 12.8, 0.0, "F · Motor starten"],   # he sits in the car, before the turbines (path: engine from 13)
-	["G2", "gate", "W", 15.3, 15.3, 0.0, "W · Gas geben"],       # the engine runs; then the car leaves the plinth
-	["T1", "tap", "E", 17.4, 18.6, 0.0, "E · Hochziehen"],       # charging the dais, before the hop (slow motion from 18.9)
-	["T2", "tap", "A", 34.2, 35.4, 0.0, "A · Ausweichen"],       # the dive: the pier head at y 400 (car there about t 35.3)
-	["T3", "tap", "D", 38.4, 39.6, 0.0, "D · Ausweichen"],       # the pier head at y 304 (car there about t 39.7)
-	["T4", "tap", "E", 41.6, 42.8, 0.0, "E · Abfangen"],         # the bottom of the dive, before the pull-out
+	["G1", "gate", "F", 12.9, 12.9, 0.0, "F · Motor starten"],    # S07: seated; ignite s 13.0 = t 13.0 follows the key
+	["G2", "gate", "W", 16.9, 16.9, 0.0, "W · Gas geben"],        # S08: idling; launch s 17.0 = t 17.0 follows the key
+	["T1", "tap", "E", 17.4, 18.55, 0.0, "E · Hochziehen"],       # S09: closes before takeoff t 18.613
+	["T2", "tap", "D", 35.6, 36.75, 0.0, "D · Ausweichen"],       # S21: closes before dodge1 t 36.770
+	["T3", "tap", "D", 39.7, 40.85, 0.0, "D · Ausweichen"],       # S23: closes before dodge2 t 40.902
+	["T4", "tap", "E", 41.4, 42.6, 0.0, "E · Abfangen"],          # S24: closes before pullout t 42.656
 ]
 
-## Sim.t = SIM_T0 + s while the sequence runs (the train on the viaduct is timed by it)
-const SIM_T0 := 0.0
-## the car's nose reaches the hall's glass
-const T_GLASS := 26.5
-## the player has the car
-const T_HANDOVER := 52.0
+## Sim.t = SIM_T0 + s while the sequence runs: the Kreuzung train's locomotive is over opening 2
+## when the car passes it (s 34.607; the path owner's number, notes/path.md A.6)
+const SIM_T0 := 28.295
+## the car's nose reaches the hall's glass: t_of(EVENTS.glass 24.5954) = 26.5035
+const T_GLASS := 26.5035
+## the player has the car: t_of(EVENTS.handover 38.4568) = 51.9969
+const T_HANDOVER := 51.9969
