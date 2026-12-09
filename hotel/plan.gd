@@ -184,7 +184,7 @@ const HOLE_H := 72.0           ## hole_y1() = 628 (brief: 56): the hole must rea
 const ROOM_H := 24.0           ## the Starlight Room 628 .. 652
 const ROOM_GLASS_IN := 1.0     ## the room's glass stands this far behind the blade's faces
 const ROOM_PIERS := 6          ## per long face
-const ROOM_PIER_W := 1.6
+const ROOM_PIER_W := 2.6     ## heavy mullions: the room reads as five tall lights, not a grid
 const CAP_H := 16.0            ## 652 .. 668
 const CAP_OUT := 1.0           ## the cap stands this far proud of the blade: a cornice line
 const TANK_HALF_X := 30.0      ## the machine house on the cap's back half: 60 x 14 x 8, blunt
@@ -194,7 +194,7 @@ const TANK_H := 8.0
 ## ---- the front's channels (all the window runs live in channels) ----
 const CHANNEL_W := 5.0
 const CHANNEL_DEEP := 3.0
-const FRONT_CHANNELS := [0.0, -34.0, 34.0, -46.0, 46.0]   ## x; the centre one runs from L6 and stops
+const FRONT_CHANNELS := [0.0, -35.0, 35.0, -44.0, 44.0]   ## x; the centre one runs from L6 and stops
                                                           ## under the hole (centre_channel_y1())
 const CHANNEL_Y0 := 10.0       ## channel_y0() = L6 + 10 (side channels)
 const CHANNEL_TOP := 8.0       ## channel_y1() = L8 - 8
@@ -214,14 +214,20 @@ const GLASS_COL_DEEP := 6.0    ## its slot depth (two reveal layers): it reads a
 
 ## ---- the landing and the canopy (front add-ons, L4) ----
 const DECK_HALF := 15.0        ## x +-15 ...
-const DECK_D0 := -70.0         ## ... d -70 .. WING_D0 (-58): 30 x 12 m
+const DECK_D0 := -72.0         ## ... d -72 .. WING_D0 (-58): 30 x 14 m; its outer edge is world d -33,
+                               ## where THE PROMENADE from the opera meets it (promenade_gap())
 const DECK_T := 2.5
 const BRACKET_X := 13.0        ## two stepped brackets under the deck at x +-13, 4 m wide
 const CANOPY_HALF := 28.0      ## 56 x 24 m: bears 4 m into each wing along the wing's full 12 m
-const CANOPY_D0 := -70.0       ## 12 m into the canyon (the add-on limit)
+const CANOPY_D0 := -72.0       ## 12 m beyond the lot edge (the add-on limit), over the whole deck
 const CANOPY_D1 := BLOCK_D0    ## back to the block front: over the deck AND the door court
 const CANOPY_Y := 16.0         ## underside above L4
 const CANOPY_T := 2.5
+const CANOPY_FASCIA := 2.5     ## an up-stand on the canopy's three open edges (its lit edge, pass 3)
+const CORBEL_X0 := 24.5        ## the stepped corbels under the canopy's ends: |x| CORBEL_X0 .. CANOPY_HALF
+const HANGER_X := [25.2, 27.2] ## two hanger rods a side from the canopy's front edge ...
+const HANGER_UP := 60.0        ## ... up to the wing front at L4 + HANGER_UP
+const PROMENADE_HALF := 7.0    ## THE PROMENADE (opera's footbridge, 14 m) meets the deck's outer edge here
 
 ## ---- downstairs ----
 const STAFF_X := 30.0          ## the staff door's axis on the front
@@ -234,6 +240,8 @@ const DOCK_APRON_D1 := 17.0
 const DOCK_APRON_OUT := 12.0   ## ... and 12 m out from the podium face, at L1
 const VENT_D := [-40.0, 24.0]  ## the two steam vent ducts, 6 m square, proud of the west face
 const VENT_W := 6.0
+const TUBE_Y0 := 78.0          ## the low line's tube through the podium (rail_keep())
+const TUBE_Y1 := 92.0
 
 ## ---- the lift ----
 const LIFT_D := -22.0          ## slot axis on the local west face (in the blade's back half)
@@ -339,6 +347,16 @@ static func wedge_y(d: float) -> float:
 	return lerpf(base_y1(), back_roof_y1(), k)
 
 
+static func hanger_y() -> float:
+	return door_y() + HANGER_UP
+
+
+## THE PROMENADE's landing on the deck's outer edge (plan, at door_y()): x +-7 at d DECK_D0 =
+## world x -232 .. -218 at world d -33. The deck's rails (pass 5) end in posts at x +-7.
+static func promenade_gap() -> Rect2:
+	return Rect2(-PROMENADE_HALF, DECK_D0, 2.0 * PROMENADE_HALF, 0.0)
+
+
 static func vent_y1() -> float:
 	return OpenPlan.layer_y(VENT_TOP_LAYER)
 
@@ -432,11 +450,30 @@ static func staff_clear() -> Rect2:
 	return Rect2(STAFF_X - STAFF_SURROUND.x * 0.5 - 3.0, staff_y() - 12.0, STAFF_SURROUND.x + 6.0, STAFF_SURROUND.y + 15.0)
 
 
-## The dock composition (west face, t = d): bay, apron and both vents, L1 - 14 .. L3 + 6.
+## The dock composition (west face, t = d): bay, apron and both vents, L1 - 14 .. TUBE_Y0 - 4
+## (split in pass 2: above it the train's tube portal, rail_keep(), then the vents' heads).
 static func dock_clear() -> Rect2:
 	var d0: float = float(VENT_D[0]) - VENT_W * 0.5 - 2.0
 	var d1: float = float(VENT_D[1]) + VENT_W * 0.5 + 2.0
-	return Rect2(d0, dock_y() - 14.0, d1 - d0, vent_y1() + 6.0 - dock_y() + 14.0)
+	return Rect2(d0, dock_y() - 14.0, d1 - d0, TUBE_Y0 - 4.0 - dock_y() + 14.0)
+
+
+## The train's volumes (screenshots/citypass/_data/rail/RESERVATIONS.md, a proposal; plan rects
+## Rect2(x0, d0, w, h) with [y0, y1]). NEEDED IN EVERY VARIANT: the low line's tube right through
+## the podium (x +-58, d -7 .. 7, y 78 .. 92, a portal ring local d -10 .. 10, y 75 .. 95 on both
+## side faces) and the low station hall (x +-36, d -14 .. 14, y 78 .. 108). Nothing that cannot
+## move may stand there (the vents at d -40 / 24 and the dock bay (to y 70) are clear).
+static func rail_keep() -> Array:
+	return [[Rect2(-HALF_PODIUM - 2.0, -10.0, 2.0 * HALF_PODIUM + 4.0, 20.0), TUBE_Y0 - 3.0, TUBE_Y1 + 3.0],
+		[Rect2(-36.0, -14.0, 72.0, 28.0), TUBE_Y0, 108.0]]
+
+
+## ONLY IF THE HIGH LINE IS BUILT: its terminus hall in the base block (x -56 .. 10, d 1 .. 15,
+## y 262 .. 275), its portal in the local-west face (d 5 .. 11, y 262 .. 270), and a lift stop at
+## 263.5 with a gallery outside that face (x -62 .. -56, d -28 .. 1). Pass 2 keeps that face plain
+## (nothing proud) in d -28 .. 15, y 258 .. 278; the hall is inside the closed block.
+static func rail_keep_high() -> Array:
+	return [[Rect2(-56.0, 1.0, 66.0, 14.0), 262.0, 275.0], [Rect2(-62.0, -28.0, 6.0, 43.0), 258.0, 278.0]]
 
 
 ## The lift's face strip (west face, t = d): the slot plus 4 m a side, L1 .. lift_top() + 4. It

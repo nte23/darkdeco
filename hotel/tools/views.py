@@ -46,7 +46,7 @@ BLADE_DC = -31.0       # the blade's mid depth (d -46 .. -16)
 STAFF_X = 30.0
 DOCK_D = -6.0          # the dock composition's middle (apron d -28 .. 17)
 LIFT_D = -22.0         # the lift slot on the local west face
-DECK_D = -64.0         # the landing deck's mid depth
+DECK_D = -65.0         # the landing deck's mid depth (d -72 .. -58)
 
 
 def layer_y(i, gap):

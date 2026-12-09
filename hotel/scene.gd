@@ -10,7 +10,7 @@ extends RefCounted
 const TITLE := "HOTEL VESPER"
 
 const REGION_DIR := "res://hotel/regions/"
-const REGIONS := ["env", "massing"]
+const REGIONS := ["env", "podium", "front", "block", "blade", "top"]
 const OPTIONAL_REGIONS := []
 
 const LOOK := "res://tower/look_params.gd"   ## the tower scene's fog-free look and red sky

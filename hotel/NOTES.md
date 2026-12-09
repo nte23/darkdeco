@@ -1,4 +1,4 @@
-# HOTEL VESPER: working notes (pass 1 of 6: plan and massing)
+# HOTEL VESPER: working notes (pass 2 of 6: body, side faces and top)
 
 Read first: `hotel/plan.gd` (the DESIGN block and every shared dimension), the style skill
 `.agents/skills/darkdeco-style/SKILL.md`, `docs/BUILDING_GUIDE.md`. The original brief (a proposal to
@@ -84,7 +84,67 @@ the owner) is `C:/code/darkdeco/screenshots/citypass/_data/street/hotel.md`, the
     glass column slot is 6 m deep so it reads dark until pass 3 lights it.
 15. ROOF PLANT sized to the building (minor): machine house 60 x 14 x 8 (was 24 x 16 x 6).
 
-## Open points
+
+## Pass 2 (body, side faces and top), 2026-12-09/10
+### What exists now
+- `regions/massing.gd` is gone. The parts, each closed top and bottom, listed in `scene.gd` REGIONS:
+  `podium.gd` (ground .. L4, as massed), `front.gd` (deck, canopy and what carries it), `block.gd`
+  (L4 .. L6 and the wedge roof), `blade.gd` (L6 .. 652, the hole), `top.gd` (the room, the cap,
+  the roof gear). Shared helpers in `hotel/solids.gd` (not a region; every part extends it).
+- FRONT (world north): the blade is ONE composition, the window of sky in a frame: frame piers
+  (x +-24 .. +-28.5, 1 m proud) beside the hole running from L6 to the cap, corner piers (x +-50.5
+  .. +-56) with light edges, two deep channels a side (x +-35, +-44; were +-34, +-46) between three
+  broad flutes (0.6 m proud) that stop at channel_y1() (560): above that the pylons are calm stone
+  round the hole. Centre panel calm with the centre channel. Window runs in every channel
+  (dark glass, 2.2 m in 5 m channels); lit groups: front 3 short stretches in 2 places (x -44/-35
+  low, x +35 high), each end 1, back 1. Wings: an ARCADE of three lit round-headed openings 4 x 22 m
+  at L4 on each wing front (the bar, the restaurant), one dark channel above; parapets and a low
+  pitched skylight on the wing tops.
+- LOCAL WEST (world east, seen from the start): the base block carries ONE arched panel (d -12 ..
+  16, 276 .. 336, 1.5 m deep) with three deep slots, the middle one lit; the blade end has one
+  channel at d -38 with a lit stretch near the top, beside the lift slot.
+- LOCAL EAST (world west): the one channel in the base block and in the blade, one lit group each.
+- BACK (world south): pilasters on the base block's back, the wedge roof with standing seams, the
+  blade's three back channels with one lit group.
+- SIDE STRIPS at 340 (x +-46 .. +-56): lean-to roofs falling to a parapet, no flat deck.
+- TOP: the Starlight Room is now FIVE TALL LIGHTS between six 2.6 m mullions under a 4 m lintel
+  (no transoms), bottom boost 0.7 / top dim 0.6 so it reads brighter low, darker high; its glow
+  paints the mullions' sides. The cap roof (110 x 34 m) carries a 2.2 m parapet, a pitched glass
+  LANTERN (44 x 14 m, dim warm, on ribs) over the room, the MACHINE HOUSE (84 x 9 x 9 m, louvred)
+  with a motor room (52 x 5 x 5) on the back half, and two COOLING HOUSES (16 x 14 x 9) at the
+  front ends.
+- CANOPY CARRIED: stepped corbels (four steps, x +-24.5 .. +-28) from the wing/podium face out to
+  the canopy's front edge, plus two hanger rods a side from the canopy's front edge up to the wing
+  front at L4 + 60; a 2.5 m fascia on its open edges.
+
+### Decisions in pass 2
+16. LETTERS RULE: the VESPER column on the blade's local-west end is REMOVED (the street's rule:
+    VESPER once large, on the cap; 11 m). The cap letters are the only large name. The small door
+    name (HOTEL VESPER, <= 1.6 m) is pass 3.
+17. The deck reaches d -72 (was -70) so its outer edge is world d -33, where the opera's PROMENADE
+    meets it; the canopy also reaches d -72.
+18. Arcades moved from the wings' court faces (only 12 m wide) to the wings' fronts.
+
+### THE PROMENADE (for the opera's builder)
+- The deck's outer edge: local d -72 = **world d -33**, at y L4 (244, walking surface), deck slab
+  2.5 m thick (241.5 .. 244). The deck spans local x -15 .. 15 = world x -240 .. -210.
+- The opening for the 14 m bridge: local x -7 .. 7 = **world x -232 .. -218** (`Plan.promenade_gap()`).
+  The deck rails (pass 5) end in posts at local x +-7; nothing else stands in that opening.
+- The canopy over the deck: underside y 260, front edge also at world d -33, x -253 .. -197.
+
+### THE TRAIN (RESERVATIONS.md, a proposal)
+- Needed in every variant: the low tube (local x +-58, d -7 .. 7, y 78 .. 92, portal rings d -10 ..
+  10, y 75 .. 95 on both side faces) and the low station (x +-36, d -14 .. 14, y 78 .. 108):
+  `Plan.rail_keep()`. Nothing stands there: the two vent ducts (d -43 .. -37 and 21 .. 27) and the
+  dock bay (to y 70) are clear of it; the only clash was the keep-out `dock_clear()`, now split:
+  it ends at y 74 (TUBE_Y0 - 4). No vent duct had to move (the reservation says both are clear;
+  the task text expected one in the tube's mouth: checked against the numbers, none is).
+- Only if the high line is built: the terminus hall inside the base block (x -56 .. 10, d 1 .. 15,
+  y 262 .. 275), its portal in the local-west face (d 5 .. 11, y 262 .. 270), a lift stop at 263.5
+  with a gallery outside that face (x -62 .. -56, d -28 .. 1): `Plan.rail_keep_high()`. Pass 2 keeps
+  that face plain there (the arched panel starts at 276; nothing proud below it).
+
+## Open points (from pass 1; see the pass-2 list at the end)
 - The blade's broad front is still flat from 600 m apart from the channels: pass 2 must carry it
   (window runs in the channels, the head band at L8 - 8, the 2 m step at L6, lighter edges).
 - The wing tops and the base block's side setbacks (x +-46 .. +-56 at 340, 10 m wide) are flat:
