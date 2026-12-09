@@ -24,6 +24,47 @@ Design and every shared number: `club/plan.gd` (DESIGN block at the top). Style 
   front, plain wall): y300 (48,70,79) vs (41,58,67); y420 (42,62,70) vs (35,51,58); y600
   (38,56,63) vs (32,47,53); y800 (33,49,55) vs (28,42,47): 5-12 levels.
 
+## State after pass 2 of 6 (body, side faces, top), 2026-12-10
+
+- Split: `regions/massing.gd` is gone; `regions/foot.gd`, `block.gd`, `top.gd` (listed in
+  `scene.gd` REGIONS) all extend `club/stone.gd` (materials, ALL painted sources, stone colour,
+  cornice shadow, recess darkening, `_edges` / `_fbox` / `_flue`). Seams in `plan.gd` PARTS.
+- FOOT: heavier base so the trunk is not the shaft continued: +-60 to ground + 60, +-58 to
+  ground + 170, buttresses from the base up, a +-58 cap course (L1 - 8 .. L1) under the ledge.
+- BLOCK, one composition a face: front = the gate (unchanged rectangle) + stepped pylons (8 m pier
+  to the loggia sill, a 4 m blade 1.5 m further out to the band's top); local west (world south) =
+  THE BLIND PORTAL, three square-headed steps (40 / 30 / 20 m wide, L3 .. the band), unlit;
+  local east (world north) = the lift slot + THE LIBRARY frame (d 12..30, 258..308) with two dark
+  glass runs, transoms every 7 m, one 20 m stretch dimly lit (`library_lit()`); back = the dock
+  bay + the flue as three flutes (two 1 m grooves). A second base course (6 m, 0.8 proud).
+- TOP: the loggia is deep and DARK: GALLERY lining (DEEP-ish, lit by the glow), the back wall
+  glows only behind the lit openings (all five on the front, the three nearest the corner on the
+  west, `loggia_lit_spans()`) and only LOW (warm over 8 m, dark warm brown by 13.6 m, the upper
+  18 m and the soffit dark); one dark square column (1.8 m) per opening, 2.2 m back. Cornice: a
+  recessed 2.5 m drip course under the slab, a light 1.4 m lip at its top. Roof: the four inward
+  planes, the lantern raised to 8 m on a curb with a lidded top, THE CHIMNEY STACK at the back
+  (22 x 12 m, three flutes, cap; top 414 = cornice + 18, behind the cornice seen from the avenue).
+- Stone: the ramp and teal lean were lowered (QUORUM is the dark one of the row): stone_lift
+  [-0.35, -0.12 at L1, 0.08 at L4, 0.5 under the cornice, 0.6], teal_mix up to 0.3 / 0.36.
+- Door composition, grilles, medallion, rails, lamps, figures, lift, colliders: NOT in pass 2.
+- City views: `C:/code/darkdeco/screenshots/citypass/_data/street/VIEWS_club.md` (sight lines:
+  VALMONT hides the building from MERIDIAN's forecourt, the casino from the Kreuzung place; the
+  one long view is the 45-degree diagonal through the avenue crossing).
+
+- Checks (pass 2, final code): design-scene view set p2c, 18 views, log errors/warnings 0;
+  inside check 0 magenta pixels after the hip-strip fix (p2c had 15 px at the cornice corner, p2d
+  on loggia / top / roof / corner_full: 0; the full 18-view inside run was not repeated after the
+  fix). Lit share: club mid_front 1.47 %, front_full 0.40 % (casino 2.70 / 1.26): the least-lit
+  hero, as the brief asks. City build "[buildings] club" 2453-3003 ms over 7 renders (foot ~70,
+  block 1380-1730, top 940-1100): AT the 3 s limit. Tallest letter: none (no letters yet; the Q
+  medallion is pass 3).
+- Weak / still to do (for the judges and pass 3+): the canyon city view does not read (the
+  avenue only allows a raking view); the "sky" view has towers behind it, not sky; the blind
+  portal and the library read as plain panels at mid range; the faces between the compositions are
+  very plain; the trunk's base is only seen from below L1 (fog); the block's build time (the cell
+  grid has many cuts: merge stone_lift cut_y in block.gd or drop the shadow cuts there to win time).
+- REQUESTS: none (no shared file touched).
+
 ## Decisions taken where the brief was open or had to bend
 
 1. CORNICE 16 m (380..396), not 12: at 12 m the cap vanished at 600 m. Top stays 396.
@@ -68,17 +109,12 @@ Design and every shared number: `club/plan.gd` (DESIGN block at the top). Style 
 - The landing is the court (roofed, 28 wide inside the inner arch). Whether the speeder can fly
   in is untested; fallback: the apron (44 x 8, exactly the minimum). Decide in pass 3 before the
   grille leaves (folded within 1.5 m of the reveals, outside keepouts()["arch_approach"]).
-- The members' door and the glass column are one lit bar (6 x 42 m): split in pass 3.
+- (pass 2) The members' door is now DARK bronze (6 x 12) under a 4 m stone lintel, the lit glass
+  column (6 x 30) above it; pass 3 makes both real (bronze leaves, `b.window` glass).
 
 ## What each later pass must do
 
-- PASS 2 (body and side faces): (minor from the judges) the trunk may get a battered face or a
-  second plinth step if it still reads as the shaft continued. split `massing.gd` into `regions/foot.gd`, `block.gd`, `top.gd`
-  (+ `front.gd` for add-ons); list them in `scene.gd` REGIONS. Calm stone stays calm: ONE
-  composition per face: front = gate + loggia; back = dock + flue (give the flue broad flutes
-  and a blunt head, it is only a plain box now); east = lift slot + ONE pair of library window
-  runs (one dimly lit) near d +20; west = nothing but the loggia return. Maybe a very shallow
-  rusticated base course; no relief repeated on every bay.
+- PASS 2: done (see the pass-2 section above).
 - PASS 3 (entrance and signs): in the gate: the three reveals' fronts, two bronze grille leaves
   24 m tall folded open against the reveals (thin bars, lit from behind), the coffered court
   soffit, the members' door 6 x 12 and the glass column 6 x 30 as real glass (`b.window`), the
