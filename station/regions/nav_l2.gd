@@ -47,6 +47,10 @@ func _terrace() -> void:
 	_seg(Vector2(xa + t * 0.5, bw), Vector2(xa + t * 0.5, oc), RAIL_H, t)
 	_seg(Vector2(xa + t * 0.5, oc), Vector2(xb - t * 0.5, oc), RAIL_H, t)
 	_seg(Vector2(xb - t * 0.5, oc), Vector2(xb - t * 0.5, be), RAIL_H, t)
+	# the lantern's plinth
+	var lx: float = S.TERRACE_LANTERN[0]
+	var lo: float = S.TERRACE_LANTERN[1]
+	_wall_box(lx - 0.55, lx + 0.55, lo - 0.55, lo + 0.55, FURN_H)
 	# the walls behind it: the tower's front (the lift's slot mouth included), the notch's core
 	# wall, the pylon (from the colonnade's inner face to its front)
 	var tx := S.TOWER_X
@@ -112,15 +116,17 @@ func _fittings() -> void:
 	_wall_box(kx - hw - 0.3, kx + hw + 0.35, -(kd + hd + 0.35), -(kd - hd - 0.2), 3.0)
 
 
-## The lift's L4 door frame stands proud of the tower's front on the plaza: block its jambs.
+## The lift's door frames stand proud of the tower's front (on the plaza at L4, on the terrace at
+## L2): block their jambs.
 func _l4_frame() -> void:
 	var y_keep := ys
-	ys = S.store_y()
 	var face := S.lift_face_o()
 	var fr: Array = S.LIFT_FRAME[S.LIFT_FRAME.size() - 1]
 	var inner: Array = S.LIFT_FRAME[0]
-	for sx in [-1.0, 1.0]:
-		var a: float = S.LIFT_X + sx * float(inner[0])
-		var e: float = S.LIFT_X + sx * float(fr[1])
-		_wall_box(minf(a, e), maxf(a, e), face, face + float(inner[2]), WALL_H)
+	for yy in [S.plat_y(), S.store_y()]:
+		ys = yy
+		for sx in [-1.0, 1.0]:
+			var a: float = S.LIFT_X + sx * float(inner[0])
+			var e: float = S.LIFT_X + sx * float(fr[1])
+			_wall_box(minf(a, e), maxf(a, e), face, face + float(inner[2]), WALL_H)
 	ys = y_keep
