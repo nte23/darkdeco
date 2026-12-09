@@ -57,6 +57,48 @@ The views are in `tools/views.py` (full views, mid_front, top, foot, down, up, a
 - The east panel is now a real 2 m recess (sill at the pier plane under L3, head = the head band).
 - Frames: screenshots/exchange_work/views/m3_*.png (m2 kept as the judged state). 0 magenta, 0 log errors.
 
+## Pass 2 (body, side faces, top), 2026-12-10
+- SPLIT: `regions/massing.gd` is gone. scene.gd REGIONS = env, block, front, lid. Shared helpers live in
+  `exchange/solid.gd` (box, box_c, frustum, prism, wedge_south, edge posts, stone colours, lit_run); every
+  part extends it. Seams and keep-outs are in plan.gd's PARTS AND SEAMS.
+- LETTERS (owner's rule): BOURSE 10 m (LID_LETTER) on the attic's SOUTH and WEST faces only. The 9 m
+  lintel BOURSE and the east face's vertical column of 11 m letters are removed. Tallest letter now: 10 m.
+  Pass 3 may add one small BOURSE (<= 1.6 m) at the door. PANEL_LETTER / PANEL_GAP / PANEL_LETTER_RAISE /
+  LINTEL_* in plan.gd are now unused (kept for now; remove them in pass 6).
+- WEST (block.gd `_west`): a channel d +-9, 4 m deep, from L3 to 400, with three 4 m glass runs and two
+  3 m fins, and a spandrel 8 m tall at L5. One lit group (three stretches high on the upper lengths at
+  330..384, one dim lower). The falloff goes on the channel back and the fin sides (solid.gd `lit_run`).
+- EAST (`_east`): the panel d +-10 is sunk 2 m, then a niche d +-5 sunk 2.5 m more. In it one glass slit
+  d +-1.6, with a lit stretch at 336..376 and a dim one at 262..276. No letters.
+- NORTH (`_north`): the ducts carry collars (r 2.5, 2 m tall) every 40 m and end in a collector box
+  (x +-13, 16 m tall, on a dark 2 m drip band) under the head band.
+- LID (lid.gd): the skirt has standing seams (5 on the north and south faces, 4 on the east and west).
+  The attic's top is now a low HIPPED ROOF (ridge 12 m above the eaves, x +-10), with seams and ONE
+  ridge vent (x +-16, 7 m tall + a 1.2 m cap). The letters' falloff is an opaque vertex-coloured skin
+  6 cm in front of the attic face (in-plane falloff, reach 4 m). The first try used alpha overlays,
+  which read as a brown panel in the city fog, so they were replaced.
+- DOCK (front.gd `_dock`): ONE heavy sloped corbel on the axis (x +-10, 34 m drop, runs 4 m into the
+  wall) replaces the two stepped legs. The office ledge's two corbels are now sloped wedges too.
+- Checks: 14 design views, log errors/warnings 0; inside check 0 magenta on all 14. Build time in the
+  open world 166-183 ms (5 renders). Lit share: mid_front 0.19 %, front_full 0.37 % (casino 2.70 % /
+  1.26 %). That is far below the casino: the front carries only the board until pass 3 lights the door,
+  its glass column and the dock lamps.
+- City views: `screenshots/citypass/_data/street/VIEWS_exchange.md` (main checkout). BEFORE frames:
+  `screenshots/exchange_work/city/b_*.png`; after this pass: `a_*.png`.
+
+## What pass 3 must know
+- The front's lit share has to come up (door, glass column 10 x 14, lamp pylons, kiosk). Do not add
+  windows to the front to fix it.
+- The door view (dock tip) is filled by the recess; give the portal its reveals and light, and re-aim
+  the pose if needed.
+- The corbel reads as a blade from the side (landing view). If it stays weak, make it broader or give it
+  a vertical nose before the slope.
+- From the east the attic carries no name (that is the rule). If the owner misses it there, raise it
+  with him; it is not a fix to make on our own.
+
+## REQUESTS (shared files)
+- None.
+
 ## Minor points for the later passes (from the judges)
 - The full views still read tall (908 m from the ground, 480 above L1). The outline now changes only
   at the top (notch, rim, skirt, attic). Compare against THE QUORUM and ESTREL once installed with

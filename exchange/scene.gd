@@ -1,16 +1,15 @@
 extends RefCounted
-## Scene "blank": ONE EMPTY BUILDING at the open world's scale, the starting point for a new
-## building (copy this folder; docs/BUILDING_GUIDE.md). Plan (shared dimensions): blank/plan.gd.
+## Scene "exchange": BOURSE, the stock exchange (lot G3 in the open world, front south).
+## Plan (shared dimensions, DESIGN, parts and seams): exchange/plan.gd; pass notes: exchange/NOTES.md.
 ## Under the tower scene's red sky with no fog on the geometry; flown with blank/fly_cam.gd.
-## Regions: env (sky and backdrop only; the open world skips it) + the building's parts. The empty
-## building is one region, "massing"; after the split list the part files here instead, e.g.
-## ["env", "foot", "body", "front", "top"]. A listed file that does not exist yet is skipped
-## silently by scripts/world.gd, so you may list the parts before they are written.
+## Regions: env (sky and backdrop only; the open world skips it) + the parts: block (ground .. L6,
+## all but the front's carved pieces), front (the south face's recess, board, jambs, dock), lid
+## (L6 .. the ridge vent). Shared helpers: exchange/solid.gd (not a region).
 
 const TITLE := "EXCHANGE"
 
 const REGION_DIR := "res://exchange/regions/"
-const REGIONS := ["env", "massing"]
+const REGIONS := ["env", "block", "front", "lid"]
 const OPTIONAL_REGIONS := []
 
 const LOOK := "res://tower/look_params.gd"   ## the tower scene's fog-free look and red sky

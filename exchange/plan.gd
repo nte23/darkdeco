@@ -28,7 +28,9 @@ extends RefCounted
 ##                              front recess (L4 + 70 .. L4 + 126) with three dot-matrix lines of
 ##                              quotes, 4 m tall, 16 m apart (moving later: an actor from
 ##                              press/actors/ticker.gd); under 15 % of the dots lit. The only screen.
-##                            2 THE LID: BOURSE in 12 m lit capitals on all four attic faces.
+##                            2 THE LID: BOURSE in 10 m lit capitals on the attic's SOUTH (front) and
+##                              WEST faces only (owner's letters rule: once large, front and west),
+##                              a low hipped roof with standing seams and one ridge vent on the attic.
 ##                            3 THE FOUR CORNER PYLONS, full height, each parted from the box by
 ##                              its dark reveals (the brief's "one dark slot" per pylon became the
 ##                              reveals: fewer, stronger verticals).
@@ -37,16 +39,18 @@ extends RefCounted
 ##   human-scale places ..... THE RICH DOOR, L4, south (street) face: a 64 m wide RECESS (back
 ##                              wall at d -44, 10 m behind the wall plane; L4 .. L6 - 12) between
 ##                              two broad full-height JAMB PIERS (x +-(32 .. 44.5)); at its back a
-##                              SQUARE-HEADED portal 26 x 40 (four stepped reveals later), BOURSE in
-##                              9 m letters on the lintel above it, a lit glass column 10 x 14 m above
+##                              SQUARE-HEADED portal 26 x 40 (four stepped reveals later), a small
+##                              BOURSE (letters <= 1.6 m) at the door (pass 3; the 9 m lintel letters
+##                              of pass 1 went), a lit glass column 10 x 14 m above
 ##                              the lintel running up into the board's frame, two 20 m lamp pylons
 ##                              at the recess edges. Square on purpose: the row's other doors are arches.
 ##                            THE BROKERS' APRON, L4, south: a walk 89 x 8 m along the front at L4
 ##                              (x +-44.5, d -62 .. -54), joining the recess floor, the dock and the
 ##                              lift's L4 stop at the east jamb. Rails on its open edge (nav pass).
 ##                            THE LANDING, L4, south: the BROKERS' DOCK off the apron's middle into
-##                              the main canyon (to d -70), 32 m wide, 5 m deck edge, on two broad
-##                              stepped corbels; a clear 18 x 10 m car bay on the axis.
+##                              the main canyon (to d -70), 32 m wide, 5 m deck edge, on ONE heavy
+##                              sloped corbel on the axis (x +-10, 34 m drop); a clear 18 x 10 m car
+##                              bay on the axis.
 ##                            THE L2 DOOR, south: the TELEGRAPH AND TUBE OFFICE, a public counter in
 ##                              a 24 x 20 m framed opening (lit shopfront 16 x 8, TELEGRAMS 3 m,
 ##                              doorway, awning) on a railed LEDGE (x -12 .. 44.5, 8 m out) that
@@ -64,15 +68,19 @@ extends RefCounted
 ##                              with two buttress piers per face under the main piers, the pylons
 ##                              running on sheer: dark, plain, heavy, into the haze.
 ##   side faces ............. ONE composition each, calm stone between:
-##                              west (toward THE COURIER): one group of three tall window runs
-##                                between the two west piers (west_windows_rect(), pass 2);
-##                              east: a tall recessed PANEL 20 m wide between two piers carrying
-##                                BOURSE as a vertical column of 11 m letters (east_panel_rect());
-##                              north: the duct bundle over the tube works (north_bundle_rect()).
-##   what is lit ............ the board's dots, the lettered attic (four faces), the lintel letters,
-##                              the portal and its glass column, the dock's kiosk and lamps, the
-##                              telegraph office, the tube-works louvre and lamp, the east column,
-##                              the lift cab; one lit group in the west windows. Pylons and the
+##                              west (toward THE COURIER and the start): THE TRADING-FLOOR
+##                                WINDOWS, one 4 m deep channel d +-9 between the west piers, L3 ..
+##                                the head band, three 4 m glass runs parted by two 3 m fins and a
+##                                spandrel at L5; one lit group high (west_windows_rect());
+##                              east: THE STEPPED NICHE, the panel d +-10 sunk 2 m, a second step
+##                                d +-5 sunk 2.5 m more, ONE tall slit of glass in its back with
+##                                one lit stretch high (east_panel_rect()); no letters;
+##                              north: the duct bundle over the tube works, collars every 40 m,
+##                                ending in a collector box under the head band (north_bundle_rect()).
+##   what is lit ............ the board's dots, the lettered attic (south and west), the portal and
+##                              its glass column, the dock's kiosk and lamps, the telegraph office,
+##                              the tube-works louvre and lamp, the lift cab; one lit group in the
+##                              west windows, the east slit's two stretches. Pylons and the
 ##                              body: dark painted stone. Lit share about the casino's (mid_front
 ##                              2.71 %, front_full 1.27 %).
 ##   rejected here .......... a clock (THE COURIER's), a ticker band round the top or body (the
@@ -80,16 +88,22 @@ extends RefCounted
 ##                              finial, pylon heads standing up as teeth, an oversailing cornice
 ##                              (THE QUORUM's), a free-standing lift head or any box on the skirt.
 ##
-## PARTS AND SEAMS (pass 1 is ONE file, regions/massing.gd, with one marked section per part;
-## split later and list the files in scene.gd REGIONS):
+## PARTS AND SEAMS (pass 2 split the massing; scene.gd REGIONS = env, block, front, lid; shared
+## helpers in exchange/solid.gd, which every part extends):
 ##   block (regions/block.gd)  ground_y() .. block_y1(): trunk, base course, core, reveals, pylons,
-##                             piers, side compositions, ducts, tube works, office, lift slot
-##   front (regions/front.gd)  add-ons on the front: portal reveals, lintel letters, glass column,
-##                             board frame and field, lamp pylons, apron, dock, kiosk
-##   lid   (regions/lid.gd)    block_y1() .. attic_y1(): joint, rim, skirt, attic, letters
-##   nav   (regions/nav.gd)    walkable floors and their rails: apron + dock, office ledge, works deck
-##   actor (actors/board.gd)   the three moving lines of THE BOARD
-##   actor (actors/lift.gd)    the lift (extends openworld/lift/lift.gd) with lift_spec()
+##                             piers, head band, the west channel, the east niche, the north works,
+##                             hood, deck, keel and duct bundle. Everything but the front's carved
+##                             pieces (x +-44.5, d < -FRONT_BACK).
+##   front (regions/front.gd)  works_y() .. block_y1() on the south face between the jambs' outer
+##                             edges: office opening and ledge, recess, portal, jambs + lift slot,
+##                             THE BOARD; the apron and the brokers' dock on its one corbel; kerbs.
+##                             Pass 3 adds the door, glass column, lamp pylons, dock furniture.
+##   lid   (regions/lid.gd)    block_y1() .. the ridge vent (480 + 12 + 8.2): joint, rim, skirt +
+##                             seams, attic + letters + their painted falloff, hipped roof + seams,
+##                             ridge vent.
+##   nav   (regions/nav.gd)    later: walkable floors and their rails (apron + dock, office ledge, works deck)
+##   actor (actors/board.gd)   later: the three moving lines of THE BOARD
+##   actor (actors/lift.gd)    later: the lift (extends openworld/lift/lift.gd) with lift_spec()
 ## Seam: block_y1() (412, block | lid). Each part closes its own top and bottom.
 ## Face keep-outs (x or d range, y range) for every later pass: entry_clear(), lift_clear(),
 ## office_clear(), west_windows_rect(), east_panel_rect(), north_bundle_rect(). Nothing else may be
@@ -149,7 +163,7 @@ const HALF_RIM := 59.0
 const SKIRT_H := 20.0          ## ... the steep DEEP skirt from the rim up to the attic ...
 const ATTIC_HX := 42.0         ## ... and the attic block to layer_y(ATTIC_LAYER)
 const ATTIC_HD := 36.0
-const LID_LETTER := 12.0       ## BOURSE on the four attic faces
+const LID_LETTER := 10.0       ## BOURSE on the attic's SOUTH and WEST faces only (owner: <= 10 m)
 
 ## THE RICH DOOR (front, south), measured from entry_y().
 const RECESS_HW := 32.0        ## = JAMB_X0
