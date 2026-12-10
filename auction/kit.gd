@@ -131,7 +131,7 @@ func _col(p: Vector3, n: Vector3, kind: String) -> Color:
 			c = Plan.DEEP.lerp(Plan.WALL, 0.4)
 		"joint":
 			# (gate fix round 1) the paving joints: a lighter slate line on the landing
-			c = Plan.DEEP.lerp(Plan.PIER, 0.65)
+			c = Plan.DEEP.lerp(Plan.PIER, 0.78)    ## (fix round 2: 0.65 -> 0.78)
 		"rib":
 			# the lead roofs' hips and standing seams: their sloped sides a lead-grey step above DEEP
 			c = Plan.DEEP if n.y > 0.9 else Plan.DEEP.lerp(Plan.stone_col(Plan.PIER, p, Vector3(n.x, 0, n.z).normalized()), 0.55)

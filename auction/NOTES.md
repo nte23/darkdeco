@@ -355,6 +355,50 @@ Judges' frames: screenshots/auction_work/judge5/; mine: screenshots/auction_work
 - Lit share mid_front 2.86 % vs the casino's 2.70 %.
 - The world-south face can only be seen grazing (see SIDE POSE above).
 
+## Pass-5 gate, fix round 2 (2026-12-10)
+The judges' frames (judge5/, 05:00-05:26) predate fix round 1 (commit aaa9578, 06:29): their landing,
+stone-paint, lantern, vitrine, figure and lid findings were already worked in round 1. I re-rendered every
+named view (city r5_*, r6_*) and checked each finding against the current build; what still showed is fixed here.
+- LANDING (major): still read as one dark slab from 25 m (floor #0f181d from 6 m on, the round-1 joints only
+  ~+10). Now laid slabs: CROSS JOINTS every JOINT_CROSS 3 m across the landing, JOINT_W 0.06 -> 0.08, the
+  joint stone DEEP lerp PIER 0.65 -> 0.78. No light added; the floor between the bollard pools stays slate.
+- STONE PAINT (majors): checked in r5_far: the front plane #3a5460 against the chamfer #2a3e47 (a step of
+  ~16), the box lighter high (#2d414b at the cornice line -> #2a3d47 lower), edge strips visible: round 1's
+  paint holds; the stem below the box is fog-driven. No further change.
+- GRILLE (minors): every bar now runs the full field height, over the stepped head too: one bronze screen
+  before one stepped light, no slots capped at their own heights (the organ pipes are gone in r5_door25).
+- LANTERN (minors): the four diagonal faces' glass at intensity 0.22 (the four main faces 0.74): four tall lit
+  faces between dark ones, no lit ring. Lit share mid_front 2.86 -> 1.69 %, front_full 0.72 -> 0.48 %.
+- AMPERSAND (minor): redrawn (AMP): an open top loop (its counter shows at 1.2 m), a down stroke into an open
+  bowl, a straight leg, a short tail; was a closed pinhole loop.
+- EASEL (found here): MIDNIGHT ran past the 1.6 m board under the left leg: EASEL_W 2.0, legs at the
+  board's edges (nav follows EASEL_W).
+- Lore at the door, unchanged: THE SALE EASEL says the house sells at midnight and tonight's lot is 14 (the
+  sapphire the detective has come for); THE DOOR VITRINES, one jewel on a dark bust per case, say a court
+  jeweller shows one piece to the street, never a shop window of stock.
+
+## Fix round 2 numbers
+- City frames r5_* (door25, door, door2, far, plaza, side, canyon, top), r6_* (door, door12) and r7_door
+  (after the easel legs moved), other five off: 0 ERROR lines in all 11 logs. Build 774, 774, 783, 792, 794,
+  804, 813, 824, 841, 865, 869 ms: median 804 ms. (r5_* and r6_* predate the easel fix.)
+- Design views f2: 0 log errors/warnings, inside check 0 magenta pixels in all 12 inside views.
+- Walk: routes/landing_door.txt WALK PASS, 28 waypoints, 0 falls (fix1/walk_r2.log); push tests not re-run
+  (no open edge changed; the easel stands on the threshold, not an edge).
+- Door leaves 4.2 m in code; in r7_door the open leaf spans ~225 px against a ~102 px (1.8 m) figure,
+  about 4.0 m (the figure stands a little nearer the camera). Letters: ESTREL 2.2 m, "& CIE" 1.2 m (door
+  plate, front, the only name); easel LOT 14 0.39 m, TONIGHT / MIDNIGHT 0.28 m (threshold).
+- Light samples (positions by eye): r6_door12 floor threshold #95653b, ~4 m #533c2a, ~7 m #36302f, ~10 m
+  #1a1c1e; wall at the jamb #413226, beyond #162127 / #22262a. r5_door25 floor 6-25 m #10181e .. #0f181d
+  between lighter joint lines; walls #192328 .. #212629. Casino tower_door: wall #10181d .. #efa853, floor
+  #121518 .. #4d3929 (warm across the frame).
+- Lit share: mid_front 1.69 % (4297 px), front_full 0.48 % (casino 2.70 / 1.26).
+
+## Minors still open after fix round 2
+- The world-south face can only be seen grazing (THE COURIER stands 14-20 m off it): no square-on pose exists.
+- The lid top 365.5 m against the brief's 356: for the session lead to confirm.
+- The stem below the box is fog-flat from the far view (as the casino's lower canyon walls).
+- The landing joints are a regular slab grid: if the owner reads it as a "grid", drop the cross joints.
+
 ## REQUESTS (shared files)
 - None in pass 2.
 - None in the gate fix round.

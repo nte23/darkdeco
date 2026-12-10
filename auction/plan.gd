@@ -322,7 +322,7 @@ const CASE_CAP := 0.35         ## bronze cap
 ## (pass 5) THE SALE EASEL at the door (lore): a bronze easel with tonight's sale on a dark board
 ## (letters EASEL_LETTER, far under the 1.2 m plate limit): [x, d] at entry_y(), on the threshold
 const EASEL := [5.9, -38.6]
-const EASEL_W := 1.6
+const EASEL_W := 2.0            ## (fix round 2: 1.6 -> 2.0, MIDNIGHT overran the board under the left leg)
 const EASEL_LETTER := 0.28
 const NEWEL_W := 1.4           ## the car opening's two newels (with marker lamps)
 const NEWEL_H := 1.9
@@ -441,7 +441,8 @@ const FIG_SHADOW := 3.0
 ## pool on the paving (BOLLARD_POOL m), so the floor reads without a warm wash; a bronze hand rail on
 ## every terrace parapet (RAIL_UP above the stone)
 const JOINT_X := [1.5, 3.0, 4.5, 6.0, 7.5, 9.0, 10.5]
-const JOINT_W := 0.06
+const JOINT_W := 0.08          ## (fix round 2: 0.06 -> 0.08, the joints read from 25 m)
+const JOINT_CROSS := 3.0       ## (fix round 2) cross joints across the landing every this many m
 const BOLLARD_X := 8.7
 const BOLLARD_D := [-53.2, -48.6, -44.0]
 const BOLLARD_W := 0.5

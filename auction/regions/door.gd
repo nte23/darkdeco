@@ -36,12 +36,14 @@ const LEAF_OPEN := 65.0        ## degrees the leaves stand open (outward)
 const LEAF_T := 0.3
 const ROD_W := 0.26
 ## the ampersand on the letters' grid (height 1; press/letters.gd primitive format)
-const AMP := [0.66,
-	["a", 0.25, 0.77, 0.15, 0.2, -60.0, 240.0],
-	["l", 0.325, 0.587, 0.07, 0.36],
-	["a", 0.26, 0.25, 0.24, 0.25, 150.0, 380.0],
-	["l", 0.175, 0.587, 0.62, 0.0],
-	["l", 0.49, 0.335, 0.66, 0.335]]
+## (pass-5 fix round 2) redrawn: an open top loop (its counter reads at 1.2 m), a down stroke into an
+## open bowl, one straight leg to the foot, a short tail; was a closed pinhole loop
+const AMP := [0.74,
+	["a", 0.27, 0.77, 0.2, 0.21, -50.0, 230.0],
+	["l", 0.399, 0.609, 0.11, 0.39],
+	["a", 0.31, 0.26, 0.27, 0.25, 145.0, 380.0],
+	["l", 0.141, 0.609, 0.74, 0.0],
+	["l", 0.56, 0.345, 0.74, 0.43]]
 
 var ey := 0.0
 var zb := 0.0                  ## the door plane (world z = -d)
@@ -160,11 +162,9 @@ func _grille() -> void:
 	var nb := Plan.GRILLE_BARS
 	for i in nb:
 		var x := lerpf(-ow, ow, (float(i) + 0.5) / float(nb))
-		var bt := gy1
-		for st2 in steps:
-			if absf(x) < float(st2[0]) - 0.01:
-				bt = ey + float(st2[1])
-		box(x - bw, x + bw, fy, bt, -(zf + 0.18), -(zw + 0.02), sh("bronze"))
+		# (pass-5 fix round 2) every bar runs the field's full height, over the stepped head too: one
+		# bronze screen in front of one light, not slots capped at their own heights (organ pipes)
+		box(x - bw, x + bw, fy, gy1, -(zf + 0.18), -(zw + 0.02), sh("bronze"))
 	# a stone bead round the bronze field (it frames the field off the reveal's back wall)
 	var sb := sh("reveal")
 	box(-hw - 0.25, hw + 0.25, gy0 - 0.25, gy0, -(zf + 0.1), -zb, sb)
@@ -358,7 +358,7 @@ func _easel() -> void:
 	var yt := ey + 2.55
 	# two front legs and a back leg (slanted rods), a ledge for the board
 	for sx in [-1.0, 1.0]:
-		beam(Vector3(x + sx * (hw - 0.15), ey, -(d - 0.15)), Vector3(x + sx * (hw - 0.35), yt + 0.15, -(d + 0.12)), 0.08, bz)
+		beam(Vector3(x + sx * (hw + 0.06), ey, -(d - 0.15)), Vector3(x + sx * (hw - 0.02), yt + 0.15, -(d + 0.12)), 0.08, bz)   # (fix round 2) at the board's edges, clear of the letters
 	beam(Vector3(x, ey, -(d + 0.75)), Vector3(x, yt, -(d + 0.18)), 0.08, bz)
 	box(x - hw, x + hw, yb - 0.08, yb, d - 0.12, d + 0.04, bz)
 	# the board: dark, a thin bronze frame, tilted back a little (kept vertical: a flat face)
@@ -478,6 +478,13 @@ func _joints() -> void:
 					rect(o, fx, fz, x - hw, x + hw, z1 - Plan.REVEAL, z1, UP, sh("joint"))
 	# the frame's front edge: one lighter stone line across the paving (the threshold's step)
 	rect(o, fx, fz, -float(Plan.PLANTER[0]), float(Plan.PLANTER[0]), -Plan.BODY_D0 + 0.05, -Plan.BODY_D0 + 0.35, UP, sh("joint"))
+	# (pass-5 fix round 2) cross joints every JOINT_CROSS m: the landing reads as laid slabs in
+	# perspective from eye height, not one dark slab (no light added)
+	var xw := float(Plan.PLANTER[0]) - 0.1
+	var z := -Plan.BODY_D0 + Plan.JOINT_CROSS
+	while z < zp - 0.6:
+		rect(o, fx, fz, -xw, xw, z - hw, z + hw, UP, sh("joint"))
+		z += Plan.JOINT_CROSS
 
 
 ## (pass-5 gate fix round 1) A low marker BOLLARD beside the landing: a stone post, a small lamp
