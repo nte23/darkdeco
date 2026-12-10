@@ -33,6 +33,20 @@ extends RefCounted
 ##                            terrace; the car bay is 13 x 8 (x 9.5 .. 22.5). THE PROMENADE
 ##                            (promenade.gd) to the hotel's deck edge d PROM_D1. Walk colliders: nav.gd.
 ##                            Figures: actors/entry_people.gd (front.gd FIGURES).
+##   pass 5 ................. THE PUBLIC FACE: door LEAVES 4.4 m (LEAF_H; were 9.5) under a bronze
+##                            transom, push rails at 1.05 m, a glass column with two bars up to the
+##                            sunburst fan (FAN_FROM .. FAN_TOP); the porch takes only the near sources
+##                            (part.gd srcs_porch: doors, lamps, box office, lift, a weak marquee edge):
+##                            pools fan out of the three doors and die within ~10-12 m, the door screen
+##                            stays slate; coffers lit only over the open doors; the arch glass over
+##                            the marquee is ONE WARM DEPTH (glass_col(y, x): hot low on the axis, dark
+##                            by L4 + 56 and toward the jambs, the bars warm-edged there); the FLY TOWER
+##                            has broad piers between dark channels on every face (FLY_PIERS_SN / _EW)
+##                            under a 14 m head band 2.2 m proud; APOLLO lowers the arm and holds a
+##                            KITHARA upright at his left side, a cloak falls to the plinth; a stronger
+##                            stone height ramp and wider, lighter corner strips; the bench stands
+##                            against the south rail (off the west path); LORE: a DOORMAN at the middle
+##                            door, a SOLD OUT / TUTTO ESAURITO easel at the box office (EASEL).
 ##   signature features ..... 1 the GREAT ARCH: clear 72 m wide, L4 .. 384, round head, three nested
 ##                              4 m reveals (outer frame 96 m), filled with clean glass, only the
 ##                              LOWER THIRD lit (brightest at the bottom); the reveals take the light.
@@ -42,8 +56,9 @@ extends RefCounted
 ##                              lit slit 4 x 50 m on its south face right under the statue (axis:
 ##                              arch, marquee, drum, slit, statue); on its roof the winch house and
 ##                              two smoke hatches.
-##                            4 APOLLO raising his right arm, a lyre in the left: 32 m on a 6 m
-##                              plinth on the fly tower's front parapet, bronze-dark, rim-lit.
+##                            4 APOLLO (pass 5: the arm lowered) holding a kithara upright at his left
+##                              side, a cloak to the plinth: 35 m on a 6 m plinth on the fly tower's
+##                              front parapet, bronze-dark, rim-lit.
 ##   human-scale places ..... THE RICH DOOR, south, L4: seven glass doors 6 x 12 m in the arch's foot
 ##                              under the marquee (pass 3), inside the giant arch.
 ##                            THE CARRIAGE TERRACE, south, L4: 48 x 12 m, cantilevered into the main
@@ -570,7 +585,9 @@ static func keepouts() -> Dictionary:
 ## The stone's lean toward the haze teal with height (as press/regions/body.gd), a soft ramp
 ## [y, amount]: dark in the trunk, a mid teal at the screen, lightest at the fly tower's top.
 static func teal_ramp() -> Array:
-	return [[ground_y(), 0.0], [layer_y(0), 0.1], [door_y(), 0.22], [fly_top_y(), 0.5]]
+	# pass 5 (stone and side faces, beside the casino): a stronger height gradient, darker low and
+	# fog-lighter high (was 0 / 0.1 / 0.22 / 0.5)
+	return [[ground_y(), 0.0], [layer_y(0), 0.06], [door_y(), 0.16], [screen_top_y(), 0.36], [fly_top_y(), 0.56]]
 
 
 ## The unlit stone at point p with outward normal n for a base colour (WALL / WALL_X / PIER):

@@ -5,6 +5,77 @@ constant or function there. The brief this follows is `screenshots/citypass/_dat
 (outside the repo, in the main checkout) and the row bible `BIBLE.md` next to it. Read
 `.agents/skills/darkdeco-style/SKILL.md` and `docs/BUILDING_GUIDE.md` before any pass.
 
+## Pass 5 of 6: the public face brought toward the casino's level, 2026-12-10
+
+Done (code: front.gd, part.gd, plan.gd, nav.gd; DESIGN block "pass 5"):
+- DOOR SCALE: every door leaf is Plan.LEAF_H = 4.4 m (were 9.5 m: about four figures). Open doors:
+  two leaves (centre mullion), a push rail across each at 1.05 m, a bronze transom bar 0.5 m, a
+  glass column with two slim bars up to the fan's transom at L4 + 9.5, the sunburst fan above (the
+  door's one motif, unchanged). Shut doors: 4.4 m leaves with a dim seam, a transom bar, push rails,
+  dark glass above. Measured in the city eye-height frame (p5/c2_eye.png): the leaf is 133 px at
+  30.6 px/m = 4.35 m, about 2.4 figure heights (a figure 61 px at its own depth).
+- LIGHT AT EYE HEIGHT: the porch (under the marquee, on the terrace and arms) takes only the near
+  sources (part.gd srcs_porch: the three doors at leaf height with reach 3.4, the lamps, the box
+  office, the lift, the marquee edge now 0.35 / reach 4.5): the arch light 30 m up and the old
+  marquee edge (0.8 / reach 12) painted the whole porch and the door screen one even orange.
+  The painted pools are narrower and die within ~10 m; the coffers glow only over the open doors.
+  Samples (city eye frame, floor in front of door +1; wall on the door screen at L4 + 2): see the
+  table below.
+- THE ARCH GLASS: over the marquee ONE WARM DEPTH (Plan.glass_col(y, x)): hot right over the
+  marquee on the axis, LIT_LOW by L4 + 46, dark by L4 + 56, darker toward the jambs; the bars there
+  are warm-edged (bar_col), so no row of tall lit panes. Lit share mid_front 3.19 % (was 2.36),
+  front_full 0.77 % (was 0.52); casino 2.70 / 1.26.
+- THE FLY TOWER: each face a composition of broad piers 1.4 m proud between 3 m channels whose
+  backs are painted dark (channel_col), N from L4, E / W from under the wings' slope, S from under
+  the drum lid (the slit in the middle, the piers take its glow); a heavy blunt head band 14 m,
+  2.2 m proud (slit now 465 .. 502). No setbacks, no lit band.
+- APOLLO: the raised arm is gone. A robed mass with a CLOAK falling from the shoulders to the plinth,
+  a head 5.4 x 6.5 m, and a KITHARA 11 x 19 m held upright against his left side, its plane facing
+  south (its U and the sky through it show from the south beside the body; from the east it lies
+  edge-on inside his outline); the right forearm crosses to the strings. Design views apollo_s4 /
+  apollo_e (400 m) and the city 'head' frame: a robed figure with a lyre from the south, a robed
+  figure from the east; no fingers.
+- STONE: a stronger height ramp (teal_ramp 0 / 0.06 / 0.16 / 0.36 at L6 / 0.56 at the fly top) and
+  wider, lighter corner strips (EDGE_W 1.2, EDGE_MIX 0.55). A small change in the city frames.
+- THE BENCH moved against the terrace's south rail (x -15.5 .. -11, d -69.5 .. -68.3): the walk
+  terrace -> west arm -> box office passes (walk check).
+- LORE at the door (letters under 1.2 m, figures from the rig only):
+  - THE DOORMAN, a rig figure on the post beside the middle door: the Orpheon is a subscribers'
+    house with a guarded door (and he gives the leaves their scale).
+  - THE EASEL at the box office on the west arm: SOLD OUT (0.36 m) / TUTTO ESAURITO (0.2 m): first
+    nights here sell out; the street comes for the boxes, not the music.
+- THE PROMENADE with the hotel on (city frame p5/c1_prom.png): both rails run to the hotel deck's
+  stone posts at its edge, no gap seen; walked to world d -31.5 (hotel off in the walk run).
+- The screen's parapet and slate roof seen from above the front (p5/c1_roof.png): a calm pitched
+  slope between the parapet and the drum's segmented lid, no black band.
+
+LETTERS (all on the south face): ORPHEON 9 m (marquee, the one large name); the dot line 2.9 m
+(7 dots x 0.42, a programme line, not a name); LIFT 1.0 m (east portal); BOX OFFICE 0.9 m (west
+portal); SOLD OUT 0.36 m and TUTTO ESAURITO 0.2 m (easel, west arm). No small ORPHEON at the door.
+
+LIGHT SAMPLES (sRGB):
+| from the door | floor, ORPHEON before | floor, ORPHEON after | wall, after | casino floor | casino wall |
+|---|---|---|---|---|---|
+| 2 m | #f4a95e | #f4a95e | #191f24 (post by the door) | #735135 | #9c6e47 (lit pier) |
+| 6 m | #c68446 | #966537 | #172128 | #664933 | #0c1317 |
+| 12 m | #6a472b | #402d22 | #19242b | #5d4432 | #11191d |
+| 20 m | #533a28 | #241f1d | #1c272e | #5a4331 | #11181e |
+| 30 m | (n/a) | #161c1f (eyefar) | #2f3d45 (arch foot) | (n/a) | #765842 (lit pier) |
+Wall before (before_eye, 2 m from the door): #3c312b. Casino positions are estimated by eye in
+tower_door.png (no pose known); its floor stays a warm brown to the frame's foot.
+
+Checks: see the report of this pass (design views, inside check, lit share, build time, walk).
+
+Still weak / not done in pass 5:
+- mid_front lit share 3.19 % is above the casino's 2.70 (the warm depth over the marquee); the far
+  read front_full 0.77 % is still below the casino's 1.26.
+- The side faces changed only in paint (gradient, edges): the screen's side face is still one big
+  calm plane with one run; no new big form there.
+- The floor at 12 m (the marquee's front edge) still carries some warmth (#402d22).
+- The doorman stands with his back to the light, his rim is faint.
+- The easel stands in the terrace_arms keep-out (3.4 m of the 5 m arm stay free).
+- No BEFORE frame of the far-back door view (c2_eyefar) exists; BEFORE | AFTER is the eye-height pair.
+
 ## Fix round after the public-face gate (passes 2 + 3 judged in the city), 2026-12-10
 
 Fixed at the cause:
@@ -338,6 +409,7 @@ west end of the main canyon, so the opera stands against the casino, not the sky
 
 ## REQUESTS (shared files)
 
+- none in pass 5.
 - none in pass 2.
 - none in pass 3. (For the hotel builder, not a shared file: the promenade meets the deck edge at
   world d -33 with rails at world x -231.85 / -218.15; the hotel deck needs its own walk collider,

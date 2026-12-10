@@ -18,9 +18,9 @@ const Letters = preload("res://press/letters.gd")
 const Kit = preload("res://openworld/gen/kit.gd")
 const Paint = preload("res://tower/paint.gd")
 
-const EDGE_W := 0.9          ## the lighter corner strips: width on each face (m) ...
+const EDGE_W := 1.2          ## the lighter corner strips: width on each face (m) (pass 5: 1.2, was 0.9) ...
 const EDGE_O := 0.08         ## ... how far they stand proud ...
-const EDGE_MIX := 0.4        ## ... and how far their colour leans toward Plan.EDGE
+const EDGE_MIX := 0.55       ## ... and how far their colour leans toward Plan.EDGE (pass 5: 0.55, was 0.4)
 const ARC_SEGS := 24         ## segments of the arch's half circle
 const DRUM_SEGS := 14        ## segments of each of the drum's two arcs
 

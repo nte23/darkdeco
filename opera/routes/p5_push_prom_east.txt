@@ -1,0 +1,5 @@
+# THE ORPHEON pass 5 push test (prom_east): the last waypoint lies beyond a rail; stuck there = held (world x d)
+-209.00 40.00
+-225.00 33.00
+-225.00 5.00
+-216.50 5.00
