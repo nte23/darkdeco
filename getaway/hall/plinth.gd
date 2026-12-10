@@ -30,13 +30,26 @@ const TOP_C := Color("#1a242b")        ## the slab top (a face looking up: cool,
 const TREAD_C := Color("#172027")
 const RISER_C := Color("#11191f")      ## the risers: near-black slate
 const RISER_SIDE_C := Color("#0e161c")
-const LIT_HI := Color("#ee9b4f")       ## the lit strip
-const LIT_LO := Color("#ba6e36")
+## round 3: the strip and the sign are held down, so that the car under its display light is the
+## warm point of S04..S09 (they were the brightest things beside it)
+const LIT_HI := Color("#c98547")       ## the lit strip
+const LIT_LO := Color("#93582f")
 const SPILL := Color("#7b4f34")        ## STEP_LIT: the tread catching the strip's light
 const SIGN_AT := Vector3(2.15, 0.0, -21.9)
 const SIGN_TEXT := "GRAND PRIZE"
-const SIGN_H := 0.115           ## letter height (about 13 px in the entry frame)
-const SIGN_LIT := Color("#e0914b")
+const SIGN_H := 0.085           ## letter height (about 10 px in the entry frame)
+const SIGN_LIT := Color("#b47643")
+## THE DISPLAY LIGHT: a cone of warm haze from high above down onto the car on its plinth (the
+## chandelier's haze colour, centerpiece.gd HAZE_COL), a closed cone (it reads from every side,
+## unlike a frontal sheet). Its alpha is 0 at its head AND at its foot (about the car's belly), at
+## most DISP_A over the car's roof: no pool edge on the plinth, only a thin veil on the car
+const DISP_TOP := 9.0
+const DISP_HEAD := 0.14         ## the head's size relative to the foot
+const DISP_FOOT := [3.55, 1.55] ## the foot's half length / half width (in the car's frame): the top slab
+const DISP_A := 0.13
+const DISP_FOOT_Y := 1.0
+const DISP_COL := Color("#754e33")
+const DISP_N := 28
 
 
 func build(b) -> void:
@@ -51,6 +64,67 @@ func build(b) -> void:
 	b.prism_y(top, STEP, PLINTH_TOP, _slab_shade(TOP_C))
 	_edge_light(b, top, base)
 	_sign(b)
+	_display_light(b, c, fwd, lat)
+
+
+## the display light: a closed elliptical cone, sliced in height so its alpha falls off upward
+## and down to its foot. Its own small material (DISP_SHADER): the alpha also falls off where the
+## cone's surface turns edge-on to the camera, so it reads as a soft shaft of light from every side
+## (with the shared overlay material its outline was a hard brown trapezoid from low cameras)
+func _display_light(b, c: Vector2, fwd: Vector2, lat: Vector2) -> void:
+	var ys: Array = [DISP_FOOT_Y, 2.3, 4.0, 6.2, DISP_TOP]
+	var al: Array = [0.0, DISP_A, DISP_A * 0.7, DISP_A * 0.3, 0.0]
+	var v := PackedVector3Array()
+	var nm := PackedVector3Array()
+	var cl := PackedColorArray()
+	var fa: float = float(DISP_FOOT[0])
+	var fb: float = float(DISP_FOOT[1])
+	for j in ys.size() - 1:
+		var k0: float = lerpf(1.0, DISP_HEAD, (float(ys[j]) - DISP_FOOT_Y) / (DISP_TOP - DISP_FOOT_Y))
+		var k1: float = lerpf(1.0, DISP_HEAD, (float(ys[j + 1]) - DISP_FOOT_Y) / (DISP_TOP - DISP_FOOT_Y))
+		var quad: Array = []
+		for i in DISP_N:
+			quad.clear()
+			for e in [[i, k0, ys[j], al[j]], [i + 1, k0, ys[j], al[j]], [i + 1, k1, ys[j + 1], al[j + 1]], [i, k1, ys[j + 1], al[j + 1]]]:
+				var a: float = TAU * float(e[0]) / float(DISP_N)
+				var q: Vector2 = c + fwd * (cos(a) * fa * float(e[1])) + lat * (sin(a) * fb * float(e[1]))
+				var n2: Vector2 = (fwd * (cos(a) / fa) + lat * (sin(a) / fb)).normalized()
+				quad.append([Vector3(q.x, float(e[2]), -q.y), Vector3(n2.x, 0.0, -n2.y), Color(1, 1, 1, float(e[3]))])
+			for t in [0, 1, 2, 0, 2, 3]:
+				v.append(quad[t][0])
+				nm.append(quad[t][1])
+				cl.append(quad[t][2])
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = v
+	arr[Mesh.ARRAY_NORMAL] = nm
+	arr[Mesh.ARRAY_COLOR] = cl
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	var sh := Shader.new()
+	sh.code = DISP_SHADER
+	var mat := ShaderMaterial.new()
+	mat.shader = sh
+	mat.set_shader_parameter("col", DISP_COL)
+	var mi := MeshInstance3D.new()
+	mi.name = "display_light"
+	mi.mesh = mesh
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	b.root.add_child(mi)
+
+
+const DISP_SHADER := """
+shader_type spatial;
+render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, fog_disabled, shadows_disabled;
+uniform vec4 col : source_color;
+uniform float edge_pow = 1.6;
+void fragment() {
+	float f = abs(dot(normalize(NORMAL), normalize(VIEW)));
+	ALBEDO = col.rgb;
+	ALPHA = COLOR.a * pow(f, edge_pow);
+}
+"""
 
 
 ## a long octagon (plan x, d) around c: half length / half width / chamfer along fwd / lat
@@ -102,7 +176,7 @@ func _edge_light(b, top: PackedVector2Array, base: PackedVector2Array) -> void:
 		var qb: Vector2 = base[(i + 1) % n]
 		var yt: float = STEP + 0.003
 		b.overlay_poly(PackedVector3Array([Vector3(p.x, yt, -p.y), Vector3(q.x, yt, -q.y), Vector3(qb.x, yt, -qb.y), Vector3(pb.x, yt, -pb.y)]),
-			[Color(SPILL, 0.55), Color(SPILL, 0.55), Color(SPILL, 0.12), Color(SPILL, 0.12)], 1.0, 0.0)
+			[Color(SPILL, 0.4), Color(SPILL, 0.4), Color(SPILL, 0.08), Color(SPILL, 0.08)], 1.0, 0.0)
 		# the breath on the floor beyond the base slab
 		var ob: Vector2 = o * 0.45
 		var yf: float = 0.009

@@ -51,14 +51,17 @@ const WALL_K := 1.0                 ## the wall outside the rings keeps the rece
 const PIER_K := -1.0                ## < 0: by height, PIER_LO up to the match frame's top, PIER_HI above
 const PIER_LO := 0.36
 const PIER_HI := 0.88
-const COOL := 0.45                  ## how far a held-down tone turns from the warm haze to slate
+const COOL := 0.85                  ## how far a held-down tone turns from the warm haze to slate (round 3: 0.45 left the rings a little brown)
 const JAMB := Color("#111a1f")      ## reveal faces looking sideways
 const SOFFIT := Color("#0b1216")    ## reveal faces looking down (every face that looks down)
 ## flat near-black slabs over the recess's own side walls (casino arch.gd, x -6.09 / 7.21), so
 ## nothing grey and flat stands beside the window in S15: [x, facing +1 right / -1 left, d0, d1]
 const SIDE_SLABS := [[-6.07, 1.0, 143.3, WALL_D], [7.19, -1.0, 143.3, PIER_D]]
-const SLAB_TOP := 15.0              ## S15's frame top at the slabs is about 8-12 m; the casino wall above
-const SLAB_RAMP := [[0.0, "#161d22"], [3.0, "#11181d"], [10.0, "#0d141a"], [SLAB_TOP, "#0d141a"]]
+## the slabs run the recess's full height (round 3: a slab ending at 15 m showed its top edge
+## as a diagonal "wing" from S13 and S08); near-black low, one breath lighter at the head where
+## they meet the recess's own dark top (arch.gd BACK_RAMP #131b22 at 30 m)
+const SLAB_TOP := Y_TOP
+const SLAB_RAMP := [[0.0, "#161d22"], [3.0, "#11181d"], [10.0, "#0d141a"], [20.0, "#0e151b"], [SLAB_TOP, "#10171d"]]
 const N_ARC := 48
 
 ## heights where the colour ramps have stops (bands and wall are sliced there)
@@ -125,7 +128,7 @@ func _col(x: float, y: float, k: float) -> Color:
 	if k < 0.99:
 		# held down: the recess's warm haze would go muddy brown, so turn it toward cool slate
 		var l: float = c.r * 0.3 + c.g * 0.59 + c.b * 0.11
-		c = c.lerp(Color(l * 0.82, l * 1.02, l * 1.16), COOL)
+		c = c.lerp(Color(l * 0.74, l * 1.09, l * 1.24), COOL)     # the hue of the stone #1e2c32 at this luma
 	c.a = 1.0
 	return c
 

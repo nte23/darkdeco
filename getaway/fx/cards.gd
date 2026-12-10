@@ -111,6 +111,9 @@ var _no_cull := AABB(Vector3(-40, -5, -120), Vector3(80, 40, 120))
 var _e1 := Vector3.ZERO
 var _e2 := Vector3.ZERO
 var _show := Vector3.ZERO
+var _groups: Dictionary = {}           ## "h" / "m" / "hm" -> getaway/hall/table.gd's dressing group node
+var _chand: Node3D                      ## getaway/hall/table.gd's chandelier node (sways after the pass)
+var _pivot := Vector3.ZERO
 
 
 func setup(p_d) -> void:
@@ -142,6 +145,16 @@ func setup(p_d) -> void:
 	s_end = float(Path.EVENTS.get("climb", 23.07))
 	sets["hit"] = _make_set(false)
 	sets["miss"] = _make_set(true)
+	var hr: Node = d.stage.hall_regions
+	if hr != null:
+		for g in ["h", "m", "hm"]:
+			var n := hr.get_node_or_null("gw_table/dress_" + g)
+			if n != null:
+				_groups[g] = n
+		_chand = hr.get_node_or_null("gw_table/chandelier") as Node3D
+		if _chand != null:
+			_pivot = _chand.get_meta("pivot", Vector3(0.0, 20.0, -CD))
+	print("[getaway] cards: table dressing groups %s, chandelier sway %s" % [_groups.keys(), _chand != null])
 	print("[getaway] cards: hit %d pieces s %.3f..%.3f, miss %d pieces s %.3f..%.3f" % [
 		(sets["hit"]["pieces"] as Array).size(), sets["hit"]["s0"], sets["hit"]["s1"],
 		(sets["miss"]["pieces"] as Array).size(), sets["miss"]["s0"], sets["miss"]["s1"]])
@@ -159,6 +172,8 @@ func update(c) -> void:
 	var miss := String((c.q.get("T1", {}) as Dictionary).get("state", "")) == "miss"
 	var st: Dictionary = sets["miss" if miss else "hit"]
 	var s: float = c.s
+	_table_items(miss, s)
+	_sway(miss, s)
 	if s < float(st["s0"]) or s > float(st["s1"]):
 		root.visible = false
 		return
@@ -182,6 +197,48 @@ func restart(_d) -> void:
 func release(_d) -> void:
 	if root != null:
 		root.visible = false
+	for g in _groups:
+		if is_instance_valid(_groups[g]):
+			(_groups[g] as Node3D).visible = true
+	if is_instance_valid(_chand):
+		_chand.transform = Transform3D.IDENTITY
+
+
+## THE ROOM ANSWERS: the chandelier sways in the car's wake after it has passed under it (a damped
+## swing about its stem's head, forward along the hall: the way the car went); harder in the miss,
+## where the roof ticked its lowest tier. Closed form in the story time since the apex.
+const SWAY_A := 0.010                  ## rad (about 15 cm at the lowest tier)
+const SWAY_A_MISS := 0.024
+const SWAY_W := TAU / 2.4
+const SWAY_D := 0.55
+const SWAY_RISE := 0.25                ## s: the wake reaches it a moment after the apex
+
+func _sway(miss: bool, s: float) -> void:
+	if not is_instance_valid(_chand):
+		return
+	var u: float = s - float(Path.EVENTS["apex"])
+	var ang := 0.0
+	if u > 0.0:
+		ang = (SWAY_A_MISS if miss else SWAY_A) * exp(-SWAY_D * u) * sin(SWAY_W * u) * smoothstep(0.0, SWAY_RISE, u)
+	var bas := Basis(Vector3(1, 0, 0), ang)
+	_chand.transform = Transform3D(bas, _pivot - bas * _pivot)
+
+
+## the casino's own dressing on the felt (getaway/hall/table.gd builds it in four groups: never
+## flies, flies in the hit, in the miss, in both): a group whose pieces fly in this case is
+## hidden from the case's first birth on (the flying pieces lie in its place until then). A pure
+## function of the story time and the T1 result; on restart the next update shows it again.
+func _table_items(miss: bool, s: float) -> void:
+	if _groups.is_empty():
+		return
+	var s0: float = float(sets["miss" if miss else "hit"]["s0"])
+	var gone: bool = s >= s0
+	for g in _groups:
+		var n = _groups[g]
+		if not is_instance_valid(n):
+			continue
+		var flies: bool = g == "hm" or (g == "m" and miss) or (g == "h" and not miss)
+		(n as Node3D).visible = not (flies and gone)
 
 
 # =============================================================================================
@@ -197,7 +254,8 @@ static func _seat(i: int) -> Array:
 	return [o, f, Vector3(-f.z, 0.0, f.x)]
 
 
-## [position on the felt, yaw, kind, sub (cards: 1 lies face up; chips: colour)]
+## [position on the felt, yaw, kind, sub (cards: 1 lies face up; chips: colour), key: the
+## casino dressing item it stands for (getaway/hall/table.gd hides that item once it flies; "" none)]
 static func _places(rng: RandomNumberGenerator, miss: bool) -> Array:
 	var out: Array = []
 	var c := Vector3(0.0, FELT_Y, -CD)
@@ -206,10 +264,10 @@ static func _places(rng: RandomNumberGenerator, miss: bool) -> Array:
 	var across := Vector3(-up.z, 0.0, up.x)
 	var yaw_up := atan2(up.x, up.z)
 	for k in 5:
-		out.append([c + across * (float(k) - 2.0) * 0.15, yaw_up, CARD, 1])
+		out.append([c + across * (float(k) - 2.0) * 0.15, yaw_up, CARD, 1, "board%d" % k])
 	var dk: Vector3 = c + across * 0.62 + up * 0.10 + Vector3(0, 0.035, 0)
 	for k in 6:
-		out.append([dk + Vector3(0, 0.002 * k, 0), yaw_up + rng.randf_range(-0.2, 0.2), CARD, 0])
+		out.append([dk + Vector3(0, 0.002 * k, 0), yaw_up + rng.randf_range(-0.2, 0.2), CARD, 0, "deck"])
 	for i in CHAIRS.size():
 		var se: Array = _seat(i)
 		var f: Vector3 = se[1]
@@ -218,21 +276,23 @@ static func _places(rng: RandomNumberGenerator, miss: bool) -> Array:
 		var edge: Vector3 = Vector3(o.x, FELT_Y, o.z) + f * (CHAIR_OFF + RAIL_W)
 		var fy := atan2(f.x, f.z)
 		if i == PLAYER_CHAIR or HANDS.has(i):
-			out.append([edge + f * 0.20 - sd * 0.035, fy + 0.25, CARD, 0])
-			out.append([edge + f * 0.21 + sd * 0.05, fy - 0.2, CARD, 0])
+			out.append([edge + f * 0.20 - sd * 0.035, fy + 0.25, CARD, 0, "sc%d_0" % i])
+			out.append([edge + f * 0.21 + sd * 0.05, fy - 0.2, CARD, 0, "sc%d_1" % i])
 		if not HANDS.has(i):
 			continue
 		var pos: Vector3 = edge + f * 0.44 + sd * -0.04
-		out.append([pos + Vector3(0, 0.04, 0), rng.randf() * TAU, CHIP, i % 4])
+		out.append([pos + Vector3(0, 0.04, 0), rng.randf() * TAU, CHIP, i % 4, "sx%d" % i])
 		if miss and GLASSES.has(i) and i != 8:
 			var away: float = -1.0 if (po - o).dot(sd) > 0.0 else 1.0
-			out.append([edge + f * 0.17 + sd * 0.34 * away, 0.0, GLASS, 0])
-	for m in [[-0.24, 0.26, 2], [-0.11, 0.31, 1], [0.03, 0.27, 3], [0.15, 0.33, 0], [0.26, 0.26, 2]]:
-		out.append([c + across * float(m[0]) - up * float(m[1]) + Vector3(0, 0.013, 0), rng.randf() * TAU, CHIP, int(m[2])])
+			out.append([edge + f * 0.17 + sd * 0.34 * away, 0.0, GLASS, 0, "gl%d" % i])
+	var pot := [[-0.24, 0.26, 2], [-0.11, 0.31, 1], [0.03, 0.27, 3], [0.15, 0.33, 0], [0.26, 0.26, 2]]
+	for mi in pot.size():
+		var m: Array = pot[mi]
+		out.append([c + across * float(m[0]) - up * float(m[1]) + Vector3(0, 0.013, 0), rng.randf() * TAU, CHIP, int(m[2]), "pot%d" % mi])
 	for k in 6:
 		var a := rng.randf() * TAU
 		var r := rng.randf_range(0.3, 0.7)
-		out.append([c + Vector3(cos(a) * T_RX * r, 0.002, sin(a) * T_RZ * r), rng.randf() * TAU, CARD, k % 2])
+		out.append([c + Vector3(cos(a) * T_RX * r, 0.002, sin(a) * T_RZ * r), rng.randf() * TAU, CARD, k % 2, ""])
 	return out
 
 
@@ -264,25 +324,10 @@ func _make_set(miss: bool) -> Dictionary:
 	var s_take: float = Path.EVENTS["takeoff"]
 	var s_land: float = Path.EVENTS["landing"]
 	var s_scrape: float = Path.EVENTS["scrape_T1"]
-	var places := _places(rng, miss)
-	# keep the pieces nearest the car's track: 14 cards, 5 chips (and the glasses in the miss)
-	var lat := {}
-	for i in places.size():
-		var p: Vector3 = places[i][0]
-		var xf: Transform3D = Path.car(_reach_s(p, 0.0, q, s_take - 0.3, s_land), q)["xf"]
-		lat[i] = absf((xf.affine_inverse() * p).x)
-	var cards: Array = []
-	var chips: Array = []
-	var other: Array = []
-	for i in places.size():
-		match int(places[i][2]):
-			CARD: cards.append(i)
-			CHIP: chips.append(i)
-			_: other.append(i)
-	var by_lat := func(a, b): return float(lat[a]) < float(lat[b])
-	cards.sort_custom(by_lat)
-	chips.sort_custom(by_lat)
-	var pick: Array = cards.slice(0, N_CARDS) + chips.slice(0, N_CHIPS) + other
+	var places := _places(rng, miss)          # (advances rng exactly as _picked's own run)
+	var pk: Array = _picked(miss)
+	var pick: Array = pk[1]
+	var cards: Array = pk[2]
 	# births first (skid start), then the hero slots in birth order
 	var born := {}
 	for i in pick:
@@ -406,6 +451,55 @@ func _make_set(miss: bool) -> Dictionary:
 	if on_table:
 		s1 = s_end                         # cards lying on the felt stay until the car climbs away
 	return {"pieces": pieces, "s0": s0, "s1": minf(s1, s_end), "a0": a0, "a1": a1}
+
+
+static var _pick_cache: Dictionary = {}
+
+
+## the pieces that fly (T1 hit: miss false): [places, picked place indices, cards sorted by
+## their distance from the track]. Keep the pieces nearest the car's track: 14 cards, 5 chips
+## (and the glasses in the miss). Cached: getaway/hall/table.gd asks for the same at hall build.
+static func _picked(miss: bool) -> Array:
+	if _pick_cache.has(miss):
+		return _pick_cache[miss]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = SEED_MISS if miss else SEED_HIT
+	var q := {"T1": "miss" if miss else "hit"}
+	var s_take: float = Path.EVENTS["takeoff"]
+	var s_land: float = Path.EVENTS["landing"]
+	var places := _places(rng, miss)
+	var lat := {}
+	for i in places.size():
+		var p: Vector3 = places[i][0]
+		var xf: Transform3D = Path.car(_reach_s(p, 0.0, q, s_take - 0.3, s_land), q)["xf"]
+		lat[i] = absf((xf.affine_inverse() * p).x)
+	var cards: Array = []
+	var chips: Array = []
+	var other: Array = []
+	for i in places.size():
+		match int(places[i][2]):
+			CARD: cards.append(i)
+			CHIP: chips.append(i)
+			_: other.append(i)
+	var by_lat := func(a, b): return float(lat[a]) < float(lat[b])
+	cards.sort_custom(by_lat)
+	chips.sort_custom(by_lat)
+	var pick: Array = cards.slice(0, N_CARDS) + chips.slice(0, N_CHIPS) + other
+	var out: Array = [places, pick, cards]
+	_pick_cache[miss] = out
+	return out
+
+
+## the casino dressing items (keys as getaway/hall/table.gd builds them) that fly in the hit
+## (miss false) or in the miss: key -> true
+static func pick_keys(miss: bool) -> Dictionary:
+	var pk: Array = _picked(miss)
+	var out := {}
+	for i in pk[1]:
+		var key: String = String((pk[0] as Array)[i][4])
+		if key != "":
+			out[key] = true
+	return out
 
 
 ## push a piece's rise later until it never meets the hull (with a 12 cm margin)
@@ -586,9 +680,13 @@ static func _lit(base: Color, n: Vector3, p: Vector3) -> Color:
 
 func _draw_piece(g: Geo, pc: Dictionary, s: float) -> void:
 	var u: float = s - float(pc["sb"])
-	if u < 0.0:
-		return
 	var kind: int = pc["kind"]
+	if u < 0.0:
+		# not born yet: the casino's own item is already hidden (from the set's first birth,
+		# getaway/hall/table.gd), so the piece lies where it lay until the wash takes it
+		if kind == SLIVER:
+			return
+		u = 0.0
 	var land: float = pc["land_u"]
 	if kind == SLIVER:
 		if u > land:

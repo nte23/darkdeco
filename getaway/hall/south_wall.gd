@@ -22,6 +22,10 @@ const Y_TOP := 34.0         ## arch.gd Y_FAR
 const SOUTH_Z := 5.0        ## the hall's south end wall (floor.gd D_NEAR -5)
 const SOUTH_X0 := -45.0
 const SOUTH_X1 := 40.0
+const WEST_X := -20.9       ## the west wall south of the door wall (behind its end at x -19.16)
+const WEST_Z0 := -36.0      ## its north end, behind the door wall's south end (z -33.49)
+const DOOR_N := Vector2(-12.016, -56.292)   ## the door wall's north end (stairs.gd sp(6.2, w_at(513)))
+const NORTH_K := 1.16       ## the patch past it runs out to 1.16 x that point along the entry camera's ray
 const HAZE_X0 := -109.5     ## outside.gd X0
 const HAZE_X1 := 89.5       ## outside.gd X1
 const HAZE_D0 := 60.0
@@ -50,6 +54,23 @@ func build(b) -> void:
 	# ... and behind the far wall, under the whole painted city: the high crane (S04) looks down
 	# through the far wall's pointed windows and the left bay's glazing past their sills
 	b.quad(Vector3(HAZE_X0, 0.0, -HAZE_D_FAR), Vector3(HAZE_X1, 0.0, -HAZE_D_FAR), Vector3(HAZE_X1, 0.0, -HAZE_D1), Vector3(HAZE_X0, 0.0, -HAZE_D1), hz, Vector3.UP)
+	# the hall's west side south of the door wall (round 3, hole test): the door wall at the head
+	# of the stairs (left_wall.gd, stair frame r 6.2) ends at about (-19.16, z -33.49); the hop's
+	# profile S11 (camera at x 9.2 looking west, long lens) sees past that end at 4..13 m into
+	# nothing. A plain near-black wall at x WEST_X closes it, from just behind the door wall's
+	# end to the south end wall; it lies outside the entry frame (x -21 enters it only beyond d 51)
+	var sh3 := K.SG(K.BLACK2, K.BLACK, Y_TOP, 0.0)
+	b.quad(Vector3(WEST_X, 0.0, WEST_Z0), Vector3(WEST_X, 0.0, SOUTH_Z), Vector3(WEST_X, Y_TOP, SOUTH_Z), Vector3(WEST_X, Y_TOP, WEST_Z0), sh3, Vector3(1, 0, 0))
+	# ... and past the door wall's NORTH end (u 513 of the concept, about (-12.0, z -56.3)): S11's
+	# lens at z -50.4 sees past it at its right edge. This wall stands in the vertical plane through
+	# the entry camera and that end, so the entry frame sees it edge-on (never), from the end
+	# outward (k 1..NORTH_K along the ray from the camera)
+	var ne := Vector3(DOOR_N.x, 0.0, DOOR_N.y)
+	var nf := ne * NORTH_K
+	var nn := Vector3(-ne.z, 0.0, ne.x).normalized()
+	if nn.x < 0.0:
+		nn = -nn
+	b.quad(ne, nf, nf + Vector3(0, Y_TOP, 0), ne + Vector3(0, Y_TOP, 0), sh3, nn)
 
 
 ## a frontal rect at D facing north (seen from the far zone)
