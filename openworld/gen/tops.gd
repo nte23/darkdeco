@@ -415,8 +415,10 @@ static func emit_dk(bld, prims: Array, p: Array, _tip := false) -> void:
 
 
 ## THE SLOT THROUGH THE TIERS (fix round 2: a tiers top over a plain shaft read as three bare boxes
-## set on each other, "toy blocks or a wedding cake"): while SLOT_PAL is set (by the outer city and
-## the canyon's free towers, never by the far skyline or the lot towers), a top built of two or
+## set on each other, "toy blocks or a wedding cake"): while SLOT_PAL is set (by the canyon's free
+## towers and the outer canyon ends; since pass 3 not by the outer city's lots, whose face
+## composition runs up through the top's base box instead; never by the far skyline or the lot
+## towers), a top built of two or
 ## more boxes gets a DEEP slot up the middle of every face of each box broad and tall enough, the
 ## same slot the composition (gen/backdrop_outer.gd _face_plan) runs up the shaft below: the
 ## setbacks read as the telescoping tiers of one tower. Draws nothing random.
@@ -424,6 +426,11 @@ static var slot_pal: Array = []
 const SLOT_K := 0.12
 const SLOT_W := Vector2(2.4, 4.5)
 const SLOT_O := 0.3
+## NO NOTCHES (pass 3, item 6: on a short box under a lip the slot was a short black square cut
+## into the cornice, close to the rejected teeth along a roof edge): a top box or crown tier carries
+## its slot only when the slot is at least SLOT_TALL times as tall as it is wide (one tall channel
+## that ends below the cornice); a shorter box carries none.
+const SLOT_TALL := 3.0
 
 
 static func slot_width(L: float) -> float:
@@ -461,6 +468,8 @@ static func _slot_dk(bld, prims: Array) -> void:
 				continue
 			var c: float = (float(fo[1]) + float(fo[2])) * 0.5
 			var w := minf(slot_width(L), L * 0.3)
+			if yb - ya < SLOT_TALL * w:
+				continue
 			DK.pilaster(bld, face, float(fo[0]), c - w * 0.5, c + w * 0.5, ya, yb, SLOT_O, slot_pal, slot_pal, true, true)
 
 
@@ -476,11 +485,11 @@ static func slot_b(b, f: Array, y0: float, y1: float) -> void:
 	var cd: float = (float(f[2]) + float(f[3])) * 0.5
 	var wx: float = float(f[1]) - float(f[0])
 	var wd: float = float(f[3]) - float(f[2])
-	if wx >= 8.0:
+	if wx >= 8.0 and yb - ya >= SLOT_TALL * minf(slot_width(wx), wx * 0.3):
 		var w := minf(slot_width(wx), wx * 0.3) * 0.5
 		Paint.box_b(b, cx - w, cx + w, ya, yb, float(f[3]) - e, float(f[3]) + SLOT_O, "deep")
 		Paint.box_b(b, cx - w, cx + w, ya, yb, float(f[2]) - SLOT_O, float(f[2]) + e, "deep")
-	if wd >= 8.0:
+	if wd >= 8.0 and yb - ya >= SLOT_TALL * minf(slot_width(wd), wd * 0.3):
 		var w := minf(slot_width(wd), wd * 0.3) * 0.5
 		Paint.box_b(b, float(f[1]) - e, float(f[1]) + SLOT_O, ya, yb, cd - w, cd + w, "deep")
 		Paint.box_b(b, float(f[0]) - SLOT_O, float(f[0]) + e, ya, yb, cd - w, cd + w, "deep")
