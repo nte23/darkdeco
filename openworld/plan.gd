@@ -124,9 +124,13 @@ const SETBACKS := {
 ## B3 stops at L4 (a PROPOSAL of 2026-12-10, street-lots study, not signed off; the owner's 2026-12-01
 ## precedent "lower the neighbours"): its stepped tower (top about 843) stood right in front of THE
 ## MONTFORT's south front (B2, the apartments), across the 30 m cross street, so the front was only
-## seen at a grazing angle. Cut in the L4-L5 gap (about 276, a plain crown on it), it is a low block
-## in front of THE MONTFORT the way THE PLAZA (E3) is in front of VALMONT. B3 carries L1-L4 only, so
-## its decks, stairs and bridges stay as generated; only the upper tower goes.
+## seen at a grazing angle. Cut in the L4-L5 gap (about 276, a plain crown to about 293), it is a low
+## block in front of THE MONTFORT the way THE PLAZA (E3) is in front of VALMONT. B3 carries L1-L4 only,
+## so its decks, stairs and bridges stay as generated; only the upper tower goes. The gain is for
+## FLYING players only (main canyon at x -375, y 330-470: the whole tower, door to lit head); on foot
+## the front is seen from B3's own L4 walkway on its north face (x -396..-364, d 150..156), which the
+## cap does not touch. A cap at L5 ("B3": 4, crown about 383) was tried: same picture at y 470, but at
+## y 330 it hides the lower half of THE MONTFORT, so L4.
 const LAYER_CAPS := {"D1": 5, "E1": 5,
 	"E3": 4, "G3": 3, "C2": 4, "D2": 4, "E2": 4, "F2": 4, "G2": 4, "F4": 3, "H3": 4, "B3": 3}
 const SPAWN_D := 0.0
