@@ -46,25 +46,25 @@ func _setup() -> void:
 		cuts.append(l8 + dy)
 	cuts.sort()
 	var dz := -(Plan.block_front() + Plan.DOOR_HOLE_D) + 0.2
-	src_door = [Light.area(Vector3(0, l4 + Plan.DOOR.y * 0.5, dz), Vector3(0, 0, 1),
-		Vector3(Plan.DOOR.x * 0.5, 0, 0), Vector3(0, Plan.DOOR.y * 0.5, 0), 1.3, 12.0)]
+	# gate 3: the lobby's light comes through the leaves' doorway only (DOOR_LEAF_H high), so the floor
+	# is warmest at the threshold and falls off toward the hole's mouth; no broad wash at the mouth
+	var lh := Plan.DOOR_LEAF_H
+	src_door = [Light.area(Vector3(0, l4 + lh * 0.5, dz), Vector3(0, 0, 1),
+		Vector3(Plan.DOOR.x * 0.5, 0, 0), Vector3(0, lh * 0.5, 0), 1.2, 13.0)]
 	var cz := -Plan.block_front() + Plan.CANOPY.y * 0.5
 	src_canopy = [Light.area(Vector3(0, l4 + Plan.CANOPY_Y - 0.1, cz), Vector3(0, -1, 0),
-		Vector3(Plan.CANOPY.x * 0.5 - 2.0, 0, 0), Vector3(0, 0, Plan.CANOPY.y * 0.5 - 1.0), 0.7, 9.0)]
+		Vector3(8.0, 0, 0), Vector3(0, 0, 2.5), 0.3, 8.0)]
 	src_terrace = src_canopy + src_door
-	# the lobby's light falling out of the hole onto the terrace: a broad low source at the hole's mouth
-	src_terrace = src_terrace + [Light.area(Vector3(0, l4 + 5.0, -Plan.block_front() - 0.5), Vector3(0, -0.35, 1),
-		Vector3(Plan.DOOR_FRAME.x * 0.5 - 6.0, 0, 0), Vector3(0, 5.0, 0), 0.45, 7.0)]
 	src_lamps = []
 	for lp in Plan.LAMPS:
-		src_lamps.append(Paint.point(Vector3(lp.x, l4 + Plan.LAMP_H + 0.9, -lp.y), 9.0, 0.9, Plan.LIT))
+		src_lamps.append(Paint.point(Vector3(lp.x, l4 + Plan.LAMP_H + 0.9, -lp.y), 8.0, 0.85, Plan.LIT))
+	# the canopy's eight lit coffers over the way to the door (front.gd _coffers)
 	var cy := l4 + Plan.CANOPY_Y - 0.3
-	for dd in [-49.0, -45.0]:
-		src_lamps.append(Paint.segment(Vector3(-Plan.CANOPY.x * 0.5 + 2.0, cy, -dd), Vector3(Plan.CANOPY.x * 0.5 - 2.0, cy, -dd), 11.0, 0.35, Plan.LIT))
+	src_lamps.append(Paint.segment(Vector3(-6.0, cy, -(Plan.block_front() - 5.0)), Vector3(6.0, cy, -(Plan.block_front() - 5.0)), 9.0, 0.4, Plan.LIT))
 	src_garden = [Light.area(Vector3(0, l8 + 0.4, 22.0), Vector3(0, 1, 0),
-		Vector3(19, 0, 0), Vector3(0, 0, 16), 0.9, 14.0)]
+		Vector3(19, 0, 0), Vector3(0, 0, 16), 0.5, 14.0)]
 	src_soffit = [Light.area(Vector3(0, l8 + 1.0, 22.0), Vector3(0, 1, 0),
-		Vector3(19, 0, 0), Vector3(0, 0, 16), 1.2, 24.0)]
+		Vector3(19, 0, 0), Vector3(0, 0, 16), 0.6, 24.0)]   # gate 3: halved (a faint glow, not a lit room)
 
 
 # ===========================================================================================
@@ -138,7 +138,7 @@ func soffit_col(p: Vector3, n: Vector3) -> Color:
 func core_col(p: Vector3, n: Vector3) -> Color:
 	if absf(n.y) > 0.5:
 		return Plan.DEEP
-	return Plan.stone_col(Plan.wall_base(n), p, n).lerp(Plan.DEEP, 0.78)
+	return Plan.stone_col(Plan.wall_base(n), p, n).lerp(Plan.DEEP, 0.9)
 
 
 func terrace_col(p: Vector3, n: Vector3) -> Color:

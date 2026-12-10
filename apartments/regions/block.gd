@@ -11,9 +11,8 @@ extends RefCounted
 ##   - NORTH: plain, the base's two back piers running on to the cornice.
 ##   The CORNICE: one LEVEL slab at cornice_top() 320 all round (the court and slot left open).
 ##   The ATTIC on it: near-vertical dark slate (faces 80 deg, ATTIC_H 26), level along the front at
-##   attic_top() 346; its roof falls 14 m to the north (Plan.roof_y(), about 9 deg: a pitched roof
-##   from the air, no slope from the street); the tower rises sheer out of it. Two blunt CHIMNEY
-##   STACKS (12 x 8, 16 m above the attic) at the back corners, hidden from the street.
+##   attic_top() 346, its ends vertical; its roof LEVEL (gate 3) and filled: four glazed monitor
+##   ridges, a plant house behind the tower, two big blunt CHIMNEY STACKS at the back corners.
 ## LIGHT: the door's hole and reveals lit by the door (Parts.door_col); two lit stretches in the
 ##   wing reveals' runs and one dim pane in the west bay, each with its falloff (Parts.lit_pane).
 ## KEEP-OUTS: door_rect() (pass 3's door); the wing reveals stay outside |x| 20. The spine
@@ -207,6 +206,39 @@ func _attic() -> void:
 		k.box(x - cw, x + cw, y0, y1, Plan.CHIMNEY_D - cdp, Plan.CHIMNEY_D + cdp, pier, false, true)
 		k.box(x - cw - 0.8, x + cw + 0.8, y1, y1 + 1.4, Plan.CHIMNEY_D - cdp - 0.8, Plan.CHIMNEY_D + cdp + 0.8, pier)
 		k.edges(x - cw, x + cw, Plan.CHIMNEY_D - cdp, Plan.CHIMNEY_D + cdp, y0, y1, sx, -1.0)
+	_roof_gear()
+
+
+## Gate 3: the attic's roof is LEVEL and FILLED at the building's scale, so no bare flat deck and
+## no sloped outline shows from any side: four long glazed MONITOR ridges running north-south on
+## the side strips, a PLANT HOUSE behind the tower, the two big chimney stacks at the back corners.
+func _roof_gear() -> void:
+	var at := Plan.attic_top()
+	var pier := Callable(k, "pier_col")
+	# monitors: [x centre, d0, d1]
+	for m in [[-45.0, -30.0, 26.0], [-33.0, -30.0, 26.0], [35.0, 0.0, 28.0], [46.0, 0.0, 28.0]]:
+		var x: float = m[0]
+		var d0: float = m[1]
+		var d1: float = m[2]
+		var hw := 3.5
+		k.box(x - hw, x + hw, at - 0.5, at + 6.0, d0, d1, pier, false, false)
+		k.box(x - hw - 0.6, x + hw + 0.6, at + 6.0, at + 7.0, d0 - 0.6, d1 + 0.6, pier)
+		k.glass(2, d0 + 1.0, d1 - 1.0, x + hw + 0.03, at + 1.6, at + 5.2)
+		k.glass(3, d0 + 1.0, d1 - 1.0, -(x - hw) + 0.03, at + 1.6, at + 5.2)
+	# the plant house behind the tower (the light well's foot stays clear)
+	var pw := 17.0
+	k.box(-pw, pw, at - 0.5, at + 11.0, 4.0, 26.0, pier, false, false)
+	k.box(-pw - 0.8, pw + 0.8, at + 11.0, at + 12.2, 3.2, 26.8, pier)
+	for sx in [-1.0, 1.0]:
+		k.edges(-pw if sx < 0.0 else pw - 1.0, -pw + 1.0 if sx < 0.0 else pw, 25.0, 26.0, at, at + 11.0, sx, 1.0)
+	# two big water tanks on the back strip, between the chimney stacks
+	for xt in [[-15.0, -3.0], [3.0, 15.0]]:
+		k.box(xt[0], xt[1], at - 0.5, at + 12.0, 32.0, 46.0, pier, false, false)
+		k.box(float(xt[0]) - 0.7, float(xt[1]) + 0.7, at + 12.0, at + 13.2, 31.3, 46.7, pier)
+	# a row of four louvres on its north face (dark)
+	for i in 4:
+		var x := -12.0 + 8.0 * i
+		k.face_quad(0, x - 2.0, x + 2.0, 26.03, at + 3.0, at + 8.5, Callable(k, "deep_col"))
 
 
 func _hull(x0: float, x1: float, d0: float, d1: float, ins: Array, sh) -> void:

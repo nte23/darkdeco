@@ -2,13 +2,14 @@ extends RefCounted
 ## THE MONTFORT, part FRONT: THE RICH DOOR's place at L4 (pass 3), in front of and inside the
 ## block's 30 x 66 hole (regions/block.gd draws the hole and its three nested reveals).
 ## FORM:
-##   - THE DOOR at the back of the hole (d block_front() + DOOR_HOLE_D): a doorway 6 x 14 full of the
-##     lobby's light, two dark bronze LEAVES just parted (a lit glass slit in each), a bronze
-##     surround with a lit transom over it, two dim side lights, a stone threshold step; over it in
+##   - THE DOOR at the back of the hole (d block_front() + DOOR_HOLE_D): a 6 x 14 bronze portal;
+##     in it two dark bronze LEAVES 4.2 m high just parted (the lobby's light in the gap, a lit slit
+##     in each), over them a bronze FAN (lit hub, three lit cells, rays, a grille), a stepped crest
+##     on the surround, two dim side lights door high, a stone threshold step; over it in
 ##     the same opening the GLASS COLUMN: two tall dim strips (2.4 x 34, a few transoms): the stair hall.
 ##   - THE CANOPY (48 x 10, 2 thick, underside 14 m up) visibly CARRIED on four thin bronze columns
-##     (x -22, -9, 9, 22 at its outer edge) with plinths and capitals; its underside dark with two
-##     long lit strips; THE MONTFORT (1.6 m) on its front fascia, the only letters of the building.
+##     (x -23.2, -9, 9, 23.2 at its outer edge) with plinths and capitals; its underside COFFERED
+##     (a bronze rib grid, four lit cells over the way to the door); THE MONTFORT (1.6 m) on its front fascia, the only letters of the building.
 ##   - THE LANDING (the drop-off terrace, Plan.terrace_rect(), 112 x 14): the clear PAD (pad_rect(),
 ##     16 x 10) marked by a thin line and four small amber corner lamps; the rest filled: the lamp
 ##     pair at the hole's mouth, the doorman's box, the parked car (crooked), two square planters with
@@ -29,6 +30,7 @@ const Kit = preload("res://openworld/gen/kit.gd")
 const Letters = preload("res://press/letters.gd")
 const Paint = preload("res://tower/paint.gd")
 const Car = preload("res://plaza/car.gd")
+const DoorPeople = preload("res://apartments/actors/door_people.gd")
 const Light = preload("res://tower/light.gd")
 
 const FOLIAGE := Color("#141f20")      ## the tree masses: near-black teal, flat-topped boxes
@@ -47,6 +49,7 @@ func build(p_b) -> void:
 	_parapets()
 	_gallery_rail()
 	_spills()
+	_shadows()
 
 
 func _canopy() -> void:
@@ -59,11 +62,7 @@ func _canopy() -> void:
 	var br := Callable(k, "bronze_col")
 	k.box(-cw, cw, y0, y1, d0, bf, Callable(k, "pier_col"), true, false)
 	# the underside: dark, warmed by its own two lit strips
-	b.quad(Vector3(-cw, y0 - 0.02, -d0), Vector3(cw, y0 - 0.02, -d0), Vector3(cw, y0 - 0.02, -bf),
-		Vector3(-cw, y0 - 0.02, -bf), Plan.DEEP.lerp(Plan.LIT, 0.22), Kit.N_DOWN)
-	for dd in [-49.0, -45.0]:
-		b.quad(Vector3(-cw + 2.0, y0 - 0.06, -(dd - 0.35)), Vector3(cw - 2.0, y0 - 0.06, -(dd - 0.35)),
-			Vector3(cw - 2.0, y0 - 0.06, -(dd + 0.35)), Vector3(-cw + 2.0, y0 - 0.06, -(dd + 0.35)), Plan.LIT_HOT, Kit.N_DOWN)
+	_coffers(-cw, cw, d0, bf, y0)
 	# a thin bronze lip under the fascia
 	k.box(-cw - 0.2, cw + 0.2, y0 - 0.35, y0, d0 - 0.2, d0 + 0.6, br, false, true)
 	# the four columns: plinth, shaft, capital
@@ -81,40 +80,46 @@ func _canopy() -> void:
 	k.halo(Vector3(0, y0 + Plan.CANOPY.z * 0.5, -d0 + 1.0), 12.0, Plan.LIT, 0.07, 1.6, 0.3)
 
 
-## The door at the back of the hole, and the glass column over it.
+## The door at the back of the hole, and the glass column over it. Gate 3: the leaves are at human
+## scale (DOOR_LEAF_H 4.2); the 14 m portal keeps its bronze surround and the ~9 m above the leaves
+## is a dark bronze FAN: a stepped sunburst with a lit hub and a few small lit cells.
 func _door() -> void:
 	var l4 := Plan.entry_y()
 	var back := Plan.block_front() + Plan.DOOR_HOLE_D      # the hole's back plane (d)
 	var dw := Plan.DOOR.x * 0.5
 	var dh := Plan.DOOR.y
+	var lh := Plan.DOOR_LEAF_H
 	var jw := Plan.DOOR_BACK_FRAME.x
 	var jh := Plan.DOOR_BACK_FRAME.y
 	var br := Callable(k, "bronze_col")
 	var fd := back - 0.6
-	# the doorway, full of the lobby's light
-	k.lit_quad_s(-dw, dw, l4, l4 + dh, back - 0.04, Plan.LIT_HOT, 1.0)
-	# the bronze surround: jambs, head, the transom light, the top bar
+	# the doorway behind the leaves, full of the lobby's light (to the leaves' head only)
+	k.lit_quad_s(-dw, dw, l4, l4 + lh, back - 0.04, Plan.LIT_HOT, 1.0)
+	# the bronze surround of the 14 m portal: jambs, head, a stepped crest over it
 	k.box(-dw - jw, -dw, l4, l4 + dh + jh, fd, back, br, true, false)
 	k.box(dw, dw + jw, l4, l4 + dh + jh, fd, back, br, true, false)
 	k.box(-dw - jw, dw + jw, l4 + dh, l4 + dh + jh, fd, back, br, false, true)
-	var ty0 := l4 + dh + jh
-	var ty1 := ty0 + 3.2
-	k.lit_pane(1, -dw, dw, -(back - 0.03), ty0, ty1, Plan.LIT, 0.8, 1, 1.2, 0.55)
-	k.box(-dw - jw, -dw, ty0, ty1, fd, back, br, false, false)
-	k.box(dw, dw + jw, ty0, ty1, fd, back, br, false, false)
-	k.box(-dw - jw, dw + jw, ty1, ty1 + 1.0, fd, back, br, true, true)
-	# the two leaves, just parted, a lit glass slit in each
+	k.box(-dw - jw - 0.6, dw + jw + 0.6, l4 + dh + jh, l4 + dh + jh + 0.8, fd - 0.2, back, br, true, true)
+	k.box(-dw + 0.6, dw - 0.6, l4 + dh + jh + 0.8, l4 + dh + jh + 1.8, fd, back, br, true, false)
+	# the transom bar over the leaves and the fan above it
+	var yb := l4 + lh
+	k.box(-dw, dw, yb, yb + 0.5, back - 0.5, back, br, true, true)
+	_fan(-dw, dw, yb + 0.5, l4 + dh, back)
+	# the two leaves, just parted, a lit glass slit (2.3 m) in each
 	for sx in [-1.0, 1.0]:
 		var xa: float = sx * 0.3
 		var xb: float = sx * (dw - 0.05)
-		k.box(minf(xa, xb), maxf(xa, xb), l4 + 0.25, l4 + dh - 0.3, back - 0.35, back - 0.1, br)
+		k.box(minf(xa, xb), maxf(xa, xb), l4 + 0.2, yb - 0.05, back - 0.35, back - 0.1, br)
 		var xm: float = sx * (0.3 + (dw - 0.35) * 0.5)
-		k.lit_quad_s(xm - 0.35, xm + 0.35, l4 + 2.2, l4 + dh - 2.2, back - 0.37, Plan.LIT_HOT, 0.85)
-	# two dim side lights between the surround and the inner reveal
+		k.lit_quad_s(xm - 0.3, xm + 0.3, l4 + 1.2, l4 + 3.5, back - 0.37, Plan.LIT_HOT, 0.8)
+		# a bronze push bar across each leaf
+		k.box(minf(xa, xb) + 0.3, maxf(xa, xb) - 0.3, l4 + 1.0, l4 + 1.12, back - 0.45, back - 0.35, br, true, true)
+	# two dim side lights between the surround and the inner reveal, door high; dark bronze over them
 	var inner := Plan.DOOR_FRAME.x * 0.5 - Plan.DOOR_REVEAL_STEP * Plan.DOOR_REVEALS
 	for sx in [-1.0, 1.0]:
 		var xm2: float = sx * (dw + jw + inner) * 0.5
-		k.lit_quad_s(xm2 - 0.8, xm2 + 0.8, l4 + 1.0, l4 + dh - 1.0, back - 0.04, Plan.LIT, 0.3)
+		k.lit_quad_s(xm2 - 0.8, xm2 + 0.8, l4 + 0.6, yb, back - 0.04, Plan.LIT, 0.32)
+		k.box(xm2 - 1.0, xm2 + 1.0, yb, yb + 0.4, back - 0.3, back, br, true, true)
 	# the threshold step
 	k.box(-dw - jw - 0.6, dw + jw + 0.6, l4, l4 + 0.3, back - 2.2, back - 0.6, Callable(k, "terrace_stone"), true, false)
 	# THE GLASS COLUMN over the door (the stair hall): two tall dim strips, a few transoms, a
@@ -124,6 +129,138 @@ func _door() -> void:
 		var xm: float = sx * Plan.GLASS_COL_X
 		k.lit_pane(1, xm - gc.x * 0.5, xm + gc.x * 0.5, -(back - 0.05), l4 + gc.y, l4 + gc.z, Plan.LIT, 0.38, 6, 2.0)
 	k.box(-Plan.GLASS_COL_X - gc.x * 0.5 - 0.6, Plan.GLASS_COL_X + gc.x * 0.5 + 0.6, l4 + gc.y - 0.9, l4 + gc.y, back - 0.5, back, br, true, true)
+
+
+## The bronze FAN in the portal over the leaves (x0..x1, y0..y1, on the plane d): a dark bronze
+## ground, a lit half-disc hub on the transom bar, a ring of seven cells of which three are lit
+## (small, warm), nine bronze rays out to the frame, a bronze arc closing the ring.
+func _fan(x0: float, x1: float, y0: float, y1: float, d: float) -> void:
+	var z := -d
+	var xc := (x0 + x1) * 0.5
+	b.quad(Vector3(x0, y0, z + 0.05), Vector3(x1, y0, z + 0.05), Vector3(x1, y1, z + 0.05), Vector3(x0, y1, z + 0.05),
+		Callable(k, "bronze_col"), Kit.N_SOUTH)
+	var r_hub := 1.2
+	var r_in := 1.6
+	var r_out := 2.9
+	var hub := PackedVector3Array()
+	for i in 13:
+		var a := PI * float(i) / 12.0
+		hub.append(Vector3(xc + cos(a) * r_hub, y0 + sin(a) * r_hub, z + 0.1))
+	b.poly(hub, Plan.LIT_HOT.lerp(Plan.LIT, 0.35), Kit.N_SOUTH)
+	var cells := 7
+	for i in cells:
+		var a0 := PI * float(i) / cells + 0.05
+		var a1 := PI * float(i + 1) / cells - 0.05
+		var lit := i == 1 or i == 3 or i == 5
+		var col := Plan.LIT.lerp(Plan.DEEP, 0.3) if lit else Plan.DEEP.lerp(Plan.LIT, 0.12)
+		b.quad(Vector3(xc + cos(a0) * r_in, y0 + sin(a0) * r_in, z + 0.1), Vector3(xc + cos(a1) * r_in, y0 + sin(a1) * r_in, z + 0.1),
+			Vector3(xc + cos(a1) * r_out, y0 + sin(a1) * r_out, z + 0.1), Vector3(xc + cos(a0) * r_out, y0 + sin(a0) * r_out, z + 0.1), col, Kit.N_SOUTH)
+	# the rays: from the ring out to the portal's frame, bronze with a cold sheen
+	var ray := Plan.DEEP.lerp(Plan.EDGE, 0.32)
+	var hw := (x1 - x0) * 0.5
+	var h := y1 - y0
+	for i in cells + 1:
+		var a := PI * float(i) / cells
+		var dir := Vector2(cos(a), sin(a))
+		var t_max := minf(minf(hw / maxf(absf(dir.x), 0.001), h / maxf(dir.y, 0.001)), r_out + 0.2)
+		var side := Vector2(-dir.y, dir.x) * 0.09
+		var p0 := dir * r_hub
+		var p1 := dir * t_max
+		b.quad(Vector3(xc + p0.x - side.x, y0 + p0.y - side.y, z + 0.15), Vector3(xc + p1.x - side.x, y0 + p1.y - side.y, z + 0.15),
+			Vector3(xc + p1.x + side.x, y0 + p1.y + side.y, z + 0.15), Vector3(xc + p0.x + side.x, y0 + p0.y + side.y, z + 0.15), ray, Kit.N_SOUTH)
+	# the arc closing the cells, and a stepped bronze band near the top of the portal
+	for i in 12:
+		var a0 := PI * float(i) / 12.0
+		var a1 := PI * float(i + 1) / 12.0
+		var ra := r_out
+		var rb := r_out + 0.22
+		b.quad(Vector3(xc + cos(a0) * ra, y0 + sin(a0) * ra, z + 0.15), Vector3(xc + cos(a1) * ra, y0 + sin(a1) * ra, z + 0.15),
+			Vector3(xc + cos(a1) * rb, y0 + sin(a1) * rb, z + 0.15), Vector3(xc + cos(a0) * rb, y0 + sin(a0) * rb, z + 0.15), ray, Kit.N_SOUTH)
+	# over the fan a bronze GRILLE: three vertical bars rising from the arc to a stepped head band
+	var yr := y0 + r_out + 0.22
+	for xb in [-1.5, 0.0, 1.5]:
+		var ys := y0 + sqrt(maxf(0.0, pow(r_out + 0.2, 2.0) - xb * xb))
+		b.quad(Vector3(xc + xb - 0.1, ys, z + 0.15), Vector3(xc + xb + 0.1, ys, z + 0.15),
+			Vector3(xc + xb + 0.1, y1 - 1.2, z + 0.15), Vector3(xc + xb - 0.1, y1 - 1.2, z + 0.15), ray, Kit.N_SOUTH)
+	for st in [[0.0, y1 - 1.2], [0.0, yr + 1.6], [1.0, y1 - 2.6]]:
+		var inset: float = st[0]
+		var yy: float = st[1]
+		b.quad(Vector3(x0 + inset, yy, z + 0.18), Vector3(x1 - inset, yy, z + 0.18),
+			Vector3(x1 - inset, yy + 0.3, z + 0.18), Vector3(x0 + inset, yy + 0.3, z + 0.18), ray, Kit.N_SOUTH)
+	# two small lit lights in the grille's top band (the fan's last lights)
+	for xl in [-0.75, 0.75]:
+		b.quad(Vector3(xc + xl - 0.45, y1 - 2.2, z + 0.12), Vector3(xc + xl + 0.45, y1 - 2.2, z + 0.12),
+			Vector3(xc + xl + 0.45, y1 - 1.35, z + 0.12), Vector3(xc + xl - 0.45, y1 - 1.35, z + 0.12), Plan.LIT.lerp(Plan.DEEP, 0.4), Kit.N_SOUTH)
+	k.halo(Vector3(xc, y0 + 0.8, z + 0.6), 3.2, Plan.LIT, 0.14)
+
+
+## The canopy's underside (gate 3): COFFERED: a bronze rib grid 8 x 2 under a dark-warm soffit,
+## the four cells over the way to the door lit (a warm light in each), the rest dark.
+func _coffers(x0: float, x1: float, d0: float, d1: float, y: float) -> void:
+	b.quad(Vector3(x0, y - 0.02, -d0), Vector3(x1, y - 0.02, -d0), Vector3(x1, y - 0.02, -d1),
+		Vector3(x0, y - 0.02, -d1), Callable(self, "soffit_col"), Kit.N_DOWN)
+	var nx := 8
+	var nd := 2
+	var br := Callable(k, "bronze_col")
+	for i in range(1, nx):
+		var x := lerpf(x0, x1, float(i) / nx)
+		k.box(x - 0.14, x + 0.14, y - 0.45, y - 0.02, d0 + 0.3, d1, br, false, true)
+	for j in range(1, nd):
+		var d := lerpf(d0, d1, float(j) / nd)
+		k.box(x0 + 0.3, x1 - 0.3, y - 0.45, y - 0.02, d - 0.14, d + 0.14, br, false, true)
+	for i in nx:
+		for j in nd:
+			var xm := lerpf(x0, x1, (float(i) + 0.5) / nx)
+			var dm := lerpf(d0, d1, (float(j) + 0.5) / nd)
+			if absf(xm) < 6.5:
+				b.quad(Vector3(xm - 1.4, y - 0.06, -(dm - 0.9)), Vector3(xm + 1.4, y - 0.06, -(dm - 0.9)),
+					Vector3(xm + 1.4, y - 0.06, -(dm + 0.9)), Vector3(xm - 1.4, y - 0.06, -(dm + 0.9)), Plan.LIT_HOT.lerp(Plan.LIT, 0.3), Kit.N_DOWN)
+
+
+func soffit_col(p: Vector3, n: Vector3) -> Color:
+	return Paint.shade(Plan.DEEP.lerp(Plan.LIT, 0.06), 1.0, k.src_lamps, p, n)
+
+
+## Painted floor shadows of the door's figures (actors/door_people.gd FIGURES): a soft dark streak
+## from the feet away from the nearest light (the doorway or a lantern), fading with length.
+func _shadows() -> void:
+	var l4 := Plan.entry_y()
+	var door := Vector2(0.0, Plan.block_front() + Plan.DOOR_HOLE_D)
+	for f in DoorPeople.FIGURES:
+		var base := Vector2(float(f[0]), float(f[1]))
+		var src := door
+		var h_src := 2.4
+		for lp in Plan.LAMPS:
+			if base.distance_to(lp) < base.distance_to(src):
+				src = lp
+				h_src = Plan.LAMP_H + 0.9
+		var dir := (base - src).normalized()
+		var side := Vector2(-dir.y, dir.x)
+		var ln := clampf(1.6 + 0.35 * base.distance_to(src) * 2.4 / h_src, 1.8, 6.0)
+		var n := 8
+		var left: Array = []
+		var right: Array = []
+		for i in n + 1:
+			var t := float(i) / float(n)
+			var w := 0.22 + 0.06 * sin(PI * clampf(t * 1.25, 0.0, 1.0))
+			if t > 0.82:
+				w = 0.14 * sqrt(maxf(0.0, 1.0 - pow((t - 0.82) / 0.18, 2.0))) + 0.02
+			var c := base + dir * (t * ln - 0.1)
+			left.append(c + side * w)
+			right.append(c - side * w)
+		var y := l4 + 0.015
+		var col := Callable(self, "shadow_col").bind(base, dir, ln)
+		for i in n:
+			var a0: Vector2 = left[i]
+			var a1: Vector2 = left[i + 1]
+			var b1: Vector2 = right[i + 1]
+			var b0: Vector2 = right[i]
+			b.quad(Vector3(a0.x, y, -a0.y), Vector3(a1.x, y, -a1.y), Vector3(b1.x, y, -b1.y), Vector3(b0.x, y, -b0.y), col, Kit.N_UP)
+
+
+func shadow_col(p: Vector3, n: Vector3, base: Vector2, dir: Vector2, ln: float) -> Color:
+	var t := clampf((Vector2(p.x, -p.z) - base).dot(dir) / ln, 0.0, 1.0)
+	return k.terrace_col(p, n).lerp(Plan.DEEP, lerpf(0.8, 0.35, t))
 
 
 ## The lamp pair at the hole's mouth: plinth, bronze post, a lit lantern, a cap, a small halo.
@@ -241,6 +378,6 @@ func _spills() -> void:
 	var srcs: Array = k.src_lamps
 	for sx in [-1.0, 1.0]:
 		var x0: float = sx * hx
-		var x1: float = sx * 27.0
+		var x1: float = sx * 23.0
 		b.view_origin = Vector3((x0 + x1) * 0.5, l4 + 10.0, 1000.0)
 		Paint.spill(b, Vector3(minf(x0, x1), l4, -bf), Vector3(absf(x1 - x0), 0, 0), Vector3(0, 22.0, 0), 12, 11, Vector3(0, 0, 1), srcs, 0.06)

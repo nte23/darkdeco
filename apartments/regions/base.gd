@@ -104,7 +104,7 @@ func build(b) -> void:
 	# the terrace floor (and the door hole's floor), a grid so the canopy's light falls on it
 	# (2 m cells: the lamps, the canopy strips and the lobby's light fall on it)
 	k.floor_grid(-hb, hb, -hb, Plan.block_front(), l4, 56, 7)
-	k.floor_grid(-Plan.DOOR_FRAME.x * 0.5, Plan.DOOR_FRAME.x * 0.5, Plan.block_front(), Plan.block_front() + Plan.DOOR_HOLE_D, l4, 10, 5)
+	k.floor_grid(-Plan.DOOR_FRAME.x * 0.5, Plan.DOOR_FRAME.x * 0.5, Plan.block_front(), Plan.block_front() + Plan.DOOR_HOLE_D, l4, 20, 9)
 	# the lift passage's floor (Plan.PASS, through the east wing to the L4 gallery)
 	var ps := Plan.PASS
 	k.floor_grid(ps.position.x, ps.end.x, ps.position.y, ps.end.y, l4, 3, 4)

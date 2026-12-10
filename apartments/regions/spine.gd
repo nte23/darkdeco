@@ -27,7 +27,7 @@ func build(b) -> void:
 	var sx0: float = Plan.SPINE_X.x
 	var sx1: float = Plan.SPINE_X.y
 	var st := Plan.slot_top()
-	var yh := l8 + Plan.SPINE_HEAD
+	var yh := l8 + Plan.SPINE_HEAD + Plan.HEAD_UP
 	k.box(sx0, sx1, l1, yh, Plan.SPINE_D.x, s[2], pier)
 	k.box(sx0, sx1, l1, yh, s[3], Plan.SPINE_D.y, pier)
 	k.box(sx0, s[0], l1, st, s[2], s[3], Plan.DEEP)
@@ -44,11 +44,65 @@ func build(b) -> void:
 		for r in g["rects"]:
 			k.box(r.position.x, r.end.x, gy - Plan.GALLERY_T, gy, r.position.y, r.end.y, pier)
 		if gy < l8 - 1.0:
-			var dr: Rect2 = g["door"]
-			k.lit_quad_e(dr.end.x + 0.03, dr.position.y, dr.end.y, gy, gy + 5.0, Plan.LIT, 0.5)
-	# the lift's door at L4 (the lobby stop): its lit surround (pass 4 repeats it at every stop)
-	_surround(Plan.entry_y())
+			_doorway(g)
+	# gate 3: the lift's door at EVERY stop above L1 gets its lit bronze surround: the east face's
+	# one composition is the spine with its five lit stops, the galleries and the dial on the head
+	for gy in Plan.lift_stop_ys():
+		if float(gy) > l1 + 1.0:
+			_surround(float(gy))
 	_passage_light()
+	_dial(st, yh)
+
+
+## A gallery's doorway (in the court's back wall or the tower's east wall): dim glass in a bronze
+## frame (jambs, head) with its warm falloff on the gallery's arm.
+func _doorway(g: Dictionary) -> void:
+	var gy: float = g["y"]
+	var dr: Rect2 = g["door"]
+	var x := dr.end.x
+	var d0 := dr.position.y
+	var d1 := dr.end.y
+	var br := Callable(k, "bronze_col")
+	k.lit_pane(2, d0, d1, x + 0.03, gy, gy + 4.2, Plan.LIT, 0.26, 2, 1.0)
+	k.box(x, x + 0.5, gy, gy + 4.8, d0 - 0.6, d0, br, true, false)
+	k.box(x, x + 0.5, gy, gy + 4.8, d1, d1 + 0.6, br, true, false)
+	k.box(x, x + 0.6, gy + 4.2, gy + 5.0, d0 - 0.8, d1 + 0.8, br)
+	var srcs := [Paint.segment(Vector3(x + 0.4, gy + 0.4, -(d0 + 0.5)), Vector3(x + 0.4, gy + 0.4, -(d1 - 0.5)), 6.0, 0.4, Plan.LIT)]
+	var arm: Rect2 = g["rects"][1]
+	Paint.spill(b_of(), Vector3(arm.position.x, gy, -arm.position.y), Vector3(arm.size.x, 0, 0), Vector3(0, 0, -arm.size.y), 8, 6, Vector3.UP, srcs, 0.04)
+
+
+## The lift's FLOOR DIAL on the machine head's east face (x SPINE_X.y): a warm lit disc in a
+## bronze ring, a hand pointing at 14B, a small halo. The one dial of the house.
+func _dial(y0: float, y1: float) -> void:
+	var x := Plan.SPINE_X.y + 0.05
+	var dc := (Plan.SPINE_D.x + Plan.SPINE_D.y) * 0.5
+	var yc := (y0 + y1) * 0.5
+	var r := Plan.DIAL_R
+	var ring := PackedVector3Array()
+	var face := PackedVector3Array()
+	var n := 32
+	for i in n:
+		var a := TAU * float(i) / float(n)
+		ring.append(Vector3(x, yc + sin(a) * (r + 0.5), -(dc + cos(a) * (r + 0.5))))
+		face.append(Vector3(x + 0.04, yc + sin(a) * r, -(dc + cos(a) * r)))
+	k.b.poly(ring, Plan.DEEP.lerp(Plan.EDGE, 0.2), Kit.N_EAST)
+	k.b.poly(face, Plan.LIT.lerp(Plan.DEEP, 0.25), Kit.N_EAST)
+	# hub and hand (toward 14B, upper right), four ticks at the quarters
+	var xh := x + 0.08
+	var hc := Plan.DEEP
+	var ang := deg_to_rad(52.0)
+	var tip := Vector2(cos(ang), sin(ang)) * (r - 0.6)
+	var side := Vector2(-sin(ang), cos(ang)) * 0.18
+	k.b.quad(Vector3(xh, yc + side.y, -(dc + side.x)), Vector3(xh, yc - side.y, -(dc - side.x)),
+		Vector3(xh, yc + tip.y - side.y, -(dc + tip.x - side.x)), Vector3(xh, yc + tip.y + side.y, -(dc + tip.x + side.x)), hc, Kit.N_EAST)
+	for q in 4:
+		var aq := TAU * float(q) / 4.0
+		var c := Vector2(cos(aq), sin(aq)) * (r - 0.45)
+		k.b.quad(Vector3(xh, yc + c.y - 0.25, -(dc + c.x - 0.25)), Vector3(xh, yc + c.y - 0.25, -(dc + c.x + 0.25)),
+			Vector3(xh, yc + c.y + 0.25, -(dc + c.x + 0.25)), Vector3(xh, yc + c.y + 0.25, -(dc + c.x - 0.25)), hc, Kit.N_EAST)
+	k.b.quad(Vector3(xh, yc - 0.4, -(dc - 0.4)), Vector3(xh, yc - 0.4, -(dc + 0.4)), Vector3(xh, yc + 0.4, -(dc + 0.4)), Vector3(xh, yc + 0.4, -(dc - 0.4)), hc, Kit.N_EAST)
+	k.halo(Vector3(x + 1.0, yc, -dc), r * 1.6, Plan.LIT, 0.08)
 
 
 ## The lit surround of the lift's door at the stop y, on the spine's east face round the slot's

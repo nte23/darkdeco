@@ -4,6 +4,62 @@ Read `apartments/plan.gd` (DESIGN block and every shared number) first, then thi
 Brief: `C:/code/darkdeco/screenshots/citypass/_data/street/apartments.md` (a proposal to the owner),
 the row: `BIBLE.md` beside it. Style: `.agents/skills/darkdeco-style/SKILL.md`, `docs/BUILDING_GUIDE.md`.
 
+## Fix round after the public-face gate (pass 3 of 6), 2026-12-10
+
+What changed (findings of the two gate judges, checked against my own city frames first):
+- THE DOOR at human scale (front.gd `_door`, `_fan`): bronze leaves `Plan.DOOR_LEAF_H` 4.2 (were
+  13.5), slits 2.3 m, a push bar each; the side lights door high (3.6 m, were 12). The 14 m portal
+  keeps its surround (now a stepped bronze crest instead of the 3.2 m lit transom over the head);
+  the ~9 m above the leaves is a dark bronze FAN: a lit half-disc hub on the transom bar, seven
+  cells (three lit), rays to an arc, a grille of three bars to a stepped head band with two small
+  lights. The lobby light (Parts.src_door) now comes from the leaves' doorway only.
+- THE DOOR PLACE: the broad mouth wash source is gone, the canopy's area source is small and weak,
+  so the floor is warmest at the threshold and falls off toward the hole's mouth; the hole's floor
+  grid is finer (20 x 9). Canopy underside COFFERED (front.gd `_coffers`: bronze rib grid 8 x 2,
+  the four cells over the way to the door lit; the two long lit strips are gone). Painted floor
+  SHADOWS for the four figures (front.gd `_shadows`, from actors/door_people.gd FIGURES, away from
+  the nearest of the doorway and the lanterns). Canopy columns moved to x +-23.2 (the slab ends on
+  them); the block-front spill stops at |x| 23.
+- THE ROOF: `ROOF_FALL` 0 (level), `ATTIC_IN_SIDE` 0 (vertical attic ends); front and back keep the
+  80 deg lean. The roof is filled (block.gd `_roof_gear`): four glazed MONITOR ridges (7 wide, 6.5
+  high, N-S, two on each side strip), a PLANT HOUSE behind the tower (34 x 22 x 11, four louvres),
+  two big WATER TANKS between the stacks, the chimney stacks bigger (14 x 10, 24 m).
+- THE HEAD: `LID_OVER` 4.5 (was 2): the lid clearly overhangs; four blunt clipped TREE masses in
+  the two open bays (crown.gd `_trees`) stand dark against the soffit; the garden and soffit
+  sources halved, the band halo 18 m at 0.09 (was 26 m at 0.2).
+- THE ORIELS 8 m proud of the core (`ORIEL_OUT` 6, was 4); the stone between them 0.9 to DEEP.
+- THE ONE WINDOW: its 12 m crossed halo replaced by a 4.2 m front-facing glow (no side plane, so
+  it never sticks out past the tower from the east), and a narrow LIT slit on oriel 3's east cant
+  (tower.gd `_cant_slit`).
+- THE EAST FACE (spine.gd): the lift door's lit bronze surround at EVERY stop above L1 (L2, L4,
+  14B, L8); each gallery doorway framed in bronze, glazed with bars (lit_pane, dim, with falloff)
+  and spilling on its arm; the machine head rises `HEAD_UP` 7 m more and carries the lift's FLOOR
+  DIAL (`DIAL_R` 3.6: warm disc, bronze ring, quarter ticks, one hand at 14B, small halo).
+- City poses re-picked (VIEWS_apartments.md, "gate 4 poses"): far `0,450,-290,268,-4`, sky
+  `-10,420,-295,264,-20` (the generated needle spire no longer stands on the lid, it is beside
+  it), side `-195,480,-215,270,-24` (the whole head with the dial against the sky; a thin far
+  needle still shows above the lid's middle from there).
+
+Minors for the polish pass (not done now):
+- The canopy's east end: a warm falloff patch high on the block front right of the canopy (the
+  east wing reveal's lit pane, whose glass is above the frame in door2): reduce its spread or
+  move that lit stretch.
+- The doorway reveal walls inside the hole are warmly lit all the way out (door_col with
+  src_door): could fall off faster toward the mouth.
+- The garden's side open bay still shows as a dim warm block from the east (93,84,80 in far).
+- The lift cab: openworld/lift/lift.gd (shared) draws it once the lift is installed; not done.
+- The figures' shadows are on the floor only (no shadow on the step).
+- The L2 gallery doorway (city `low`) still reads as a plain lit square: its bronze frame is dark on
+  dark; dim it further or give it a lit head.
+- Checks (2026-12-10, gate-4 round): design views 21/21, log errors 0; inside check 0 magenta (21
+  views); lit share 0.36 % mid_front / 0.10 % front_full (casino 2.70 / 1.26); open-world build
+  429-447 ms; tallest letter 1.6 m. Frames `screenshots/apartments_work/gate4/`, sheet
+  `C:/code/darkdeco/screenshots/citypass/street_apartments_03_gate.png`. South 300 / 600 m (design
+  scene, fog on): a broad block, a level cornice, a dark attic band with vertical ends, the tower
+  sheer out of it, the lid with two warm bays: no pyramid, no hip from the front.
+- .uid files: none are created by the hidden renders (as tower/ and press/); commit them when the
+  editor makes them.
+
 ## State after pass 3 (the rich door, the landing, the name), 2026-12-10
 
 - THE DOOR (front.gd `_door`): at the back of the 30 x 66 hole (d -33): a doorway 6 x 14 full of
@@ -114,6 +170,11 @@ the row: `BIBLE.md` beside it. Style: `.agents/skills/darkdeco-style/SKILL.md`, 
    street, now a stepped tower to 843 m) to about L4, as done round D3 and F3. The brief and the
    BIBLE assume B3 is low ("seen over B3 from the main canyon"); today the front and the one window
    are hidden from every place a player stands. Possibly also A2 (680) for the west.
+   STILL OPEN at the public-face gate (both judges: blocker for the session lead). Until it is done
+   the front, the door and the one window can be seen only from the cross street.
+2. The generated tower WEST of B2 (behind it from the east) carries a needle spire that stood on
+   THE MONTFORT's lid in the far and sky views (re-picked poses avoid it). If the lot's generator
+   can cap or strip that spire, the head stands clean against the sky from every eastern view.
 
 ## State after pass 1 (plan and massing)
 

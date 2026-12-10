@@ -120,7 +120,30 @@ func _oriels() -> void:
 	for i in 4:
 		var j := (i + 1) % 4
 		k.b.overlay_poly(PackedVector3Array([inner[i], inner[j], outer[j], outer[i]]), [warm, warm, clear, clear], 1.0, 0.0)
-	k.halo(Vector3(mx, my + ph * 0.45, o + 1.2), 12.0, Plan.LIT_HOT, 0.45, 1.0, 1.4)
+	# a SMALL front-facing halo only (gate 3: the old 12 m crossed halo stuck out past the tower's
+	# edge from the east and read as a floating ball): it stays inside the oriel's outline
+	k.b.glow(Vector3(mx, my + ph * 0.45, o + 0.6), 4.2, Plan.LIT_HOT, 0.28, 2.2, 0.6, 1.0, 1.3)
+	# the glow's source seen from the east: a narrow lit slit on the oriel's east cant
+	_cant_slit(mx, my, my + ph * 0.75)
+
+
+## A narrow LIT slit on the east cant of the oriel at x (flat 14B's lamp seen from the east).
+func _cant_slit(x: float, y0: float, y1: float) -> void:
+	var pts := Plan.oriel_outline(x)
+	var a: Vector2 = pts[3]
+	var e: Vector2 = pts[4]
+	var mid := (a + e) * 0.5
+	var dir := (e - a).normalized()
+	var nrm := Vector2(dir.y, -dir.x)
+	if nrm.x < 0.0:
+		nrm = -nrm
+	var p0 := mid - dir * 0.45 + nrm * 0.06
+	var p1 := mid + dir * 0.45 + nrm * 0.06
+	var n3 := Vector3(nrm.x, 0.0, -nrm.y)
+	var lo := Plan.LIT_HOT
+	var hi := Plan.LIT
+	k.b.quad(Vector3(p0.x, y0, -p0.y), Vector3(p1.x, y0, -p1.y), Vector3(p1.x, y1, -p1.y), Vector3(p0.x, y1, -p0.y),
+		Callable(k, "_grad").bind(y0, y1, lo, hi), n3)
 
 
 static func l5_y() -> float:

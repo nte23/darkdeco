@@ -14,6 +14,7 @@ extends RefCounted
 const Plan = preload("res://apartments/plan.gd")
 const Parts = preload("res://apartments/parts.gd")
 const Kit = preload("res://openworld/gen/kit.gd")
+const Light = preload("res://tower/light.gd")
 
 var k
 
@@ -63,8 +64,26 @@ func build(b) -> void:
 	k.grid(-h + wt, h - wt, dfr, Plan.TOWER_BACK - wt, y0 - 0.03, 10, 8, Callable(k, "soffit_col"), Kit.N_DOWN)
 	k.grid(-h + wt, h - wt, core, Plan.TOWER_BACK - wt, l8 + 0.03, 8, 6, c, Kit.N_UP)
 	# the glow in the open band, seen from the front
-	k.halo(Vector3(0, l8 + p + Plan.OPEN_H * 0.45, -core + 1.0), 26.0, Plan.LIT, 0.2, 1.3, 0.55)
+	k.halo(Vector3(0, l8 + p + Plan.OPEN_H * 0.45, -core + 1.0), 18.0, Plan.LIT, 0.09, 1.3, 0.5)
+	_trees()
 	_lantern(y1)
+
+
+## The roof garden's blunt clipped tree masses, one big and one small in each open bay, standing
+## dark against the lid's warm soffit: from far the crown reads as a garden under a lid.
+func _trees() -> void:
+	var l8 := Plan.layer_y(Plan.L8)
+	var fol := Callable(self, "foliage_col")
+	# [x0, x1, d0, d1, height]
+	for t in [[-14.5, -6.0, -37.0, -29.0, 13.0], [-6.0, -2.0, -33.0, -27.0, 8.0],
+			[5.0, 14.5, -36.0, -27.0, 11.0], [2.0, 6.0, -31.0, -26.0, 7.0]]:
+		k.box(t[0], t[1], l8, l8 + float(t[4]), t[2], t[3], fol, true, false)
+
+
+func foliage_col(p: Vector3, n: Vector3) -> Color:
+	if n.y > 0.5:
+		return Plan.DEEP
+	return Light.lit(Color("#121b1c"), p, n, k.src_garden, 0.6)
 
 
 ## The low glazed roof lantern on the lid: dim warm glass on four sides, a dark flat cap.

@@ -17,10 +17,10 @@ extends RefCounted
 ##                            and are gone). A broad base (+-56) to L4, a broad block L4..L5 (the
 ##                            door's storey) ending in ONE LEVEL CORNICE at cornice_top() 320, on it
 ##                            a near-vertical dark slate ATTIC (ATTIC_H 26 m, faces 80 deg, ending
-##                            level at attic_top() 346 on the front) whose roof falls gently to the
-##                            north (ROOF_FALL 14 m over 87 m, about 9 deg: a pitched roof seen from
-##                            the air, invisible from the street), two blunt CHIMNEY STACKS at its
-##                            back corners. Out of it a SLIM TOWER 48 wide (+-24), 42 deep, L5..L8,
+##                            level at attic_top() 346 on the front, its ends vertical) whose roof
+##                            is LEVEL (gate 3) and filled: four glazed monitor ridges, a plant
+##                            house, two water tanks, two big blunt CHIMNEY STACKS at its back
+##                            corners. Out of it a SLIM TOWER 48 wide (+-24), 42 deep, L5..L8,
 ##                            sheer on every side, whose whole front is FIVE canted ORIELS (7 wide
 ##                            on a 9.5 pitch, x 0, +-9.5, +-19; 1.5 m corner piers), the strongest
 ##                            verticals of the row (the stone between them painted near DEEP).
@@ -203,10 +203,10 @@ const CORNICE_H := 4.0
 const CORNICE_OUT := 1.5
 const ATTIC_H := 26.0          ## the dark slate attic on the cornice (faces 80 deg; level on the front)
 const ATTIC_IN := 4.5          ## its front and back lean in this far over ATTIC_H (atan(26 / 4.5) = 80 deg)
-const ATTIC_IN_SIDE := 2.0     ## its east and west ends lean less (86 deg): no shoulder slope in the front silhouette
+const ATTIC_IN_SIDE := 0.0     ## its east and west ends are VERTICAL (gate 3): no shoulder slope in the front silhouette
 const ATTIC_FRONT := -40.0     ## its front at the foot (= TOWER_CORE: 2 m behind the block front)
-const ROOF_FALL := 14.0        ## the attic's roof falls this much from the front edge to the back edge
-const CHIMNEY := Vector3(12.0, 8.0, 16.0)   ## the two chimney stacks: width (x), depth (d), above attic_top()
+const ROOF_FALL := 0.0         ## the attic's roof is LEVEL (gate 3; was 14 m to the north), filled with monitors and stacks
+const CHIMNEY := Vector3(14.0, 10.0, 24.0)   ## the two chimney stacks: width (x), depth (d), above attic_top()
 const CHIMNEY_X := 38.0        ## their centres x +-38 ...
 const CHIMNEY_D := 38.0        ## ... at d 38 (the back corners; hidden from the street by the attic)
 const TANK_UP := 10.0          ## the tank house rises this far above the lid
@@ -217,7 +217,8 @@ const DOOR_FRAME := Vector2(30.0, 66.0)   ## the hole: width, height
 const DOOR_HOLE_D := 9.0                  ## its depth
 const DOOR_REVEALS := 3                   ## nested reveals stepping in
 const DOOR_REVEAL_STEP := 2.0             ## each reveal: in by this on each side and on the head
-const DOOR := Vector2(6.0, 14.0)          ## the door at the back
+const DOOR := Vector2(6.0, 14.0)          ## the door's PORTAL at the back (the bronze leaves are DOOR_LEAF_H, the fan above)
+const DOOR_LEAF_H := 4.2                  ## the bronze leaves' height (human scale; gate 3: were 13.5)
 const CANOPY := Vector3(48.0, 10.0, 2.0)  ## width (x), out (d), thickness
 const CANOPY_Y := 14.0                    ## underside above L4
 const SIGN_H := 1.6                       ## THE MONTFORT, small, on the canopy's front edge (rule: <= 2 m)
@@ -235,7 +236,7 @@ const WELL_D := 3.0
 const ORIEL_N := 5
 const ORIEL_PITCH := 9.5       ## centres x 0, +-9.5, +-19 (outer edge 22.5: 1.5 m corner piers)
 const ORIEL_W := 7.0
-const ORIEL_OUT := 4.0         ## proud of TOWER_FRONT (6 proud of the core)
+const ORIEL_OUT := 6.0         ## proud of TOWER_FRONT (8 proud of the core; gate 3: deeper so the five read in fog)
 const ORIEL_FACE_W := 4.6      ## the canted front face
 const ORIEL_Y0 := 4.0          ## the oriels start this far above layer_y(L5) (on the cornice)
 const MURDER_ORIEL := 3        ## index 0..4 west to east: x +9.5
@@ -247,7 +248,7 @@ const PARAPET_H := 3.0
 const POST_ORIELS := [0, 2, 4] ## these oriels run on above the parapet as the belvedere's posts
 const OPEN_H := 20.0           ## the open band between the parapet and the lid
 const LID_H := 6.0             ## the flat lid slab
-const LID_OVER := 2.0          ## its overhang all round (beyond the oriel fronts on the south)
+const LID_OVER := 4.5          ## its overhang all round (beyond the oriel fronts on the south; gate 3: was 2)
 const SIDE_OPEN_D := 10.0      ## the open front bay of each side wall, from the core plane back
 const WALL_T := 2.0            ## the belvedere's side and back walls
 const TANK := Vector2(16.0, 14.0)   ## the tank house: width, depth (against the back wall, up to the lid)
@@ -259,7 +260,9 @@ const SPINE_X := Vector2(24.0, 32.0)      ## against the tower's east wall (HALF
 const SPINE_D := Vector2(-28.0, -12.0)
 const SLOT_W := 8.0            ## along d, centred on the spine
 const SLOT_DEPTH := 4.0        ## x 28..32: cut through the base, block, cornice and attic
-const SPINE_HEAD := 14.0       ## the machine head above L8 (stands beside the belvedere)
+const SPINE_HEAD := 14.0       ## the slot's head above L8 + 4 (slot_top())
+const HEAD_UP := 7.0           ## the machine head rises this much more (it carries the lift's DIAL on its east face)
+const DIAL_R := 3.6            ## the floor dial's radius
 const LIFT_STOPS := [0, 1, 3]  ## layers; plus murder_y() and layer_y(L8)
 const GALLERY_OUT := 8.0       ## a landing gallery: from the spine's face this far east,
 const GALLERY_ARM := 6.0       ## its arm along the court's south wall (d COURT_D.x .. + this)
@@ -285,7 +288,7 @@ const PASS_H := 9.0                           ## its height above L4 (under the 
 const PARAPET := Vector2(0.8, 1.2)            ## the terrace's stone parapet: thickness, height (cap included)
 const RAIL_H := 1.15                          ## the gallery's bronze rail
 const RAIL_T := 0.22
-const CANOPY_COLS := [-22.0, -9.0, 9.0, 22.0] ## x of the canopy's four thin bronze columns ...
+const CANOPY_COLS := [-23.2, -9.0, 9.0, 23.2] ## x of the canopy's four thin bronze columns ...
 const CANOPY_COL_D := -51.2                   ## ... their centre d (the canopy's outer edge is d -52)
 const CANOPY_COL_W := 0.7
 const LAMPS := [Vector2(-13.0, -44.6), Vector2(13.0, -44.6)]   ## the lamp pair at the hole's mouth (x, d)
