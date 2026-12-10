@@ -364,6 +364,8 @@ static func top_of(prims: Array) -> float:
 		match String(pr["t"]):
 			"vault":
 				t = maxf(t, float(pr["y0"]) + float(pr["r"]))
+			"hip":
+				t = maxf(t, float(pr["y1"]))
 			_:
 				t = maxf(t, float(pr["y1"]))
 	return t
@@ -389,6 +391,68 @@ static func emit_kit(b, prims: Array) -> void:
 				_oct(pr, func(a, bb, c, d, n): b.quad(a, bb, c, d, _kit_col(n, a.y), n), func(a, bb, c, n): b.tri(a, bb, c, _kit_col(n, a.y), n))
 			"vault":
 				_vault(pr, func(a, bb, c, d, n): b.quad(a, bb, c, d, _kit_col(n, a.y), n), func(a, bb, c, n): b.tri(a, bb, c, _kit_col(n, a.y), n))
+			"hip":
+				var f: Array = pr["f"]
+				Paint.box_b(b, f[0], f[1], pr["y0"], pr["ye"], f[2], f[3])
+				_hip(pr, func(a, bb, c, d, n): b.quad(a, bb, c, d, _hip_col(n, (a.y + c.y) * 0.5), n), func(a, bb, c, n): b.tri(a, bb, c, _hip_col(n, (a.y + c.y) * 0.5), n))
+
+
+## THE CAPPED ROOF (pass 3, item 2): a lot tower that Plan.LAYER_CAPS cuts below its rolled height
+## (gen/massing.gd _cap_top) is a low block seen from above by flying players; a blunt top of boxes
+## there was a big bare flat plate (the owner's "too open and empty"). It gets one low HIPPED
+## attic mass instead: the footprint's walls up to the eave at HIP_EAVE of the height, then four
+## roof planes up to a ridge along the long side (the end hips run HIP_END x the short side in, so
+## the ridge stays long: a hipped roof, never a pyramid). One closed solid, no small pieces; never
+## higher than the top it replaces (y1). The planes are painted a quarter of the way from the wall they
+## face and DEEP, so the hips read as planes, not as one dark plate.
+const HIP_EAVE := 0.4
+const HIP_END := 0.275
+const HIP_DEEP := 0.25
+
+
+static func hip(f: Array, y0: float, y1: float) -> Array:
+	if y1 - y0 < 4.0 or minf(f[1] - f[0], f[3] - f[2]) < 6.0:
+		return []
+	return [{"t": "hip", "f": f, "y0": y0, "ye": y0 + HIP_EAVE * (y1 - y0), "y1": y1}]
+
+
+static func _hip_col(n: Vector3, y: float) -> Color:
+	var h := Vector3(n.x, 0.0, n.z).normalized()
+	var o := Paint.stone("wall", y, h).lerp(Paint.stone("deep", y, Vector3.UP), HIP_DEEP)
+	o.a = Paint.FW
+	return o
+
+
+## The four roof planes of a hip prim (closed over its walls' top).
+static func _hip(pr: Dictionary, q: Callable, t: Callable) -> void:
+	var f: Array = pr["f"]
+	var ye: float = pr["ye"]
+	var y1: float = pr["y1"]
+	var along_d: bool = (f[3] - f[2]) > (f[1] - f[0])
+	var u0: float = f[2] if along_d else f[0]
+	var u1: float = f[3] if along_d else f[1]
+	var v0: float = f[0] if along_d else f[2]
+	var v1: float = f[1] if along_d else f[3]
+	var vc := (v0 + v1) * 0.5
+	var e := HIP_END * (v1 - v0)
+	var P := func(u: float, v: float, y: float) -> Vector3:
+		return Vector3(v, y, -u) if along_d else Vector3(u, y, -v)
+	var c: Vector3 = (P.call(u0, v0, ye) + P.call(u1, v1, ye)) * 0.5
+	var r0: Vector3 = P.call(u0 + e, vc, y1)
+	var r1: Vector3 = P.call(u1 - e, vc, y1)
+	var outn := func(pts: Array) -> Vector3:
+		var n: Vector3 = (pts[1] - pts[0]).cross(pts[2] - pts[0]).normalized()
+		var m: Vector3 = Vector3.ZERO
+		for p in pts:
+			m += p
+		m /= float(pts.size())
+		return -n if n.dot(m - c) < 0.0 else n
+	for side in [v0, v1]:
+		var pts := [P.call(u0, side, ye), P.call(u1, side, ye), r1, r0]
+		q.call(pts[0], pts[1], pts[2], pts[3], outn.call(pts))
+	for ends in [[u0, r0], [u1, r1]]:
+		var pts := [P.call(ends[0], v0, ye), P.call(ends[0], v1, ye), ends[1]]
+		t.call(pts[0], pts[1], pts[2], outn.call(pts))
 
 
 static func _kit_col(n: Vector3, y := 0.0) -> Color:

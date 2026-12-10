@@ -105,6 +105,14 @@ static func _tops(spec: Dictionary, forms: Dictionary) -> Array:
 			continue
 		out[i] = prims
 		Tops.drawn(fm, f)
+		# (pass 3, item 2) a tower cut by Plan.LAYER_CAPS below its rolled height: the top planned
+		# above is still planned (the same draws, the same form noted for the neighbours and the
+		# dressing), but drawn as one low hipped attic mass on the same footprint and heights
+		if _capped(spec, float(solids[k0]["y0"])):
+			var hp := Tops.hip(f, float(solids[k0]["y0"]), Tops.top_of(prims))
+			if not hp.is_empty():
+				out[i] = hp
+				stats["hip"] = int(stats.get("hip", 0)) + 1
 		for q in range(keep, crowns.size()):
 			var ci: int = crowns[q]
 			skip[ci] = true
@@ -121,6 +129,16 @@ static func _tops(spec: Dictionary, forms: Dictionary) -> Array:
 	spec["top_form"] = drawn if drawn != "" else form
 	spec["top_cut"] = cut
 	return [out, skip]
+
+
+## True when the lot is capped (Plan.LAYER_CAPS) and its top starts at the cap's cut (gen/massing.gd
+## _cap_top: the tower was cut below its rolled height there).
+static func _capped(spec: Dictionary, y0: float) -> bool:
+	var cap := Plan.layer_cap(int(spec["c"]), int(spec["r"]))
+	if cap >= Plan.LAYER_COUNT - 1:
+		return false
+	var cut := Plan.layer_y(cap) + (Plan.layer_y(cap + 1) - Plan.layer_y(cap)) * 0.45
+	return absf(y0 - cut) < 0.05
 
 
 static func _fp(s: Dictionary) -> Array:
