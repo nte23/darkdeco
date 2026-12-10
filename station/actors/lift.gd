@@ -44,13 +44,14 @@ func setup(world, opts: Dictionary) -> void:
 ## THE RIDE'S FIRST YAW: the module keeps the boom's yaw when a ride begins (only its --lift-ride
 ## shots start facing the door). With the camera stop off, a boom that faced AWAY from the door
 ## (he turned round at the door to look over the plaza or the canyon, or backed up to it) swings
-## into the slot or blends ~180 deg into a flat wall for the first seconds. So when a ride begins
-## with the boom more than 90 deg off the door-facing yaw, start from the door-facing yaw (the
+## into the slot or blends ~180 deg into a flat wall for the first seconds, and at ~80 deg off it
+## fills the frame with the lit cab from 5 m. So when a ride begins
+## with the boom more than 45 deg off the door-facing yaw, start from the door-facing yaw (the
 ## cut to behind him, looking at the door, the module's shots already use).
 func boom_yaw(current: float) -> float:
 	if not ride.is_empty() and _start_yaw == null:
 		var door := _cam_yaw_of(-nrm)
-		if absf(angle_difference(current, door)) > PI * 0.5:
+		if absf(angle_difference(current, door)) > PI * 0.25:
 			_start_yaw = door
 	return super(current)
 
