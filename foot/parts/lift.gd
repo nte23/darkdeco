@@ -8,7 +8,12 @@ extends RefCounted
 ## back, inside the host), "front" (the housing's front: the slot's mouth), "y0" (the slot's foot),
 ## "top" (its head), "stops": [y | {"y", "name"}] (any heights), "ledges": [y] (a railed ledge in
 ## front of the slot at these stops; a stop that is not on the walk needs one), "id", "spawn",
-## "slot": Vector2 (width, depth; default Foot.LIFT_SLOT), "stand" (m in front of the mouth, 1.4)}.
+## "slot": Vector2 (width, depth; default Foot.LIFT_SLOT), "stand" (m in front of the mouth, 1.4),
+## "ledge_t": [t0, t1] (optional: the ledges' extent along t is clipped to this, e.g. to stay inside a
+## host's bay opening; default: the housing's width + 3 m each side),
+## "ledge_rects" / "ledge_open" / "ledge_solid": [[x0, x1, d0, d1], ..] host plan rects at the ledge
+## level (optional, default none): more floor in the ledge's outline (a gallery to a doorstep),
+## openings where a host floor meets it, host mass touching it (no rail; blocked)}.
 ## At the walk's level the housing is a solid of the outline and a blocker.
 
 const SLOT_HW := 1.9         ## half the slot's width (Foot.LIFT_SLOT.x / 2)
@@ -66,9 +71,22 @@ func build(k, f: Dictionary, p: Dictionary):
 		var reach := false
 		for sy in stop_ys:
 			reach = reach or absf(float(sy) - ys) < 0.05
-		var rect: Array = k.plan_rect(f, tc - LIFT_HW - LEDGE_SIDE, tc + LIFT_HW + LEDGE_SIDE, of_ - 0.3, of_ + LEDGE_OUT)
+		var la := tc - LIFT_HW - LEDGE_SIDE
+		var lb := tc + LIFT_HW + LEDGE_SIDE
+		if p.has("ledge_t"):
+			la = maxf(la, float(p["ledge_t"][0]))
+			lb = minf(lb, float(p["ledge_t"][1]))
+		var rect: Array = k.plan_rect(f, la, lb, of_ - 0.3, of_ + LEDGE_OUT)
 		var housing: Array = k.plan_rect(f, tc - LIFT_HW, tc + LIFT_HW, ob, of_ - 0.3)
-		k.outline(ys, [rect], [], [], [housing], reach, 1.4, [], 1.4)
+		# optional host plan rects (default none): more floor joined to the ledge (a gallery to a
+		# doorstep), openings where a host floor meets it, host mass touching it (no rail, blocked)
+		var more: Array = p.get("ledge_rects", [])
+		var hsol: Array = p.get("ledge_solid", [])
+		k.outline(ys, [rect] + more, p.get("ledge_open", []), [], [housing] + hsol, reach, 1.4, [], 1.4)
+		if reach and not (more.is_empty() and hsol.is_empty()):
+			for r in hsol:
+				k.wall_w(float(r[0]), float(r[1]), float(r[2]), float(r[3]), ys)
+			k.wall_w(housing[0], housing[1], housing[2], housing[3], ys, 3.0)
 		k.prism(k.w3(f, tc - 0.8, of_, 0.0), k.n3(f), k.t3(f), k.cove(0.0, ys - 1.4, LEDGE_OUT - 0.3, LEDGE_OUT * 1.3), 0.0, 1.6, shp)
 	# the housing blocks the walk where it stands
 	if y0 <= k.WY and top >= k.WY:

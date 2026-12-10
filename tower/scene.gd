@@ -17,7 +17,7 @@ const OPTIONAL_REGIONS := []
 const LOOK := "res://tower/look_params.gd"
 
 const ACTOR_DIR := "res://tower/actors/"
-const ACTORS := ["terrace_people", "dock_people", "entry_people"]
+const ACTORS := ["terrace_people", "dock_people", "entry_people", "lift"]   ## lift: the foot's east lift (foot_shared)
 
 const CONCEPT := "res://tower/reference/concept_exterior.png"
 

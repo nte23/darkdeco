@@ -201,3 +201,30 @@ static func entry_clear() -> Rect2:
 ## The doorstep stub in plan: (x_min, d_min, x_size, d_size).
 static func stub_rect() -> Rect2:
 	return Rect2(STUB_X0, -STUB_HW, STUB_X1 - STUB_X0, STUB_HW * 2.0)
+
+
+# =============================================================================================
+# THE FOOT (tower/regions/foot_shared.gd, built by the foot kit foot/foot.gd): the numbers other
+# files need. East face frame: t = -d (t 0 = the dock's centre), o = x. Open world: the casino
+# stands in D3 unturned, world x = x - 75, world d = d + 105.
+# =============================================================================================
+const FOOT_WALK_T := [18.5, 57.4]   ## the L2 walk on the east face (t; d = -t), FOOT_WALK_D deep
+const FOOT_WALK_D := 6.0            ## from the face (x 60) out to x 66
+## THE FOOTBRIDGE OPENING (next stage): a gate in the east walk's outer rail at x 66, t 26 .. 29.5
+## (d -29.5 .. -26; world x -9, world d 75.5 .. 79): a 3.4 m bridge at t 27.75 fits it exactly
+const FOOT_BRIDGE_T := [26.0, 29.5]
+## THE EAST LIFT (foot kit part "lift", actor tower/actors/lift.gd): the slot's centre along the
+## face, its housing's back and front (x), the slot (width, depth), foot and head (y)
+const FOOT_LIFT_T := 46.0           ## d -46 (world d 59)
+const FOOT_LIFT_BACK := 55.0
+const FOOT_LIFT_FRONT := 62.8       ## the housing stands 2.8 m out of the face (x 60)
+const FOOT_LIFT_SLOT := Vector2(3.8, 2.6)
+const FOOT_LIFT_LEDGE_T := [37.5, 51.2]   ## its L1 / L4 ledges along t (inside the arcade bay at L1)
+
+
+static func foot_lift_y0() -> float:
+	return -20.0                     ## = shaft.gd ARC_SILL: the slot's foot on the arcade bay's sill
+
+
+static func foot_lift_top() -> float:
+	return entry_y() + 14.0
