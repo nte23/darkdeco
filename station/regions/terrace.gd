@@ -30,6 +30,7 @@ func build(p_b) -> void:
 	_slab()
 	_parapet()
 	_lantern(float(S.TERRACE_LANTERN[0]), float(S.TERRACE_LANTERN[1]))
+	nofly_finish()
 	print("[station terrace] x %.1f..%.1f, o ..%.1f at y %.2f" % [float(S.TERRACE_PIECES[0][0]),
 		float(S.TERRACE_PIECES[S.TERRACE_PIECES.size() - 1][1]), S.TERRACE_OUT, ys])
 
@@ -137,13 +138,19 @@ func _parapet() -> void:
 	var back_w: float = S.TERRACE_PIECES[0][2]
 	var back_e: float = S.TERRACE_PIECES[S.TERRACE_PIECES.size() - 1][2]
 	var yt := ys + h
-	# the body (stone) and the lighter coping on top
-	obox(xa, xb, ys - 0.05, yt - 0.12, out - t, out, st, 2.0)
-	obox(xa, xa + t, ys - 0.05, yt - 0.12, back_w - 0.05, out - t, st, 2.0)
-	obox(xb - t, xb, ys - 0.05, yt - 0.12, back_e - 0.05, out - t, st, 2.0)
+	var ym := ys + NOFLY_Y
+	# the body (stone) and the lighter coping on top. Only the body's foot (to NOFLY_Y) keeps a
+	# flight-layer copy: above it the walking camera's sweep must pass (kit.gd NO FLIGHT COPY).
+	# The two parts share the cut at ym (the foot has no top, the upper part no bottom).
+	for run in [[xa, xb, out - t, out], [xa, xa + t, back_w - 0.05, out - t], [xb - t, xb, back_e - 0.05, out - t]]:
+		sbox(run[0], run[1], ys - 0.05, ym, -run[3], -run[2], st, 2.0, false, true)
+	nofly_begin()
+	for run in [[xa, xb, out - t, out], [xa, xa + t, back_w - 0.05, out - t], [xb - t, xb, back_e - 0.05, out - t]]:
+		sbox(run[0], run[1], ym, yt - 0.12, -run[3], -run[2], st, 2.0, true, false)
 	obox(xa - 0.05, xb + 0.05, yt - 0.12, yt, out - t - 0.05, out + 0.05, tp, 4.0)
 	obox(xa - 0.05, xa + t + 0.05, yt - 0.12, yt, back_w - 0.05, out - t - 0.05, tp, 4.0)
 	obox(xb - t - 0.05, xb + 0.05, yt - 0.12, yt, back_e - 0.05, out - t - 0.05, tp, 4.0)
+	nofly_end()
 
 
 ## A tall lantern on a stepped plinth (as regions/plaza.gd), its head lit.

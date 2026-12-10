@@ -29,6 +29,66 @@ func start(p_b, seed_value: int, extra_cuts: Array = []) -> void:
 	ys.append_array([S.deck_y(), S.plat_y(), S.tunnel_top(), S.hall_top(), S.sill_y(), S.head_y()])
 	begin(p_b, S.roof_y(), seed_value, ys)
 	b.light = 0.0
+	_nofly = null
+
+
+# -------------------------------------------------------------------------------------------
+# NO FLIGHT COPY: thin rails and the top of low parapets
+#
+# The open world gives every region's "surfaces" mesh a flight-layer (layer 8) copy
+# (openworld/speeder/collisions.gd), and the walking camera's 0.30 m sweep (speeder/camera.gd)
+# starts at his focus, about 1.05 m over the floor: a rail or parapet top at 1.1 m stops the boom
+# at once and the camera collapses into his coat. Geometry drawn between nofly_begin() and
+# nofly_end() goes into a second buffer with the same material ("custom_N", no flight copy); the
+# walker's blockers are nav_l2.gd's layer-1 boxes, so nothing changes for him. Call
+# nofly_finish() at the end of build(): the installer tones only b.surf, so this buffer gets the
+# same toning here.
+
+const Bld = preload("res://openworld/lots/buildings/building.gd")
+const NOFLY_Y := 0.5            ## parapets keep a flight copy up to this height over the floor
+
+var _nofly = null
+
+
+func nofly_begin() -> void:
+	if _nofly == null:
+		_nofly = b.custom_buffer(b.mats.get("surface"))
+	b.target = _nofly
+
+
+func nofly_end() -> void:
+	b.target = b.surf
+
+
+## The installer's tone (openworld/lots/buildings/building.gd _tone) on the no-flight buffer, in
+## the open world only (the design scene shows the scene's own colours).
+func nofly_finish() -> void:
+	b.target = b.surf
+	if _nofly == null:
+		return
+	var tone := open_world_tone()
+	if is_equal_approx(tone, 1.0):
+		return
+	var cols: PackedColorArray = _nofly.colors
+	for i in cols.size():
+		var cc: Color = cols[i]
+		var l := cc.srgb_to_linear()
+		var luma := 0.2126 * l.r + 0.7152 * l.g + 0.0722 * l.b
+		var warm := smoothstep(Bld.WARM_LO, Bld.WARM_HI, l.r - l.b)
+		var k := lerpf(tone, 1.0, maxf(smoothstep(Bld.TONE_LO, Bld.TONE_HI, luma), warm))
+		var o := Color(l.r * k, l.g * k, l.b * k).linear_to_srgb()
+		cols[i] = Color(o.r, o.g, o.b, cc.a)
+	_nofly.colors = cols
+
+
+static func open_world_tone() -> float:
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree == null or tree.get_first_node_in_group("openworld_city") == null:
+		return 1.0
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--store-tone="):
+			return float(a.substr(13))
+	return Bld.TONE
 
 
 # -------------------------------------------------------------------------------------------
