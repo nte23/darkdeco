@@ -22,7 +22,8 @@ extends RefCounted
 ## "frame": {"w" (total width, default the housing + 2 x 3 m), "steps" 2, "y0" (default the walk's
 ## band foot), "y1" (default the cap)} (optional): the GIANT FORM of a face: a deep stepped reveal
 ## of mass round the housing from y0 to y1, the slot at its back (KIT_BRIEF rule 2 on a face whose
-## one composition is its lift)}.
+## one composition is its lift)}. Head-on it reads by value: the housing and the inner steps are the
+## dark field of the reveal, the outer step is the light pier stone with a lighter edge.
 ## At the walk's level the housing is a solid of the outline and a blocker; at every reachable ledge
 ## the housing is a blocker too (the slot is entered only through the lift module's ride).
 ## The slot carries no lit lines (a lit line from L1 to L4 read as a lit ribbon): the cab's own light
@@ -35,6 +36,7 @@ const LIFT_HW := 5.5         ## the housing's half width
 const LEDGE_OUT := 3.8
 const LEDGE_SIDE := 3.0
 const LAMP_H := 3.4
+const EDGE_W := 0.7          ## the frame's outer step: the lighter edge on its inner arris
 
 
 func _slot(p: Dictionary) -> Vector2:
@@ -67,8 +69,10 @@ func build(k, f: Dictionary, p: Dictionary):
 	var shp: Callable = k.SH_PIER
 	var d: Dictionary = k.lift_dict(f, p, String(k.S.get("name", "foot")).to_lower().replace(" ", "_"))
 	# the housing either side of the slot (2 cm clear of the slot's cheeks), the filler behind it
+	# inside a frame the housing is the dark field of the reveal (only the frame's outer step is light)
+	var shh: Callable = k.SH_RECESS if p.has("frame") else shp
 	for s: float in [-1.0, 1.0]:
-		k.fbox(f, minf(tc + s * (hw + 0.02), tc + s * LIFT_HW), maxf(tc + s * (hw + 0.02), tc + s * LIFT_HW), ob, of_, y0, top, shp)
+		k.fbox(f, minf(tc + s * (hw + 0.02), tc + s * LIFT_HW), maxf(tc + s * (hw + 0.02), tc + s * LIFT_HW), ob, of_, y0, top, shh)
 	k.fbox(f, tc - hw, tc + hw, ob, of_ - sl.y - 0.02, y0, top, k.SH_SLOT)
 	k.fbox(f, tc - hw, tc + hw, of_ - sl.y, of_, y0 - 1.0, y0, k.SH_SLOT)
 	# the slot: the lift module's own drawing
@@ -185,5 +189,12 @@ func _frame(k, f: Dictionary, p: Dictionary) -> void:
 			if ys0 > y0:
 				k.report_clip("lift frame %s t%.0f..%.0f from y%.0f" % [f["name"], ta, tb, ys0])
 			if ys0 < y1 - 6.0:
-				k.fbox(f, ta, tb, ob, oi, ys0, y1, k.SH_PIER)
-		k.fbox(f, tc - a, tc + a, of_ - 0.3, oi, y1 - lint, y1, k.SH_PIER)
+				# head-on the steps read by VALUE (fix round 2: from the square the frame was the
+				# face's stone and did not read): the inner steps dark as a reveal, the outer step
+				# the pier's lighter stone with a thin lighter edge on its inner arris
+				var outer := i == steps - 1
+				k.fbox(f, ta, tb, ob, oi, ys0, y1, k.SH_PIER if outer else k.SH_RECESS)
+				if outer:
+					var te := tc + s * a
+					k.fbox(f, minf(te, te + s * EDGE_W), maxf(te, te + s * EDGE_W), oi - 0.05, oi + 0.06, ys0, y1 - lint, k.SH_EDGE)
+		k.fbox(f, tc - a, tc + a, of_ - 0.3, oi, y1 - lint, y1, k.SH_PIER if i == steps - 1 else k.SH_RECESS)

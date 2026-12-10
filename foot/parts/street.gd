@@ -97,14 +97,20 @@ func sources(k, f: Dictionary, p: Dictionary) -> Array:
 	var wall := _wall(f, p)
 	match String(p["type"]):
 		"shop":
+			if _shop_out(k, f, p, ""):
+				return r
 			var g := _shop_geo(f, p, wall)
 			var pw: float = g["p1"] - g["p0"]
 			var ph: float = float(p.get("h", 3.1))
 			var gl: float = float(p.get("glow", 1.0))
 			# ep 1.0: the pane throws its light out of its front, little sideways (a housing or pier beside
 			# the shop stays slate beyond a metre or two)
-			r.append(Light.area(k.w3(f, (g["p0"] + g["p1"]) * 0.5, wall + 1.12, y + 0.9 + ph * 0.5), k.n3(f), k.t3(f) * pw * 0.5,
-				Vector3(0, ph * 0.5, 0), 0.95 * gl, float(p.get("reach", 1.9)), Vector2.ZERO, float(p.get("ep", 1.0))))
+			# "side" (the core's side cut): beyond the pane's ends along the face the light dies within
+			# 1.2 m, so a housing, pier or jamb beside the shop stays slate (fix round 2)
+			var ps := Light.area(k.w3(f, (g["p0"] + g["p1"]) * 0.5, wall + 1.12, y + 0.9 + ph * 0.5), k.n3(f), k.t3(f) * pw * 0.5,
+				Vector3(0, ph * 0.5, 0), 0.95 * gl, float(p.get("reach", 1.9)), Vector2.ZERO, float(p.get("ep", 1.0)))
+			ps["side"] = float(p.get("side", 1.2))
+			r.append(ps)
 			if bool(p.get("lamp", true)):
 				r.append(Light.area(k.w3(f, g["d0"] + 0.9, wall + 1.7, y + 5.0), (k.n3(f) * 0.4 + Vector3.DOWN).normalized(),
 					k.t3(f) * 0.2, k.n3(f) * 0.2, 0.7 * gl, 1.8))
@@ -150,7 +156,8 @@ func plan(k, f: Dictionary, p: Dictionary) -> void:
 func build(k, f: Dictionary, p: Dictionary):
 	match String(p["type"]):
 		"shop":
-			_shop(k, f, p)
+			if not _shop_out(k, f, p, "shop"):
+				_shop(k, f, p)
 		"stair":
 			_stair(k, f, p)
 		"lamps":
@@ -177,6 +184,14 @@ func build(k, f: Dictionary, p: Dictionary):
 # =============================================================================================
 # the shop
 # =============================================================================================
+
+## A shop whose surround would stand on a host keep-out (a great window, a dock bay) is skipped,
+## light and all; the skip is reported in the [foot] line (who != "").
+func _shop_out(k, f: Dictionary, p: Dictionary, who: String) -> bool:
+	var g := _shop_geo(f, p, _wall(f, p))
+	var y := _y(k, p)
+	return k.in_keepout(f, float(g["s0"]), float(g["s1"]), y, y + float(p.get("h", 3.1)) + 2.6, who)
+
 
 ## t ranges of a shop: pane p0..p1, door d0..d1, surround s0..s1.
 func _shop_geo(_f: Dictionary, p: Dictionary, _wall_o: float) -> Dictionary:

@@ -45,7 +45,9 @@ extends RefCounted
 ##   "light"     {"max": Color (lit stone never lighter than this luma; default #6f8b93),
 ##                "halo": float (gain on halos laid on the host's stone; default 0.6),
 ##                "halo_grow": float (their reach cap, m; default 2.5)}
-##   "sources"   Array[Light.area]  host light (host-local) that falls on the foot (its lit windows)
+##   "sources"   Array[Light.area]  host light (host-local) that falls on the foot (its lit windows);
+##               a source dict may carry "side" (m): the SIDE CUT, its light dies within that many
+##               metres beyond the rect's ends along u (the shop pane uses 1.2: light_k())
 ##   "calm"      Array[Rect2]  plan rects (x, d) to keep calm: any light source of the foot inside
 ##               one is REPORTED in the [foot] line (e.g. THE BRIDGE's opening)
 ##   "faces"     Array of face dicts:
@@ -66,7 +68,9 @@ extends RefCounted
 ##       "depth"   float       this face's walk depth (default 5.0; > 6 logs a warning)
 ##       "keepout" Array[Rect2(t, y, w, h)]  what the host already has on this face (great windows,
 ##                 a dock bay): parts clip their runs round them or skip; every clip / skip is
-##                 reported in the [foot] line
+##                 reported in the [foot] line. Honoured by arch, fan, louvre, duct_organ, dock, slits,
+##                 overhang, coves, canopy, shop (skipped whole) and the lift's frame; NOT yet by
+##                 stair, lamps, bridge, the lift itself, piers and tiers (place those clear yourself)
 ##       "parts"   Array of part dicts: {"kind": String, ...numbers in this face's frame}
 ##   "walk"      the walk (one level; default y = l2):
 ##       "y"       float
@@ -616,7 +620,7 @@ static func _luma(c: Color) -> float:
 func _lit(c: Color, p: Vector3, n: Vector3) -> Color:
 	if _near.is_empty() or cheap:
 		return c
-	var o := Light.lit(c, p, n, _near)
+	var o := Light.add(c, light_k(p, n))
 	var lo := _luma(o)
 	if lo <= _max_luma:
 		return o
@@ -628,6 +632,30 @@ func _lit(c: Color, p: Vector3, n: Vector3) -> Color:
 	var z := o.srgb_to_linear()
 	var m := a.lerp(z, k)
 	return Color(m.r, m.g, m.b).linear_to_srgb()
+
+
+## The irradiance of the near sources at (p, n): Light.k_at, plus the kit's SIDE CUT: a source with
+## a "side" key (m) lights only the band in front of it along its u axis; beyond the rect's edge its
+## light dies over "side" metres (a shop pane or a door beside a housing, a pier or a jamb: the stone
+## beside it stays slate, KIT_BRIEF rule 5; fix round 2, the "orange wash").
+func light_k(p: Vector3, n: Vector3) -> float:
+	var plain: Array = []
+	var k := 0.0
+	for s: Dictionary in _near:
+		if not s.has("side"):
+			plain.append(s)
+			continue
+		var u: Vector3 = s["u"]
+		var lu := u.length()
+		var lat := 0.0
+		if lu > 1e-6:
+			lat = absf((p - (s["c"] as Vector3)).dot(u / lu)) - lu
+		var f := 1.0 - smoothstep(0.0, maxf(float(s["side"]), 0.05), lat)
+		if f > 0.0:
+			k += Light.k_at([s], p, n) * f
+	if not plain.is_empty():
+		k += Light.k_at(plain, p, n)
+	return k
 
 
 func _default_stone(base: Color, p: Vector3, _n: Vector3) -> Color:

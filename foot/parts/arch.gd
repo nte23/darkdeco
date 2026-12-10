@@ -15,7 +15,8 @@ extends RefCounted
 ##   w         32      the clear width of the mouth (the outermost reveal's opening; 24-40 reads)
 ##   h         1.4 w   the clear height, sill to the outer crown
 ##   sill      L1 - h - frame_top - 4   the mouth's floor (world y)
-##   head      "round" "round" (a half circle) or "flat" (a segmental, flat arch)
+##   head      "flat"  "flat" (a segmental, flat arch: the default, the machine hall's mouth) or
+##                     "round" (a half circle)
 ##   flat      0.34    rise / half width of a "flat" head
 ##   reveals   3       nested reveals (1-4)
 ##   step      0.065 w how much each reveal steps in from the one before
@@ -110,7 +111,7 @@ func _g(k, f: Dictionary, p: Dictionary) -> Dictionary:
 	var frame := float(p.get("frame", w * 0.17))
 	var frame_top := float(p.get("frame_top", w * 0.2))
 	var sill := float(p.get("sill", k.L1 - h - frame_top - 4.0))
-	var head := String(p.get("head", "round"))
+	var head := String(p.get("head", "flat"))   # fix round 2: the lead's default, the wide flat-headed mouth
 	var n := clampi(int(p.get("reveals", 3)), 1, 4)
 	var step := float(p.get("step", w * 0.065))
 	var hw0 := w * 0.5
@@ -180,7 +181,7 @@ func sources(k, f: Dictionary, p: Dictionary) -> Array:
 	var gh: float = float(g["glow_h"]) * float(g["h"])
 	var yc: float = float(g["sill"]) + gh * 0.22
 	var c: Vector3 = k.w3(f, g["tc"], float(g["o_back"]) + 0.3, yc)
-	var reach := clampf(float(g["h"]) * 0.19, 5.0, 11.0)
+	var reach := clampf(float(g["h"]) * 0.24, 6.0, 12.0)   # fix round 2: the glow grades further up the reveals
 	return [Light.area(c, k.n3(f), k.t3(f) * hw * 0.85, Vector3(0, gh * 0.22, 0), 0.9 * float(g["glow"]), reach, Vector2(0.6, 0.0))]
 
 

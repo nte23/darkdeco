@@ -10,7 +10,8 @@ extends "res://openworld/lift/lift.gd"
 ## What changes here (everything else, the ride, gates and safety, is the module's):
 ##   - the face spill: 2.2 m either side of the slot (was 7.5), a 2.4 m source (was 7), weaker;
 ##     the cheeks' spill weaker; the light reaches 2 m below and 4 m above the cab only
-##   - the cab's back wall: LIT at its foot grading to dark (was LIT_HOT, a flat over-exposed pane);
+##   - the cab's back wall: LIT at its foot grading to near dark at its head (was LIT_HOT, a flat
+##     over-exposed pane; at eye height beside the door it filled a quarter of the frame);
 ##     the ceiling strip dimmed (seen from below it read as a hot top face)
 ##   - the halo: small, one plane; the second plane (seen from the walk it stood in front of the door
 ##     as a light shaft) is dropped
@@ -35,13 +36,14 @@ func _build_carriage(world) -> void:
 	var z0 := -RECESS
 	var z1 := -RECESS - cab.z
 	var ft := FRAME_T
-	var lo := LIT
-	var hi := LIT.darkened(0.55)
+	var lo := LIT.darkened(0.12)
+	var hi := LIT.darkened(0.78)     # fix round 2: the cab's back reads as a glow at its foot, dark above
 	var back := func(p: Vector3, _n: Vector3) -> Color:
 		return lo.lerp(hi, clampf(p.y / h, 0.0, 1.0))
 	var side := func(p: Vector3, _n: Vector3) -> Color:
 		var t := clampf((p.z - z1) / (z0 - z1), 0.0, 1.0)
-		return CAB_SIDE.darkened(0.2).lerp(CAB_SIDE.darkened(0.6), t)
+		# fix round 2: the side walls darker and darker upward (seen beside the door they filled the frame)
+		return CAB_SIDE.darkened(0.35).lerp(CAB_SIDE.darkened(0.72), maxf(t, clampf(p.y / h, 0.0, 1.0)))
 	_grid(b, Vector3(-hw + ft, 0, z1), Vector3(2.0 * (hw - ft), 0, 0), Vector3(0, h, 0), 1, 4, back, Vector3(0, 0, 1))
 	for s in [-1.0, 1.0]:
 		_grid(b, Vector3(s * (hw - ft), 0, z1), Vector3(0, 0, cab.z), Vector3(0, h, 0), 3, 4, side, Vector3(-s, 0, 0))

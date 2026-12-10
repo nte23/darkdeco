@@ -15,8 +15,8 @@ extends RefCounted
 ##         there; tower/tools/ride_check.gd rides all three stops). Its walk
 ##         piers stand on the arcade's posts; below the arcade, the deep trunk's tiers.
 ##   SOUTH (the main canyon, the getaway's face): the root arcade's own middle bay lit low and deep
-##         (the arch part's host mode, a parked machine's nose inside); below the arcade the deep
-##         trunk's tiers. NOTHING new at or above y 80 (keep-clear box of the casino getaway).
+##         (the arch part's host mode, a gantry inside: a nose read as a hooded figure); below the arcade
+##         the deep trunk's tiers. NOTHING new at or above y 80 (keep-clear box of the casino getaway).
 ##   WEST  (service, toward C3): the casino's ventilation as ONE fan drum over the arcade, and the
 ##         cash dock at L1 in the arcade's middle bay below it.
 ##   NORTH calm (nothing).
@@ -50,7 +50,7 @@ static func spec(shaft) -> Dictionary:
 	var ihw := open_w * 0.5 - Shaft.ARC_REVEAL
 	var south := {"side": "south", "o": o, "root": root, "parts": [
 		{"kind": "arch/host", "rect": [-ihw, ihw, Shaft.ARC_SILL, Shaft.ARC_SPRING + ihw], "front": Shaft.ARC_O1,
-			"back": Shaft.ARC_O_BACK, "head": "round", "inside": "nose"},
+			"back": Shaft.ARC_O_BACK, "head": "round", "inside": "gantry"},
 		tiers.duplicate(),
 	]}
 

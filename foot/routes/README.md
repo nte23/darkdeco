@@ -32,3 +32,7 @@ point at the walk's level (L2, y 80) with --at:
   corner to its lift's L2 door (183, 43.1); street_casino.txt leaves by the west parapet's opening over
   the footbridge across the D|E avenue (world d 75.5..79) onto the casino's east walk, past the face pipe
   to its lift's L2 door (-10.8, 59). The lifts' rides: press/tools/ride_check.gd, tower/tools/ride_check.gd.
+- casino_l4_housing_probe.txt: a NEGATIVE check (fix round 2): from the L4 ledge straight west into
+  the lift housing. It must end "WALK FAIL: stuck" (the housing is a blocker at every reachable ledge,
+  foot/parts/lift.gd); a PASS, or a last position with on_floor=false, means the walker got into the
+  shaft. `--route foot/routes/casino_l4_housing_probe.txt --at=-10.2,244.6,-59 --no-keys`
