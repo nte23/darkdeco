@@ -22,6 +22,24 @@ extends RefCounted
 ##   windows() -> Array of {id, track, c0, c1 (c0 < c1), x0, x1 (world x of the ends, U tracks),
 ##                building, local_ends ([Vector3, Vector3] in the building's own frame, or [])}
 ##   by_track() -> {track: [[c0, c1, index into windows()], ...]}
+##
+## THE HAND-OVER (rail steps 2-4; the one place the rule lives). Two things can draw the trains at
+## STATION WEST: the world train (openworld/actors/world_train.gd, every timetable train on built
+## track) and the station's own two adapter trains (station/actors/train.gd, train2.gd, which also
+## follow the timetable, one per track, and are what the design scenes show). Never both:
+##   - a train pinned with --train-x / --train2-x (walk checks, the walk-in's probes): the adapters
+##     show (pinned and unpinned one alike, as before); the world train switches off every window
+##     carried by the station's building (pinned_off()), so nothing else stands in the hall;
+##   - otherwise, if the world train exists (the open world without --rail=0 / --no-train): it
+##     shows the trains and the adapters stay hidden (adapters_show() false);
+##   - otherwise (--rail=0, --scene station / station_hall): the adapters show, as before.
+##   world_on(opts)        does the world train build at all
+##   station_pinned(opts)  is an adapter train pinned
+##   adapters_show(node, opts)  asked by each adapter on its first frame (the world train has set up)
+##   pinned_off(w, opts)   is window w switched off because the station's trains are pinned
+
+const GROUP := "rail_world_train"            ## the world train's group (openworld/actors/world_train.gd)
+const STATION_BUILDING := "store"            ## the building whose adapters carry STATION WEST
 
 const OpenPlan = preload("res://openworld/plan.gd")
 const Plan = preload("res://openworld/rail/plan.gd")
@@ -77,6 +95,24 @@ static func windows() -> Array:
 				"building": String(e.get("building", "")), "local_ends": ends})
 	_windows = out
 	return out
+
+
+static func world_on(opts: Dictionary) -> bool:
+	return String(opts.get("rail", "1")) != "0" and not opts.has("no-train")
+
+
+static func station_pinned(opts: Dictionary) -> bool:
+	return opts.has("train-x") or opts.has("train2-x")
+
+
+static func adapters_show(node: Node, opts: Dictionary) -> bool:
+	if station_pinned(opts) or not node.is_inside_tree():
+		return true
+	return node.get_tree().get_first_node_in_group(GROUP) == null
+
+
+static func pinned_off(w: Dictionary, opts: Dictionary) -> bool:
+	return station_pinned(opts) and String(w["building"]) == STATION_BUILDING
 
 
 static func by_track() -> Dictionary:

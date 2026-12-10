@@ -18,10 +18,12 @@ extends Node3D
 ##   nothing is built per frame.
 ##
 ## Game args:
-##   --rail=0        no world trains (nothing is built)
+##   --rail=0        no world trains (nothing is built); --no-train too (no trains at all)
 ##   --rail-debug    print the shown sets once a second
-## The station's own adapter trains (station/actors/train.gd, train2.gd) are NOT switched off
-## here: until the hand-over, renders that show the world train pass --no-train.
+## THE HAND-OVER with the station's own adapter trains (station/actors/train.gd, train2.gd): one
+## rule, written in openworld/rail/built.gd (world_on, adapters_show, pinned_off). While this actor
+## exists the adapters hide; when a station train is pinned (--train-x / --train2-x) the adapters
+## show and this actor switches off the windows of the station's building.
 ##
 ## Node: name "WorldTrain", group "rail_world_train". Calls for later steps (boarding is step 6):
 ##   shown() -> Array of {id, kind, label, line, track, c (nose chainage), dir, speed, state,
@@ -38,7 +40,7 @@ const Consist = preload("res://openworld/rail/consist.gd")
 const Built = preload("res://openworld/rail/built.gd")
 const Sets = preload("res://openworld/rail/train_sets.gd")
 
-const GROUP := "rail_world_train"
+const GROUP := Built.GROUP
 const CHECK_EVERY := 1.0           ## s between the runtime checks of the windows' buildings
 const END_TOL := 0.05              ## m: a window's world ends must match its building this well
 
@@ -51,10 +53,11 @@ var _checked_xf := {}              ## building name -> its last checked global t
 var _debug := false
 var _debug_left := 0.0
 var _world
+var _pinned_off := PackedByteArray()   ## per window: 1 = off for good (the station's trains are pinned)
 
 
 func setup(world, opts: Dictionary) -> void:
-	if String(opts.get("rail", "1")) == "0":
+	if not Built.world_on(opts):
 		return
 	name = "WorldTrain"
 	add_to_group(GROUP)
@@ -64,6 +67,13 @@ func setup(world, opts: Dictionary) -> void:
 	var ws := Built.windows()
 	on.resize(ws.size())
 	on.fill(1)
+	_pinned_off.resize(ws.size())
+	_pinned_off.fill(0)
+	for i in ws.size():
+		if Built.pinned_off(ws[i], opts):
+			_pinned_off[i] = 1
+			on[i] = 0
+			print("[world train] window %s %s off: the station's trains are pinned (--train-x / --train2-x), its adapters show them" % [ws[i]["id"], ws[i]["track"]])
 	var ids := {}
 	for l in Timetable.night_legs():
 		if not Consist.is_set(String(l["set"]), String(l["line"])):
@@ -202,7 +212,7 @@ func _check_buildings() -> bool:
 	for i in ws.size():
 		var w: Dictionary = ws[i]
 		var bn := String(w["building"])
-		if bn == "" or (w["local_ends"] as Array).is_empty():
+		if _pinned_off[i] != 0 or bn == "" or (w["local_ends"] as Array).is_empty():
 			continue
 		var key := "%s/%d" % [bn, i]
 		var node: Node3D = hb.get_node_or_null(bn)

@@ -17,6 +17,10 @@ extends "res://scripts/actors/train.gd"
 ##                    centred in the hall, -90 out on the west stub
 ##   --train2-x=<m>   the same for the north train (e.g. 33 centred in the hall)
 ##   --no-train       no trains at all
+##   THE HAND-OVER (openworld/rail/built.gd adapters_show, the one place of the rule): in the open
+##                    world, while the world train (openworld/actors/world_train.gd) runs, it shows
+##                    the trains and these adapters stay hidden (source "world"); with --rail=0, in
+##                    the design scenes, or when a train is pinned (--train-x / --train2-x) they show.
 ##   (none)           each shows the regular U set the rail TIMETABLE has on its track (rail build
 ##                    step 2, station/rail_view.gd): Timetable's own nose position, converted into
 ##                    the station's frame, while the whole train (nose to tail, this train's own
@@ -28,7 +32,7 @@ extends "res://scripts/actors/train.gd"
 ##                    (period CYCLE, from Sim.t).
 ## The timetable is first asked on the first frame (_process), never during the building's build
 ## (its night costs about 0.3 s once per run). Which set is shown: `shown` (the Timetable.leg_state
-## dict, {} while none), `source` ("timetable" / "loop" / "pinned").
+## dict, {} while none), `source` ("timetable" / "loop" / "pinned" / "world").
 ## The original's SpotLight (an engine light) is not used here: the headlight is a painted lens
 ## and halo on the nose only.
 ## CAMERA BOX: one flight-layer (layer 8) box travels with the cars (the whole train, nose to
@@ -65,6 +69,8 @@ var wtrack := ""          ## the world rail track ("U_N" / "U_S") under this tra
 var _xf := Transform3D()
 var log_changes := false  ## --station-rail-log: print which set is shown, on change
 var _log_key := ""
+var _opts: Dictionary = {}
+var world_owns := false   ## the hand-over: the world train shows the trains, this adapter hides
 
 
 func setup(world, opts) -> void:
@@ -89,6 +95,7 @@ func setup(world, opts) -> void:
 	x_out = dir * S.STUB_X
 	x_stand = dir * length * 0.5
 	dir0 = dir
+	_opts = opts
 	log_changes = opts.has("station-rail-log")
 	if opts.has(arg):
 		fixed_x = float(opts[arg])
@@ -123,6 +130,10 @@ func _process(_delta: float) -> void:
 	if not _live:
 		_live = true
 		RV = load("res://station/rail_view.gd")
+		var built = load("res://openworld/rail/built.gd")
+		world_owns = built != null and not built.adapters_show(self, _opts)
+		if world_owns:
+			print("[station train] track %d: the world train shows this track (hand-over), adapter hidden" % track)
 	_update()
 
 
@@ -136,6 +147,10 @@ func _update() -> void:
 		x = fixed_x
 	elif not _live:
 		x = NAN       # before the first frame: nothing shown (the build never asks the timetable)
+	elif world_owns:
+		source = "world"
+		shown = {}
+		x = NAN       # the hand-over: the world train draws this track
 	elif RV != null:
 		source = "timetable"
 		x = x_timetable(Sim.t)
