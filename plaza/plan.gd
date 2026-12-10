@@ -238,12 +238,13 @@ static func lift_spec() -> Dictionary:
 		"face_w": Vector2(ROUTE_X - sw - float(LIFT[0]), float(LIFT[1]) - (ROUTE_X + sw)),
 		# east of the slot no face stands at right angles to catch the cab's light (west: the arm's east
 		# face below): the tower's own face there takes a stronger spill, so the slot's edge glows on
-		# both sides as the cab passes
-		"face_gain": Vector2(0.8, 1.7),
+		# both sides as the cab passes (1.2: more washes the faces by the doors pale)
+		"face_gain": Vector2(0.8, 1.2),
 		# the west arm's east face beside the slot (x W_ARM[1], looking east), up to the deck's edge
 		"side_faces": [{"x": float(W_ARM[1]) - ROUTE_X, "facing": 1.0, "reach": 8.0, "top": deck_y()}],
-		# the far mark: the module's lit lines at the cheeks with their narrow fall (defaults)
-		"edge": {},
+		# the far mark: the module's lit lines at the cheeks with their narrow fall (a little
+		# wider and brighter than the defaults so they still read from 230 m, still under the lit cab)
+		"edge": {"w": 0.55, "peak": 0.75},
 		"cab": Vector3(CAB[0], CAB[1], CAB[2]),
 		"speed": 10.0,
 		"ramp": 6.0,

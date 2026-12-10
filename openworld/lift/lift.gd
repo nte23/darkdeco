@@ -60,13 +60,17 @@ extends Node3D
 ##                          found without any letters (the casino's foot lift, foot/parts/lift.gd, has
 ##                          the same look). Painted light: each line throws a soft narrow fall onto the
 ##                          face beside it; outside the fall the stone stays slate. Keys: "w" the line's
-##                          width (m, default 0.45); "col" (default EDGE_COL); "low" its brightness at the
-##                          slot's foot (0..1, default 0.3) rising to full at "full" (a fraction of the
-##                          slot's height, default 0.33), so the lines do not glare by the lowest door;
+##                          width (m, default 0.45); "col" (default EDGE_COL); "peak" the lines' top
+##                          brightness (0..1 of "col" over the slot's dark, default 0.7: close up, from
+##                          the ride camera, they stay under the lit cab, so the cab is the brighter
+##                          knot near as well as far); "clear" (m, default 2.0): the lines begin this far
+##                          over the lowest door's head (the doorway's own light is the only warm thing
+##                          at the foot), rising from "low" (0..1, default 0.0) to full at "full" (a
+##                          fraction of the slot's height, default 0.33);
 ##                          "door" their brightness beside every higher door (default 0.45, eased over
 ##                          4 m), so they do not glare by the jambs there either;
 ##                          "fall" how far the fall reaches over the face (m, default 2.0), "fall_s" its
-##                          strength (default 0.65); "fall_w" Vector2 (optional) the face's width left and
+##                          strength (default 0.55); "fall_w" Vector2 (optional) the face's width left and
 ##                          right that may take the fall (clamp it where the face ends). The call lamps
 ##                          stand clear of the lines.
 ##
@@ -267,20 +271,30 @@ static func draw_slot(b, p_spec: Dictionary, cheek_shade, back_col := DEEP, step
 	_draw_edges(b, p_spec, m, n, r, hw, y0, y1)
 
 
-## The far mark (spec "edge"): a lit line on the face at each cheek, brightness rising from "low" at
-## the foot to full at "full" of the height, and its narrow painted fall on the face beside it.
+## The far mark (spec "edge"): a lit line on the face at each cheek, starting over the lowest door's
+## head, brightness rising from "low" there to "peak" at "full" of the height, and its narrow painted
+## fall on the face beside it.
 static func _draw_edges(b, p_spec: Dictionary, m: Vector3, n: Vector3, r: Vector3, hw: float, y0: float, y1: float) -> void:
 	var e = p_spec.get("edge", null)
 	if not (e is Dictionary):
 		return
 	var w := float(e.get("w", EDGE_W))
 	var col: Color = e.get("col", EDGE_COL)
-	var low := clampf(float(e.get("low", 0.3)), 0.0, 1.0)
+	var low := clampf(float(e.get("low", 0.0)), 0.0, 1.0)
+	var peak := clampf(float(e.get("peak", 0.7)), 0.0, 1.0)
 	var full := clampf(float(e.get("full", 0.33)), 0.01, 1.0)
 	var fall := float(e.get("fall", 2.0))
-	var fall_s := float(e.get("fall_s", 0.65))
+	var fall_s := float(e.get("fall_s", 0.55))
 	var fw: Vector2 = e.get("fall_w", Vector2(fall, fall))
-	var y_full := lerpf(y0, y1, full)
+	# the lines begin "clear" m over the lowest door's head (door high: the cab's opening and header)
+	var y_door := INF
+	for st in p_spec.get("stops", []):
+		y_door = minf(y_door, float(st["y"]))
+	var cab_h: float = (p_spec["cab"] as Vector3).y if p_spec.has("cab") else 3.0
+	var y_start := y0
+	if y_door < INF:
+		y_start = clampf(y_door + cab_h + HEADER + float(e.get("clear", 2.0)), y0, y1 - 1.0)
+	var y_full := maxf(lerpf(y0, y1, full), y_start + 1.0)
 	# beside every door above the foot the line dims to "door" (the doorway's own light takes over,
 	# and close up a full-bright line by the jamb glares)
 	var door_k := clampf(float(e.get("door", 0.45)), 0.0, 1.0)
@@ -290,11 +304,11 @@ static func _draw_edges(b, p_spec: Dictionary, m: Vector3, n: Vector3, r: Vector
 		if sy > y_full:
 			doors.append(sy)
 	var kf := func(y: float) -> float:
-		var k := lerpf(low, 1.0, smoothstep(y0, y_full, y))
+		var k := lerpf(low, 1.0, smoothstep(y_start, y_full, y))
 		for sy: float in doors:
 			var off := maxf(sy - 1.0 - y, y - (sy + DOOR_BAND))
 			k *= lerpf(door_k, 1.0, smoothstep(0.0, 4.0, off))
-		return k
+		return k * peak
 	var shade := func(p: Vector3, _n: Vector3) -> Color:
 		return DEEP.lerp(col, kf.call(p.y))
 	var fog0: float = b.fog
@@ -305,7 +319,7 @@ static func _draw_edges(b, p_spec: Dictionary, m: Vector3, n: Vector3, r: Vector
 	var ys: Array = []
 	var pieces := 8
 	for i in pieces + 1:
-		ys.append(lerpf(y0, y_full, float(i) / pieces))
+		ys.append(lerpf(y_start, y_full, float(i) / pieces))
 	for sy: float in doors:
 		for dy in [-5.0, -3.0, -1.0, DOOR_BAND, DOOR_BAND + 2.0, DOOR_BAND + 4.0]:
 			if sy + dy > y_full + 0.01 and sy + dy < y1 - 0.01:
@@ -337,8 +351,8 @@ static func _draw_edges(b, p_spec: Dictionary, m: Vector3, n: Vector3, r: Vector
 			src.sb = fall_s * 2.0 * float(kf.call(yb))
 			srcs.append(src)
 		var o: Vector3 = m + r * (s * (hw + w))
-		o.y = y0
-		Paint.spill(b, o, r * (s * wide), Vector3(0, y1 - y0, 0), 4, maxi(2, int(ceil((y1 - y0) / 2.0))), n,
+		o.y = y_start
+		Paint.spill(b, o, r * (s * wide), Vector3(0, y1 - y_start, 0), 4, maxi(2, int(ceil((y1 - y_start) / 2.0))), n,
 			srcs, 0.04, LIGHT_FOG)
 	b.fog = fog0
 	b.light = light0
