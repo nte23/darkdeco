@@ -137,9 +137,9 @@ func _pylon(sx: float, sd: float) -> void:
 	box_c(sx, sd, i, o, y0, y1, hc, o, sh)        # the slab facing north / south
 	box_c(sx, sd, hc, o, y0, y1, i, hc, sh)       # the slab facing east / west
 	box_c(sx, sd, i, hc, y0, y1, i, hc, _sh("reveal_col"))   # the inner square (reveal sides)
-	_edge_post(sx * o, sd * o, sx, sd, y0, y1, PYLON_EDGE_MIX)
-	_edge_post(sx * i, sd * o, -sx, sd, y0, y1, PYLON_EDGE_MIX)
-	_edge_post(sx * o, sd * i, sx, -sd, y0, y1, PYLON_EDGE_MIX)
+	_edge_post(sx * o, sd * o, sx, sd, y0, y1, PYLON_EDGE_MIX, PYLON_EDGE_W)
+	_edge_post(sx * i, sd * o, -sx, sd, y0, y1, PYLON_EDGE_MIX, PYLON_EDGE_W)
+	_edge_post(sx * o, sd * i, sx, -sd, y0, y1, PYLON_EDGE_MIX, PYLON_EDGE_W)
 
 
 # ===========================================================================================

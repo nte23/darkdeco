@@ -3,24 +3,26 @@ extends "res://exchange/solid.gd"
 ## Plan: exchange/plan.gd.
 ##
 ## FORM (read from 600 m as one stepped cap, no spire, no dome, no teeth):
-##   a dark SHADOW JOINT (412 .. 420, the box stepped in to +-50: a notch at every corner); a heavy
-##   dark RIM band (420 .. 432, +-59); a steep DEEP SKIRT (432 .. 452) up to the attic, with broad
-##   STANDING SEAMS (five on the long faces, four on the short, lighter sides catching the haze);
-##   the lettered ATTIC block (+-42 x, +-36 d) to L7 = 480, lighter edge strips at its corners; on
-##   the attic THE ROOF: a low hipped lid (ridge 12 m above the eaves along x, seams on every
-##   slope) with ONE long ridge vent on the ridge, the board's machine plant, sized to the block:
-##   seen from the flying car a pitched roof, never a flat deck.
+##   a dark SHADOW JOINT (412 .. 415, the box stepped in to +-50: a notch at every corner); a heavy
+##   dark RIM course (415 .. 432, +-58); a short DEEP CHAMFER (432 .. 438, pass 5 fix round: the 20 m
+##   sloped skirt read as a hat's eaves) up to the ATTIC block (+-52 x, +-50 d) to L7 = 480, lighter
+##   edge strips at its corners, ending in a LOW PARAPET (3 m); behind it THE ROOF: a low hipped lid
+##   (ridge 7 m above the eaves along x, seams on every slope, hidden from the street and the side)
+##   with ONE long ridge vent, the board's machine plant: from the flying car a pitched roof, never a
+##   flat deck; from the street two stacked blocks, rim and attic.
 ## LETTERS: BOURSE, 10 m (Plan.LID_LETTER), on the attic's SOUTH (front) and WEST faces only, lit,
 ##   with a warm falloff painted on the attic stone above and below the line.
 ## KEEP-OUTS: nothing on the skirt (no lift head, no boxes); nothing above the ridge vent.
 
 const SEAM_W := 1.6           ## standing seams on the skirt and the roof: width ...
 const SEAM_H := 0.9           ## ... and height above the slope
-const ROOF_RISE := 12.0       ## the hipped roof: ridge this far above the attic top ...
-const RIDGE_HX := 10.0        ## ... running x +-10 at d 0
-const VENT_HX := 16.0         ## the ridge vent: x +-16, d +-3, 7 m high from the ridge
+const ROOF_RISE := 7.0        ## the hipped roof behind the parapet: ridge this far above the attic top (fix round:
+                              ##   12 -> 7, hidden behind the parapet from the street and the side) ...
+const ROOF_IN := 1.4          ## ... its eaves this far inside the attic's faces (the parapet's thickness) ...
+const RIDGE_HX := 10.0        ## ... the ridge running x +-10 at d 0
+const VENT_HX := 16.0         ## the ridge vent: x +-16, d +-3, 5 m high from the ridge
 const VENT_HD := 3.0
-const VENT_H := 7.0
+const VENT_H := 5.0
 const GLOW_REACH := 4.0       ## the letters' painted falloff on the attic: reach (m) ...
 const GLOW_K := 0.32          ## ... and strength at the letters' edge
 const ATTIC_BACK_DARK := 0.18 ## the unlettered attic faces (east, north): pier stone this far to DEEP
@@ -44,7 +46,6 @@ func build(p_b) -> void:
 	_setup(p_b)
 	cuts = [Plan.block_y1(), Plan.rim_y0(), Plan.rim_y1(), Plan.skirt_y1(), Plan.attic_y1()]
 	_lid()
-	_seams()
 	_roof()
 	_letters()
 	_attic_panels()
@@ -60,9 +61,19 @@ func _lid() -> void:
 	box(-hm, hm, Plan.rim_y0(), Plan.rim_y1(), -hm, hm, _sh("rim_col"))
 	frustum(Plan.rim_y1(), hm, hm, Plan.skirt_y1(), ax, ad, Plan.DEEP)
 	box(-ax, ax, Plan.rim_y1(), Plan.attic_y1(), -ad, ad, _sh("attic_col"), false, true)
+	# fix round: the attic ends in a LOW PARAPET (the roof sits behind it), so the top reads as a
+	# heavy block on the rim, not as a pitched hat
+	var py0 := Plan.attic_y1()
+	var py1 := py0 + Plan.PARAPET_H
+	var t := ROOF_IN
+	var psh := _sh("attic_col")
+	box(-ax, ax, py0, py1, ad - t, ad, psh, true, false)
+	box(-ax, ax, py0, py1, -ad, -ad + t, psh, true, false)
+	box(-ax, -ax + t, py0, py1, -ad + t, ad - t, psh, true, false)
+	box(ax - t, ax, py0, py1, -ad + t, ad - t, psh, true, false)
 	for sx in [-1.0, 1.0]:
 		for sd in [-1.0, 1.0]:
-			_edge_post(sx * ax, sd * ad, sx, sd, Plan.skirt_y1(), Plan.attic_y1(), EDGE_MIX)
+			_edge_post(sx * ax, sd * ad, sx, sd, Plan.skirt_y1(), py1, EDGE_MIX)
 
 
 ## The attic: pier stone. Only the LETTERED face (south, pass 5: the west BOURSE went) leans toward
@@ -117,8 +128,8 @@ func seam_col(p: Vector3, n: Vector3) -> Color:
 func _roof() -> void:
 	var y0 := Plan.attic_y1()
 	var yr := y0 + ROOF_RISE
-	var ax := Plan.ATTIC_HX
-	var ad := Plan.ATTIC_HD
+	var ax := Plan.ATTIC_HX - ROOF_IN
+	var ad := Plan.ATTIC_HD - ROOF_IN
 	var e := [Vector3(-ax, y0, ad), Vector3(ax, y0, ad), Vector3(ax, y0, -ad), Vector3(-ax, y0, -ad)]
 	var r0 := Vector3(-RIDGE_HX, yr, 0.0)
 	var r1 := Vector3(RIDGE_HX, yr, 0.0)

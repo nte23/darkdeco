@@ -100,8 +100,12 @@ func _front() -> void:
 	var pitch := Plan.BOARD_LINE_H / 7.0
 	var blank := " ".repeat(Board.WINDOW_CHARS)
 	for i in 3:
-		Letters.dots(b, blank, Vector3(0.0, Plan.board_line_y(i) + pitch * 0.5, rb + 0.55), Vector3(0, 0, 1),
+		Letters.dots(b, blank, Vector3(Board.WINDOW_X, Plan.board_line_y(i) + pitch * 0.5, rb + 0.55), Vector3(0, 0, 1),
 			pitch, Plan.DOT_OFF, {"align": "center", "off": Plan.DOT_OFF})
+	# pass 5 fix round: a bronze-dark DIVIDER in the frame's stone closes the dark index panel west of the
+	# quote window (the west jamb hides that part of the field from the south-west views)
+	var wx0 := Board.WINDOW_X - float(Board.window_cols()) * pitch * 0.5
+	box(wx0 - 3.6, wx0 - 2.2, by0 + fr, by1 - fr, -rb - 1.2, -rb + 0.2, fsh)
 
 
 ## THE APRON along the front at L4 (recess floor, lift stop, dock), and THE LANDING: the brokers'

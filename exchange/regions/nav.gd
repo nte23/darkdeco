@@ -60,9 +60,7 @@ func build(p_b) -> void:
 		# the open bay's leaves (pass 5: 2.4 m leaves swung out at x +-(2.4 .. 2.6), d -42.4 .. -40)
 		var hw := Plan.DOOR_W * 0.5 - 0.6
 		_wall(minf(s * hw, s * (hw + 0.2)), maxf(s * hw, s * (hw + 0.2)), -od - Plan.LEAF_W, -od, WALL_H)
-		# the lamp pylons and the standards
-		var lb := Plan.LAMP_BASE * 0.5 + 0.2
-		_wall(s * Plan.LAMP_X - lb, s * Plan.LAMP_X + lb, -Plan.LAMP_D - lb, -Plan.LAMP_D + lb, WALL_H)
+		# the dock's lamp standards (fix round: the two lamp pylons at the recess mouth went)
 		_wall(s * Plan.STANDARD_X - 0.8, s * Plan.STANDARD_X + 0.8, -Plan.STANDARD_D - 0.8, -Plan.STANDARD_D + 0.8, WALL_H)
 	# the quotation kiosk on the dock (pass 5)
 	_wall(Plan.KIOSK_X - Plan.KIOSK_HALF - 0.2, Plan.KIOSK_X + Plan.KIOSK_HALF + 0.2, -Plan.KIOSK_D - Plan.KIOSK_HALF - 0.2, -Plan.KIOSK_D + Plan.KIOSK_HALF + 0.2, WALL_H)

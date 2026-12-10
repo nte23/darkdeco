@@ -14,9 +14,12 @@ const Letters = preload("res://press/letters.gd")
 const EDGE_W := 0.9          ## the lighter corner strips: width on each face (m) ...
 const EDGE_O := 0.08         ## ... how far they stand proud of the faces ...
 const EDGE_MIX := 0.42       ## ... and how far their colour leans toward Plan.EDGE
-const PYLON_EDGE_MIX := 0.6  ## the pylons carry the strongest edges
-const PYLON_LIFT := 0.32     ## the corner pylons lean toward the haze teal (the strongbox's posts)
-const BODY_DARK := 0.12      ## the box's walls lean this far toward DEEP (darker than the pylons)
+const PYLON_EDGE_MIX := 0.85 ## the pylons carry the strongest edges (pass 5 fix round: 0.6 -> 0.85, and
+const PYLON_EDGE_W := 1.6    ##   1.6 m wide: in the city fog at 220 m the 0.9 m strips were gone)
+const PYLON_LIFT := 0.45     ## the corner pylons lean toward the haze teal (the strongbox's posts; fix round 0.32 -> 0.45)
+const PYLON_EDGE_LIFT := 0.18 ## fix round: the pylons' whole faces a step toward EDGE (the four light posts)
+const BODY_DARK := 0.38      ## the box's walls lean this far toward DEEP (fix round 0.12 -> 0.3: a value step
+                             ##   between the pylons and the box that survives the fog)
 const RIM_DARK := 0.4        ## the lid's rim band: pier stone this far toward DEEP
 const FRAME_LIFT := 0.3      ## THE BOARD's frame leans toward EDGE (the framed field reads)
 const GLASS_DARK := Color("#131b20")
@@ -80,7 +83,7 @@ func _in_reveal(p: Vector3, n: Vector3) -> bool:
 func reveal_col(p: Vector3, n: Vector3) -> Color:
 	if absf(n.y) > 0.5:
 		return Plan.DEEP
-	return Plan.stone_col(Plan.wall_base(n), p, n).lerp(Plan.DEEP, 0.78)
+	return Plan.stone_col(Plan.wall_base(n), p, n).lerp(Plan.DEEP, 0.92)
 
 
 func wall_col(p: Vector3, n: Vector3) -> Color:
@@ -88,7 +91,9 @@ func wall_col(p: Vector3, n: Vector3) -> Color:
 		return Plan.DEEP
 	if _in_reveal(p, n):
 		return reveal_col(p, n)
-	return side_grade(Plan.stone_col(Plan.wall_base(n), p, n).lerp(Plan.DEEP, BODY_DARK), p, n)
+	# fix round: the body's darkening AFTER the height grade (the grade's teal lift at the top used to pull
+	# the walls back up to the pylons' value: in the city at 220 m the two read as one even slate field)
+	return side_grade(Plan.stone_col(Plan.wall_base(n), p, n), p, n).lerp(Plan.DEEP, BODY_DARK)
 
 
 func pier_col(p: Vector3, n: Vector3) -> Color:
@@ -105,8 +110,8 @@ func pier_col(p: Vector3, n: Vector3) -> Color:
 ## down), lifting toward the haze TEAL in the upper part under the head band, as THE COURIER's faces
 ## do. Measured in the city: at 220 m the fog flattens it to 1-2 levels (see NOTES.md); it shows in
 ## nearer views and the design scene.
-const GRADE_DEEP := 0.55
-const GRADE_TEAL := 0.35
+const GRADE_DEEP := 0.7
+const GRADE_TEAL := 0.45
 
 
 func side_grade(c: Color, p: Vector3, n: Vector3) -> Color:
@@ -135,7 +140,7 @@ func slot_col(p: Vector3, n: Vector3) -> Color:
 func pylon_col(p: Vector3, n: Vector3) -> Color:
 	if absf(n.y) > 0.5:
 		return Plan.DEEP
-	return pier_col(p, n).lerp(Plan.TEAL, PYLON_LIFT)
+	return pier_col(p, n).lerp(Plan.TEAL, PYLON_LIFT).lerp(Plan.EDGE, PYLON_EDGE_LIFT)
 
 
 func rim_col(p: Vector3, n: Vector3) -> Color:
@@ -166,10 +171,10 @@ func glass_col(p: Vector3, n: Vector3) -> Color:
 
 ## A thin lighter strip on a vertical edge at (x, d), the edge's two faces looking along
 ## sign ox (x) and od (d).
-func _edge_post(x: float, d: float, ox: float, od: float, y0: float, y1: float, mix: float) -> void:
-	var xa := x - ox * EDGE_W
+func _edge_post(x: float, d: float, ox: float, od: float, y0: float, y1: float, mix: float, w := EDGE_W) -> void:
+	var xa := x - ox * w
 	var xb := x + ox * EDGE_O
-	var da := d - od * EDGE_W
+	var da := d - od * w
 	var db := d + od * EDGE_O
 	box(minf(xa, xb), maxf(xa, xb), y0, y1, minf(da, db), maxf(da, db), Callable(self, "edge_col").bind(mix))
 

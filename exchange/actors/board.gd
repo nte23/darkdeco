@@ -14,8 +14,16 @@ const Plan = preload("res://exchange/plan.gd")
 const Letters = preload("res://press/letters.gd")
 const Sim = preload("res://scripts/sim.gd")
 
-## the window: WINDOW_CHARS character cells (6 dot columns each, the last gap dropped), centred
-const WINDOW_CHARS := 14
+## the window: WINDOW_CHARS character cells (6 dot columns each, the last gap dropped), its centre at
+## x = WINDOW_X. Pass 5 fix round: the window sits EAST of the axis, x -10 .. +23.7, 3.3 m inside the
+## frame on the east and 17 m clear of it on the west: from the start place, the bridge and the canyon
+## (all south-west) the 11 m proud west jamb hides the field's west part up to about x -14.5, so every
+## line now enters and leaves inside the field where it shows (the gate saw "LD 112.40 +0" cut). A bronze
+## divider (front.gd) closes the dark index panel west of it. Each line FADES over its first and last
+## character cell (the dots shrink), so a line never ends on a hard cut.
+const WINDOW_CHARS := 10
+const WINDOW_X := 6.85
+const FADE_COLS := 7
 ## the three lines (top to bottom): the quotes loop; gaps keep the lit share low
 const LINES := [
 	"GOLD 112.40 +0.85    VALMONT 88 -1.5    MERIDIAN 64 +2    ",
@@ -23,7 +31,7 @@ const LINES := [
 	"STEEL 9.15 -0.2    TUBE 22 +1    COURIER 30 -0.5    ",
 ]
 const STEPS := [0.24, 0.31, 0.27]     ## seconds per dot column, one speed per line
-const DOT := 0.72                     ## dot size as a fraction of the pitch (as Letters.dots)
+const DOT := 0.86                     ## dot size as a fraction of the pitch (fix round 0.72 -> 0.86: the narrower window keeps its lit share)
 
 var lines: Array = []    ## [MultiMesh, line index, offset]
 var pitch := 0.0
@@ -92,14 +100,18 @@ func _update(mm: MultiMesh, i: int, o: int) -> void:
 	var text: String = LINES[i]
 	var total := text.length() * 6
 	var z := Plan.RECESS_BACK + 0.58          # 8 cm in front of the field's face (d -44.5)
-	var x0 := -float(cols) * pitch * 0.5
+	var x0 := WINDOW_X - float(cols) * pitch * 0.5
 	var y0 := Plan.board_line_y(i) + pitch * 0.5
 	var k := 0
 	for c in cols:
 		var g := posmod(c + o, total)
+		var e := float(mini(c, cols - 1 - c)) + 0.5
+		var sc := clampf(e / float(FADE_COLS), 0.0, 1.0)
+		if sc < 0.15:
+			continue
 		for r in 7:
 			if Letters.dot_on(text, g, r):
 				var p := Vector3(x0 + (float(c) + 0.5) * pitch, y0 + float(6 - r) * pitch, z)
-				mm.set_instance_transform(k, Transform3D(Basis.IDENTITY, p))
+				mm.set_instance_transform(k, Transform3D(Basis.from_scale(Vector3(sc, sc, 1.0)), p))
 				k += 1
 	mm.visible_instance_count = k

@@ -18,11 +18,13 @@ extends RefCounted
 ##                            from the ground to L6 (412) hold a DARKER BOX (walls at +-54) that is
 ##                            parted from each pylon by a full-height dark REVEAL 3.5 m wide and
 ##                            4 m deep (back plane +-50). The pylons and the box end flush at L6.
-##                            Above, THE LID, read from 600 m as one heavy attic (pass 5): a thin
-##                            dark SHADOW JOINT (412 .. 415, the box stepped in to +-50), a heavy RIM
-##                            course (415 .. 432, +-58), a steep DEEP SKIRT (432 .. 452, from +-58 up
-##                            to the attic), and the lettered ATTIC block (+-48 x, +-42 d, to L7 = 480). No spire, no dome, no
-##                            statue, no oversailing cornice (THE QUORUM's), no teeth.
+##                            Above, THE LID, read from 600 m as one heavy attic (pass 5 fix round):
+##                            a thin dark SHADOW JOINT (412 .. 415, the box stepped in to +-50), a
+##                            heavy RIM course (415 .. 432, +-58), a short DEEP CHAMFER (432 .. 438),
+##                            and the lettered ATTIC block (+-52 x, +-50 d, to L7 = 480) with a low
+##                            3 m PARAPET; the low hipped roof and its ridge vent sit behind it: two
+##                            stacked blocks, no hat. No spire, no dome, no statue, no oversailing
+##                            cornice (THE QUORUM's), no teeth.
 ##   signature features ..... 1 THE BOARD: a dark field 60 x 56 m in a lighter 3 m frame, in the
 ##                              front recess (L4 + 70 .. L4 + 126) with three dot-matrix lines of
 ##                              QUOTES (never the name), 4 m tall, 16 m apart, moving at three speeds
@@ -53,8 +55,8 @@ extends RefCounted
 ##                              DOORMAN at the open bay; two WALL GRAZER troughs at the back wall's foot;
 ##                              THE GLASS COLUMN x +-5 from the lintel's top up through the portal into
 ##                              THE BOARD's frame (L4 + 18 .. + 70, glass at d -45); a dark bronze
-##                              screen with two fins each side in the portal over the canopy; TWO 20 m
-##                              LAMP PYLONS at the recess mouth (x +-29, d -57); ONE TALL LIT SLOT on
+##                              screen with two fins each side in the portal over the lintel (the two
+##                              20 m lamp pylons went in the pass-5 fix round); ONE TALL LIT SLOT on
 ##                              each jamb's inner face (L4 + 23 .. + 66, framed). Square on purpose: the
 ##                              row's other doors are arches.
 ##                            THE BROKERS' APRON, L4, south: a walk 89 x 8 m along the front at L4
@@ -196,10 +198,11 @@ const FRONT_BACK := 40.0       ## the carved front pieces reach back to d = -40 
 const JOINT_H := 3.0           ## the shadow joint: the box stepped in to HALF_REVEAL (pass 5: 8 -> 3 m, it read as a hat's shadow) ...
 const RIM_H := 17.0            ## ... the heavy rim course at HALF_RIM (pass 5: 12 -> 17 m, the lid sits as a heavy attic) ...
 const HALF_RIM := 58.0
-const SKIRT_H := 20.0          ## ... the steep DEEP skirt from the rim up to the attic ...
-const ATTIC_HX := 48.0         ## ... and the attic block to layer_y(ATTIC_LAYER) (pass 5: 42 x 36 -> 48 x 42, a
-                               ##   steeper skirt: no flaring eaves)
-const ATTIC_HD := 42.0
+const SKIRT_H := 6.0           ## ... a short DEEP CHAMFER from the rim up to the attic (pass 5 fix round: 20 -> 6 m,
+                               ##   the sloped skirt read as a hat's eaves; now rim and attic are two stacked blocks) ...
+const ATTIC_HX := 52.0         ## ... and the attic block to layer_y(ATTIC_LAYER) (fix round: 48 x 42 -> 52 x 50,
+const ATTIC_HD := 50.0         ##   taller by the skirt's 14 m: a heavy attic standing on the rim, not a pavilion)
+const PARAPET_H := 3.0         ## the attic's low parapet; the low hipped roof and the ridge vent sit behind it
 const LID_LETTER := 10.0       ## BOURSE on the attic's SOUTH face only (owner: <= 10 m; pass 5: the west one went)
 
 ## THE RICH DOOR (front, south), measured from entry_y().
@@ -232,7 +235,7 @@ const TORCH_Y := 6.0           ## the torch bowl's foot above L4
 const GLASS_HW := 5.0          ## the lit glass column: x +-5, from the canopy top up into the board's
 const GLASS_Y0 := 18.0         ##   frame (L4 + 18 .. + 70, from the lintel's top), glass at d -45 (flush with the inner
 const GLASS_D := 45.0          ##   step, 1 m proud of the back wall above the steps)
-const LAMP_X := 29.0           ## two 20 m lamp pylons at the recess mouth: x +-29, d -57, base 3 x 3
+const LAMP_X := 29.0           ## UNUSED since the pass-5 fix round (the lamp pylons went; housekeeping pass 6)
 const LAMP_D := 57.0
 const LAMP_BASE := 3.0
 const STANDARD_X := 14.0       ## two 14 m lamp standards on the dock's outer corners

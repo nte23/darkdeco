@@ -245,6 +245,51 @@ Two judges compared BOURSE in the open world's fog with the casino and THE COURI
   so the west torch, the slate and the talkers are in); `door40` 375,250,-25,343,-14 (flying 40 m off
   the doors at L4 + 6: the whole portal, both torches, the kiosk).
 
+## Pass 5 gate, fix round 1 (two judges in the city beside the casino and THE COURIER), 2026-12-10
+Frames: `screenshots/exchange_work/r1/` (a_* first try, b_* floor / paint retry, c_* and d_* final);
+the judges' frames `screenshots/exchange_judge5/`. Render script `screenshots/exchange_work/exchange_r1_city.sh`.
+- FLOOR (major, near landing a black void #0b1217): door.gd `_floors()` lays an opaque slate skin 2 cm over
+  the recess, portal, apron and dock decks (`floor_col`: the recess wall stone half way to TEAL, a step
+  darker within 3 m of the rail line). The door's falloff stays; beyond it the floor is slate #23343c
+  (eye and d25 frames), not black. `POOLS`: painted floor pools (r 3-3.6 m) at the two dock standards
+  and the kiosk, so the walk from the car bay goes through light (door40 frame).
+- LID (major x2, "a hat / pagoda"): plan.gd SKIRT_H 20 -> 6 (a 45 deg chamfer), the attic 48 x 42 -> 52 x 50
+  (taller by 14 m), a 3 m PARAPET round the attic top; the hipped roof (rise 12 -> 7) and the ridge vent
+  (7 -> 5 m) sit behind it, hidden from the street and the side pose; the skirt's standing seams went.
+  The cap now reads as rim + attic, two stacked blocks (far, side frames). Not yet checked against THE
+  QUORUM in one frame (auction was off in every render).
+- SIDE FACES (major): solid.gd: the body's darkening now comes AFTER the height grade (the grade's teal
+  lift at the top used to pull the walls up to the pylons' value), BODY_DARK 0.12 -> 0.38, pylons
+  lean 0.45 to TEAL and 0.18 to EDGE, pylon edge strips 1.6 m wide at 0.85, reveals 0.92 to DEEP, GRADE
+  0.7 / 0.45. MEASURED (side pose, 220 m): pylon #3e5661 / wall #39505c at the top (before #384f5b /
+  #3a505c, i.e. none), wall top-to-L4 #39505c -> #334a56. The fog at 220 m eats most of any stone
+  change (a 0.18 lerp to DEEP moves the pixel 1 level); the step is visible but still modest.
+- BOARD CUT (major): actors/board.gd: the quote window is 10 cells, x -10 .. +23.7 (WINDOW_X 6.85), so from
+  the start place, bridge and canyon (south-west) the west jamb no longer hides its west end; each line
+  fades over its first and last cell (dots shrink, FADE_COLS 7); a divider in the frame's stone closes
+  the dark index panel west of it (front.gd). Dots 0.72 -> 0.86 of the pitch. bridge/canyon frames: lines
+  enter and leave inside the field.
+- LIT SHARE (major x2): jamb slots 2.5 -> 3.2 m wide with a 5 m falloff (K 0.75), the column's source
+  reach 6 -> 9 m on the back wall, the grazers aimed up the wall (reach 3.2 -> 6.5 m). Design-scene
+  lit share mid_front 2.42 %, front_full 0.72 % (casino 2.70 / 1.26; before 2.23 / 0.69). The 1.0 %
+  aim is NOT reached; the next lever without windows is the L2 telegraph office (pass 4).
+- MINORS FIXED: the lintel is one stepped profile (three courses 1.5 / 1.0 / 0.5 m proud) a step toward
+  DEEP (`lintel_col`); the side bays' lower panes dark above the threshold (#8a5a32 -> #3a2a1e), their
+  grilles 0.7 -> 0.5; the glass column 2 x 3 panes (was 2 x 7) with its top dimmer; the two 20 m lamp
+  pylons at the recess mouth went (door.gd, their nav blockers in nav.gd): the torches are the door's
+  lamps, the standards the landing's; figures' faces and hands at the coat value; shadows #0a0e10,
+  alpha 0.95, at least 2.6 m, drawn after the floor wash (sorting_offset 40); the two talkers keyed
+  from the portal step behind them (north), so their shadows fall toward the start-side camera.
+- MINORS OPEN: the side pose's attic slits still read as a pair of eyes from the east (judge); the rim
+  still shows as a lighter band over the dark joint; the glass column is a big lit pane in door40
+  (10 x 52 m, kept for the lit share); the 1.0 % lit share; THE QUORUM comparison frame.
+- LETTERS (unchanged this round): BOURSE 10 m on the attic's south face (the only large name; the west
+  BOURSE went in pass 5 at the session lead's call from the owner's words on large letters), BOURSE 1.5 m
+  on the lintel plate, LIFT 0.9 m, CLOSE slate chalk 0.20-0.26 m, board quotes only.
+- CHECKS: city renders 0 errors; open-world build over 13 renders this round 644-780 ms, median 690 ms;
+  design views r1i (16): log 0, inside check 0 magenta; WALK PASS door_walk.txt (14 waypoints, 0 falls);
+  push_dock_south held at d 35.9 (rail 35.3). Door leaf 4.4 m (plan.gd LEAF_H), push bar 1.05 m.
+
 ## Still weak after pass 5 (for pass 6)
 - The lintel face reads as a plain pale stone slab in the eye and door40 frames; give it one calm
   stepped profile or tone it a step toward DEEP (it is the lightest stone at the door).

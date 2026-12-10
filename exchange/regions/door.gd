@@ -19,7 +19,6 @@ extends "res://exchange/solid.gd"
 ##   THE GLASS COLUMN: one lit pane 10 m wide on the axis, from the lintel's top up through the
 ##     portal and the stepped heads into THE BOARD's frame (L4 + 18 .. + 70), a few bars;
 ##   a dark bronze SCREEN in the portal either side of the column, two fins each side;
-##   TWO LAMP PYLONS 20 m at the recess mouth (x +-29, d -57), a lit lantern and a small halo each;
 ##   ONE TALL LIT SLOT on each jamb's inner face (framed, its falloff
 ##     painted on the jamb), the recess's two strong verticals beside the glass column;
 ##   THE LIFT'S DOOR at L4: a lit surround on the east jamb round the slot's mouth (pass 4 wires
@@ -51,16 +50,16 @@ const WASH_FOG := 0.5
 ## two stone fins, a sill and a head standing proud into the recess. Seen from the canyon and the start
 ## place (south-west) the east one stands full height beside the door; from the east the west one.
 const SLOT_D := 49.75
-const SLOT_HW := 1.25
+const SLOT_HW := 1.6
 const SLOT_Y0 := 23.0
 const SLOT_Y1 := 66.0
 const SLOT_FIN := 0.7         ## the fins' width along d ...
 const SLOT_PROUD := 0.8       ## ... and how far they stand into the recess
-const SLOT_GLOW_REACH := 3.2  ## the slot's painted falloff on the jamb face round it
-const SLOT_GLOW_K := 0.6
+const SLOT_GLOW_REACH := 5.0  ## the slot's painted falloff on the jamb face round it (fix round: 3.2 -> 5, it
+const SLOT_GLOW_K := 0.75     ##   carries at 600 m as one tall warm mark, the front's lit share)
 ## the side doors' lit glass (shut, but lit through: warm panes, bronze bars), dimmer than the open door
-const SIDE_GLASS_LO := Color("#a9703d")
-const SIDE_GLASS_HI := Color("#6a462a")
+const SIDE_GLASS_LO := Color("#8a5a32")   ## fix round: the shut bays lit only near the threshold,
+const SIDE_GLASS_HI := Color("#3a2a1e")   ##   dark above, so the open door stays the one focal point
 ## the torch brackets (pass 5): a bronze back plate on the outer step's front, an arm, a lit bowl
 const TORCH_BOWL_HALF := 0.55
 const TORCH_BOWL_H := 1.5
@@ -107,8 +106,7 @@ func build(p_b) -> void:
 	_torches()
 	_slate()
 	_grazers()
-	for s in [-1.0, 1.0]:
-		_lamp_pylon(s * Plan.LAMP_X, -Plan.LAMP_D)
+	_floors()
 	_lift_door()
 	_jamb_slots()
 	_washes()
@@ -147,16 +145,16 @@ func _sources() -> void:
 	var gy0 := Y + Plan.GLASS_Y0
 	var gy1 := Plan.board_y0()
 	srcs.append(Light.area(P(0.0, 0.5 * (gy0 + gy1), -Plan.GLASS_D - 0.1), s, Vector3(Plan.GLASS_HW, 0, 0),
-		Vector3(0, 0.5 * (gy1 - gy0), 0), 1.0, 6.0, Vector2(0, 1)))
-	# the lanterns: four faces each (pylons at the mouth, standards on the dock)
+		Vector3(0, 0.5 * (gy1 - gy0), 0), 1.0, 9.0, Vector2(0, 1)))
+	# the dock's two lamp standards: four faces each (fix round: the two 20 m lamp pylons at the recess
+	# mouth went; the torch brackets are the door's lamps, the standards the landing's)
 	for sx in [-1.0, 1.0]:
-		_lantern_srcs(P(sx * Plan.LAMP_X, Y + 16.5, -Plan.LAMP_D), 1.3, 2.0, 0.8, 5.0)
 		_lantern_srcs(P(sx * Plan.STANDARD_X, Y + Plan.STANDARD_H - 1.5, -Plan.STANDARD_D), 0.7, 1.0, 0.6, 3.5)
 	# the WALL GRAZERS (pass 5): a lamp trough at the foot of the recess's back wall either side of the
 	# portal, throwing a warm wash up the low wall that is gone within a few metres
 	for sx in [-1.0, 1.0]:
-		srcs.append(Light.area(P(sx * GRAZE_X, Y + 0.5, -Plan.RECESS_BACK - 0.7), Vector3(0, 0.75, 0.66), Vector3(GRAZE_HW, 0, 0),
-			Vector3(0, 0, 0.25), 1.1, 3.2))
+		srcs.append(Light.area(P(sx * GRAZE_X, Y + 0.5, -Plan.RECESS_BACK - 0.7), Vector3(0, 0.9, 0.44), Vector3(GRAZE_HW, 0, 0),
+			Vector3(0, 0, 0.25), 1.1, 6.5))
 	# the quotation kiosk on the dock (pass 5): four lit glass faces
 	_lantern_srcs(P(Plan.KIOSK_X, Y + 1.85, -Plan.KIOSK_D), Plan.KIOSK_HALF, 0.85, 0.7, 3.5)
 	# the lift's lit lintel, shining down on its threshold
@@ -265,7 +263,10 @@ func _wash(origin: Vector3, u: Vector3, v: Vector3, nu: int, nv: int, n: Vector3
 					var td := (p - tf).length() / 4.5
 					gg = maxf(gg, 1.0 / (1.0 + td * td))
 				g *= FLOOR_EDGE + (1.0 - FLOOR_EDGE) * minf(gg, 1.15)
-			var k := clampf(Light.k_at(ss, p, n) * g, 0.0, 1.0)
+			var k := Light.k_at(ss, p, n) * g
+			if focus:
+				k += _pool_k(p)
+			k = clampf(k, 0.0, 1.0)
 			row.append([p + n * lift, k])
 		grid.append(row)
 	for j in nv:
@@ -282,6 +283,57 @@ func _wash(origin: Vector3, u: Vector3, v: Vector3, nu: int, nv: int, n: Vector3
 				pts.append(e[0])
 				cs.append(Color(WASH.r, WASH.g, WASH.b, float(e[1])))
 			b.glow_poly(pts, cs, 1.0, WASH_FOG)
+
+
+## fix round: the landing's own small light pools on the floor (radius ~4-5 m), so the walk from the car
+## bay to the door goes through light: the two dock standards and the quotation kiosk ([x, d, strength,
+## radius]); painted directly, the lanterns hang too high for their area sources to reach the deck.
+const POOLS := [[-14.0, -68.0, 0.42, 3.6], [14.0, -68.0, 0.42, 3.6], [-12.5, -64.1, 0.5, 3.0]]
+
+
+func _pool_k(p: Vector3) -> float:
+	var k := 0.0
+	for q in POOLS:
+		var dd := Vector2(p.x - float(q[0]), p.z + float(q[1])).length()
+		var r: float = q[3]
+		var att := 1.0 / (1.0 + (dd / r) * (dd / r))
+		k += float(q[2]) * att * att * (1.0 - smoothstep(2.2 * r, 3.2 * r, dd))
+	return k
+
+
+## fix round: THE FLOORS' SLATE (the judges: beyond the door's light the landing read as a near-black void).
+## An opaque skin 2 cm over the recess, portal, apron and dock decks: the recess wall's slate, a step
+## darker toward the rail line, so the stone beyond the light stays slate, never black and never warm.
+const FLOOR_RAIL_DARK := 0.25
+
+
+func floor_col(p: Vector3, _n: Vector3) -> Color:
+	var line: Array = Plan.rail_line()
+	var q := Vector2(p.x, -p.z)
+	var dmin := INF
+	for i in line.size() - 1:
+		var a: Vector2 = line[i]
+		var c: Vector2 = line[i + 1]
+		var ab := c - a
+		var t := clampf((q - a).dot(ab) / maxf(ab.length_squared(), 1e-6), 0.0, 1.0)
+		dmin = minf(dmin, (a + ab * t).distance_to(q))
+	var base := Plan.recess_col(Vector3(p.x, p.y + 1.0, p.z), Vector3(0, 0, 1)).lerp(Plan.TEAL, 0.5)
+	return base.lerp(Plan.DEEP, FLOOR_RAIL_DARK * (1.0 - smoothstep(0.0, 3.0, dmin)))
+
+
+func _floors() -> void:
+	var y := Y + 0.02
+	var sh := Callable(self, "floor_col")
+	var rects := [[-Plan.RECESS_HW, Plan.RECESS_HW, -Plan.HALF_CORE, -Plan.RECESS_BACK, 32, 5],
+		[-Plan.PORTAL_HW, Plan.PORTAL_HW, -Plan.RECESS_BACK, -Plan.RECESS_BACK + Plan.PORTAL_DEPTH, 11, 2],
+		[-Plan.APRON_HW, Plan.APRON_HW, -Plan.APRON_D, -Plan.HALF_CORE, 44, 4],
+		[-Plan.DOCK_HW, Plan.DOCK_HW, -Plan.DOCK_D, -Plan.APRON_D, 16, 4]]
+	for r in rects:
+		var x0: float = r[0]
+		var x1: float = r[1]
+		var d0: float = r[2]
+		var d1: float = r[3]
+		_quad_grid(P(x0, y, d0), Vector3(x1 - x0, 0, 0), Vector3(0, 0, -(d1 - d0)), int(r[4]), int(r[5]), sh, Vector3.UP, true)
 
 
 func _washes() -> void:
@@ -483,7 +535,7 @@ func _doors() -> void:
 		# THE TRANSOM: a solid bronze band over the leaves (4.4 .. 5.1)
 		box(x - hw, x + hw, Y + lh, Y + gy, od - 0.35, od, _lit("bronze_col"))
 		# THE GRILLE over it, up to the bay's head: lit glass behind bronze bars (a fan light)
-		var gk := 1.0 if open else 0.7
+		var gk := 1.0 if open else 0.5
 		var tr := func(p: Vector3, _n: Vector3) -> Color:
 			var t := clampf((p.y - Y - gy) / (dh - gy), 0.0, 1.0)
 			return GLASS_MID.lerp(GLASS_TOP, t).darkened(1.0 - gk)
@@ -560,8 +612,8 @@ func _column() -> void:
 	var bl := P(-gh, y0, -gd - 0.06)
 	b.view_origin = bl + Vector3(0, 0, 1000.0)
 	b.window(bl, P(gh, y0, -gd - 0.06), P(gh, y1, -gd - 0.06), P(-gh, y1, -gd - 0.06), {
-		"color": Plan.LIT, "cols": 2, "rows": 7, "bar": 0.01, "intensity": 1.0,
-		"bottom_boost": 0.45, "top_dim": 0.4, "mullion": 0.3, "fog": 0.0})
+		"color": Plan.LIT, "cols": 2, "rows": 3, "bar": 0.01, "intensity": 1.0,
+		"bottom_boost": 0.5, "top_dim": 0.55, "mullion": 0.3, "fog": 0.0})
 
 
 # ===========================================================================================
@@ -574,14 +626,21 @@ func _lintel() -> void:
 	var y1 := Y + Plan.LINTEL_Y1
 	var inner: Array = Plan.portal_step(Plan.STEP_N - 1)   # the inner step: x +-(11 .. 13), front d -45
 	var ifr: float = inner[4]
-	var sh := _lit("pier_col")
+	var sh := _lit("lintel_col")
 	# the beam in the opening (x +-11, from the doors to the inner step's front) ...
 	box(-phw, phw, y0, y1, ifr, od, sh)
-	# ... and its face slab, 1.5 m proud, resting over the inner step on both sides
-	box(-float(inner[1]), float(inner[1]), y0 - 0.6, y1, -Plan.LINTEL_D, ifr, sh)
-	# a lighter edge on its lower arris (the beam's weight reads against the lit grilles)
-	_edge_post(-float(inner[1]), -Plan.LINTEL_D, -1.0, -1.0, y0 - 0.6, y1, EDGE_MIX * 0.6)
-	_edge_post(float(inner[1]), -Plan.LINTEL_D, 1.0, -1.0, y0 - 0.6, y1, EDGE_MIX * 0.6)
+	# ... and its face (fix round: one calm STEPPED profile, two setbacks, a tone toward DEEP, so the
+	# bronze plate and the fan are the focus, not a plain pale slab): the lower course 1.5 m proud
+	# carries the plate, the middle course 1.0 m, the top course 0.5 m
+	var iw: float = inner[1]
+	var yb := y0 + 4.4
+	var yc := y1 - 1.0
+	box(-iw, iw, y0 - 0.6, yb, -Plan.LINTEL_D, ifr, sh)
+	box(-iw + 0.5, iw - 0.5, yb, yc, -Plan.LINTEL_D + 0.5, ifr, sh)
+	box(-iw + 1.0, iw - 1.0, yc, y1, -Plan.LINTEL_D + 1.0, ifr, sh)
+	# a lighter edge on the lower course's outer arrises
+	_edge_post(-iw, -Plan.LINTEL_D, -1.0, -1.0, y0 - 0.6, yb, EDGE_MIX * 0.5)
+	_edge_post(iw, -Plan.LINTEL_D, 1.0, -1.0, y0 - 0.6, yb, EDGE_MIX * 0.5)
 	# the small name on a bronze plate on the lintel's face (letters 1.5 m: the door's one name)
 	var pw := Letters.width(Plan.NAME, Plan.DOOR_LETTER, {"wide": 1.2, "track": 0.3}) * 0.5 + 1.2
 	var py0 := y0 + 0.9
@@ -640,6 +699,11 @@ func _grazers() -> void:
 			P(x - GRAZE_HW + 0.2, Y + 0.72, -Plan.RECESS_BACK - 0.05), Plan.LIT_HOT, Vector3.UP)
 
 
+## The lintel: pier stone a step toward DEEP (fix round: it was the lightest stone at the door).
+func lintel_col(p: Vector3, n: Vector3) -> Color:
+	return pier_col(p, n).lerp(Plan.DEEP, 0.3)
+
+
 func slate_col(_p: Vector3, n: Vector3) -> Color:
 	if absf(n.y) > 0.5:
 		return Plan.DEEP
@@ -662,19 +726,6 @@ func _quad_grid(o: Vector3, u: Vector3, v: Vector3, nu: int, nv: int, shade, n: 
 
 # ===========================================================================================
 # the lamps
-
-func _lamp_pylon(x: float, d: float) -> void:
-	var h := Plan.LAMP_PYLON_H
-	var bh := Plan.LAMP_BASE * 0.5
-	var sh := _lit("pier_col")
-	box(x - bh - 0.2, x + bh + 0.2, Y, Y + 1.2, d - bh - 0.2, d + bh + 0.2, sh)
-	box(x - bh, x + bh, Y + 1.2, Y + 2.6, d - bh, d + bh, sh)
-	box(x - 1.0, x + 1.0, Y + 2.6, Y + 14.5, d - 1.0, d + 1.0, sh)
-	_lantern(Vector3(x, Y + 14.5, -d), 1.3, 4.0)
-	box(x - 1.6, x + 1.6, Y + 18.5, Y + 19.3, d - 1.6, d + 1.6, _lit("bronze_col"))
-	box(x - 0.9, x + 0.9, Y + 19.3, Y + h, d - 0.9, d + 0.9, _lit("bronze_col"))
-	_halo(Vector3(x, Y + 16.5, -d), 4.5, Plan.LIT, 0.32)
-
 
 func _lantern(base: Vector3, half: float, h: float) -> void:
 	var col := func(p: Vector3, n: Vector3) -> Color:
