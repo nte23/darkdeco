@@ -13,11 +13,10 @@ extends RefCounted
 ##     arch, in the hall's stone; their reveals (jambs dark, soffits #10181d);
 ##   * a flat pier on the right (x 6.09..7.21): the recess is not centred on the axis, the
 ##     window is; the pier takes the extra width, so the rings sit centred between equal margins;
-##   * the night seen through the glass: a flat painted card just behind the glass plane
-##     (CARD_D), in the hall's own way of painting its outside (regions/outside.gd: blue-slate
-##     towers on teal haze, rising haze from below, a few pale slits), with the terrace's
-##     balustrade and the palm beside the door as dark silhouettes. Cool and dark, never warm:
-##     the chandelier is the hall's one warm focus.
+##   * near-black slabs over the recess's own side walls (the match frame S15: nothing grey and
+##     flat beside the window);
+##   * the night seen through the glass is getaway/hall/night_city.gd (layers 28-250 m out). The
+##     old single card (_card below) is no longer built: kept for reference only.
 ## The door leaves' furniture is in window_doors.gd (its own node, so the glass can drop it).
 ## Colors are final (K.begin: no fog, no light). Notes for the other owners: see the report.
 
@@ -44,10 +43,22 @@ const RINGS := [
 	[5.0, 9.8, 163.05],     ## O2, crown 14.8;  band F2 at 163.05
 	[5.75, 11.0, WALL_D],   ## O3, crown 16.75; outside it: the wall face
 ]
-## tone of each band relative to the wall's ramp (the steps grow lighter toward the glass)
-const BAND_K := [1.2, 1.12, 1.06]
-const JAMB := Color("#1a242a")      ## reveal faces looking sideways
-const SOFFIT := Color("#10181d")    ## reveal faces looking down (every face that looks down)
+## tone of each band relative to the wall's ramp. The match frame (window owner, 2026-12-10):
+## the window is the bright shape in a DARK wall, so the steps grow DARKER toward the glass and
+## the wall itself is held down (WALL_K); the reveals are near-black
+const BAND_K := [0.66, 0.57, 0.49]
+const WALL_K := 1.0                 ## the wall outside the rings keeps the recess's own tone (S08)
+const PIER_K := -1.0                ## < 0: by height, PIER_LO up to the match frame's top, PIER_HI above
+const PIER_LO := 0.36
+const PIER_HI := 0.88
+const COOL := 0.45                  ## how far a held-down tone turns from the warm haze to slate
+const JAMB := Color("#111a1f")      ## reveal faces looking sideways
+const SOFFIT := Color("#0b1216")    ## reveal faces looking down (every face that looks down)
+## flat near-black slabs over the recess's own side walls (casino arch.gd, x -6.09 / 7.21), so
+## nothing grey and flat stands beside the window in S15: [x, facing +1 right / -1 left, d0, d1]
+const SIDE_SLABS := [[-6.07, 1.0, 143.3, WALL_D], [7.19, -1.0, 143.3, PIER_D]]
+const SLAB_TOP := 15.0              ## S15's frame top at the slabs is about 8-12 m; the casino wall above
+const SLAB_RAMP := [[0.0, "#161d22"], [3.0, "#11181d"], [10.0, "#0d141a"], [SLAB_TOP, "#0d141a"]]
 const N_ARC := 48
 
 ## heights where the colour ramps have stops (bands and wall are sliced there)
@@ -60,12 +71,12 @@ var _ramps: Dictionary = {}  ## x (mm) -> the wall's height ramp there (cache)
 func build(b) -> void:
 	K.begin(b)
 	_columns()
-	_card(b)
 	_reveals(b)
 	for i in RINGS.size() - 1:
 		_band(b, i, float(RINGS[i][2]), float(BAND_K[i]))
 	_wall(b)
 	_pier(b)
+	_side_slabs(b)
 
 
 # =====================================================================================
@@ -106,7 +117,15 @@ func _col(x: float, y: float, k: float) -> Color:
 	var key: int = int(round(x * 1000.0))
 	if not _ramps.has(key):
 		_ramps[key] = A._warm_ramp(A.BACK_RAMP, x)
+	if k < 0.0:
+		# the right pier: near-black where the match frame S15 sees it (below about 13 m), back
+		# to its old tone above, where only the far views (S08, S13) see it
+		k = lerpf(PIER_LO, PIER_HI, smoothstep(13.0, 20.0, y))
 	var c: Color = K.ramp(y, _ramps[key]) * k
+	if k < 0.99:
+		# held down: the recess's warm haze would go muddy brown, so turn it toward cool slate
+		var l: float = c.r * 0.3 + c.g * 0.59 + c.b * 0.11
+		c = c.lerp(Color(l * 0.82, l * 1.02, l * 1.16), COOL)
 	c.a = 1.0
 	return c
 
@@ -160,20 +179,35 @@ func _wall(b) -> void:
 		var x0: float = _xs[j]
 		var x1: float = _xs[j + 1]
 		var lo: Array = _bot(o, x0, x1)
-		_column(b, x0, x1, lo[0], lo[1], Y_TOP, Y_TOP, WALL_D, 1.0)
+		_column(b, x0, x1, lo[0], lo[1], Y_TOP, Y_TOP, WALL_D, WALL_K)
 
 
 ## the right pier: x X_PIER..X_R, proud of the wall, a little darker; its left side face
 func _pier(b) -> void:
 	var xs: Array = [X_PIER, X_PIER + 0.56, X_R]
 	for j in 2:
-		_column(b, xs[j], xs[j + 1], 0.0, 0.0, Y_TOP, Y_TOP, PIER_D, 0.88)
-	var side := func(p: Vector3, _n: Vector3) -> Color: return _col(p.x, p.y, 0.7)
+		_column(b, xs[j], xs[j + 1], 0.0, 0.0, Y_TOP, Y_TOP, PIER_D, PIER_K)
+	var side := func(p: Vector3, _n: Vector3) -> Color: return _col(p.x, p.y, PIER_K).darkened(0.2)
 	var ys: Array = [0.0]
 	ys.append_array(CUTS)
 	ys.append(Y_TOP)
 	for j in ys.size() - 1:
 		b.quad(Vector3(X_PIER, ys[j], -PIER_D), Vector3(X_PIER, ys[j], -WALL_D), Vector3(X_PIER, ys[j + 1], -WALL_D), Vector3(X_PIER, ys[j + 1], -PIER_D), side, Vector3(-1, 0, 0))
+
+
+## the side slabs: one flat near-black face each, a soft ramp lighter at the foot only
+func _side_slabs(b) -> void:
+	var sh := func(p: Vector3, _n: Vector3) -> Color: return K.ramp(p.y, SLAB_RAMP)
+	var ys: Array = []
+	for r in SLAB_RAMP:
+		ys.append(float(r[0]))
+	for sl in SIDE_SLABS:
+		var x: float = sl[0]
+		var f: float = sl[1]
+		var d0: float = sl[2]
+		var d1: float = sl[3]
+		for j in ys.size() - 1:
+			b.quad(Vector3(x, ys[j], -d0), Vector3(x, ys[j], -d1), Vector3(x, ys[j + 1], -d1), Vector3(x, ys[j + 1], -d0), sh, Vector3(f, 0, 0))
 
 
 ## the reveals: the inner faces of every opening, from its band back to the next band (the

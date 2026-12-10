@@ -49,6 +49,11 @@ uniform float near_clip = 0.7;      // pieces nearer the camera than this are no
 uniform vec3 tube_a = vec3(0.0);    // a clear tube (window space) for a camera flying through
 uniform vec3 tube_d = vec3(0.0, 0.0, -1.0);
 uniform float tube_r = 0.0;         // 0: off
+// the hall side only (glass.gd builds its two hall passes from this code, see "@HALL_ALPHA"):
+// COLOR.a of a piece in place is its opacity there (the night behind the glass shows through);
+// once crazed it is at least crazed_a; a piece in flight, a bar and every line are opaque
+uniform float see_through = 0.0;
+uniform float crazed_a = 0.0;
 
 const float SAG = 0.025;
 
@@ -61,6 +66,7 @@ varying float v_tcrack;
 varying float v_rel;
 varying float v_rim;
 varying float v_edge;
+varying float v_alpha;
 
 mat3 rot(vec3 a, float ang) {
 	vec3 n = normalize(a + vec3(1e-6));
@@ -152,17 +158,20 @@ void vertex() {
 		p = piv + vec3(o, loc.z) + vec3(0.0, -sag, 0.0);
 	}
 	vec3 inplace = srgb2lin(COLOR.rgb);
+	float a_in = see_through > 0.5 ? COLOR.a : 1.0;
 	if (CUSTOM3.w > -0.5) {
 		float dimk = mix(dim_lo, dim_hi, clamp(piv.y / 11.0, 0.0, 1.0));
 		inplace *= mix(1.0, dimk, smoothstep(0.0, dim_t, u_time));
 		float cz = smoothstep(CUSTOM3.w, CUSTOM3.w + 0.05, u_time);
 		vec3 crazed = mix(inplace * crack_dim, srgb2lin(crazed_col), crazed_mix);
 		inplace = mix(inplace, crazed, cz);
+		a_in = mix(a_in, max(a_in, crazed_a), cz);
 	}
 	float tone = CUSTOM2.w;
 	vec3 flat_c = tone < -0.5 ? inplace : srgb2lin(mix(tone_lo, tone_hi, tone));
 	float k = rel * smoothstep(0.0, 0.025, tau);
 	v_col = mix(inplace, flat_c, k);
+	v_alpha = mix(a_in, 1.0, smoothstep(0.0, 0.004, tau) * rel);
 	v_fogw = mix(COLOR.a, fog_fly, k) * fog_k;
 	v_rel = rel;
 	v_rad = UV.x;
@@ -191,10 +200,15 @@ void fragment() {
 	float crack = band * v_flag * step(v_tcrack, u_time) * (1.0 - v_rel) * big;
 	vec3 cc = mix(srgb2lin(crack_col), v_col * crack_mul, crack_rel);
 	col = mix(col, cc, crack * crack_a);
+	float a_out = mix(v_alpha, 1.0, crack * crack_a);
 	// the hole's hard, jagged edge: where the piece across this edge has gone
-	col = mix(col, srgb2lin(edge_col), eband * v_edge * step(0.5, v_flag) * (1.0 - smoothstep(0.2, 0.45, fw)));
+	float ek = eband * v_edge * step(0.5, v_flag) * (1.0 - smoothstep(0.2, 0.45, fw));
+	col = mix(col, srgb2lin(edge_col), ek);
+	a_out = mix(a_out, 1.0, ek);
 	float rim = rband * v_rim * big;
 	col = mix(col, srgb2lin(rim_col), rim);
+	a_out = mix(a_out, 1.0, rim);
+	// @HALL_ALPHA
 	EMISSION = col;
 	ALBEDO = vec3(0.0);
 	ROUGHNESS = 1.0;

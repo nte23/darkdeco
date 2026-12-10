@@ -62,9 +62,9 @@ func setup(p_d) -> void:
 		var tdir: Vector3 = (Vector3(tb[1]) - ta).normalized()
 		for k in sides:
 			var m: ShaderMaterial = sides[k]["mat"]
-			m.set_shader_parameter("tube_a", ta)
-			m.set_shader_parameter("tube_d", tdir)
-			m.set_shader_parameter("tube_r", float(tb[2]))
+			_set_all(m, "tube_a", ta)
+			_set_all(m, "tube_d", tdir)
+			_set_all(m, "tube_r", float(tb[2]))
 	print("[getaway] glass: impact s %.4f (t %.3f) at window (%.2f, %.2f), car %.1f m/s, %s" % [
 		s_imp, t_imp, Vector2(imp["p"]).x, Vector2(imp["p"]).y, float(imp["v"]), _stats()])
 
@@ -104,11 +104,19 @@ func update(c) -> void:
 		(sd["root"] as Node3D).visible = shown
 		if not shown:
 			continue
-		(sd["mat"] as ShaderMaterial).set_shader_parameter("u_time", u)
+		_set_all(sd["mat"], "u_time", u)
 		(sd["dust_mat"] as ShaderMaterial).set_shader_parameter("u_time", u)
 		(sd["dust"] as Node3D).visible = u > 0.0
 		(sd["flare_mat"] as ShaderMaterial).set_shader_parameter("amount", flare)
 		(sd["flare"] as Node3D).visible = flare > 0.001
+
+
+## a shader parameter on a material and every next pass of it (the hall's glass has two)
+static func _set_all(m: Material, key: String, value) -> void:
+	while m != null:
+		if m is ShaderMaterial:
+			(m as ShaderMaterial).set_shader_parameter(key, value)
+		m = m.next_pass
 
 
 func release(_d) -> void:
@@ -228,14 +236,17 @@ func _make_side(side: String, parent: Node3D, xf: Transform3D) -> void:
 	mat.shader = SH_SHARD
 	mat.set_shader_parameter("fog_k", 0.0 if hall else 1.0)
 	if hall:
-		# one step lighter than the night glass, 1 px; the glass itself does not whiten
-		mat.set_shader_parameter("crack_col", _lin_ok(Color("#4a6470")))
-		mat.set_shader_parameter("crack_rel", 1.0)
-		mat.set_shader_parameter("crack_mul", 1.45)
-		mat.set_shader_parameter("crack_w", 1.0)
-		mat.set_shader_parameter("crack_dim", 1.0)
-		mat.set_shader_parameter("edge_col", _lin_ok(Color("#0c1317")))
-		mat.set_shader_parameter("light_dir", Vector3(0.0, 0.3, 0.95))
+		# TRANSLUCENT (window owner, 2026-12-10): the night of getaway/hall/night_city.gd shows
+		# through the glass. Two passes of the same mesh and the same motion, both in the
+		# transparent pass AFTER the night (render priority 1 and 2):
+		#   1 (depth written): what is opaque: bars, the hole's edge pieces in flight, every shard
+		#     and plate in flight, grains in flight;
+		#   2 (no depth): the glass still in place, a thin cool tint (COLOR.a: glass_mesh.gd
+		#     _inplace, heavier at the head), drawn over anything that flies behind it.
+		# The crack web is one step LIGHTER than what is seen through (an absolute colour now,
+		# the tint is too dark to lighten); a crazed pane turns milkier (crazed_col / crazed_a).
+		mat = _hall_pass(1)
+		mat.next_pass = _hall_pass(2)
 	else:
 		# outside: the window card dims after the impact (darker at the head) so the hole and
 		# the flare stay the hottest thing; crazed glass goes dark and cool, the hole stays clean
@@ -261,6 +272,8 @@ func _make_side(side: String, parent: Node3D, xf: Transform3D) -> void:
 	# the flare: two camera-facing discs at the point of impact
 	var fmat := ShaderMaterial.new()
 	fmat.shader = SH_FLARE
+	if hall:
+		fmat.render_priority = 3      # after the translucent glass
 	var flare := MeshInstance3D.new()
 	flare.name = "flare"
 	flare.material_override = fmat
@@ -272,6 +285,8 @@ func _make_side(side: String, parent: Node3D, xf: Transform3D) -> void:
 	var dmat := ShaderMaterial.new()
 	dmat.shader = SH_DUST
 	dmat.set_shader_parameter("fog_k", 0.0 if hall else 1.0)
+	if hall:
+		dmat.render_priority = 3
 	dmat.set_shader_parameter("dust_col", _lin_ok(Color("#4a3e35") if hall else Color("#2e3c44")))
 	var dust := MeshInstance3D.new()
 	dust.name = "dust"
@@ -282,6 +297,42 @@ func _make_side(side: String, parent: Node3D, xf: Transform3D) -> void:
 	root.add_child(dust)
 	sides[side] = {"root": root, "mi": mi, "mat": mat, "flare": flare, "flare_mat": fmat, "dust": dust, "dust_mat": dmat, "stats": {}}
 	_fill(side)
+
+
+## one of the hall's two passes (see _make_side): the shard shader's code with ALPHA written
+## (pass 1: only the opaque pieces, depth written; pass 2: only the glass in place, no depth)
+static var _hall_sh: Dictionary = {}
+
+static func _hall_pass(n: int) -> ShaderMaterial:
+	if not _hall_sh.has(n):
+		var code: String = SH_SHARD.code
+		code = code.replace("render_mode blend_mix, depth_draw_opaque,", "render_mode blend_mix, %s," % ("depth_draw_always" if n == 1 else "depth_draw_never"))
+		if n == 1:
+			code = code.replace("// @HALL_ALPHA", "if (v_alpha < 0.995) { discard; }\n\tALPHA = 1.0;")
+		else:
+			code = code.replace("// @HALL_ALPHA", "if (v_alpha >= 0.995) { discard; }\n\tALPHA = a_out;")
+		var sh := Shader.new()
+		sh.code = code
+		_hall_sh[n] = sh
+	var m := ShaderMaterial.new()
+	m.shader = _hall_sh[n]
+	m.render_priority = n
+	m.set_shader_parameter("fog_k", 0.0)
+	m.set_shader_parameter("see_through", 1.0)
+	m.set_shader_parameter("crack_col", _lin_ok(Color("#56717c")))
+	m.set_shader_parameter("crack_rel", 0.0)
+	m.set_shader_parameter("crack_w", 1.0)
+	m.set_shader_parameter("crack_dim", 1.0)
+	m.set_shader_parameter("crazed_col", _lin_ok(Color("#2e434e")))
+	m.set_shader_parameter("crazed_mix", 0.45)
+	m.set_shader_parameter("crazed_a", 0.4)
+	m.set_shader_parameter("edge_col", _lin_ok(Color("#0c1317")))
+	m.set_shader_parameter("light_dir", Vector3(0.0, 0.3, 0.95))
+	# shards in flight: one flat tone each, from a dark silhouette to a pale cool face, so every
+	# piece reads against the night (dark head, pale haze low)
+	m.set_shader_parameter("tone_lo", _lin_ok(Color("#16222a")))
+	m.set_shader_parameter("tone_hi", _lin_ok(Color("#5a737d")))
+	return m
 
 
 ## shader vec3 colours are sRGB here (the shader converts)

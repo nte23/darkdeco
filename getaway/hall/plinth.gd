@@ -13,6 +13,8 @@ extends RefCounted
 
 const K = preload("res://casino/regions/kit.gd")
 const Letters = preload("res://press/letters.gd")
+const Builder = preload("res://scripts/builder.gd")
+const LAYER_GLOSS := 20         ## casino/actors/reflection.gd: seen by the main camera, not the mirror
 
 ## the car's rest pose (path notes): its pivot sits PIVOT_BACK behind the car's middle
 const REST_PIVOT := Vector3(4.0, 1.35, -26.5)
@@ -127,7 +129,19 @@ func _sign(b) -> void:
 	var t := 0.008
 	b.quad(Vector3(x - w + i0, yt - i0 - t, -fz), Vector3(x + w - i0, yt - i0 - t, -fz), Vector3(x + w - i0, yt - i0, -fz), Vector3(x - w + i0, yt - i0, -fz), fr, Vector3(0, 0, 1))
 	b.quad(Vector3(x - w + i0, yb + i0, -fz), Vector3(x + w - i0, yb + i0, -fz), Vector3(x + w - i0, yb + i0 + t, -fz), Vector3(x - w + i0, yb + i0 + t, -fz), fr, Vector3(0, 0, 1))
-	Letters.emit(b, SIGN_TEXT, Vector3(x, (yb + yt) * 0.5 - h_txt * 0.5, -(d - 0.026)), Vector3(0, 0, 1), h_txt, SIGN_LIT)
+	# the letters on their own node, kept OUT of the mirror floor (casino/actors/reflection.gd:
+	# layer 20 is seen by the main camera only): the sign stays, its mirrored letters read too
+	# loudly in S06 (window owner, 2026-12-10)
+	var ln := Node3D.new()
+	ln.name = "sign_letters"
+	b.root.add_child(ln)
+	var lb = Builder.new(ln, String(b.region) + "_letters", b.mats, b.registry)
+	K.begin(lb)
+	Letters.emit(lb, SIGN_TEXT, Vector3(x, (yb + yt) * 0.5 - h_txt * 0.5, -(d - 0.026)), Vector3(0, 0, 1), h_txt, SIGN_LIT)
+	lb.commit()
+	for c in ln.get_children():
+		if c is VisualInstance3D:
+			(c as VisualInstance3D).layers = 1 << (LAYER_GLOSS - 1)
 	# its light: a small tight glow on the floor in front of it
 	b.overlay_poly(PackedVector3Array([Vector3(x - w, 0.009, -(d - 0.03)), Vector3(x + w, 0.009, -(d - 0.03)), Vector3(x + w * 0.8, 0.009, -(d - 0.5)), Vector3(x - w * 0.8, 0.009, -(d - 0.5))]),
 		[Color(SPILL, 0.14), Color(SPILL, 0.14), Color(SPILL, 0.0), Color(SPILL, 0.0)], 1.0, 0.0)

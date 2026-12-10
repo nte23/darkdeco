@@ -58,6 +58,9 @@ const H_SKY_LO := Color("#3c5360")
 const H_SKY_HI := Color("#455e6b")
 const H_TINT := Color("#141f27")
 const H_WARM := Color("#534237")
+const H_GLASS := Color("#24363f")     ## the hall's glass in place: its tint low ..
+const H_A_LO := 0.12                  ## .. and its opacity at the foot
+const H_A_HI := 0.55                  ## .. and at the apex (in H_TINT)
 
 var rng := RandomNumberGenerator.new()
 var imp: Dictionary
@@ -658,6 +661,8 @@ func _grains() -> void:
 		var spin := rng.randf_range(10.0, 30.0)
 		var tone := rng.randf()
 		var col := _inplace(g)
+		if side == "hall":
+			col.a = 0.0      # see-through glass: a grain shows only once it flies
 		for k in 3:
 			var th := a + TAU * float(k) / 3.0 + rng.randf_range(-0.4, 0.4)
 			verts.append(Vector3(cos(th) * s, sin(th) * s, 0.0))
@@ -707,13 +712,11 @@ func _backing() -> void:
 func _inplace(p: Vector2) -> Color:
 	if side == "city":
 		return Color(_tower_glass(p), 0.45)
-	# the hall: haze-lit night glass, the tint heavy at the head, a little of the recess's warm
-	# haze low on the axis
+	# the hall: TRANSLUCENT (window owner, 2026-12-10): a thin cool tint over the night of
+	# getaway/hall/night_city.gd; alpha (= opacity in place, glass_shard.gdshader see_through)
+	# thin at the foot, heavier toward the head as arch.gd's GLASS_TINT
 	var t := clampf(p.y / Plan.APEX_Y, 0.0, 1.0)
-	var c := H_SKY_LO.lerp(H_SKY_HI, t)
-	c = c.lerp(H_TINT, _tint(t))
-	c = c.lerp(H_WARM, 0.35 * exp(-p.x * p.x / 9.0) * clampf(1.0 - p.y / 6.0, 0.0, 1.0))
-	return Color(c, 1.0)
+	return Color(H_GLASS.lerp(H_TINT, _tint(t)), H_A_LO + (H_A_HI - H_A_LO) * _tint(t))
 
 
 ## portal.gd _glass col: distance from the bottom centre normalised by the glass height
