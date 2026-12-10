@@ -88,8 +88,7 @@ func setup(world, opts: Dictionary) -> void:
 	geometry.name = "Model"
 	assembly.add_child(geometry)
 	geometry.scale = Vector3.ONE * Model.SCALE
-	rear_lights = Model.build(world, geometry)
-	driver = Driver.build(world, assembly, geometry, 1.0 if world_mode else 0.0)
+	_build_model(world, geometry)
 	driver.visible = _show_driver
 	set_rear_light(not opts.has("no-rear-light"))
 	_shadow(world)
@@ -124,6 +123,12 @@ func setup(world, opts: Dictionary) -> void:
 	if opts.has("inside-check"):
 		load("res://tower/regions/env.gd")._inside_check(assembly)
 	_update_visual(0.0)
+
+
+## Body selection is independent of the shared flight controller and seated rig.
+func _build_model(world, geometry: Node3D) -> void:
+	rear_lights = Model.build(world, geometry)
+	driver = Driver.build(world, assembly, geometry, 1.0 if world_mode else 0.0)
 
 
 func reset_at_dock() -> void:

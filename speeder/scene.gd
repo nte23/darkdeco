@@ -1,5 +1,5 @@
 extends RefCounted
-## Playable speeder and one practice berth, key 1. --inspect keeps the empty workshop.
+## Original speeder and one practice berth (M). --inspect keeps the empty workshop.
 
 const TITLE := "Speeder · Flugtest"
 const REGION_DIR := "res://speeder/regions/"
