@@ -121,8 +121,14 @@ const SETBACKS := {
 ## layer), G4 ("Hangar" carries L8); E3 stops at L5 because "Kreuzung" carries L5 there.
 ## H3 stops at L5 (2026-12-09, with the police's move out of the grid, see POLICE_COL): its tower
 ## stood in the sightline from the start on MERIDIAN's forecourt to the police's watch head.
+## B3 stops at L4 (a PROPOSAL of 2026-12-10, street-lots study, not signed off; the owner's 2026-12-01
+## precedent "lower the neighbours"): its stepped tower (top about 843) stood right in front of THE
+## MONTFORT's south front (B2, the apartments), across the 30 m cross street, so the front was only
+## seen at a grazing angle. Cut in the L4-L5 gap (about 276, a plain crown on it), it is a low block
+## in front of THE MONTFORT the way THE PLAZA (E3) is in front of VALMONT. B3 carries L1-L4 only, so
+## its decks, stairs and bridges stay as generated; only the upper tower goes.
 const LAYER_CAPS := {"D1": 5, "E1": 5,
-	"E3": 4, "G3": 3, "C2": 4, "D2": 4, "E2": 4, "F2": 4, "G2": 4, "F4": 3, "H3": 4}
+	"E3": 4, "G3": 3, "C2": 4, "D2": 4, "E2": 4, "F2": 4, "G2": 4, "F4": 3, "H3": 4, "B3": 3}
 const SPAWN_D := 0.0
 ## START POSE (user decision, 2026-12-01: "make the start point be roughly near the first
 ## scene"): the game starts, and H returns, at scene 1's own camera inside the hand-built place
