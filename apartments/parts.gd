@@ -9,6 +9,7 @@ extends RefCounted
 const Plan = preload("res://apartments/plan.gd")
 const Kit = preload("res://openworld/gen/kit.gd")
 const Light = preload("res://tower/light.gd")
+const Paint = preload("res://tower/paint.gd")
 
 const EDGE_W := 0.9
 const EDGE_O := 0.08
@@ -21,6 +22,7 @@ var src_canopy: Array = []
 var src_garden: Array = []
 var src_terrace: Array = []
 var src_soffit: Array = []
+var src_lamps: Array = []      ## the terrace's lamp pair and the canopy's two lit strips (tower/paint.gd sources)
 
 
 func _init(p_b) -> void:
@@ -50,6 +52,15 @@ func _setup() -> void:
 	src_canopy = [Light.area(Vector3(0, l4 + Plan.CANOPY_Y - 0.1, cz), Vector3(0, -1, 0),
 		Vector3(Plan.CANOPY.x * 0.5 - 2.0, 0, 0), Vector3(0, 0, Plan.CANOPY.y * 0.5 - 1.0), 0.7, 9.0)]
 	src_terrace = src_canopy + src_door
+	# the lobby's light falling out of the hole onto the terrace: a broad low source at the hole's mouth
+	src_terrace = src_terrace + [Light.area(Vector3(0, l4 + 5.0, -Plan.block_front() - 0.5), Vector3(0, -0.35, 1),
+		Vector3(Plan.DOOR_FRAME.x * 0.5 - 6.0, 0, 0), Vector3(0, 5.0, 0), 0.45, 7.0)]
+	src_lamps = []
+	for lp in Plan.LAMPS:
+		src_lamps.append(Paint.point(Vector3(lp.x, l4 + Plan.LAMP_H + 0.9, -lp.y), 9.0, 0.9, Plan.LIT))
+	var cy := l4 + Plan.CANOPY_Y - 0.3
+	for dd in [-49.0, -45.0]:
+		src_lamps.append(Paint.segment(Vector3(-Plan.CANOPY.x * 0.5 + 2.0, cy, -dd), Vector3(Plan.CANOPY.x * 0.5 - 2.0, cy, -dd), 11.0, 0.35, Plan.LIT))
 	src_garden = [Light.area(Vector3(0, l8 + 0.4, 22.0), Vector3(0, 1, 0),
 		Vector3(19, 0, 0), Vector3(0, 0, 16), 0.9, 14.0)]
 	src_soffit = [Light.area(Vector3(0, l8 + 1.0, 22.0), Vector3(0, 1, 0),
@@ -131,7 +142,20 @@ func core_col(p: Vector3, n: Vector3) -> Color:
 
 
 func terrace_col(p: Vector3, n: Vector3) -> Color:
-	return Light.lit(Plan.DEEP, p, n, src_terrace, 0.8)
+	return Paint.shade(Light.lit(Plan.DEEP, p, n, src_terrace, 0.8), 1.0, src_lamps, p, n)
+
+
+## Stone on the terrace (parapet, planters, plinths): the plan's stone lit by the terrace's light.
+func terrace_stone(p: Vector3, n: Vector3) -> Color:
+	var c := Plan.DEEP if absf(n.y) > 0.5 else Plan.stone_col(Plan.PIER, p, n)
+	return Paint.shade(Light.lit(c, p, n, src_terrace, 0.8), 1.0, src_lamps, p, n)
+
+
+## Bronze (door leaves, the door's surround, columns, lamp posts, rails): near-black with a cold
+## sheen, warm only where the light falls on it.
+func bronze_col(p: Vector3, n: Vector3) -> Color:
+	var c := Plan.DEEP.lerp(Plan.EDGE, 0.12) if absf(n.y) < 0.5 else Plan.DEEP
+	return Paint.shade(Light.lit(c, p, n, src_terrace, 1.0), 1.0, src_lamps, p, n)
 
 
 func glass_col(p: Vector3, _n: Vector3) -> Color:

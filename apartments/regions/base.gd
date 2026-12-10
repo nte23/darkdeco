@@ -93,7 +93,7 @@ func build(b) -> void:
 		k.box(hb, hb + Plan.BASE_PIER_OUT, l1, l5, float(t) - w, float(t) + w, pier, true, true)
 
 	# the terrace's edge: a fascia band along the front, the deck's lip
-	k.box(-hb - po, hb + po, l4 - 3.0, l4, -hb - po, -hb, pier)
+	k.box(-hb - po, hb + po, l4 - 3.0, l4, -hb - po, -hb, pier)   # (the parapet stands on its lip: front.gd)
 	# the garage: hood slab over the mouth, the apron below it
 	k.box(-hb - Plan.GARAGE_HOOD.x, -hb, l1 + Plan.GARAGE.y, l1 + Plan.GARAGE.y + Plan.GARAGE_HOOD.y, -gd - 4.0, gd + 4.0, pier)
 	k.box(-hb - Plan.APRON.y, -hb, l1 - 1.5, l1, -Plan.APRON.x * 0.5, Plan.APRON.x * 0.5, pier)
@@ -102,5 +102,9 @@ func build(b) -> void:
 		-hb - Plan.L2_LEDGE.y, -hb, pier)
 
 	# the terrace floor (and the door hole's floor), a grid so the canopy's light falls on it
-	k.floor_grid(-hb, hb, -hb, Plan.block_front(), l4, 28, 4)
-	k.floor_grid(-Plan.DOOR_FRAME.x * 0.5, Plan.DOOR_FRAME.x * 0.5, Plan.block_front(), Plan.block_front() + Plan.DOOR_HOLE_D, l4, 6, 2)
+	# (2 m cells: the lamps, the canopy strips and the lobby's light fall on it)
+	k.floor_grid(-hb, hb, -hb, Plan.block_front(), l4, 56, 7)
+	k.floor_grid(-Plan.DOOR_FRAME.x * 0.5, Plan.DOOR_FRAME.x * 0.5, Plan.block_front(), Plan.block_front() + Plan.DOOR_HOLE_D, l4, 10, 5)
+	# the lift passage's floor (Plan.PASS, through the east wing to the L4 gallery)
+	var ps := Plan.PASS
+	k.floor_grid(ps.position.x, ps.end.x, ps.position.y, ps.end.y, l4, 3, 4)

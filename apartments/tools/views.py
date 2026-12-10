@@ -98,6 +98,9 @@ def views(gap, depth):
         ("garage", pose_for((-56, l1 + 10, 0), 60, 150), "the residents' garage at L1, west face"),
         ("lift_east", pose_for((COURT_X, 0.5 * (l1 + top0), COURT_D), -90, 760), "the lift court and spine, east face L1..L8"),
         ("gallery", pose_for((36, l4 + 4, -25), -100, 80), "the L4 lift gallery in the court, from the east"),
+        ("door_close", (0.0, l4 + 5.0, 74.0, 0, -4), "pass 3: THE RICH DOOR from the street's edge, 32 m"),
+        ("pad_walk", (40.0, l4 + EYE, 54.0, -12, 2), "pass 3: from the pad toward the passage and the door (eye height)"),
+        ("lift_door", (47.0, l4 + EYE + 1.0, 26.0, -70, 0), "pass 3: the L4 lift door's lit surround from the gallery's corner"),
         ("back_high", (0.0, 520.0, -260.0, 180, 30), "from high at the back (the attic roof, the chimneys)"),
         ("murder", pose_for((9.5, l7 + 17, -46), -10, 180), "flat 14B, the one window, from ~180 m"),
     ]

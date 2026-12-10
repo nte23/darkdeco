@@ -265,6 +265,63 @@ const GARAGE_D := 8.0
 const GARAGE_HOOD := Vector2(4.0, 3.0)    ## hood slab: out, thickness
 const APRON := Vector2(20.0, 8.0)         ## along d, out (x)
 
+## ---- pass 3: THE DOOR'S PLACE at L4 (front.gd draws it, nav.gd walks it: one set of numbers)
+const PASS := Rect2(33.0, -42.0, 6.0, 8.0)   ## the LIFT PASSAGE through the east wing (x 33..39, d -42..-34):
+                                              ## from the terrace, north of the pad, to the L4 lift gallery
+const PASS_H := 9.0                           ## its height above L4 (under the east wing reveal's foot, L4 + 10)
+const PARAPET := Vector2(0.8, 1.2)            ## the terrace's stone parapet: thickness, height (cap included)
+const RAIL_H := 1.15                          ## the gallery's bronze rail
+const RAIL_T := 0.22
+const CANOPY_COLS := [-22.0, -9.0, 9.0, 22.0] ## x of the canopy's four thin bronze columns ...
+const CANOPY_COL_D := -51.2                   ## ... their centre d (the canopy's outer edge is d -52)
+const CANOPY_COL_W := 0.7
+const LAMPS := [Vector2(-13.0, -44.6), Vector2(13.0, -44.6)]   ## the lamp pair at the hole's mouth (x, d)
+const LAMP_H := 6.6                           ## the lantern's foot above L4 (lantern 1.2 x 1.9)
+const PLANTERS := [Vector2(-50.5, -51.0), Vector2(51.0, -51.0)]  ## the two square planters (centres x, d)
+const PLANTER := Vector3(6.0, 6.0, 1.6)       ## width, depth, height
+const TREE := Vector3(5.2, 5.2, 3.6)          ## the blunt clipped square mass standing on it (no trunk)
+const KIOSK := Vector2(-20.0, -45.6)          ## the doorman's box (centre x, d) ...
+const KIOSK_S := Vector3(2.6, 2.6, 3.4)       ## ... its size
+const CAR := Vector3(-36.0, -50.0, 74.0)      ## the parked car: x, d, yaw deg (nose from north toward east; crooked)
+const DOOR_BACK_FRAME := Vector2(1.2, 1.2)    ## the door's bronze surround: jamb width, head height
+const GLASS_COL := Vector3(2.4, 22.0, 56.0)   ## the stair hall's glass over the door: TWO tall strips this wide, y0, y1 above L4 ...
+const GLASS_COL_X := 2.8                      ## ... their centres at x +-this
+const SURROUND := Vector3(1.2, 7.6, 1.6)      ## the lift door's lit surround: jamb width, its opening height, head
+
+
+## The walkable terrace inside its parapet (x, d): the base's front strip (the parapet stands just
+## outside it, on the fascia's lip and over the base's side faces).
+static func terrace_rect() -> Rect2:
+	var e := HALF_BASE
+	return Rect2(-e, -e, 2.0 * e, block_front() + e)
+
+
+## The terrace's parapet runs [x0, x1, d0, d1]: the south edge and both ends, joined at the corners;
+## each end runs on to the block's corner pylon (d block_front() - PYLON_OUT). No opening: the pad is
+## reached from the air, the door, the passage and the hole from the terrace's north side.
+static func terrace_parapets() -> Array:
+	var i := HALF_BASE
+	var o := i + PARAPET.x
+	var dn := block_front() - PYLON_OUT
+	return [[-o, o, -o, -i], [-o, -i, -i, dn], [i, o, -i, dn]]
+
+
+## The landing gallery of the stop at y (one of gallery_rects()); {} if none.
+static func gallery_at(y: float) -> Dictionary:
+	for g in gallery_rects():
+		if absf(float(g["y"]) - y) < 0.5:
+			return g
+	return {}
+
+
+## A lift gallery's open edges (gallery_at(y)["rects"][0], x 32..40, d -34..-16):
+## east (over the court) and north, joined at their corner; the south end meets the court's south
+## wall (beside the passage), the north rail's west end the spine's face. [x0, x1, d0, d1].
+static func gallery_rails(g: Dictionary) -> Array:
+	var r: Rect2 = g["rects"][0]
+	var t := RAIL_T
+	return [[r.end.x - t, r.end.x, r.position.y, r.end.y], [r.position.x, r.end.x, r.end.y - t, r.end.y]]
+
 
 static func ground_y() -> float:
 	return OpenPlan.ground_y()

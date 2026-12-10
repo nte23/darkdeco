@@ -61,7 +61,7 @@ func _body() -> void:
 	k.box_hole_s(-hb, x24, l4, l5, fb, hb, -hx, hx, l4, hy1, Plan.DOOR_HOLE_D - FRONT_T, wall, dcol, false, false)
 	k.box(x24, Plan.COURT_X0, l4, l5, fb, Plan.SPINE_D.x, wall, false, false)
 	k.box(x24, Plan.COURT_X0, l4, l5, Plan.SPINE_D.y, hb, wall, false, false)
-	k.box(Plan.COURT_X0, hb, l4, l5, fb, Plan.COURT_D.x, wall, false, false)
+	_cut_box(Plan.COURT_X0, hb, l4, l5, fb, Plan.COURT_D.x, wall, false, false)
 	k.box(Plan.COURT_X0, hb, l4, l5, Plan.COURT_D.y, hb, wall, false, false)
 
 	# the front layer: columns along x, the door's hole and the two wing reveals cut out of it
@@ -75,11 +75,11 @@ func _body() -> void:
 		if absf(xm) < hx:
 			k.box(x0, x1, hy1, l5, bf, fb, wall, false, true)
 		elif absf(xm) > REV_X.x and absf(xm) < REV_X.y:
-			k.box(x0, x1, l4, ry0, bf, fb, wall, true, false)
+			_cut_box(x0, x1, l4, ry0, bf, fb, wall, true, false)
 			k.box(x0, x1, ry1, l5, bf, fb, wall, false, true)
 			k.rect_box_d(x0, x1, ry0, ry1, bf, fb, deep)
 		else:
-			k.box(x0, x1, l4, l5, bf, fb, wall, false, false)
+			_cut_box(x0, x1, l4, l5, bf, fb, wall, false, false)
 	# the door's hole through the front layer, in the door's light
 	k.rect_box_d(-hx, hx, l4, hy1, bf, fb, dcol, false)
 
@@ -104,11 +104,26 @@ func _body() -> void:
 		k.box(-o, -ii, l4, h_o, d0, back, dcol, false, false)
 		k.box(ii, o, l4, h_o, d0, back, dcol, false, false)
 		k.box(-ii, ii, h_i, h_o, d0, back, dcol, false, true)
-	# the door at the back, and a tall dim glass panel above it filling the inner opening
-	var inner := hx - Plan.DOOR_REVEAL_STEP * Plan.DOOR_REVEALS
-	var top_in := hy1 - Plan.DOOR_REVEAL_STEP * Plan.DOOR_REVEALS
-	k.lit_quad_s(-Plan.DOOR.x * 0.5, Plan.DOOR.x * 0.5, l4, l4 + Plan.DOOR.y, back - 0.06, Plan.LIT_HOT, 1.0)
-	k.lit_quad_s(-inner + 1.0, inner - 1.0, l4 + Plan.DOOR.y + 3.0, top_in - 2.0, back - 0.05, Plan.LIT, 0.35)
+	# the door itself, its surround and the glass column over it: regions/front.gd (pass 3)
+
+
+## A box whose lower part is cut by the LIFT PASSAGE (Plan.PASS, L4 .. L4 + PASS_H) where it
+## overlaps it in x; the pieces' inner sides are the passage's walls, the head piece's underside
+## its ceiling.
+func _cut_box(x0: float, x1: float, y0: float, y1: float, d0: float, d1: float, sh, top := true, bottom := true) -> void:
+	var p := Plan.PASS
+	var px0 := maxf(x0, p.position.x)
+	var px1 := minf(x1, p.end.x)
+	if px1 <= px0 + 0.01 or y0 > Plan.entry_y() + 0.01:
+		k.box(x0, x1, y0, y1, d0, d1, sh, top, bottom)
+		return
+	if px0 > x0 + 0.01:
+		k.box(x0, px0, y0, y1, d0, d1, sh, top, bottom)
+	if x1 > px1 + 0.01:
+		k.box(px1, x1, y0, y1, d0, d1, sh, top, bottom)
+	var yh := Plan.entry_y() + Plan.PASS_H
+	if y1 > yh + 0.01:
+		k.box(px0, px1, yh, y1, d0, d1, sh, top, true)
 
 
 ## The two wing reveals: two dark runs each; two lit stretches in all.
