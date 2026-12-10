@@ -746,16 +746,19 @@ named part of a file):
 
 | owner | files | task in one line |
 |---|---|---|
-| port | `shots.gd` (S19 on), `timeline.gd` (SHOTS from S19), `mood.gd` (grade, haze and frame of S19..S25), `getaway/ext/*` (new), the label rows of `tools/shots_board.py`; runs FIRST and alone on these | the lab's cut moved into the real cameras under the ids above, pixel for pixel |
-| cam-out | after the port: `shots.gd` (S19 on), `timeline.gd` (SHOTS from S19, RATE from t 32, T2..T4), `mood.gd` (its shots' entries), `notes/shots.md` (its part) | the dive, the pull-out and the hand-over as cameras: the judges' list, the new last stretch |
+| port | `shots.gd` (S19 on), `timeline.gd` (SHOTS from S19), `mood.gd` (grade, haze and frame of S19..S25), `getaway/ext/*` (new), the label rows of `tools/shots_board.py`; runs first, camout and outside start when it is done | the lab's cut moved into the real cameras under the ids above, pixel for pixel |
+| camout | after the port: `shots.gd` (S19 on), `timeline.gd` (SHOTS from S19, RATE from t 32, T2..T4), `mood.gd` (its shots' entries), `notes/shots.md` (its part) | the dive, the pull-out and the hand-over as cameras: the judges' list, the new last stretch |
 | outside | after the port: `getaway/ext/*`, `fx/sparks.gd`, `fx/streaks*.gd`, `fx/spill.gd`, `notes/fx_out.md` | what stands and flies outside: depth below the fall, the teeth as deco forms, the viaduct and its train, sparks and streaks |
-| cam-in | `shots.gd` (S01..S18), `timeline.gd` (SHOTS to S18, RATE before t 32, G1 G2 T1), `mood.gd` (S01's surround, the title, S01..S18), `notes/shots.md` (its part) | the hall and the glass beat as cameras |
-| inside | `getaway/hall/*`, `fx/cards.gd`, `fx/glass*` (the hall side only), `notes/fx_hall.md` | the hall set's defects, the cards |
-| cast | `getaway/cast/*` | the people: hard points on the final car, one driver, a dark face, the dodges in his body |
+| camin | `shots.gd` (S01..S18), `timeline.gd` (SHOTS to S18, RATE before t 32, G1 G2 T1), `mood.gd` (S01's surround, the title, S01..S18), `notes/shots.md` (its part) | the hall and the glass beat as cameras |
+| inside | `getaway/hall/*`, `fx/cards.gd`, `fx/glass*` (the hall side only; never the break's motion or the outside view), `notes/fx_hall.md` | the hall set's defects, the cards |
+| cast | `getaway/cast/*`, `notes/cast.md` (new) | the people: hard points on the final car, one driver, a dark face, the dodges in his body |
 | car | `getaway/car/*`, `notes/car.md` | the car from every side the cameras now see it; its light |
-| spine | `director.gd`, `stage.gd`, `cam.gd`, `ctx.gd`, `clock.gd`, `selftest*.gd`, `tools/*`, `ui/*`, sections 5 and 6 of this file, `notes/spine.md` | the film mode and the preview tool, every module in the opening picture, the open nits |
+| spine | `director.gd`, `stage.gd`, `cam.gd`, `ctx.gd`, `clock.gd`, `selftest*.gd`, `tools/*`, `ui/*`, sections 5 and 6 of this file, `notes/spine.md`; this round also `fx/fx.gd` and the setup of `fx/glass.gd` (the city side into `city_ready`) | the film mode and the preview tool, every module in the opening picture, the open nits |
 
-**Files with two owners** (`shots.gd`, `timeline.gd`, `mood.gd`): change them only with small
+**Files with two owners** (`shots.gd`, `timeline.gd`, `mood.gd`, `notes/shots.md`, `fx/glass.gd`): change them only with small
 exact replacements (the Edit tool), never by writing the whole file, and only inside your own
 rows and branches; the other owner is editing the same file at the same time. A helper both
 need is added once, at the end of the file, by whoever needs it first.
+
+**The blackboard.** The builders of one round cannot talk to each other; they share
+`getaway/notes/board.md` (append only): what others must know from you, what you need from them.
