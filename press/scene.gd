@@ -10,13 +10,13 @@ extends RefCounted
 const TITLE := "The Courier"
 
 const REGION_DIR := "res://press/regions/"
-const REGIONS := ["env", "hall", "body", "front", "top"]
+const REGIONS := ["env", "hall", "body", "front", "top", "foot_shared"]   ## foot_shared: the shared foot (foot/foot.gd)
 const OPTIONAL_REGIONS := []
 
 const LOOK := "res://tower/look_params.gd"   ## the tower scene's fog-free look and red sky
 
 const ACTOR_DIR := "res://press/actors/"
-const ACTORS := ["hall_people", "entry_people", "ticker"]
+const ACTORS := ["hall_people", "entry_people", "ticker", "lift"]   ## lift: the foot's lift (foot_shared)
 
 const CONCEPT := ""   ## no reference picture (F1/F2 compare off)
 

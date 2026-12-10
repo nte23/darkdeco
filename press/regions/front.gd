@@ -379,11 +379,14 @@ func _rail() -> void:
 	var pts := [W(-hw, -0.05, Y), W(-hw, ro, Y), W(hw, ro, Y), W(hw, -0.05, Y)]
 	# in the open world the store's bridge (station/plan.gd BRIDGE_HW 7.5, its rails 0.15 in) lands
 	# here: the front run opens over the bridge's walkable width, with a post at each side
-	var runs: Array = [pts]
-	var feet: Array = [pts[1], pts[2]]
+	# the west side opens next to the wall: the foot's gallery from the lift joins the doorstep there
+	# (press/regions/foot_shared.gd, Plan.FOOT_GALLERY_OUT)
+	var wo := W(-hw, Plan.FOOT_GALLERY_OUT, Y)
+	var runs: Array = [[wo, pts[1], pts[2], pts[3]]]
+	var feet: Array = [wo, pts[1], pts[2]]
 	if preload("res://scripts/sim.gd").scene == "openworld":
 		var gap := 7.35
-		runs = [[pts[0], pts[1], W(-gap, ro, Y)], [W(gap, ro, Y), pts[2], pts[3]]]
+		runs = [[wo, pts[1], W(-gap, ro, Y)], [W(gap, ro, Y), pts[2], pts[3]]]
 		feet.append_array([W(-gap, ro, Y), W(gap, ro, Y)])
 	for run: Array in runs:
 		for h in [RAIL_H, RAIL_MID]:
