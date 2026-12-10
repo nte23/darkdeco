@@ -1003,8 +1003,25 @@ static func _free_towers(b, vias: Array, by := {}) -> Array:
 			b.glowbuf = gb.new()
 			b.over = gb.new()
 			b.target = b.surf
-			DK.tower(b, rng, f, gy, top, {"pal": p, "spire_p": 0.65, "max_y": cap, "setback_p": 0.7,
-				"top": Tops.dk_top(b, "attic", p, Tops.rng_of(0))})
+			# one kept clear in front of a Plan.DEPTH_AS_GENERATED lot (the street, 2026-12-09) also
+			# rolls its blunt top as if it were built (thrown away with the rest), so the next free
+			# tower's top avoids the same form as before the street (last_form) and the hall spacing
+			# (Tops.halls) is as before: the street shifts no other tower's top
+			var as_gen := false
+			for cc in [col1, col2]:
+				var ci := clampi(cc, 0, Plan.COLS - 1)
+				for rr in [Plan.MAIN_AFTER_ROW - 1, Plan.MAIN_AFTER_ROW]:
+					as_gen = as_gen or Plan.DEPTH_AS_GENERATED.has(Plan.lot_name(ci, rr))
+			var kgot := {}
+			var kform := "attic"
+			var ktop := Tops.dk_top(b, "attic", p, Tops.rng_of(0))
+			if as_gen:
+				var ktrng := Tops.rng_of(Plan.lot_seed(-91, out.size()) ^ 0x70B5EED1)
+				kform = Tops.pick(ktrng, Tops.WEIGHTS["canyon"], [last_form])
+				ktop = Tops.dk_top(b, kform, p, ktrng, Tops.WEIGHTS["canyon"], [last_form], false, kgot)
+			DK.tower(b, rng, f, gy, top, {"pal": p, "spire_p": 0.65, "max_y": cap, "setback_p": 0.7, "top": ktop})
+			if as_gen:
+				last_form = String(kgot.get("form", kform))
 			b.surf = keep[0]
 			b.win = keep[1]
 			b.glowbuf = keep[2]
