@@ -482,9 +482,11 @@ static func lift_spec() -> Dictionary:
 ## The unlit stone's height gradient: [y, extra brightness] stops (Light.stone).
 ## Pass-5 gate fix: a steeper ramp over the tower (L5 .. L8) so the foot reads darker and the head
 ## fog-lighter in the city (the city's fog had flattened the old ramp: top = bottom in the frames).
+## Fix round 2: the block's storey (L4 .. L5) ramps too (darker by the canopy, lighter to the cornice;
+## it was one flat value), the tower's foot a step darker and its head a step lighter.
 static func stone_lift() -> Array:
-	return [[ground_y(), -0.35], [layer_y(L1), -0.15], [layer_y(L4), -0.1], [layer_y(L5), -0.1],
-		[layer_y(L6), 0.2], [layer_y(L7), 0.55], [layer_y(L8), 1.0], [top_y(), 1.15]]
+	return [[ground_y(), -0.35], [layer_y(L1), -0.15], [layer_y(L4), -0.1], [layer_y(L4) + 0.5, -0.34],
+		[layer_y(L5), -0.08], [layer_y(L6), 0.1], [layer_y(L7), 0.5], [layer_y(L8), 1.0], [top_y(), 1.25]]
 
 
 ## How far a face turned away from the street (south) steps toward DEEP: east (the sky side of the

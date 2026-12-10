@@ -143,8 +143,21 @@ func _door() -> void:
 	var gc := Plan.GLASS_COL
 	for sx in [-1.0, 1.0]:
 		var xm: float = sx * Plan.GLASS_COL_X
-		k.dark_glass(1, xm - gc.x * 0.5, xm + gc.x * 0.5, -(back - 0.05), l4 + gc.y, l4 + gc.z, 6)   # pass-5 gate fix: dark glass with its transoms (was a brown "warm depth")
+		# pass-5 gate fix: dark glass (was a brown "warm depth"); round 2: the glass takes a cool SHEEN of
+		# the sky, darkest at the foot, so the stair hall reads as glass against the stone (unlit), and
+		# its three lights are parted by near-DEEP bars (six light bars read as a ladder)
+		var o := -(back - 0.05)
+		k.face_quad(1, xm - gc.x * 0.5, xm + gc.x * 0.5, o, l4 + gc.y, l4 + gc.z,
+			Callable(self, "sheen_col").bind(l4 + gc.y, l4 + gc.z))
+		k.dark_glass_bars(1, xm - gc.x * 0.5, xm + gc.x * 0.5, o, l4 + gc.y, l4 + gc.z, 3, 0.04)
 	k.box(-Plan.GLASS_COL_X - gc.x * 0.5 - 0.6, Plan.GLASS_COL_X + gc.x * 0.5 + 0.6, l4 + gc.y - 0.9, l4 + gc.y, back - 0.5, back, br, true, true)
+
+
+## The stair hall's glass column (round 2): unlit glass with the sky's cool sheen, a dark foot
+## rising to a pale-teal head; never warm.
+func sheen_col(p: Vector3, _n: Vector3, y0: float, y1: float) -> Color:
+	var t := clampf((p.y - y0) / maxf(y1 - y0, 0.01), 0.0, 1.0)
+	return Plan.GLASS_DARK.lerp(Plan.EDGE, lerpf(0.05, 0.38, t * t))
 
 
 func side_light_col(p: Vector3, _n: Vector3, xi: float, xo: float, y0: float, y1: float) -> Color:

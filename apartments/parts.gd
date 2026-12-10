@@ -442,9 +442,14 @@ func glass_s(x0: float, x1: float, y0: float, y1: float, d: float) -> void:
 
 ## Pass-5 gate fix: the old "dim warm" panes read as brown boards. DARK GLASS with glazing bars that
 ## read: the dark glass value and `rows` - 1 transoms plus one mullion in a lighter bronze, 2 cm proud.
-func dark_glass(face: int, t0: float, t1: float, o: float, y0: float, y1: float, rows := 3) -> void:
+func dark_glass(face: int, t0: float, t1: float, o: float, y0: float, y1: float, rows := 3, bar_k := 0.26) -> void:
 	glass(face, t0, t1, o, y0, y1)
-	var bar := Plan.DEEP.lerp(Plan.EDGE, 0.26)
+	dark_glass_bars(face, t0, t1, o, y0, y1, rows, bar_k)
+
+
+## The glazing bars of dark_glass alone (one mullion, rows - 1 transoms), for glass with its own colour.
+func dark_glass_bars(face: int, t0: float, t1: float, o: float, y0: float, y1: float, rows := 3, bar_k := 0.26) -> void:
+	var bar := Plan.DEEP.lerp(Plan.EDGE, bar_k)
 	var n := face_n(face)
 	var ob := o + 0.02
 	var bw := clampf((t1 - t0) * 0.06, 0.08, 0.16)

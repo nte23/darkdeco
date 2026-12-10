@@ -4,6 +4,37 @@ Read `apartments/plan.gd` (DESIGN block and every shared number) first, then thi
 Brief: `C:/code/darkdeco/screenshots/citypass/_data/street/apartments.md` (a proposal to the owner),
 the row: `BIBLE.md` beside it. Style: `.agents/skills/darkdeco-style/SKILL.md`, `docs/BUILDING_GUIDE.md`.
 
+## Pass 5 gate, fix round 2, 2026-12-10
+
+Round 2 received the same findings list as round 1. The judges' frames (`judge5/`) date from before
+commit 09ac1d9. I re-rendered every named view on today's state (worktree `screenshots/apartments_work/r6/`,
+other five street buildings off) and checked each finding there. Already fixed by round 1 and confirmed
+in r6: portal falloff (eye12), the canopy coffer field and its floor pool (door2, eye25), the step front
+in the floor's value (eye12), dark glass with bars (canyon330, side), the lid fascia (head470), and the
+trestle clear of the column with its lamp (door2). Changed in round 2:
+- STONE: `Plan.stone_lift` now ramps the block's storey too: -0.34 just above L4, rising to -0.08 at L5.
+  It was one flat value and now reads darker by the canopy. The tower's foot is a step darker
+  (L6 0.1) and its head a step lighter (top 1.25). In the city fog the ramp still shows only as about
+  10 levels in G (head470: 58 at the foot to 73 up the core).
+- THE STAIR-HALL GLASS COLUMN (front.gd `sheen_col`): before this round it was dark glass with 6 light
+  bars, which read as a ladder from the cross street. It is now unlit glass with a cool sky sheen (dark
+  foot, pale-teal head) in three lights with near-DEEP bars (`Parts.dark_glass_bars`).
+Rejected or left:
+- Figure shadows on the threshold step: the figures stand in front of the step and their shadows point
+  away from the doorway, so no shadow can fall on the step. Rejected on geometry.
+- Canyon door pose and B1 behind the lid: REQUESTS 3 and 4 (the session lead's), unchanged.
+- The two belvedere bays against 14B: kept. 14B is 211,167,105, the bays 96,81,73.
+- The generated needle above the lid: not this building's.
+Checks (r6): design views 22/22, log errors 0, inside check 0 magenta. Lit share is 0.11 % mid_front
+and 0.05 % front_full. City build times from 21 renders were 515-660 ms (median ~547 ms). Door leaves
+are 4.2 m in code and ~3.95 m visible in eye12 (332 px; scale taken from the 1.8 m figure at 7.4 m:
+245 px). Letters: THE MONTFORT 1.6 m and POLICE 0.4 m. landing.txt: WALK PASS, 19 waypoints,
+falls 0. push_east_clear: held at local x 55.72 against the parapet at 56 (that run's log showed 6
+script errors from opera/, not this folder). Light samples: wall (door2, from the jamb) 2/6/12/20/30 m
+= 108,77,52 | 26,32,36 | 63,53,47 (east lantern) | 25,38,44 | 24,37,42. Floor on the axis (eye25)
+2/6/12/20 m = 99,66,41 | 65,47,35 | 132,92,55 (canopy pool) | 58,44,33; 30 m is past the parapet.
+Casino tower_door: lit pier 117,87,66, reveals 9-17, floor 95-124 R.
+
 ## Pass 5 gate, fix round 1, 2026-12-10
 
 Two judges, the building in the city beside the casino and THE COURIER. Each finding checked in my own
