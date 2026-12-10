@@ -28,7 +28,9 @@ extends RefCounted
 ## a climb into the recess and through the glass ABOVE the doors (hull at window y 4.3..5.9), over
 ## the terrace, a tip-over to the nose-down dive with the roof to the EAST (the wall on the car's
 ## left), two dodges away from the wall (south: the car's right, key D), the pull-out on bearing
-## 109 through viaduct opening 2, left past N2, east along d 16..20 to the hand-over at
+## 109 through viaduct opening 2, then a hard climbing left turn (6 g, nose up 35, bank left)
+## from y 251 to 276 over the planned high line (DESIGN.md section 12 item 12), rolling out to the
+## right over N2's north-west corner, east along d 17..20 at y 274..276 to the hand-over at
 ## (196, 276, d 20), 40 m/s, then straight on (the director's cruise).
 ##
 ## Interpolation: position cubic Hermite between keys with explicit velocities (C1; reproduces
@@ -88,7 +90,10 @@ const EVENTS := {
 	"lowest": 33.1044,      ## lowest point (-25.8, 247, d 23.6), level, 44 m/s on bearing 109
 	"scrape_T4": 34.5768,   ## T4 miss: the roof scrapes the soffit of opening 2
 	"viaduct": 34.6068,     ## the pivot in the middle of opening 2 (36.7, 251, d 2.1)
-	"n2": 35.81,            ## closest pass to the canyon tower N2
+	"clear_pier": 35.2579,  ## the pivot at x 62: past the planned line's first pier, climbing at 30 deg
+	"n2": 36.1028,          ## closest pass to the canyon tower N2 (its north-west corner), y 275
+	"over_line": 36.2813,   ## over the planned line's centre (x 98.5, y 275.9, d 12.8), rolling out right
+	"off_line": 36.6248,    ## back across its centre (x 114.8, y 275.7, d 16.6), heading east
 	"handover": 38.4568,    ## T_HANDOVER: (196, 276, d 20), (40, 3, 0) m/s, heading 90
 	"cruise_end": 42.4568,  ## the end of the 4 s cruise line the check covers
 }
@@ -137,9 +142,40 @@ const WORLD := [
 	[31.2892, Vector3(-75.0, 300.0, -40.5),    Vector3(0.0, -46.0, 0.0),      109.0, 8.0, 0.0, 0.0, 1.0],
 	[33.1044, Vector3(-25.833, 247.0, -23.57), Vector3(41.603, 0.0, 14.325),  109.0, 0.0, 0.0, 1.0, 1.0],
 	[34.6068, Vector3(36.69, 251.0, -2.099),   Vector3(41.603, 2.0, 14.325),  109.0, 0.0, 0.0, 1.0, 1.0],
-	[35.2268, Vector3(64.0, 258.5, -4.2),      Vector3(40.796, 4.0, -16.483),  68.0, 0.0, -18.0, 1.0, 1.0],
-	[36.1568, Vector3(104.0, 264.5, -16.5),    Vector3(41.723, 4.0, -10.403),  76.0, 0.0, 6.0, 1.0, 1.0],
-	[38.4568, Vector3(196.0, 276.0, -20.0),    Vector3(40.0, 3.0, 0.0),        90.0, 3.0, 0.0, 1.0, 1.0],
+	## THE TAIL (path2, 2026-12-10): over the planned high line; a C2 cubic spline (curvature
+	## continuous, also into the viaduct key and into the cruise), keyed densely so that the roll
+	## follows the turns; numbers and reasons: notes/path.md A.8
+	[34.7, Vector3(40.5597, 251.1909, -0.7741), Vector3(41.3574, 2.3931, 13.9898), 108.7, 0.0, -12.4, 1.0, 1.0],
+	[34.8, Vector3(44.6601, 251.533, 0.5749), Vector3(40.5581, 4.7896, 12.8564), 107.6, 0.0, -13.8, 1.0, 1.0],
+	[34.85, Vector3(46.6734, 251.8195, 1.1968), Vector3(39.9504, 6.7544, 11.9894), 106.7, 0.0, -15.5, 1.0, 1.0],
+	[34.9, Vector3(48.6543, 252.2125, 1.7714), Vector3(39.29, 8.9586, 10.978), 105.6, 0.0, -18.3, 1.0, 1.0],
+	[35.0, Vector3(52.5211, 253.325, 2.7577), Vector3(38.069, 13.2702, 8.6896), 102.9, 0.0, -23.4, 1.0, 1.0],
+	[35.1, Vector3(56.2725, 254.8622, 3.4975), Vector3(36.9811, 17.4526, 6.0471), 99.3, 0.0, -32.1, 1.0, 1.0],
+	[35.2, Vector3(59.9243, 256.7952, 3.9452), Vector3(36.1034, 21.0258, 2.7464), 94.4, 0.0, -44.0, 1.0, 1.0],
+	[35.3, Vector3(63.5028, 259.031, 4.0147), Vector3(35.513, 23.5096, -1.5166), 87.6, 0.0, -56.2, 1.0, 1.0],
+	[35.4, Vector3(67.0365, 261.4608, 3.6098), Vector3(35.2098, 24.904, -6.7419), 79.2, 0.0, -64.8, 1.0, 1.0],
+	[35.5, Vector3(70.5467, 263.9734, 2.6658), Vector3(34.9666, 25.146, -11.9827), 71.1, 0.0, -68.8, 1.0, 1.0],
+	[35.6, Vector3(74.0242, 266.4495, 1.2443), Vector3(34.5559, 24.1722, -16.2923), 64.8, 0.0, -69.5, 1.0, 1.0],
+	[35.7, Vector3(77.4523, 268.7674, -0.5616), Vector3(33.978, 21.9828, -19.6706), 59.9, 0.0, -61.8, 1.0, 1.0],
+	[35.75, Vector3(79.1426, 269.829, -1.5796), Vector3(33.6262, 20.4322, -21.0105), 58.0, 0.0, -53.1, 1.0, 1.0],
+	[35.8, Vector3(80.8167, 270.8081, -2.6579), Vector3(33.3807, 18.7326, -22.0652), 56.5, 0.0, -41.9, 1.0, 1.0],
+	[35.9, Vector3(84.1599, 272.5121, -4.9305), Vector3(33.653, 15.3506, -23.1623), 55.5, 0.0, -14.7, 1.0, 1.0],
+	[36.0, Vector3(87.5812, 273.879, -7.2454), Vector3(34.943, 11.9918, -22.9095), 56.8, 0.0, 14.9, 1.0, 1.0],
+	[36.1, Vector3(91.1824, 274.9112, -9.4674), Vector3(37.2507, 8.6562, -21.3067), 60.2, 0.0, 42.1, 1.0, 1.0],
+	[36.2, Vector3(95.0653, 275.611, -11.4617), Vector3(40.576, 5.3436, -18.354), 65.7, 0.0, 62.0, 1.0, 1.0],
+	[36.3, Vector3(99.3025, 275.9901, -13.1232), Vector3(44.0476, 2.3367, -14.9496), 71.3, 0.0, 69.7, 1.0, 1.0],
+	[36.4, Vector3(103.8507, 276.0979, -14.4665), Vector3(46.7944, -0.082, -11.9919), 75.6, 0.0, 68.9, 1.0, 1.0],
+	[36.5, Vector3(108.6372, 275.9933, -15.5364), Vector3(48.8162, -1.9126, -9.4808), 79.0, 0.0, 66.3, 1.0, 1.0],
+	[36.6, Vector3(113.5898, 275.735, -16.3776), Vector3(50.1132, -3.155, -7.4163), 81.6, 0.0, 60.3, 1.0, 1.0],
+	[36.7, Vector3(118.6357, 275.3819, -17.0346), Vector3(50.6852, -3.8092, -5.7984), 83.5, 0.0, 49.9, 1.0, 1.0],
+	[36.8, Vector3(123.7026, 274.9928, -17.5521), Vector3(50.5323, -3.8753, -4.6271), 84.8, 0.0, 36.2, 1.0, 1.0],
+	[36.9, Vector3(128.718, 274.6265, -17.9749), Vector3(49.6544, -3.3532, -3.9025), 85.5, 0.0, 23.4, 1.0, 1.0],
+	[37.0, Vector3(133.6228, 274.3311, -18.3406), Vector3(48.454, -2.5632, -3.4172), 86.0, 0.0, 15.4, 1.0, 1.0],
+	[37.3, Vector3(147.6725, 273.8822, -19.1691), Vector3(45.3306, -0.5079, -2.1547), 87.3, 0.62, 11.7, 1.0, 1.0],
+	[37.6, Vector3(160.8928, 273.9792, -19.6624), Vector3(42.9243, 1.0756, -1.182), 88.4, 1.24, 9.5, 1.0, 1.0],
+	[37.9, Vector3(173.4988, 274.4804, -19.9073), Vector3(41.235, 2.1873, -0.4992), 89.3, 1.85, 7.0, 1.0, 1.0],
+	[38.2, Vector3(185.7055, 275.2444, -19.9909), Vector3(40.2627, 2.8271, -0.1062), 89.8, 2.47, 3.7, 1.0, 1.0],
+	[38.4568, Vector3(196.0, 276.0, -20.0), Vector3(40.0, 3.0, 0.0), 90.0, 3.0, 0.0, 1.0, 1.0],
 ]
 
 ## the rougher line of a missed tap: id -> [space, [[s, dp, dv], ...]] (zero outside the keys)

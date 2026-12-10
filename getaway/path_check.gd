@@ -17,6 +17,19 @@ extends Node
 ## against the obstacle list of notes/path.md section 1 as point sets (signed point-to-box
 ## distance, exact per point; sets every 0.08..0.25 m), for all-hit and for T1 miss.
 ##
+## PLANNED HIGH LINE (a proposal of the city pass, nothing is built: C:/code/darkdeco/screenshots/
+## citypass/_data/rail/PLAN.md v2 and RESERVATIONS.md): the curve east of pier 2 is modelled as
+## boxes on their own physics layer (PLANNED_LAYER, created here, never seen by the speeder) and
+## swept with the same capsule: the deck and a train on it as one envelope from the deck's
+## underside to y 268 (the agreed ceiling), 2 m chords, lateral band from 2.3 m right of the
+## plan's line to 4.6 m left of it (both readings of the plan: a deck centred on the line, or
+## today's arcade continued with its front face on the line); the one pier the plan places (the
+## R 125 arc's first pier east of the opening, front face on the curve, 3.6 m south-east of
+## today's pier 3) from the ground to the deck. The first span (over the opening, chainage
+## 0..33.9) is today's arcade continued as agreed: band 0..4.6 m left of the line, soffit 259.9.
+## Lines "planned high line ..." per segment: 5.0 m required (notes/path.md A.5), 3.2 m in the
+## opening itself (that span is today's, kept), 1.0 m for the T4 miss right after its scrape.
+##
 ## Output: lines "[getaway-path] SEGMENT: min clearance X m at (x, y, z) against NAME: PASS|FAIL
 ## (...)", then "GETAWAY PATH PASS" or "GETAWAY PATH FAIL". Runs once, in the third physics frame
 ## (the colliders need one physics step to be queryable), synchronously.
@@ -44,12 +57,28 @@ var _space: PhysicsDirectSpaceState3D
 var _cap := CapsuleShape3D.new()
 var _par := PhysicsShapeQueryParameters3D.new()
 var _hall: Array = []    ## [{name, group, pts, req, center, radius, scrape}]
+var _mask := FLIGHT_LAYER
+
+## the planned high line (PLAN.md v2, section 2, HOCHBAHN; x, d with d = -z)
+const PLANNED_LAYER := 1 << 19
+const HL_P0 := Vector2(25.3, -8.3)       ## pier 2, arcade s 59.7: the R 125 arc starts here
+const HL_C1 := Vector2(94.6, -112.3)     ## R 125 centre (turns right), ends (94.6, 12.7)
+const HL_C2 := Vector2(94.6, 67.7)       ## R 55 centre (turns left), ends (149.6, 67.7)
+const HL_TOP := 268.0                    ## the agreed ceiling: deck 262.4, a train's roof about 267
+const HL_SOFFIT := 259.9                 ## the first span (the opening): soffit not below 259.9
+const HL_UNDER := 258.0                  ## elsewhere: the deck's underside (assumed, 4.4 m deep)
+const HL_RIGHT := 2.3                    ## band: 2.3 m right of the line ..
+const HL_LEFT := 4.6                     ## .. to 4.6 m left of it
+const HL_PIER := Vector2(27.1, 33.88)    ## the first pier east of the opening, chainage from pier 2
+const HL_REQ := 5.0
+var _hl_built := false
 
 
 func setup(p_d) -> void:
 	d = p_d
 	if d.stage.citygen == null:
 		return
+	_build_planned()
 	_svc = get_tree().get_first_node_in_group("speeder_world_collision")
 	if _svc == null:
 		var scr = load(COLLISIONS)
@@ -99,18 +128,18 @@ func _out(seg: String, clear: float, at: Vector3, against: String, ok: bool, not
 # =============================================================================================
 # outside
 
-## [label, s0, s1, required margin]
+## [label, s0, s1, required margin, required margin to the planned high line (< 0: not swept)]
 func _segments() -> Array:
 	var e: Dictionary = Path.EVENTS
 	return [
-		["window (relaxed 1.0)", e["glass"], e["rail"], 1.0],
-		["terrace, tip-over (relaxed 1.0)", e["rail"], _s_below(468.0), 1.0],
-		["dive line 1, dodge 1", _s_below(468.0), e["dodge1_done"], Path.PASS],
-		["dive line 2, dodge 2", e["dodge1_done"], e["dodge2_done"], Path.PASS],
-		["pull-out", e["dodge2_done"], e["lowest"], Path.PASS],
-		["viaduct opening 2", e["lowest"], 35.2268, Path.PASS],
-		["east past N2", 35.2268, e["handover"], Path.PASS],
-		["cruise after the hand-over (4 s)", e["handover"], e["cruise_end"], Path.PASS],
+		["window (relaxed 1.0)", e["glass"], e["rail"], 1.0, -1.0],
+		["terrace, tip-over (relaxed 1.0)", e["rail"], _s_below(468.0), 1.0, -1.0],
+		["dive line 1, dodge 1", _s_below(468.0), e["dodge1_done"], Path.PASS, -1.0],
+		["dive line 2, dodge 2", e["dodge1_done"], e["dodge2_done"], Path.PASS, -1.0],
+		["pull-out", e["dodge2_done"], e["lowest"], Path.PASS, HL_REQ],
+		["viaduct opening 2", e["lowest"], e["clear_pier"], Path.PASS, Path.PASS],
+		["the pull-up over the planned line, past N2", e["clear_pier"], e["handover"], Path.PASS, HL_REQ],
+		["cruise after the hand-over (4 s)", e["handover"], e["cruise_end"], Path.PASS, HL_REQ],
 	]
 
 
@@ -130,6 +159,8 @@ func _outside_check() -> void:
 		var r := _sweep(allhit, float(sg[1]), float(sg[2]), float(sg[3]))
 		_out("outside all-hit / " + String(sg[0]) + " s %.2f..%.2f" % [sg[1], sg[2]], r["clear"], r["at"], r["name"],
 			r["clear"] >= float(sg[3]), "needs %.1f, at s %.2f" % [sg[3], r["s"]])
+		if float(sg[4]) > 0.0:
+			_planned("all-hit / " + String(sg[0]), allhit, float(sg[1]), float(sg[2]), float(sg[4]))
 	# misses: [id, the scrape's own window, what it is meant to touch]
 	var e: Dictionary = Path.EVENTS
 	for m in [["T2", "casino", 0.35], ["T3", "casino", 0.35], ["T4", "train_bridge", 0.35]]:
@@ -154,6 +185,20 @@ func _outside_check() -> void:
 			var rr := _sweep(q, float(part[0]), float(part[1]), 1.0)
 			_out("outside %s miss / s %.2f..%.2f" % [id, part[0], part[1]], rr["clear"], rr["at"], rr["name"],
 				rr["clear"] >= 1.0, "needs 1.0, at s %.2f" % rr["s"])
+		if id == "T4":
+			# after the scrape: the rest of the opening keeps 1.0 (as every miss), then the climb 5.0
+			var cp: float = e["clear_pier"]
+			_planned("T4 miss / after the scrape, the opening", q, w1, cp, 1.0)
+			_planned("T4 miss / the pull-up to the hand-over", q, cp, float(e["handover"]), HL_REQ)
+
+
+## one sweep against the planned high line only (its own layer)
+func _planned(label: String, q: Dictionary, s0: float, s1: float, req: float) -> void:
+	_mask = PLANNED_LAYER
+	var r := _sweep(q, s0, s1, req)
+	_mask = FLIGHT_LAYER
+	_out("planned high line, %s s %.2f..%.2f" % [label, s0, s1], r["clear"], r["at"], r["name"],
+		r["clear"] >= req, "needs %.1f, at s %.2f; a proposal, not built" % [req, r["s"]])
 
 
 ## min clearance over s0..s1: {clear, s, at, name}
@@ -186,7 +231,64 @@ func _sweep(q: Dictionary, s0: float, s1: float, _req: float) -> Dictionary:
 func _query(xf: Transform3D, r: float) -> void:
 	_cap.radius = r
 	_cap.height = 2.0 * Path.HZ + 2.0 * r
+	_par.collision_mask = _mask
 	_par.transform = xf * Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3.ZERO)
+
+
+# =============================================================================================
+# the planned high line (a model; see the header)
+
+## [point (x, d), tangent (x, d)] at chainage c (m from pier 2 along the planned line)
+static func _hl_at(c: float) -> Array:
+	var a0: float = atan2(HL_P0.y - HL_C1.y, HL_P0.x - HL_C1.x)
+	var l1: float = 125.0 * (a0 - PI * 0.5)
+	var l2: float = 55.0 * PI * 0.5
+	if c <= l1:
+		var a: float = a0 - c / 125.0
+		return [HL_C1 + 125.0 * Vector2(cos(a), sin(a)), Vector2(sin(a), -cos(a))]
+	if c <= l1 + l2:
+		var b: float = -PI * 0.5 + (c - l1) / 55.0
+		return [HL_C2 + 55.0 * Vector2(cos(b), sin(b)), Vector2(-sin(b), cos(b))]
+	return [Vector2(149.6, 67.7 + (c - l1 - l2)), Vector2(0.0, 1.0)]
+
+
+## one box between chainages c0 and c1: lateral band [-right, +left] (left of travel), y0..y1
+func _hl_box(nm: String, c0: float, c1: float, right: float, left: float, y0: float, y1: float) -> void:
+	var a: Vector2 = _hl_at(c0)[0]
+	var b: Vector2 = _hl_at(c1)[0]
+	var t2: Vector2 = (b - a).normalized()
+	var n2 := Vector2(-t2.y, t2.x)                       # left of travel (x, d)
+	var m: Vector2 = (a + b) * 0.5 + n2 * (0.5 * (left - right))
+	var tx := Vector3(t2.x, 0.0, -t2.y)
+	var bas := Basis(tx, Vector3.UP, tx.cross(Vector3.UP))
+	var body := StaticBody3D.new()
+	body.name = nm
+	body.collision_layer = PLANNED_LAYER
+	body.collision_mask = 0
+	var cs := CollisionShape3D.new()
+	var bx := BoxShape3D.new()
+	bx.size = Vector3(a.distance_to(b) + 0.1, y1 - y0, left + right)
+	cs.shape = bx
+	body.add_child(cs)
+	add_child(body)
+	body.global_transform = Transform3D(bas, Vector3(m.x, 0.5 * (y0 + y1), -m.y))
+
+
+func _build_planned() -> void:
+	if _hl_built:
+		return
+	_hl_built = true
+	var a0: float = atan2(HL_P0.y - HL_C1.y, HL_P0.x - HL_C1.x)
+	var c_end: float = 125.0 * (a0 - PI * 0.5) + 55.0 * PI * 0.5 + 60.0
+	var c := 0.0
+	while c < c_end:
+		# the first span (the opening) is today's arcade continued: front face on the line, as agreed
+		var first: bool = c < HL_PIER.y
+		_hl_box("PlannedHighLine_deck_c%d" % int(c), c, c + 2.0, 0.0 if first else HL_RIGHT, HL_LEFT,
+			HL_SOFFIT if first else HL_UNDER, HL_TOP)
+		c += 2.0
+	# the first pier east of the opening: today's arcade continued (front face on the curve)
+	_hl_box("PlannedHighLine_pier_1", HL_PIER.x, HL_PIER.y, 0.0, HL_LEFT, 0.0, HL_SOFFIT)
 
 
 static func _exempt(p: Vector3) -> bool:
@@ -228,6 +330,8 @@ static func _body_name(body) -> String:
 	if body == null or not is_instance_valid(body):
 		return "?"
 	var nm := String(body.name)
+	if nm.begins_with("PlannedHighLine_"):
+		return "planned high line " + nm.substr(16).replace("_", " ")
 	if nm.begins_with("CitySurface_"):
 		var src = instance_from_id(int(nm.substr(12)))
 		if src != null and src is Node:

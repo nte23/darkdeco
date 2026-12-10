@@ -1,6 +1,7 @@
 # The getaway: the hero car's path (owner: path)
 
-Status: **BUILT (2026-12-09).** `getaway/path.gd` is the real path; section A below says what
+Status: **BUILT (2026-12-09); the tail re-laid over the planned high line (2026-12-10, A.8).**
+`getaway/path.gd` is the real path; section A below says what
 was built, where it leaves the draft (sections 0-12, kept for the reasoning and the obstacle
 numbers) and what the check measured in Godot. Where A and a later section disagree, A is
 true. The plan drawing `C:/code/darkdeco/screenshots/getaway/path_plan_01.png` shows the draft
@@ -85,7 +86,9 @@ falling to 0 in 0.4 s).
 | pullout | 31.289 | 42.66 | (-75, 300, d 40.5) |
 | lowest | 33.104 | 45.42 | (-25.83, 247, d 23.57) |
 | scrape_T4 / viaduct | 34.577 / 34.607 | 47.67 / 47.70 | opening 2 (36.69, 251, d 2.10) |
-| n2 | 35.81 | 49.32 | |
+| clear_pier | 35.258 | 48.64 | x 62, y 258, past the planned line's first pier (A.8) |
+| n2 | 36.103 | 49.63 | N2's north-west corner, y 275 (was 35.81) |
+| over_line / off_line | 36.281 / 36.625 | 49.82 / 50.17 | over the planned line's centre at x 98.5 / back off it at x 114.8 |
 | handover | 38.457 | 52.00 | (196, 276, d 20), v (40, 3, 0) |
 | cruise_end | 42.457 | 56.00 | (356, 288, d 20) |
 
@@ -103,8 +106,12 @@ falling to 0 in 0.4 s).
   seen from the nose the world turns 19 degrees.
 - Pull-out: a pure pitch-up in the vertical plane of bearing 109: the roof comes from east to
   up; level at the lowest point.
-- Viaduct to hand-over: heading 109 through opening 2, banking left (roll -18) to heading 68
-  past N2, then right (6) and level to heading 90, pitch +7.3 at the hand-over, roll 0.
+- Viaduct to hand-over (A.8, the tail over the planned line): heading 109 through opening 2,
+  then a hard climbing LEFT turn: the nose comes up to +35 (s 35.4), the car banks left to -70
+  and swings to heading 55 (s 35.9); it rolls through level to bank RIGHT +70 within 0.3 s over
+  N2's north-west corner (s 35.9..36.2), turns right back to heading 86 and rolls out (bank
+  +13 by s 37.0, +4 at 38.2), nose level to -4 over the line (s 36.4..37.0), then up to +7.3
+  at the hand-over, roll 0, heading 90.
 
 ### A.5 The check (Godot, `python getaway/tools/path_check.py`, full city, 2026-12-09)
 How: `getaway/path_check.gd` as a module; the open world's flight colliders
@@ -127,14 +134,17 @@ behind them) do not count. The hall: the hull box against point sets of the obst
 | dive line 1, dodge 1 | 5.29 | s 26.87 | portal (corbel) | 3.2 |
 | dive line 2, dodge 2 | 3.70 | s 30.00 | shaft (ring 1, d 55.5) | 3.2 |
 | pull-out | 3.51 | s 31.37 | shaft (ring 2 head) | 3.2 |
-| viaduct opening 2 | 4.84 | s 34.86 | train_bridge | 3.2 |
-| east past N2 | 7.22 | s 35.95 | east_street (N2) | 3.2 |
+| viaduct opening 2 (to clear_pier, A.8) | 6.64 | s 34.86 | train_bridge | 3.2 |
+| the pull-up, past N2 (A.8) | 3.97 | s 36.10 | east_street (N2) | 3.2 |
+| planned high line: opening / pull-up / cruise | 4.58 (pier 1) / 5.25 (deck c62..66) / >= 12 | s 34.88 / 36.00 | | 3.2 / 5.0 / 5.0 |
 | cruise 4 s | >= 12 | | | 3.2 |
 | T1 miss | chairs -0.44, table -0.23, pendant -0.07, dais 0.04 | | meant | |
 | T2 / T3 miss scrape | -0.26 / -0.18 | s 29.08 / 31.18 | shaft | meant |
 | T4 miss scrape | <= -1.26 (capsule) | s 34.75 | train_bridge soffit | meant |
 | misses elsewhere | >= 2.35 | | | 1.0 |
-Result: **GETAWAY PATH PASS**.
+| T4 miss vs the planned line: after the scrape / pull-up | 2.64 / 5.25 | s 34.93 / 35.98 | | 1.0 / 5.0 |
+Result: **GETAWAY PATH PASS** (re-run 2026-12-10 with the new tail and the planned-line model,
+log `screenshots/getaway_work/path2/check.log`).
 
 ### A.6 For the other owners
 - **shots**: events above; T_GLASS = t_of(24.5954), T_HANDOVER = t_of(38.4568); the proposal puts
@@ -168,6 +178,92 @@ Result: **GETAWAY PATH PASS**.
   retimed before the hand-over is right.
 - Not checked: the train itself (it is not a flight collider), the cast's figures on the terrace,
   any glass shards. The draft's open questions 3 (the train pop-in) and 4 (the route east) stand.
+
+### A.8 The tail over the planned high line (path2, 2026-12-10)
+**Why.** The city pass plans a high line (`C:/code/darkdeco/screenshots/citypass/_data/rail/
+PLAN.md` v2, `RESERVATIONS.md` last section; a proposal, nothing built) that keeps the arcade
+to pier 2 and then curves east: R 125 from (25.3, d -8.3) to (94.6, d 12.7) (centre (94.6,
+-112.3)), then R 55 north into the E|F canyon (centre (94.6, 67.7), to (149.6, 67.7)); deck
+262.4, a train's roof about 267, agreed ceiling y 268. The old tail ran at y 258..265 straight
+through it (x 64..110). DESIGN.md section 12 item 12.
+
+**What held.** Everything up to and including the viaduct key (s 34.6068) is unchanged, bit for
+bit: the segment lowest -> viaduct depends only on its two keys (its heading, trim and roll are
+flat, so no Catmull-Rom slope reaches back). The misses' keys are unchanged. The hand-over is
+unchanged: s 38.4568, (196, 276, d 20), v (40, 3, 0), heading 90, trim 3 (pitch 7.3), roll 0.
+So T_HANDOVER 52.0, the RATE and every cut and prompt stay (`shots_events.py`: 0 flags).
+New events: clear_pier, over_line, off_line; n2 moved 35.81 -> 36.10 (nothing keys on it).
+
+**The geometry that decides it.** N2 (x 93.7..118.3, d -21..5.3, top 392) and the line leave a
+gap of 5..7 m between N2's north face and the line's south edge (x 94..118). The car (capsule
+r 1.31, 3.2 m from N2) cannot pass there beside the line, so it must be OVER it from about x 86
+(pivot y >= 274.3 for 5 m from the envelope's top) and it must reach that from y 251 at x 37:
+24 m up in about 50 m, at 42..44 m/s, while turning from bearing 109 (the opening) to bearing
+55 and back to 86. That is a fighter's pull: the best found (a numeric search over C2 splines,
+peak load against clearances; `scratchpad/getaway/path2/`) peaks at **6.1 g** (s 35.40) and
+pushes to -2.6 g along the car's up while it levels. Allowing a crest at 278 did not help (5.9 g).
+No gentler line exists inside these clearances: the only ways out are a lower clearance to the
+planned line or a route south of N2 (a different scene).
+
+**The line flown** (a C2 cubic spline: curvature continuous, also into the viaduct key (jump
+0.03 m/s2 from rounding) and into the cruise (acceleration 0 at the hand-over); keyed every
+0.1 s to s 37.0, then every 0.3 s):
+| s | pivot (x, y, d) | speed | heading | pitch | roll | what |
+|---|---|---|---|---|---|---|
+| 34.607 | (36.7, 251.0, 2.1) | 44.0 | 109 | 2.6 | 0 | opening 2 (unchanged) |
+| 34.95 | (50.6, 252.7, -2.3) | 41 | 104 | 16 | -21 | the pull starts past the planned pier |
+| 35.258 | (62.0, 258.1, -4.0) | 42 | 91 | 32 | -51 | clear_pier; 6 g from 34.86 to 35.41 |
+| 35.5 | (70.5, 264.0, -2.7) | 45 | 71 | 34 | -69 | the hardest of the climbing left turn |
+| 35.9 | (84.2, 272.5, 4.9) | 44 | 55 | 21 | -15 | rolling from left to right (35.6..36.3, at most 300 deg/s) |
+| 36.103 | (91.3, 274.9, 9.5) | 44 | 60 | 11 | +43 | n2: past N2's north-west corner, 3.97 m |
+| 36.281 | (98.5, 275.9, 12.8) | 46 | 70 | 3.5 | +69 | over_line |
+| 36.40 | (103.9, 276.1, 14.5) | 48 | 76 | 0 | +69 | the crest |
+| 36.625 | (114.8, 275.7, 16.6) | 51 | 82 | -4 | +58 | off_line |
+| 37.0 | (133.6, 274.3, 18.3) | 48.6 | 86 | -3 | +15 | rolled out |
+| 37.3..37.6 | (148..161, 273.9, 19.2..19.7) | 45..43 | 87..88 | 0..1 | +11 | the low point of the run, y 273.9 |
+| 38.457 | (196.0, 276.0, 20.0) | 40.1 | 90 | 7.3 | 0 | the hand-over (unchanged) |
+
+Heights: x 60 y 256.8 (beside the line, d -4, 12 m south of it); x 90 y 274.6; x 125 y 274.9.
+Speed 40.1..51.2 m/s (the climb costs speed, the dive off the crest gives it back: the boost
+channel is on). Heading follows the velocity (w_hd 1) as everywhere in the world; pitch follows
+the path angle plus the trim (0, then 0 -> 3 from s 37.0 to the hand-over); roll is keyed:
+the bank a coordinated turn would want, atan2(lateral g, max(up g, 1)), clamped to 70 and
+smoothed, with the reversal from left to right as one smoothstep from s 35.6 (-70) to 36.3 (+70)
+(at most 300 deg/s at s 35.95). It never rolls inverted; the push over the crest is left to the
+turbines.
+
+**Clearances** (Godot, `python getaway/tools/path_check.py`, full city; the planned line is a
+model in `path_check.gd`, its own lines in the output):
+- built: opening 6.64 (train_bridge, s 34.86); the pull-up 3.97 (N2, s 36.10); cruise >= 12.
+- planned high line, the envelope = deck and train from the underside (259.9 over the opening,
+  258 elsewhere, assumed) to y 268, band 2.3 m right .. 4.6 m left of PLAN's line (both readings
+  of the plan; over the opening 0 .. 4.6, today's arcade continued), plus the one pier the plan
+  places (front face on the curve, chainage 27.1..33.9 from pier 2): all-hit 4.58 m to that pier
+  in the opening (needs 3.2, as the arcade), **5.25 m** to the deck over the climb (s 36.00, x 87,
+  needs 5.0), >= 12 in the cruise. T4 miss: 2.64 right after its scrape (needs 1.0), 5.25 after.
+- Python model (same geometry, `scratchpad/getaway/path2/evalk.py`): N2 3.56 (Godot 3.97).
+
+**What the camera owner must re-fit (shots.md V.4)**: S25 (43.30-45.60, the chase through the
+pull-up, s 31.72..33.23) and S26 (45.60-47.10, scene 1, s 33.23..34.21) end before the viaduct:
+their route is unchanged (S26's note "climbing about twice as steeply" now means: the car leaves
+scene 1's frame upward-right after 47.7). **S27 (47.10-52.00, s 34.21..38.46) carries the whole
+new tail**:
+from (-6, 1.5, 18) under the arches the car now climbs 25 m at up to 35 degrees nose up with a
+70-degree left bank, snaps to a 70-degree right bank and runs east above the line at y 274..276.
+A car-space camera keyed at roof height will roll and pitch with it (the car frame rolls 140
+degrees in 0.7 s at s 35.6..36.3; `parse_t049.80.png` in `screenshots/getaway_work/path2/`
+shows today's S27 with the world tilted by the right bank): key S27 in `carh` (heading only) or damp the roll, and
+leave room above the car in frame (it rises 25 m in 1.1 s). The director's ease into Cam.chase
+from 50.80 (s 37.26): the car is then at y 273.9, roll +12, pitch 0, heading 87, so the chase
+camera starts on a nearly level car; by 52.0 the roll is 0. Proposed: start the S27 move after
+s 36.2 (t 49.7), i.e. hold a wide car-relative framing through the roll, then ease in.
+
+**Tell the city pass**: (1) keep the first span and its pier as today's arcade continued, front
+face ON the R 125 line and the deck to its north-west: a deck centred on the line puts the pier
+2.77 m from the car (hit line; under 3.2) and the T4 miss into the deck's south-east strip; (2) nothing above
+y 268 from pier 2 to the R 55 arc's chainage 40 (x 94..125) still holds: the car passes 5.25 m
+above (hull) at x 87..115 and crosses the line's centre at x 98.5 (y 275.9) and back at x 114.8;
+(3) no mast, signal, gantry or catenary over x 80..125 at all.
 
 
 Contents:

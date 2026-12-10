@@ -3,7 +3,7 @@
 its own plain check camera (a --gw-cam override), so that the car's place can be judged.
 
 usage:
-  python getaway/tools/path_sheet.py [--out OUT.png] [--only i,j,...] [--cols 4] [--title "..."]
+  python getaway/tools/path_sheet.py [--out OUT.png] [--only i,j,...] [--cols 4] [--title "..."] [--tail]
 
 Story seconds are turned into screen times with the timeline's RATE as it is now
 (getaway/tools/path_times.py does the same), so the tiles stay right while the shots owner retimes
@@ -47,8 +47,22 @@ TILES = [
     ["the nose passes the y-400 head", 29.0112, DIVE % "395", "tower"],
     ["the nose passes the y-304 head", 31.13, DIVE % "300", "tower"],
     ["lowest point, bearing 109", 33.1044, PULL, "lite"],
-    ["through viaduct opening 2 (scene 1)", 34.6068, SCENE1, "lite"],
+    ["out of viaduct opening 2 (from the south)", 34.6068, "style:20,256,40,20,0", "lite"],
     ["past N2, banking left", 35.5, EAST, "lite"],
+    ["the hand-over (196, 276, d 20)", 38.4568, "style:150,282,-46,112,0", "lite"],
+    ["cruise, 2 s after the hand-over", 40.4568, CRUISE, "lite"],
+]
+
+# the tail over the planned high line (path2, 2026-12-10): viaduct -> 2 s after the hand-over
+TAIL = [
+    ["out of viaduct opening 2 (from the south)", 34.6068, "style:20,256,40,20,0", "lite"],
+    ["the pull-up starts, past the first planned pier", 34.95, "style:50,255,40,0,0", "lite"],
+    ["x 62, climbing 30 deg, banking left (from the south-west)", 35.2579, "style:40,262,32,35,0", "lite"],
+    ["y 266, the hardest part of the climbing turn", 35.6, "style:74,266,45,0,0", "lite"],
+    ["the roll from left to right (from the south)", 35.9, "style:75,274,18,20,0", "lite"],
+    ["over N2's north-west corner, y 275 (from the west)", 36.1028, "style:40,282,-10,90,-4", "lite"],
+    ["over the planned line's centre, x 98.5 (from the north)", 36.2813, "style:100,280,-40,180,-8", "lite"],
+    ["back off the line, rolling out (from the east)", 36.6248, EAST, "lite"],
     ["the hand-over (196, 276, d 20)", 38.4568, "style:150,282,-46,112,0", "lite"],
     ["cruise, 2 s after the hand-over", 40.4568, CRUISE, "lite"],
 ]
@@ -62,15 +76,17 @@ def main():
     ap.add_argument("--tile-w", type=int, default=556)
     ap.add_argument("--reuse", action="store_true", help="keep frames that exist")
     ap.add_argument("--title", default="PATH: the real route with the stand-in car, plain check cameras")
+    ap.add_argument("--tail", action="store_true", help="the tail tiles (viaduct to 2 s after the hand-over)")
     a = ap.parse_args()
+    tiles_src = TAIL if a.tail else TILES
     tl = path_times.rate_keys(path_times.TIMELINE_GD, "RATE") or [(0.0, 1.0)]
     clock = path_times.Clock(tl)
-    idx = [int(x) for x in a.only.split(",") if x.strip()] if a.only else list(range(len(TILES)))
+    idx = [int(x) for x in a.only.split(",") if x.strip()] if a.only else list(range(len(tiles_src)))
     name = os.path.splitext(os.path.basename(a.out))[0]
-    frame_dir = os.path.join(gwrender.work_dir("path"), "sheet_" + name)
+    frame_dir = os.path.join(os.path.dirname(os.path.abspath(a.out)), "sheet_" + name)
     tiles = []
     for i in idx:
-        label, s, cam, city = TILES[i]
+        label, s, cam, city = tiles_src[i]
         t = clock.t_of(s)
         extra = ["--gw-mods=", "--gw-cam=" + cam]
         if city:
