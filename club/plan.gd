@@ -106,9 +106,30 @@ extends RefCounted
 ##                                            light lip, flue head, lift head; the inward roof, the
 ##                                            raised lantern (8 m), THE CHIMNEY STACK (22 x 12, top
 ##                                            cornice + 18 = 414, at the back)
-##   front  add-ons (pass 3): grille leaves, apron rails, torcheres, medallion, door, shop front.
-## KEEP-OUTS of pass 2 (besides keepouts()): the gate's rectangle (reveal 0, x +-20, L4 .. L5) and
-## the court stay as massed for pass 3; nothing new stands within 1.5 m of the reveals.
+##   gate   add-ons at L4 (pass 3)            regions/gate.gd: the members' door on the court's back
+##                                            wall (dark bronze leaves 6 x 6.2, lit transom and
+##                                            sidelights, a stepped frame to L4 + 46.5 with a three-step
+##                                            head, the glass column 6 x 30, a canopy on two tie rods,
+##                                            two door lamps), two grille leaves folded against the
+##                                            court's side walls (glow behind the bars), the lobby's
+##                                            light painted across the court and the apron, the apron's
+##                                            rails (side edges from the pylons' faces, front edge to
+##                                            the marker lamps at |x| 14, a kerb between: the car's way
+##                                            in), two torcheres 14 m, the reveals' edge strips, the Q
+##                                            medallion on the band (the ONLY letter: Q 5.6 m), the lift
+##                                            door's surround at L4 and the L4 lift landing's rails
+##   nav    colliders (pass 3)                regions/nav.gd: L4 floors (apron, reveals, court) and
+##                                            blockers on the same lines as gate.gd's rails, kerb,
+##                                            lamps, jambs, court walls, door; the L4 lift landing
+##   actors actors/gate_people.gd             four rig figures (Plan.FIGURES): doorman, member, chauffeur,
+##                                            a man on the apron
+## Paint: every new source lives in stone.gd _sources() (lit through stone.gd _lit, which skips the
+## sources out of reach). block.gd and top.gd emit their cell solids as slabs along d
+## (Solid.clipped_d) for build time.
+## KEEP-OUTS of pass 3 (besides keepouts()): arch_approach ends at the inner arch; court_lane
+## (bay width, arch to the bay's back) stays clear for the car; the court's side strips hold the
+## grilles, its last 7 m the door's furniture; the apron's front edge between the marker lamps
+## holds only the kerb.
 
 const OpenPlan = preload("res://openworld/plan.gd")
 const Light = preload("res://tower/light.gd")

@@ -65,6 +65,56 @@ Design and every shared number: `club/plan.gd` (DESIGN block at the top). Style 
   grid has many cuts: merge stone_lift cut_y in block.gd or drop the shadow cuts there to win time).
 - REQUESTS: none (no shared file touched).
 
+## State after pass 3 of 6 (the rich door, the landing and the name), 2026-12-10
+
+- New `regions/gate.gd` (add-ons at L4), `regions/nav.gd` (colliders), `actors/gate_people.gd`
+  (four rig figures); REGIONS = env, foot, block, top, gate, nav; ACTORS = gate_people.
+- THE MEMBERS' DOOR: plan DOOR became 6 x 9.5 (was 12: the 1.8 m figures made a 12 m door read
+  as a giant's door); dark bronze leaves 6 x 6.2 with a seam, push bars and kick plate, a lit
+  transom (6.5..9.5) and two narrow lit sidelights = the lobby's light; a stone lintel; the glass
+  column 6 x 30 is now real glass (b.window, 2 x 6 panes, brighter low) over a sill; the door and
+  column sit in a stepped frame (inner step 0.8 proud, outer pilasters 1.6 proud, to L4 + 46.5,
+  a three-step blunt head). THE CANOPY 13 x 5 over the threshold (bronze fascia with a lit lower
+  lip, a lit soffit) hangs on two tie rods from the pilasters (rosettes). TWO DOOR LAMPS
+  (bronze standards, lanterns, small crossed halos) at x +-9.5.
+- THE GRILLES: two bronze leaves 11 x 24 standing open against the court's side walls (not
+  against the reveals as the brief said: the reveals are only 3 m deep), bars every 0.9 m before a
+  low warm glow on the wall (the loggia's language: warm low, dark by ~20 m).
+- THE LANDING: the court bay (16 x 10) stays clear (keepouts court_lane); the lobby's light is one
+  painted fan (additive wash grid, gate.gd _wash) from the door across the court and onto the
+  apron; floor, pylons, jambs and walls take the sources' light (stone.gd _sources).
+- RAILS from the walkable edge: the apron's side edges from each pylon's front face (d -52.5), round
+  the front corners, along the front edge to the MARKER LAMPS (bollards with a lit lens) at |x| 14;
+  between them only a 0.35 m KERB (the car's way in, the 28 m inner arch's width). The old stone
+  side kerbs of the apron are gone (block.gd). L4 lift landing: rails on its three open edges,
+  both ends on the face. Colliders on the same lines (nav.gd); the walker's fall guard covers the
+  open kerb edge.
+- TWO TORCHERES 14 m on the apron's front corners (x +-19.4): stepped stone bases, bronze shafts,
+  lanterns 1.2 x 2.6, crossed halos; their light falls back on the portal and the apron.
+- THE NAME: none, by the building's rule. THE Q MEDALLION: a bronze disc 10.4 m on the L5 band over
+  the gate, a raised rim, a gilt Q (Letters.emit, height Q_H = 5.6 m: the building's tallest and
+  only letter), lit from a hidden uplight under it with a faint halo.
+- THE LIFT'S DOOR at L4: stone jambs 2 m, a lintel, a lit fanlight over the slot's mouth (the
+  slot, the leaves, the cab and the call lamp stay openworld/lift/lift.gd's; pass 4 must check
+  that the module's call lamp is not hidden by the jambs at d -26..-24 / -16..-14).
+- FIGURES (rig): doorman beside the door, a member walking in, a chauffeur by the bay, a man on the
+  apron looking out; each rim-lit from the door or the nearer torchere. No painted floor shadows.
+- BUILD TIME: block.gd and top.gd now emit their cell solids as slabs along d
+  (`Solid.clipped_d`): block 1.4-1.6 s -> 0.53-0.63 s, top 0.95-1.0 s -> 0.68-0.79 s; stone.gd
+  `_lit` skips sources out of reach. City "[buildings] club" 1641-1878 ms over 8 renders (was
+  2.4-3.06 s). Useless cut_y above / below a part dropped.
+- Checks: design views p3b inside check 22 views 0 magenta px, log 0; lit share mid_front 1.77 %,
+  front_full 0.40 % (casino 2.70 / 1.26).
+- City views: the new CANYON pose (10, 258, d 215, yaw 319, pitch -4) shows the apron, rails,
+  torcheres, court and grille; added to VIEWS_club.md with a door-at-eye-height pose.
+- Weak / open after pass 3: the court's side wall beside the door still takes a broad brown-amber
+  wash (reduced twice; a warm wall); the canopy soffit is one flat bright panel; the grilles read a
+  little like cage bars from the landing view; no coffered soffit (the court ceiling is plain DEEP);
+  no floor shadows of the figures; the far view barely shows the gate (VALMONT and the casino hide
+  the front); the speeder's landing in the court is still untested; walk colliders not walked
+  (no walk test run).
+- REQUESTS: none (no shared file touched).
+
 ## Decisions taken where the brief was open or had to bend
 
 1. CORNICE 16 m (380..396), not 12: at 12 m the cap vanished at 600 m. Top stays 396.

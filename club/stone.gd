@@ -70,7 +70,7 @@ func _sources() -> void:
 	for sx in [-1.0, 1.0]:
 		var sl := Plan.SIDELIGHT
 		srcs.append(Light.area(Vector3(sx * (sl.x + sl.y) * 0.5, g + Plan.DOOR.y * 0.5, -(cd1 - 0.1)), Vector3(0, 0, 1),
-			Vector3((sl.y - sl.x) * 0.5, 0, 0), Vector3(0, Plan.DOOR.y * 0.5, 0), 0.9, 7.0, Vector2(0, 0.7)))
+			Vector3((sl.y - sl.x) * 0.5, 0, 0), Vector3(0, Plan.DOOR.y * 0.5, 0), 0.9, 7.0, Vector2(0, 0.7), 1.0))
 		srcs.append(Light.area(Vector3(sx * Plan.DOOR_LAMP.x, g + Plan.DOOR_LAMP.z + 0.8, -(cd1 - Plan.DOOR_LAMP.y)), Vector3(0, 0, 1),
 			Vector3(0.45, 0, 0), Vector3(0, 0.8, 0), 0.8, 4.5, Vector2.ZERO, 0.15))
 		# the grille's glow behind the bars on the court's side wall (it shines across the court)
@@ -87,7 +87,7 @@ func _sources() -> void:
 		Vector3(cp.x - 0.5, 0, 0), Vector3(0, 0, cp.y * 0.5 - 0.4), 0.9, 6.0))
 	var cy := Plan.column_y0()
 	srcs.append(Light.area(Vector3(0, cy + Plan.COLUMN.y * 0.5, -(cd1 - 0.1)), Vector3(0, 0, 1),
-		Vector3(Plan.COLUMN.x * 0.5, 0, 0), Vector3(0, Plan.COLUMN.y * 0.5, 0), 1.0, 8.0, Vector2(0, 0.6)))
+		Vector3(Plan.COLUMN.x * 0.5, 0, 0), Vector3(0, Plan.COLUMN.y * 0.5, 0), 1.0, 8.0, Vector2(0, 0.6), 1.6))
 	# the medallion's uplight: a small hidden lamp on the band's lower edge, shining up
 	srcs.append(Light.area(Vector3(0, Plan.band_y0() - 2.6, -(-Plan.HALF_A - Plan.BAND_OUT - Plan.MEDALLION_T - 1.2)), Vector3(0, 1, 0),
 		Vector3(2.0, 0, 0), Vector3(0, 0, 0.6), 0.9, 5.0, Vector2.ZERO, 0.3))
