@@ -4,17 +4,36 @@ extends "res://hotel/solids.gd"
 ## FORM: the LANDING DECK (x +-15, d DECK_D0 .. -58, its outer edge at world d -33 where THE
 ##   PROMENADE from the opera meets it) on two three-step brackets; the PORTE-COCHERE CANOPY (x +-28,
 ##   d CANOPY_D0 .. the block front, underside L4 + 16) with a fascia up-stand on its three open
-##   edges, CARRIED: a heavy stepped corbel under each end (x +-24.5 .. +-28, from the wing / podium
-##   face out to the canopy's front edge, four steps down to L4 - 30) and two hanger rods a side from
-##   the canopy's front edge up to the wing fronts.
-## LIGHT: none yet (the canopy's lit soffit edge, the pylons and the deck lamps are pass 3).
-## KEEP-OUTS: Plan.landing_clear() (the deck's clear bay), the promenade opening Plan.promenade_gap()
-##   in the deck's outer edge (rails in pass 5 end in posts each side of it).
+##   edges, CARRIED: at the front by the two LAMP PYLONS standing on the deck's outer corners (pass 3:
+##   stepped stone piers through the canopy, a lit lantern on top, a lit strip on the face), at its
+##   ends by a heavy stepped corbel under each end (x +-24.5 .. +-28, from the wing / podium face
+##   out to the canopy's front edge, four steps down to L4 - 30) and by two hanger rods a side from
+##   the canopy's front edge up to the wing fronts. The WEST corbel is pierced at the walk by the
+##   gallery's passage (Plan.CORBEL_PASS: the route from the lift's L4 stop to the court runs
+##   through it). The RAILS of the L4 walk (Plan.l4_rails(): posts, two flat rails, the ends die in
+##   walls, pylons or the corbel; free ends only at the promenade opening, with a heavier post).
+##   The small name HOTEL VESPER (Plan.SMALL_NAME_H, 1.5 m) on the canopy's front fascia.
+## LIGHT: the canopy's soffit edge (a lit strip under its front and end edges), the pylon lanterns
+##   (halos), the pylons' lit strips, the name. The floor and soffit light is regions/door.gd's.
+## KEEP-OUTS: Plan.landing_clear() (the deck's clear bay: nothing stands there), the promenade
+##   opening Plan.promenade_gap() in the deck's outer edge.
+
+const Paint = preload("res://tower/paint.gd")
 
 const HANGER_W := 0.8
+const RAIL_COL := Color("#2a2620")
+const POST_W := 0.12
+const POST_GAP := 2.2
+const BAR_T := 0.1
+const BAR_W := 0.08
+const STRIP := 0.45          ## the canopy's lit soffit edge strip
+
+var door_srcs: Array = []
+
 
 func build(p_b) -> void:
 	setup(p_b, 4102)
+	door_srcs = preload("res://hotel/regions/door.gd").door_sources()
 	var l4 := Plan.door_y()
 	var wsh := Callable(self, "wall_col")
 	var hp := Plan.HALF_PODIUM
@@ -36,14 +55,26 @@ func build(p_b) -> void:
 	for s in [-1.0, 1.0]:
 		var xo: float = s * ch
 		box(minf(xo, xo - s * 1.0), maxf(xo, xo - s * 1.0), cy1, cy1 + Plan.CANOPY_FASCIA, c0 + 1.0, -hp, psh)
-	# the corbels under its ends: four steps out from the wing / podium face (d -58)
+	_soffit_edge(cy, ch, c0, -hp)
+	# the corbels under its ends: four steps out from the wing / podium face (d -58); the west one
+	# pierced by the gallery's passage at the walk
 	var face := -hp
 	var steps := [[cy - 7.0, cy, c0 + 1.0], [cy - 16.0, cy - 7.0, c0 + 5.0], [cy - 30.0, cy - 16.0, c0 + 8.5], [cy - 46.0, cy - 30.0, c0 + 11.0]]
+	var pd: float = Plan.CORBEL_PASS[0]
+	var ph: float = l4 + float(Plan.CORBEL_PASS[1])
 	for s in [-1.0, 1.0]:
 		var xa: float = s * Plan.CORBEL_X0
 		var xb: float = s * ch
 		for st in steps:
-			box(minf(xa, xb), maxf(xa, xb), float(st[0]), float(st[1]), float(st[2]), face + 0.5, psh)
+			var y0: float = st[0]
+			var y1: float = st[1]
+			var dout: float = st[2]
+			if s < 0.0 and y0 <= l4 + 0.01 and y1 > l4:
+				# the passage: the outer post, the lintel over the walk
+				box(minf(xa, xb), maxf(xa, xb), y0, y1, dout, pd, psh)
+				box(minf(xa, xb), maxf(xa, xb), ph, y1, pd, face + 0.5, psh)
+			else:
+				box(minf(xa, xb), maxf(xa, xb), y0, y1, dout, face + 0.5, psh)
 		_corner(xb, c0 + 1.0, s, -1.0, cy - 7.0, cy)
 	# two hanger rods a side: from the canopy's front edge up to the wing front
 	for s in [-1.0, 1.0]:
@@ -53,3 +84,125 @@ func build(p_b) -> void:
 			var base := PackedVector3Array([pa, pa + Vector3(0, 1.2, 0),
 				Vector3(pa.x, Plan.hanger_y() + 1.2, -face), Vector3(pa.x, Plan.hanger_y(), -face)])
 			prism(base, Vector3(HANGER_W, 0, 0), psh)
+	_pylons(l4, cy1)
+	_rails(l4)
+	_name(cy1, c0)
+
+
+## The canopy's lit soffit edge: a warm strip under its front edge and its two end edges, and the
+## soffit's own underside (DEEP) left to door.gd's spill.
+func _soffit_edge(cy: float, ch: float, c0: float, d1: float) -> void:
+	var y := cy - 0.03
+	var hot := Color(Plan.LIT_HOT.r, Plan.LIT_HOT.g, Plan.LIT_HOT.b, 1.0)
+	var warm := Color(Plan.LIT.r, Plan.LIT.g, Plan.LIT.b, 1.0)
+	b.view_origin = Vector3(0, y - 1000.0, -c0)
+	b.quad(Vector3(-ch + STRIP, y, -(c0 + 0.2)), Vector3(ch - STRIP, y, -(c0 + 0.2)), Vector3(ch - STRIP, y, -(c0 + 0.2 + STRIP)), Vector3(-ch + STRIP, y, -(c0 + 0.2 + STRIP)), hot, Vector3.DOWN)
+	for s in [-1.0, 1.0]:
+		var xo: float = s * (ch - 0.2)
+		var xi: float = s * (ch - 0.2 - STRIP)
+		b.quad(Vector3(minf(xo, xi), y, -(c0 + 0.2)), Vector3(maxf(xo, xi), y, -(c0 + 0.2)), Vector3(maxf(xo, xi), y, -(d1 - 0.5)), Vector3(minf(xo, xi), y, -(d1 - 0.5)), warm, Vector3.DOWN)
+	# a thin lit lip on the fascia's lower edge (seen from the canyon), front only
+	var lip := Plan.LIT.lerp(Plan.LIT_HOT, 0.4)
+	b.quad(Vector3(-ch, cy + 0.15, -c0 + 0.03), Vector3(ch, cy + 0.15, -c0 + 0.03), Vector3(ch, cy + 0.45, -c0 + 0.03), Vector3(-ch, cy + 0.45, -c0 + 0.03), lip, Kit.N_SOUTH)
+
+
+## The two lamp pylons on the deck's outer corners: a stone pier from the first bracket step
+## through the canopy, a stepped head, a lit lantern, a cap; a lit strip on its front face.
+func _pylons(l4: float, cy1: float) -> void:
+	var x0: float = Plan.PYLON_X[0]
+	var x1: float = Plan.PYLON_X[1]
+	var d0 := Plan.DECK_D0
+	var d1 := Plan.DECK_D0 + Plan.PYLON_D
+	var top := l4 + Plan.PYLON_TOP
+	var lan0 := top - 5.0
+	var lan1 := top - 1.6
+	var sh := Callable(self, "pylon_col")
+	for s in [-1.0, 1.0]:
+		var xa: float = s * x0
+		var xb: float = s * x1
+		var lo := minf(xa, xb)
+		var hi := maxf(xa, xb)
+		var xc := (lo + hi) * 0.5
+		var dc := (d0 + d1) * 0.5
+		box(lo, hi, l4 - 12.0, lan0 - 1.2, d0, d1, sh)
+		# the stepped head: a wider course, then the lantern, then the cap
+		box(lo - 0.35, hi + 0.35, lan0 - 1.2, lan0, d0 - 0.35, d1 + 0.35, sh)
+		var lh := 1.0
+		box(xc - lh, xc + lh, lan0, lan1, dc - lh, dc + lh, Callable(self, "_lantern_col").bind(lan0, lan1 - lan0), false, false)
+		box(lo - 0.25, hi + 0.25, lan1, lan1 + 0.6, d0 - 0.25, d1 + 0.25, sh)
+		box(xc - 0.7, xc + 0.7, lan1 + 0.6, top, dc - 0.7, dc + 0.7, sh)
+		halo(Vector3(xc, (lan0 + lan1) * 0.5, -dc), 5.0, Plan.LIT, 0.55)
+		# the lit strip on the front face, from the deck to under the canopy
+		var z := -d0 + 0.03
+		b.view_origin = Vector3(xc, l4 + 6.0, z + 1000.0)
+		b.window(Vector3(xc - 0.25, l4 + 1.5, z), Vector3(xc + 0.25, l4 + 1.5, z), Vector3(xc + 0.25, cy1 - 4.5, z), Vector3(xc - 0.25, cy1 - 4.5, z), {
+			"color": Plan.LIT, "cols": 1, "rows": 1, "bar": 0.0, "intensity": 0.95,
+			"bottom_boost": 0.35, "top_dim": 0.25, "mullion": 0.0, "fog": 0.0})
+		_corner(lo if s < 0.0 else hi, d0, s, -1.0, l4, lan0 - 1.2)
+
+
+func pylon_col(p: Vector3, n: Vector3) -> Color:
+	if absf(n.y) > 0.5:
+		return Plan.DEEP
+	return Paint.shade(Plan.stone_col(Plan.PIER, p, n), 1.0, door_srcs, p, n)
+
+
+func _lantern_col(p: Vector3, _n: Vector3, y0: float, hh: float) -> Color:
+	return Plan.LIT_HOT.lerp(Plan.LIT, clampf((p.y - y0) / hh, 0.0, 1.0))
+
+
+func halo(pos: Vector3, radius: float, col: Color, inten: float) -> void:
+	b.glow(pos, radius, col, inten, 2.2, 0.55, 1.0, 1.0)
+	var c := col
+	c.a = 1.0
+	var cu0 := Color(inten, 1.0, 2.2, 0.55)
+	var right := Vector3(0, 0, radius)
+	var up := Vector3(0, radius, 0)
+	var qa := pos - right - up
+	var qb := pos + right - up
+	var qc := pos + right + up
+	var qd := pos - right + up
+	var n := Vector3(1, 0, 0)
+	for t in [[qa, qb, qc, Vector2(0, 1), Vector2(1, 1), Vector2(1, 0)], [qa, qc, qd, Vector2(0, 1), Vector2(1, 0), Vector2(0, 0)]]:
+		b.glowbuf.add_vertex(t[0], n, c, t[3], Vector2.ZERO, cu0)
+		b.glowbuf.add_vertex(t[1], n, c, t[4], Vector2.ZERO, cu0)
+		b.glowbuf.add_vertex(t[2], n, c, t[5], Vector2.ZERO, cu0)
+
+
+## The rails of the walk at L4 (Plan.l4_rails()): posts every POST_GAP, a top rail and a mid
+## rail; a heavier post where a rail ends free (the promenade opening).
+func _rails(l4: float) -> void:
+	var rh := Plan.RAIL_H
+	var rsh := Callable(self, "rail_col")
+	for seg in Plan.l4_rails():
+		var a: Vector2 = seg[0]
+		var c: Vector2 = seg[1]
+		var ln := a.distance_to(c)
+		if ln < 0.2:
+			continue
+		var n := maxi(1, int(ceil(ln / POST_GAP)))
+		for i in n + 1:
+			var p := a.lerp(c, float(i) / n)
+			box(p.x - POST_W * 0.5, p.x + POST_W * 0.5, l4, l4 + rh, p.y - POST_W * 0.5, p.y + POST_W * 0.5, rsh, true, false)
+		for yy in [[rh - BAR_T, rh], [0.55 - BAR_T * 0.5, 0.55 + BAR_T * 0.5]]:
+			var xa := minf(a.x, c.x) - BAR_W * 0.5
+			var xb := maxf(a.x, c.x) + BAR_W * 0.5
+			var da := minf(a.y, c.y) - BAR_W * 0.5
+			var db := maxf(a.y, c.y) + BAR_W * 0.5
+			box(xa, xb, l4 + float(yy[0]), l4 + float(yy[1]), da, db, rsh)
+	for p in Plan.l4_rail_posts():
+		var v: Vector2 = p
+		box(v.x - 0.3, v.x + 0.3, l4, l4 + rh + 0.35, v.y - 0.3, v.y + 0.3, Callable(self, "pylon_col"))
+		box(v.x - 0.38, v.x + 0.38, l4 + rh + 0.35, l4 + rh + 0.5, v.y - 0.38, v.y + 0.38, Callable(self, "pylon_col"))
+
+
+func rail_col(p: Vector3, n: Vector3) -> Color:
+	var base := RAIL_COL if absf(n.y) < 0.5 else RAIL_COL.lerp(Plan.DEEP, 0.3)
+	return Paint.shade(base, 1.0, door_srcs, p, n)
+
+
+## HOTEL VESPER, small, on the canopy's front fascia (the street's letters rule: <= 1.6 m).
+func _name(cy1: float, c0: float) -> void:
+	var h := Plan.SMALL_NAME_H
+	var y := cy1 + (Plan.CANOPY_FASCIA - h) * 0.5
+	Letters.emit(b, Plan.SMALL_NAME, Vector3(0, y, -c0 + 0.02), Kit.N_SOUTH, h, Plan.LIT_HOT, {"depth": 0.12, "side": Plan.LIT, "track": 0.3})

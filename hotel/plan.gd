@@ -51,15 +51,20 @@ extends RefCounted
 ##                            two forward WINGS (flat-topped at 340, one level cornice with the base
 ##                            block) that frame a DOOR COURT 48 x 12 m (court_rect()); a lit glass
 ##                            column (8 m, a 6 m deep slot) above the arch head runs up the neck
-##                            into the centre channel; lamp pylons and a revolving door group come
-##                            in pass 3.
+##                            into the centre channel. Pass 3: at the back of the innermost reveal
+##                            the DOOR GROUP (17 x 7.5 m frame: three lit revolving drums 3.2 m,
+##                            dark bronze leaves, a hot transom), over it the LOBBY SLOT (6 m wide,
+##                            lit, up to the arch head), the glass column lit, two lamp standards at
+##                            the arch's jambs; the lobby's light painted on the floor out to the deck.
 ##                            THE LANDING, L4, front: a deck 30 x 12 m cantilevered in front of the
 ##                            court (d -70 .. -58) on two stepped brackets; the CANOPY (56 x 24 m at
 ##                            L4 + 16) runs from the deck's front edge back to the block front,
 ##                            over deck AND court, bearing 12 m on each wing's inner face; a clear
 ##                            20 x 10 m bay (landing_clear()); rails on the deck's three open edges
 ##                            with an opening on the axis (THE PROMENADE from the opera may land
-##                            there: owner decision).
+##                            there: owner decision). Pass 3: the canopy's front stands on two LAMP
+##                            PYLONS on the deck's outer corners (x +-12.2 .. +-15, d -72 .. -69.2,
+##                            lanterns at L4 + 22 .. 25.4); the rails follow l4_rails().
 ##                            THE STAFF ENTRANCE, L2, front (world north), x +30: a door in a
 ##                            14 x 24 m surround on a railed 20 x 8 m ledge on ONE stepped corbel
 ##                            course the ledge's full width, EMPLOYEES in 3 m letters, a small lit
@@ -134,10 +139,19 @@ extends RefCounted
 ##   top    (regions/top.gd)     hole_y1() .. tank_y1(): Starlight Room (inside the hole's x
 ##                               range only), cap, VESPER, machine house
 ##   front  (regions/front.gd)   add-ons: landing deck + brackets (outer edge d -72 = world d -33,
-##                               THE PROMENADE's opening promenade_gap()), canopy on stepped corbels
-##                               and hanger rods; pylons, court furniture (pass 3)
-##   nav    (regions/nav.gd)     walkable floors and rails: deck, court, gallery, staff ledge,
-##                               staff landing, dock apron, sky balcony
+##                               THE PROMENADE's opening promenade_gap()), canopy on the two LAMP
+##                               PYLONS (deck's outer corners), stepped corbels (the west one pierced
+##                               by the gallery's passage CORBEL_PASS) and hanger rods; the lit soffit
+##                               edge; the L4 RAILS (l4_rails()); HOTEL VESPER 1.5 m on the fascia
+##   door   (regions/door.gd)    pass 3: the door group on the innermost reveal's back plane
+##                               (door_d() -37: frame, three lit drums, dark leaves, lit transom), the
+##                               lobby slot up into the arch head, the glass column lit (block.gd's
+##                               slot), two court lamps, the painted floor of deck / court / arch and
+##                               the spill on reveals, wings and soffit (door_sources()), the lift's
+##                               lit door surrounds at stops 2 (L4) and 3 (sky balcony, 628)
+##   nav    (regions/nav.gd)     walk colliders at L4 (pass 3): l4_floors(), l4_rails() and the solids
+##                               bounding the walk; L1 / L2 / balcony and the staff ledge: pass 4/5
+##   actors/entry_people.gd      four rig figures at the door and on the deck (pass 3)
 
 const OpenPlan = preload("res://openworld/plan.gd")
 const Light = preload("res://tower/light.gd")
@@ -241,8 +255,27 @@ const HANGER_X := [25.2, 27.2] ## two hanger rods a side from the canopy's front
 const HANGER_UP := 60.0        ## ... up to the wing front at L4 + HANGER_UP
 const PROMENADE_HALF := 7.0    ## THE PROMENADE (opera's footbridge, 14 m) meets the deck's outer edge here
 
+## ---- pass 3: the door group, the lamps, the rails, the small name (front, L4) ----
+const DOOR_HALF := 8.5         ## the door frame at the back of the innermost reveal (d door_d()): x +-8.5
+const DOOR_H := 7.5            ## its opening above L4: drums, side doors, the lit transom on top
+const DOOR_FRAME := 1.4        ## the stone frame round it (jambs and head), proud of the back plane
+const DRUM_R := 1.6            ## three revolving drums, 3.2 m across, 4.5 m tall
+const DRUM_H := 4.5
+const DRUM_X := [-4.8, 0.0, 4.8]
+const LOBBY_HALF := 3.0        ## the tall lit lobby slot over the door, in the arch, up to the arch head
+const PYLON_X := [12.2, 15.0]  ## the deck's two LAMP PYLONS at its outer corners: |x| range ...
+const PYLON_D := 2.8           ## ... d DECK_D0 .. DECK_D0 + PYLON_D; they carry the canopy's front
+const PYLON_TOP := 27.0        ## top of the pylon's lantern above L4 (the canopy's top is at 21)
+const COURT_LAMPS := [Vector2(-20.5, -49.0), Vector2(20.5, -49.0)]   ## lamp standards (x, d) at the arch's jambs
+const COURT_LAMP_H := 7.0
+const RAIL_H := 1.1            ## all walk rails at L4 (drawn in front.gd, blocked in nav.gd)
+const RAIL_IN := 0.3           ## rail line inside the walkable edge
+const SMALL_NAME := "HOTEL VESPER"
+const SMALL_NAME_H := 1.5      ## letters on the canopy's front fascia (the street's rule: <= 1.6 m)
+const CORBEL_PASS := [-63.4, 6.0]   ## the west canopy corbel's passage for the gallery: d from .. -58, height
+
 ## ---- downstairs ----
-const STAFF_X := 30.0          ## the staff door's axis on the front
+const STAFF_X := 30.0         ## the staff door's axis on the front
 const STAFF_SURROUND := Vector2(14.0, 24.0)
 const STAFF_LEDGE := Vector2(20.0, 8.0)     ## along x, out
 const DOCK_D := 2.0            ## the dock bay's axis on the local west face (bay d -13 .. 17)
@@ -493,6 +526,71 @@ static func rail_keep_high() -> Array:
 static func lift_face_clear() -> Rect2:
 	var s := lift_span()
 	return Rect2(s.x - 4.0, dock_y(), s.y - s.x + 8.0, lift_top() + 4.0 - dock_y())
+
+
+## ---- the walk at L4 (pass 3): floors and rails, ONE source for what is drawn (front.gd) and
+## what blocks (nav.gd). Plan (x, d); walking surface door_y().
+
+## The back plane of the innermost arch reveal: the door stands on it.
+static func door_d() -> float:
+	return BLOCK_D0 + ARCH_STEP * ARCH_REVEALS
+
+
+## The walkable floors at L4: [deck, court, arch floor (to the door), gallery front leg, gallery
+## west leg incl. the podium ledge up to the base block's face (x -56)].
+static func l4_floors() -> Array:
+	var gr: Array = gallery_rects()
+	var gw: Rect2 = gr[0]
+	return [Rect2(-DECK_HALF, DECK_D0, 2.0 * DECK_HALF, WING_D0 - DECK_D0), court_rect(),
+		Rect2(-ARCH_W * 0.5, BLOCK_D0, ARCH_W, door_d() - BLOCK_D0), gr[1],
+		Rect2(gw.position.x, gw.position.y, -HALF_BLOCK - gw.position.x, gw.size.y)]
+
+
+## The rails at L4: [[a, b], ...] plan points (x, d) of the rail line, RAIL_IN inside the walkable
+## edge. Derived from the walkable boundary: the deck's outer edge (open on the axis for THE
+## PROMENADE, posts at x +-PROMENADE_HALF; ending in the lamp pylons), its east side turning along
+## the court's front edge to the east wing's corner, its west side turning along the gallery's
+## front leg (broken by the west canopy corbel, the gallery passes through it) and its west leg to
+## the gallery's end, closed across to the base block's face. Open where routes meet: deck | court,
+## deck | gallery, the court's west mouth to the gallery, the lift's door.
+static func l4_rails() -> Array:
+	var r := RAIL_IN
+	var d0 := DECK_D0 + r
+	var pd := DECK_D0 + PYLON_D
+	var px := float(PYLON_X[0])
+	var hx := DECK_HALF - r
+	var gr: Array = gallery_rects()
+	var gw: Rect2 = gr[0]
+	var go := gw.position.x + r                 # the gallery's outer rail line (x)
+	var gd := gw.position.y + r                 # the front leg's outer rail line (d)
+	var ge := gw.end.y - r                      # the gallery's end (d)
+	return [
+		[Vector2(-px, d0), Vector2(-PROMENADE_HALF, d0)],
+		[Vector2(PROMENADE_HALF, d0), Vector2(px, d0)],
+		[Vector2(hx, pd), Vector2(hx, WING_D0 + r)],
+		[Vector2(hx, WING_D0 + r), Vector2(WING_X0, WING_D0 + r)],
+		[Vector2(-hx, pd), Vector2(-hx, gd)],
+		[Vector2(-hx, gd), Vector2(-CORBEL_X0, gd)],
+		[Vector2(-CANOPY_HALF, gd), Vector2(go, gd)],
+		[Vector2(go, gd), Vector2(go, ge)],
+		[Vector2(go, ge), Vector2(-HALF_BLOCK, ge)],
+	]
+
+
+## The posts where a rail ends free (not in a wall): the promenade opening.
+static func l4_rail_posts() -> Array:
+	var d0 := DECK_D0 + RAIL_IN
+	return [Vector2(-PROMENADE_HALF, d0), Vector2(PROMENADE_HALF, d0)]
+
+
+## The lift's lit door surround at its L4 stop (local west face x -56): jambs d [s.x - 3.2, s.x - 1.2]
+## and [s.y + 1.2, s.y + 3.2], 0.8 m proud, up to door_y() + LIFT_SURROUND_H; the slot stays open above (the cab
+## runs on up). Kept under rail_keep_high()'s 258.
+const LIFT_SURROUND_H := 9.0
+const LIFT_JAMB := 2.0
+const LIFT_JAMB_OUT := 0.8
+const LIFT_JAMB_GAP := 1.2     ## face left plain between slot and jamb: the lift module's call lamp
+                               ## sits there (openworld/lift/lift.gd: 0.55 m beyond the slot's edge)
 
 
 ## Reveal i (0 = outermost) of the door arch: [half width, crown y, depth behind the front].

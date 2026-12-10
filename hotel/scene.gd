@@ -10,13 +10,13 @@ extends RefCounted
 const TITLE := "HOTEL VESPER"
 
 const REGION_DIR := "res://hotel/regions/"
-const REGIONS := ["env", "podium", "front", "block", "blade", "top"]
+const REGIONS := ["env", "podium", "front", "block", "blade", "top", "door", "nav"]
 const OPTIONAL_REGIONS := []
 
 const LOOK := "res://tower/look_params.gd"   ## the tower scene's fog-free look and red sky
 
 const ACTOR_DIR := "res://hotel/actors/"
-const ACTORS := []                           ## e.g. ["entry_people"] (the game's own rig only)
+const ACTORS := ["entry_people"]             ## the game's own rig only
 
 const CONCEPT := ""   ## no reference picture (F1/F2 compare off)
 

@@ -103,6 +103,9 @@ def views(gap, depth):
         ("up", (0.0, l2 + EYE, HALF_PODIUM + 45.0, 0, -42), "from L2 looking up the front"),
         ("roof", (-150.0, top + 120.0, 170.0, 40, 30), "the cap roof from the flying car: parapet, lantern, machine house, cooling houses"),
         ("arcade", pose_for((40, l4 + 14, -58), 20, 70), "the east wing's lit arcade at L4 (the restaurant), canopy corbel and hanger"),
+        ("door", pose_for((0, l4 + 9, -46), 0, 70), "pass 3: the rich door in the arch from the canyon at L4 + 9: drums, transom, lobby slot, lamps, lit floor"),
+        ("deck", (-20.0, l4 + 1.7, 61.0, 40, -4), "pass 3: standing on the gallery's front leg by the deck: rails, pylons, canopy soffit, the door"),
+        ("liftdoor", pose_for((-56, l4 + 5, -22), 90, 40), "pass 3: the lift's lit door at its L4 stop on the west gallery"),
         ("blocktop", (150.0, layer_y(5, gap) + 60.0, -120.0, 230, 28), "the base block's top at 340 from above the back: wing tops, lean-tos, wedge seams"),
     ]
 

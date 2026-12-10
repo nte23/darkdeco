@@ -1,4 +1,4 @@
-# HOTEL VESPER: working notes (pass 2 of 6: body, side faces and top)
+# HOTEL VESPER: working notes (pass 3 of 6: the rich door, the landing and the name)
 
 Read first: `hotel/plan.gd` (the DESIGN block and every shared dimension), the style skill
 `.agents/skills/darkdeco-style/SKILL.md`, `docs/BUILDING_GUIDE.md`. The original brief (a proposal to
@@ -215,6 +215,65 @@ the owner) is `C:/code/darkdeco/screenshots/citypass/_data/street/hotel.md`, the
 - The canopy still reads slim from the front; its lit soffit edge (pass 3) should carry it.
 - The door view is a dark court (pass 3). The low view is the untouched podium (pass 4).
 - mid_front lit share below the casino's.
+
+## Pass 3 (the rich door, the landing and the name), 2026-12-10
+### What exists now
+- `regions/door.gd` (new, in REGIONS): THE DOOR GROUP on the back plane of the innermost arch reveal
+  (`Plan.door_d()` = d -37): a stone frame 17 x 7.5 m (jambs 1.6, head 1.8, 1.4 proud), in it three
+  lit REVOLVING DRUMS (3.2 m, 4.5 m tall, half cylinders of warm glass with two dark leaf edges and
+  a dark canopy ring), dark bronze DOOR LEAVES in the two outer bays, slim bronze piers between the
+  drums, a hot TRANSOM over all. Over it the LOBBY SLOT (6 m wide, 254.7 .. 303, two stone fins, a
+  sill) up into the arch head; the GLASS COLUMN (block.gd's 8 m slot, 319 .. 412) is now lit
+  (three lights, five spandrels, brighter low, fading up) with a warm falloff on its cheeks: the axis
+  reads door, slot, column, centre channel, hole, room. Two bronze LAMP STANDARDS (7 m) at the
+  arch's jambs (x +-20.5, d -49) with small crossed halos.
+- Painted light (model B, `tower/paint.gd`; the sources once in `door.gd door_sources()`: the door,
+  the lobby slot, the canopy's soffit edge, the two lamps, the two pylon lanterns): the FLOOR of
+  deck, court and arch floor is a 1.5 m paving grid lit by them (warm wedge from the door, pools at
+  the lamps); additive spill grids on the back plane round the door, every reveal's jamb and step
+  front (below the springing, 296), the block front beside the arch, the wings' court faces and the
+  canopy's soffit.
+- `regions/front.gd`: the canopy's front now stands on two LAMP PYLONS on the deck's outer corners
+  (x +-12.2 .. +-15, d -72 .. -69.2; from the first bracket step to a lantern at L4 + 22 .. 25.4,
+  cap to L4 + 27, a halo, a lit strip on the front face); the canopy's LIT SOFFIT EDGE (a hot strip
+  under the front edge, warm under both ends, a lit lip on the fascia's foot); the small name
+  HOTEL VESPER on the fascia front. The WEST canopy corbel is pierced by the gallery's PASSAGE
+  (d -63.4 .. -58, 6 m high): pass 2's corbel stood across the gallery's route from the lift to the
+  court (a wall across a route) and now the walk runs through it. The RAILS of the L4 walk.
+- `regions/nav.gd` (new, in REGIONS): the walk colliders at L4 from the same plan functions.
+- `actors/entry_people.gd` (new, in ACTORS): four rig figures (doorman at the right leaves, a guest
+  crossing the court, two men talking on the deck beside the clear bay); their key light is turned
+  into world space after install (the open world turns the building to face north).
+- The lift's lit DOOR SURROUNDS at stop 2 (L4, west gallery) and stop 3 (the sky balcony, 628):
+  two proud jambs with a lit strip each, a hood with a lit edge over the gates (in front of the face:
+  the cab runs behind it, the slot stays open above), warm spill on the floor in front. Stop 3 was
+  pass 4's, done now because the world-east end face had lost its warm accent near the top.
+
+### THE WALK AT L4 (rails derived from the walkable boundary; `Plan.l4_floors()`, `Plan.l4_rails()`)
+- Floors: the deck (x +-15, d -72 .. -58), the court (x +-24, d -58 .. -46), the arch floor (x +-18,
+  d -46 .. -37, narrowed by the reveal steps), the gallery's front leg (x -64 .. -15, d -64 .. -58),
+  its west leg with the podium ledge up to the base block's face (x -64 .. -56, d -64 .. -16).
+- Rails (0.3 m inside the edge, 1.1 m, posts every 2.2 m, two flat rails): the deck's outer edge
+  from each pylon to the promenade opening (heavy posts at x +-7); the deck's east side from the
+  pylon, turning along the court's front edge to the east wing's corner; the deck's west side from
+  the pylon to the gallery's outer line, along the front leg (ending in the west corbel's outer post
+  on both sides of the passage), down the west leg, and across the gallery's end (d -16.3) to the
+  base block's face. Open: deck | court, deck | gallery, the court's west mouth, the lift's door,
+  the promenade opening. No free rail end except the two promenade posts.
+- Colliders (`nav.gd`): the floors; the rails (as drawn, 0.3 m thicker, 1.3 m); the wings, the block
+  front beside the arch, the base block's west face along the gallery (the lift slot is a wall to
+  the walker: the ride moves him, as the plaza's lift), the reveal steps, the door group and drums,
+  the lamps, the pylons, the promenade posts, the corbel's outer post, the lift jambs.
+
+### THE PROMENADE (unchanged): the deck's outer edge local d -72 = world d -33, walking surface y 244;
+  the opening local x -7 .. 7 = world x -232 .. -218, rails end in heavy posts (0.6 m square,
+  1.45 m) at local x +-7. The canopy's front edge is also at world d -33 (underside 260); the lamp
+  pylons stand at local x +-12.2 .. +-15 (world x -240 .. -237.2 and -212.8 .. -210), outside the
+  opening.
+
+### Letters
+- VESPER on the cap: 11 m (unchanged, the one large name). HOTEL VESPER on the canopy fascia:
+  1.5 m (Plan.SMALL_NAME_H; the street's rule <= 1.6 m). Nothing else.
 
 ## REQUESTS (shared files)
 - None in this pass.
