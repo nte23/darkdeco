@@ -425,10 +425,13 @@ static func _pool_depth(sp) -> float:
 	if not (sp is Node3D) or not is_instance_valid(sp):
 		return 0.0
 	var depth := 0.0
-	for c in (sp as Node3D).get_children():
-		if c is MeshInstance3D:
-			var bb: AABB = (c as MeshInstance3D).get_aabb()
-			depth = maxf(depth, (c as MeshInstance3D).position.z + bb.end.z)
+	var holder := sp as Node3D
+	for c in holder.find_children("*", "MeshInstance3D", true, false):
+		var mi := c as MeshInstance3D
+		# the mesh's box in the holder's frame (a builder may put its meshes under a node of its own)
+		var to_holder: Transform3D = holder.global_transform.affine_inverse() * mi.global_transform if mi.is_inside_tree() else mi.transform
+		var bb: AABB = to_holder * mi.get_aabb()
+		depth = maxf(depth, bb.end.z)
 	return depth
 
 
