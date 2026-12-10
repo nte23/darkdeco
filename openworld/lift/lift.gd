@@ -51,8 +51,28 @@ extends Node3D
 ##             the lowest and at the highest stop, as a fraction of half the frame's height (+ up):
 ##             (0.4, -0.4) shows the floor below him low on the ride and the sky above him high (a lens
 ##             shift only, verticals stay vertical)}
+##   "door_spill" float     (optional, default DOOR_SPILL 0.4) THE DOOR RULE: while the cab stands at a
+##                          stop with its doors open, the cab's light on the stone beside the slot (the
+##                          face's spill either side, the halo in the face's plane and the crossed
+##                          halo's reach out of it, the side faces' bands) is squeezed toward the jambs to this fraction of its travelling reach,
+##                          eased with the doors' open value: a door's light is strongest on the reveals
+##                          right beside it and the stone is plain again within 2 to 3 m. Travelling
+##                          (doors shut) the spill keeps its full reach and "face_gain".
 ##   "rail"    Color        (optional) the slot's faint lit rail strip (draw_slot), so the slot reads
-##                          from far as a warm line with the cab as a bead on it; null: none
+##                          from far as a warm line with the cab as a bead on it; null: none. "rail" and
+##                          "edge" are ALTERNATIVES, never both: a spec with an "edge" draws no rail
+##                          (the plaza also says "rail": null)
+##
+## HOW A LIFT IS FOUND (the session lead's ruling, 2026-12-10; it stands until the owner says otherwise):
+## every lift is found by two things: its lit doorway at each stop, and the lit cab travelling in a
+## dark slot. The thin lit shaft lines ("edge") are an OPTION, off unless a spec asks for them, and
+## belong only on a lift that stands alone on a plain face and has to be found from across a canyon:
+## today that is the plaza's public lift. They are no lit ribbon there because there is one thin
+## line per cheek, dimmer than the cab close up, beginning above the lowest door, on a dark slot,
+## with the stone beside it staying slate. A building whose front already carries rich light gets
+## none: the casino and THE COURIER (the foot kit removed its own LINE_WARM lines as "a lit ribbon",
+## foot-kit 1bd1546: that stands) and the station's lift (its portal leads).
+##
 ##   "edge"    Dictionary   (optional; absent or null: none; {} takes every default) THE FAR MARK:
 ##                          one unbroken thin lit line up the face at each of the slot's two cheeks
 ##                          (draw_slot), so from a few hundred metres the shaft itself reads as a warm
@@ -60,7 +80,10 @@ extends Node3D
 ##                          found without any letters (the casino's foot lift, foot/parts/lift.gd, has
 ##                          the same look). Painted light: each line throws a soft narrow fall onto the
 ##                          face beside it; outside the fall the stone stays slate. Keys: "w" the line's
-##                          width (m, default 0.45); "col" (default EDGE_COL); "peak" the lines' top
+##                          width (m, default 0.45); "w_top" (m, default = "w") its width where it is at
+##                          full strength: the line eases from "w" to "w_top" over the same rise as its
+##                          brightness (a wider upper part for a far read; no brighter); "col" (default
+##                          EDGE_COL); "peak" the lines' top
 ##                          brightness (0..1 of "col" over the slot's dark, default 0.7: close up, from
 ##                          the ride camera, they stay under the lit cab, so the cab is the brighter
 ##                          knot near as well as far); "clear" (m, default 2.0): the lines begin this far
@@ -110,6 +133,8 @@ extends Node3D
 ##            --lift-demo            the cab travels up and down for ever (design scene frames)
 ##            --lift-ride=<id>:<a>:<b>  (shot mode, open world) the ride from stop a to stop b, at
 ##                                   time Sim.t (tools/shot.py --time) since the key was pressed
+##            --lift-marks           print the screen pixels of points on the stone beside the
+##                                   nearest door (measuring the door rule on a frame; _print_marks)
 ## Axes: the cab's frame is (right, up, normal) = the node's local x, y, z of its holders.
 
 const Sim = preload("res://scripts/sim.gd")
@@ -149,6 +174,8 @@ const GUARD_SIDE := 0.6       ## ... and beside the slot's cheeks
 const EDGE_W := 0.45         ## the far mark's lines: default width (spec "edge")
 const EDGE_COL := Color("#e3a663")  ## ... and colour (between LIT and LIT_HOT)
 const DOOR_BAND := 3.5        ## ... dimmed from 1 m under each upper door's floor to this far over it
+const DOOR_SPILL := 0.4       ## the cab's light on the stone beside the slot, at a stop with open doors: its
+                              ## reach as a fraction of the travelling reach (spec "door_spill")
 
 var spec: Dictionary = {}
 var lift_id := ""
@@ -176,6 +203,9 @@ var _fixed := -1.0
 var _shot_ride: Array = []
 var _start_yaw = null
 var _expect := Vector3.INF
+var door_squeeze: Array = []   ## [holder, axis]: the cab's light on the stone beside the slot (the door rule)
+var _marks := false
+var _marks_last := ""
 
 
 func setup_lift(world, opts: Dictionary, p_spec: Dictionary) -> void:
@@ -198,6 +228,7 @@ func setup_lift(world, opts: Dictionary, p_spec: Dictionary) -> void:
 	for i in stops.size():
 		gates.append(_build_gate(world, i))
 	_demo = opts.has("lift-demo")
+	_marks = opts.has("lift-marks")
 	if opts.has("lift-pos"):
 		_fixed = clampf(float(opts["lift-pos"]), 0.0, 1.0)
 	if opts.has("lift-ride"):
@@ -258,9 +289,10 @@ static func draw_slot(b, p_spec: Dictionary, cheek_shade, back_col := DEEP, step
 		var c: Vector3 = m
 		c.y = float(yy[0])
 		b.quad(c - r * hw, c + r * hw, c + r * hw - n * sd, c - r * hw - n * sd, DEEP, yy[1])
-	# the rail: a faint warm strip up the back's middle, full height (the far read: a warm line)
+	# the rail: a faint warm strip up the back's middle, full height (the far read: a warm line);
+	# "rail" and "edge" are alternatives: a spec with an "edge" gets no rail
 	var rail = p_spec.get("rail", RAIL)
-	if rail != null:
+	if rail != null and not (p_spec.get("edge", null) is Dictionary):
 		var fog0: float = b.fog
 		b.fog = LIGHT_FOG
 		var k2: Vector3 = m - n * (sd - 0.03)
@@ -326,34 +358,53 @@ static func _draw_edges(b, p_spec: Dictionary, m: Vector3, n: Vector3, r: Vector
 				ys.append(sy + dy)
 	ys.append(y1)
 	ys.sort()
+	# the line's width: "w" low, easing to "w_top" as it reaches full strength (default: "w" all the way)
+	var w_top := maxf(float(e.get("w_top", w)), 0.01)
+	var plain := absf(w_top - w) < 0.001
+	var wf := func(y: float) -> float:
+		return lerpf(w, w_top, smoothstep(y_start, y_full, y))
 	for s in [-1.0, 1.0]:
 		var ea: Vector3 = m + r * (s * hw) + n * 0.02
-		var eb: Vector3 = ea + r * (s * w)
 		for i in ys.size() - 1:
 			var ya: float = ys[i]
 			var yb: float = ys[i + 1]
 			if yb - ya < 0.01:
 				continue
-			var q := [Vector3(ea.x, ya, ea.z), Vector3(eb.x, ya, eb.z), Vector3(eb.x, yb, eb.z), Vector3(ea.x, yb, ea.z)]
+			var ba: Vector3 = ea + r * (s * float(wf.call(ya)))
+			var bb: Vector3 = ea + r * (s * float(wf.call(yb)))
+			var q := [Vector3(ea.x, ya, ea.z), Vector3(ba.x, ya, ba.z), Vector3(bb.x, yb, bb.z), Vector3(ea.x, yb, ea.z)]
 			b.quad(q[0], q[1], q[2], q[3], shade, n)
 		# its fall on the face beside it: segments along the line's middle, as strong as the line
 		var wide: float = minf(fall, fw.x if s < 0.0 else fw.y)
 		if wide < 0.05 or fall_s <= 0.0:
 			continue
-		var c: Vector3 = m + r * (s * (hw + w * 0.5)) + n * 0.05
 		var srcs: Array = []
 		for i in ys.size() - 1:
 			var ya: float = ys[i]
 			var yb: float = ys[i + 1]
 			if yb - ya < 0.01:
 				continue
-			var src = Paint.segment(Vector3(c.x, ya, c.z), Vector3(c.x, yb, c.z), fall, fall_s * 2.0 * float(kf.call(ya)), Light.WARM, 1.0)
+			var ca: Vector3 = m + r * (s * (hw + float(wf.call(ya)) * 0.5)) + n * 0.05
+			var cb: Vector3 = m + r * (s * (hw + float(wf.call(yb)) * 0.5)) + n * 0.05
+			var src = Paint.segment(Vector3(ca.x, ya, ca.z), Vector3(cb.x, yb, cb.z), fall, fall_s * 2.0 * float(kf.call(ya)), Light.WARM, 1.0)
 			src.sb = fall_s * 2.0 * float(kf.call(yb))
 			srcs.append(src)
-		var o: Vector3 = m + r * (s * (hw + w))
-		o.y = y_start
-		Paint.spill(b, o, r * (s * wide), Vector3(0, y1 - y_start, 0), 4, maxi(2, int(ceil((y1 - y_start) / 2.0))), n,
-			srcs, 0.04, LIGHT_FOG)
+		if plain:
+			var o: Vector3 = m + r * (s * (hw + w))
+			o.y = y_start
+			Paint.spill(b, o, r * (s * wide), Vector3(0, y1 - y_start, 0), 4, maxi(2, int(ceil((y1 - y_start) / 2.0))), n,
+				srcs, 0.04, LIGHT_FOG)
+			continue
+		# a widening line: the fall in pieces, each starting at the line's outer edge there
+		for i in ys.size() - 1:
+			var ya: float = ys[i]
+			var yb: float = ys[i + 1]
+			if yb - ya < 0.01:
+				continue
+			var o2: Vector3 = m + r * (s * (hw + maxf(float(wf.call(ya)), float(wf.call(yb)))))
+			o2.y = ya
+			Paint.spill(b, o2, r * (s * wide), Vector3(0, yb - ya, 0), 4, maxi(1, int(ceil((yb - ya) / 2.0))), n,
+				srcs, 0.04, LIGHT_FOG)
 	b.fog = fog0
 	b.light = light0
 
@@ -386,6 +437,7 @@ func _build_carriage(world) -> void:
 	var z0 := -RECESS
 	var z1 := -RECESS - cab.z
 	var ft := FRAME_T
+	door_squeeze.clear()
 	# inside: the back wall (glowing, brighter low), the side walls, the ceiling with its lamp strip, the floor
 	var back := func(p: Vector3, _n: Vector3) -> Color:
 		return LIT_HOT.lerp(LIT.darkened(0.3), clampf(p.y / h, 0.0, 1.0))
@@ -411,8 +463,7 @@ func _build_carriage(world) -> void:
 	_box(b, -hw + ft, hw - ft, 1.04, 1.1, z0 - 0.09, z0 - 0.03, FRAME)
 	b.fog = LIGHT_FOG
 	# the light it throws: the slot's cheeks, the face either side, a faint crossed halo
-	var srcs := [Paint.point(Vector3(0, h * 0.5, z0 + 0.3), 7.0, 1.5, Light.WARM, 0.5),
-		Paint.segment(Vector3(-hw, h, z0 + 0.1), Vector3(hw, h, z0 + 0.1), 6.0, 0.8, Light.WARM, 0.5)]
+	var srcs := _cab_srcs(h, hw, z0)
 	var sw: float = (spec["slot"] as Vector2).x * 0.5
 	var sd: float = (spec["slot"] as Vector2).y
 	var below := 6.0
@@ -427,10 +478,28 @@ func _build_carriage(world) -> void:
 			Vector3(-s, 0, 0), srcs, 0.04, LIGHT_FOG, 0.3)
 		var wide: float = fw.x if s < 0.0 else fw.y
 		if wide > 0.05:
-			Paint.spill(b, Vector3(s * sw, -below, 0.0), Vector3(s * wide, 0, 0), Vector3(0, below + above, 0),
-				maxi(2, int(ceil(wide / 0.55))), 28, Vector3(0, 0, 1), srcs, 0.06, LIGHT_FOG, fg.x if s < 0.0 else fg.y)
-	b.glow(Vector3(0, h * 0.5, z0 + 0.6), 3.6, LIT, 0.5, 2.0, LIGHT_FOG, 0.8, 1.2)
+			# its own holder at the jamb: at a stop with the doors open it is squeezed toward the jamb
+			# (_update_visuals, spec "door_spill")
+			var fh := Node3D.new()
+			fh.name = "face_spill_%s" % ("l" if s < 0.0 else "r")
+			carriage.add_child(fh)
+			fh.position = Vector3(s * sw, 0.0, 0.0)
+			var bf = _builder(world, fh, "face")
+			Paint.spill(bf, Vector3(0.0, -below, 0.0), Vector3(s * wide, 0, 0), Vector3(0, below + above, 0),
+				maxi(2, int(ceil(wide / 0.55))), 28, Vector3(0, 0, 1), _cab_srcs(h, hw, z0, fh.position), 0.06, LIGHT_FOG,
+				fg.x if s < 0.0 else fg.y)
+			bf.commit()
+			door_squeeze.append([fh, Vector3(1, 0, 0)])
 	b.commit()
+	# the halo in the face's plane: its own holder, squeezed with the face's spill at an open door
+	var halo := Node3D.new()
+	halo.name = "halo"
+	carriage.add_child(halo)
+	halo.position = Vector3(0, h * 0.5, z0 + 0.6)
+	var bg = _builder(world, halo, "halo")
+	bg.glow(Vector3.ZERO, 3.6, LIT, 0.5, 2.0, LIGHT_FOG, 0.8, 1.2)
+	bg.commit()
+	door_squeeze.append([halo, Vector3(1, 0, 0)])
 	# the far halo: wide and weak, so the cab reads as more than a pip from a few hundred metres; its
 	# own holder, shown only to a far camera (close up it would be a round bloom on the wall)
 	far_halo = Node3D.new()
@@ -455,6 +524,7 @@ func _build_carriage(world) -> void:
 				fn, srcs, 0.06, LIGHT_FOG, 0.6)
 			bb.commit()
 			side_bands.append([holder, ya + BAND, float(sf.get("top", INF))])
+			door_squeeze.append([holder, Vector3(0, 0, 1)])
 	var side_halo := Node3D.new()
 	carriage.add_child(side_halo)
 	side_halo.position = Vector3(0, h * 0.5, z0 + 0.6)
@@ -462,6 +532,20 @@ func _build_carriage(world) -> void:
 	var b2 = _builder(world, side_halo, "halo")
 	b2.glow(Vector3.ZERO, 3.6, LIT, 0.3, 2.0, LIGHT_FOG, 0.55, 1.2)
 	b2.commit()
+	# its reach out of the face (its own x, turned onto the normal) is squeezed at an open door too
+	door_squeeze.append([side_halo, Vector3(1, 0, 0)])
+
+
+## The cab's light sources (its lit inside at the open front and its ceiling strip), in the cab's
+## frame moved by -off (a holder standing at off in that frame).
+static func _cab_srcs(h: float, hw: float, z0: float, off := Vector3.ZERO) -> Array:
+	return [Paint.point(Vector3(0, h * 0.5, z0 + 0.3) - off, 7.0, 1.5, Light.WARM, 0.5),
+		Paint.segment(Vector3(-hw, h, z0 + 0.1) - off, Vector3(hw, h, z0 + 0.1) - off, 6.0, 0.8, Light.WARM, 0.5)]
+
+
+## How open stop i's doors are (0 shut .. 1 open): the cab within 0.6 m of its floor.
+func door_open(i: int) -> float:
+	return 1.0 - smoothstep(0.03, 0.6, absf(cab_y - float(stops[i]["y"])))
 
 
 ## Gate leaves, slit, call lamp and doorway spill of stop i, in the stop's frame (origin: the slot's
@@ -491,7 +575,10 @@ func _build_gate(world, i: int) -> Dictionary:
 	g["slit"] = slit
 	# the call lamp: a small lit square on the face right of the door (dim: waiting; hot: called)
 	var e = spec.get("edge", null)
-	var lamp_at := Vector3(sw + (float(e.get("w", EDGE_W)) + 0.4 if e is Dictionary else 0.55), 1.45, 0.03)
+	var ew := 0.0
+	if e is Dictionary:
+		ew = maxf(float(e.get("w", EDGE_W)), float(e.get("w_top", e.get("w", EDGE_W))))
+	var lamp_at := Vector3(sw + (ew + 0.4 if e is Dictionary else 0.55), 1.45, 0.03)
 	for kind in ["dim", "hot"]:
 		var ln := Node3D.new()
 		root.add_child(ln)
@@ -1135,9 +1222,11 @@ func _update_visuals() -> void:
 		return
 	carriage.position = mouth + Vector3.UP * cab_y
 	var sw: float = (spec["slot"] as Vector2).x * 0.5
+	var open_any := 0.0
 	for i in gates.size():
 		var g: Dictionary = gates[i]
-		var open := 1.0 - smoothstep(0.03, 0.6, absf(cab_y - float(stops[i]["y"])))
+		var open := door_open(i)
+		open_any = maxf(open_any, open)
 		(g["left"] as Node3D).position.x = -sw * open
 		(g["right"] as Node3D).position.x = sw * open
 		(g["left"] as Node3D).visible = open < 0.98
@@ -1147,10 +1236,53 @@ func _update_visuals() -> void:
 		(g["hot"] as Node3D).visible = coming and open < 0.5
 		(g["dim"] as Node3D).visible = not coming and open < 0.5
 		(g["spill"] as Node3D).visible = open > 0.5
+	# THE DOOR RULE: at a stop with its doors open the cab's light on the stone beside the slot is
+	# squeezed toward the jambs (strongest on the reveals, plain stone again within 2 to 3 m);
+	# travelling it has its full reach (the slot's edges glow as the cab passes)
+	var k := lerpf(1.0, clampf(float(spec.get("door_spill", DOOR_SPILL)), 0.05, 1.0), open_any)
+	for ds: Array in door_squeeze:
+		var ax: Vector3 = ds[1]
+		(ds[0] as Node3D).scale = Vector3.ONE + ax * (k - 1.0)
 	_update_far_halo()
+	if _marks:
+		_print_marks()
 	# the side faces' spill bands: none above where that face ends
 	for sb: Array in side_bands:
 		(sb[0] as Node3D).visible = cab_y + float(sb[1]) <= float(sb[2]) + 0.05
+
+
+## --lift-marks (a measuring aid for frames): one line per frame with the screen pixel of points on
+## the stone beside the nearest stop's door: the face either side at 0 .. 4 m from the jamb and every
+## side face at 0.5 .. 4 m out, each 1.0 / 1.5 / 2.5 m over the stop's floor ("-" = behind the camera).
+func _print_marks() -> void:
+	if not is_inside_tree():
+		return
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var i := _nearest_stop(cab_y)
+	var y0 := float(stops[i]["y"])
+	var sw: float = (spec["slot"] as Vector2).x * 0.5
+	var pts: Array = []
+	for s in [-1.0, 1.0]:
+		for a in [0.0, 0.5, 1.0, 2.0, 3.0, 4.0]:
+			pts.append(["face%+d a%.1f" % [int(s), a], right * (s * (sw + a)) + nrm * 0.07])
+	for sf: Dictionary in spec.get("side_faces", []):
+		for o in [0.5, 1.0, 2.0, 3.0, 4.0]:
+			pts.append(["side%.1f o%.1f" % [float(sf["x"]), o], right * (float(sf["x"]) + 0.07 * signf(float(sf.get("facing", 1.0)))) + nrm * o])
+	var vp := get_viewport().get_visible_rect().size
+	var line := "[lift-marks] %s stop %d vp %dx%d |" % [lift_id, i, int(vp.x), int(vp.y)]
+	for p: Array in pts:
+		for dy in [1.0, 1.5, 2.5]:
+			var g := to_global(mouth + (p[1] as Vector3) + Vector3.UP * (y0 + dy))
+			if cam.is_position_behind(g):
+				line += " %s y%.1f -;" % [p[0], dy]
+			else:
+				var q := cam.unproject_position(g)
+				line += " %s y%.1f %d,%d;" % [p[0], dy, int(q.x), int(q.y)]
+	if line != _marks_last:
+		_marks_last = line
+		print(line)
 
 
 func _exit_tree() -> void:
