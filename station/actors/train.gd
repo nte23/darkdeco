@@ -19,6 +19,10 @@ extends "res://scripts/actors/train.gd"
 ##                    over the other stub, a short pause, again (period CYCLE, from Sim.t).
 ## The original's SpotLight (an engine light) is not used here: the headlight is a painted lens
 ## and halo on the nose only.
+## CAMERA BOX: one flight-layer (layer 8) box travels with the cars (the whole train, nose to
+## tail, rail top to roof), so the walking camera (speeder/camera.gd sweeps layers 8|4) stops at a
+## train's side instead of ending inside it, also while a train pulls in through the boom. It is
+## switched off while the train is off the stubs. The walker never collides with it (layer 1 nav).
 
 const S = preload("res://station/plan.gd")
 
@@ -27,6 +31,8 @@ const T_STAND := 8.0      ## s standing in the hall
 const T_OUT := 10.0       ## s pulling out (eases from a stop)
 const T_GONE := 2.0       ## s with this train off the stubs
 const CYCLE := T_IN + T_STAND + T_OUT + T_GONE
+const CAM_LAYER := 1 << 3   ## openworld/speeder/collisions.gd FLIGHT_LAYER
+const CAM_BOX := [4.7, 1.7]  ## height over the rail top, half width (the body's HW 1.6 + 0.1)
 
 var track := 0            ## index into S.TRACK_DS
 var dir := -1.0           ## -1 runs west, +1 runs east
@@ -37,6 +43,7 @@ var fixed_x := NAN
 var x_in := 0.0
 var x_stand := 0.0
 var x_out := 0.0
+var cam_box: AnimatableBody3D
 
 
 func setup(world, opts) -> void:
@@ -55,6 +62,7 @@ func setup(world, opts) -> void:
 	b.commit()
 	b = null
 	_headlight(world)
+	_camera_box()
 	# the run: the whole train on the deck from stub end to stub end, standing centred in the hall
 	x_in = -dir * (S.STUB_X - length)
 	x_out = dir * S.STUB_X
@@ -95,6 +103,23 @@ func _update() -> void:
 	body.visible = not is_nan(x)
 	if body.visible:
 		body.transform = pose_at(x)
+	if cam_box != null:
+		cam_box.collision_layer = CAM_LAYER if body.visible else 0
+
+
+func _camera_box() -> void:
+	cam_box = AnimatableBody3D.new()
+	cam_box.name = "camera_box"
+	cam_box.sync_to_physics = false
+	cam_box.collision_layer = CAM_LAYER
+	cam_box.collision_mask = 0
+	var cs := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(length + 0.4, float(CAM_BOX[0]), float(CAM_BOX[1]) * 2.0)
+	cs.shape = box
+	cam_box.add_child(cs)
+	body.add_child(cam_box)
+	cam_box.position = Vector3(-length * 0.5, float(CAM_BOX[0]) * 0.5, 0.0)
 
 
 ## A painted headlight: a small warm lens and halo on the nose, facing forward (local +X).
