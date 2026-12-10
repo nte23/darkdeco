@@ -76,7 +76,7 @@ func build(p_b) -> void:
 	var gy0 := y0 + Plan.SALON_Y0 + 2.2
 	var gy1 := y0 + Plan.SALON_Y0 + Plan.SALON_GLOW
 	var sw := Plan.SALON_W * 0.5
-	var warm := Color(Plan.LIT.r, Plan.LIT.g, Plan.LIT.b, 0.32)   ## (pass 5: 0.5 -> 0.32, the salon mostly dark)
+	var warm := Color(Plan.LIT.r, Plan.LIT.g, Plan.LIT.b, 0.24)   ## (pass 5: 0.5 -> 0.24, the salon mostly dark)
 	var clear := Color(Plan.LIT.r, Plan.LIT.g, Plan.LIT.b, 0.0)
 	b.view_origin = Vector3(0, gy0, zs + 1000.0)
 	b.overlay_poly(PackedVector3Array([Vector3(-sw, gy0, zs), Vector3(sw, gy0, zs), Vector3(sw, gy1, zs), Vector3(-sw, gy1, zs)]), [warm, warm, clear, clear], 1.0, 0.0)
@@ -103,7 +103,7 @@ func _door_frame(y0: float) -> Dictionary:
 	var back_panes := [
 		# the salon: dark glass; its glow rises from the sill and fades out by SALON_GLOW (no hard top)
 		[0.0, Plan.SALON_W, sy0, sy0 + Plan.SALON_H, {"dark": true}],
-		[0.0, Plan.SALON_W, sy0, sy0 + 2.2, {"color": Plan.LIT, "cols": 3, "rows": 1, "bar": 0.0, "intensity": 0.55, "bottom_boost": 0.3, "top_dim": 0.3, "mullion": 0.25}],
+		[0.0, Plan.SALON_W, sy0, sy0 + 2.2, {"color": Plan.LIT, "cols": 3, "rows": 1, "bar": 0.0, "intensity": 0.45, "bottom_boost": 0.3, "top_dim": 0.3, "mullion": 0.25}],
 	]
 	var h: Dictionary = {}
 	for k in range(Plan.REVEALS - 1, -1, -1):

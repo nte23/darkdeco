@@ -61,6 +61,8 @@ func build(p_b) -> void:
 		_case(s)
 		_newel(s)
 		_planter(s)
+	# (pass 5) the low kerb across the car's opening, between the newels (the walker is held by it)
+	box(-Plan.OPENING_HW, Plan.OPENING_HW, ey, ey + Plan.KERB_H, -Plan.HALF_BOX, -Plan.HALF_BOX + Plan.PARAPET_T, sh("pier"), true, false)
 	_easel()
 	_figure_shadows()
 	_lift_stop()

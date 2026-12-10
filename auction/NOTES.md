@@ -242,8 +242,46 @@ faces, 3 entrance and signs, 4 lower levels, 5 light and figures, 6 polish.
   darker bronze, may help. The ampersand glyph still reads weakly.
 - The build time grew to ~2.1 s; pass 4 should watch the stem (still the largest part).
 
+## Pass 5: the public face brought to the casino's level (2026-12-10)
+- BUILD TIME (kit.rect, same pixels: frames before / after diffed, max channel difference 0-1):
+  (1) a lit face is cut in blocks of about PIECE 8 m (breaking at the gradient stops); a block no
+  source reaches is one quad, runs of such blocks along a band merge into one quad; (2) per block
+  only the sources that reach IT shade it (tight bound: distance from the source rectangle to the
+  block centre minus its radius, exact as police/regions/foot.gd _reach); (3) a block that only the
+  faint tail (beyond CUT_A reaches) of its sources reaches is one quad; (4) a per-face colour cache
+  (b.quad shades six corners per quad; each grid point is now shaded once). 2.0-2.2 s -> about 0.73-0.76 s.
+- DOOR SCALE: unchanged since the gate fix (doorway 6 x 4.6 m, leaves DOOR_H - 0.4 = 4.2 m, rail at
+  1.0..1.22 m); the giant part is the stepped frame and the grille above.
+- THE GRILLE (row judge: "close to a small lit grid"): ONE stepped opening (GRILLE_STEPS, its head
+  steps up to the axis) with ONE warm depth at its back, brighter low, fading up; seven dark bronze
+  bars proud of a darker bronze field ("bronze_field", light gain 0.15); no transoms; a stone bead
+  round the field. Still reads as warm stepped slots between bars at 21 m (see "still weak").
+- NOT THE BOURSE / MONTFORT DOOR: the two lamp standards are gone; on their spots stand TWO DOOR
+  VITRINES (CASE_*: stone plinth, dark glass in a thin bronze frame, one object on a small bronze
+  plinth lit low and deep, a tight halo; their light falls on the paving and the pylon's side).
+- LORE at the door (letters <= 0.36 m, far under 1.2 m):
+  * THE SALE EASEL on the threshold, "TONIGHT / LOT 14 / MIDNIGHT": an auction house whose sales are
+    at midnight under the lantern, and lot 14 is the one the detective has come for (the sapphire).
+  * THE DOOR VITRINES: one jewel each on a bust, lit low in a dark case: a court jeweller shows a
+    single piece to the street, never a shop window full of stock.
+- LIGHT AT EYE HEIGHT: door, canopy, case sources unchanged in reach; the floor is warm at the
+  threshold and slate by ~10 m, the walls warm only at the jambs and leaves (numbers below).
+- FIGURES: key_dir is now turned into world space once in the tree, deferred (THE CLUB's finding,
+  club/actors/gate_people.gd _apply_keys); painted floor shadows (door.gd _figure_shadows, FIG_SHADOW 3 m).
+- THE CAR'S OPENING: a low stone kerb (KERB_H 0.35) between the newels, drawn and blocking (as THE
+  QUORUM's apron), so the landing's open edge holds the walker.
+- THE LANTERN: glass 15 -> 22 m (brief: 24); broad and blunt as before. THE LID: its step pitches up
+  in lead (LID_PITCH, 8 small hip ribs) to a low dark louvred VENTILATOR DRUM (VENT_*), flat cap;
+  top 367.3 (brief's 356 was a proposal; the owner's list asked for taller glass).
+- THE SALON: glow overlay alpha 0.5 -> 0.24, SALON_GLOW 11 -> 8 m, its lit sill strip 0.55 -> 0.45:
+  the glass above the canopy is mostly dark, the light low and deep.
+- SIDE FACE (world south, local east): two giant piers (PIER_T, as north / west) frame the lift's
+  cheeks from the sill to the cornice: a value step on what was one flat plane.
+- Walk route: routes/landing_door.txt (landing -> door -> push tests through every open edge).
+
 ## REQUESTS (shared files)
 - None in pass 2.
 - None in the gate fix round.
 - None in pass 3 (press/letters.gd has no "&": drawn locally in door.gd rather than asking for it; an "&"
   in letters.gd would be the cleaner fix if the owner of press/ wants it).
+- None in pass 5.

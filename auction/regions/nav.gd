@@ -57,6 +57,8 @@ func _terrace() -> void:
 		var xa: float = s * ow
 		var xb: float = s * (ow + Plan.NEWEL_W)
 		_box(minf(xa, xb), maxf(xa, xb), d0, d0 + Plan.NEWEL_W, Plan.NEWEL_H)
+	# (pass 5) the low kerb across the car's opening (door.gd draws it)
+	_box(-ow, ow, d0, d0 + pt, Plan.KERB_H)
 	# ---- the box's two front chamfer parapets and the two short side parapets
 	_seg(Vector2(hx, d0), Vector2(hb, d0 + Plan.CHAMF_BOX), RAIL_H, 1.2)
 	_seg(Vector2(-hb, d0 + Plan.CHAMF_BOX), Vector2(-hx, d0), RAIL_H, 1.2)

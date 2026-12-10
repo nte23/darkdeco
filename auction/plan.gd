@@ -26,8 +26,9 @@ extends RefCounted
 ##                            box, carried by giant piers to +-HALF_STEM + STEM_PIER_OUT (50) and
 ##                            four chamfer buttresses, into the haze. On top: a cornice band at L5,
 ##                            low lead roofs (ROOF_RISE 12) pitched up from the eaves to ONE broad
-##                            low octagonal GLASS PAVILION (42 m across, 15 m of tall glass) under a
-##                            flat lid overhanging 4 m (top lid_y1() = 351).
+##                            low octagonal GLASS PAVILION (42 m across, 22 m of tall glass since
+##                            pass 5) under a lid overhanging 4 m (lid_y1() = 358), pitched up to a
+##                            low dark ventilator drum (top 367.3).
 ##                            Different from: the casino (organ-pipe bundle, fan crown), THE
 ##                            COURIER (stepped slab, clock drum, mast), MERIDIAN (hip and light
 ##                            columns), VALMONT (pavilion + statue at 790), the backdrop BEACON
@@ -45,6 +46,16 @@ extends RefCounted
 ##                            4. THE SALON WINDOW: over the door, inside the door's stepped frame
 ##                               (SALON_*): DARK glass with its light low and deep inside (only the
 ##                               lowest 7 m glow), two thin bars (pass 3).
+##   PASS 5 (the public face) .. door leaves 4.2 m (rail 1.0..1.22 m) in a 6 x 4.6 m doorway under
+##                            the stepped grille: ONE warm depth (GRILLE_STEPS, brighter low) behind
+##                            GRILLE_BARS dark bronze bars proud of a darker field; THE JEWELLER'S
+##                            CASE: two door vitrines (CASE_*) on the old lamp spots, one object lit
+##                            low and deep in each; THE SALE EASEL (EASEL: TONIGHT / LOT 14 /
+##                            MIDNIGHT, letters <= 0.36 m); a low kerb across the car opening
+##                            (KERB_H); the figures' floor shadows (FIG_SHADOW) and world-space keys;
+##                            the lantern's glass LANTERN_H 22 m; the lid pitched to a louvred
+##                            VENTILATOR DRUM (VENT_*; top lid_y1() + LID_TOP_H + LID_PITCH +
+##                            VENT_H + VENT_CAP_H = 367.3); two giant piers on the east face.
 ##   human-scale places ..... * THE RICH DOOR, L4 (entry_y()), local south (world west), on the set-
 ##                              back front face (d BODY_D0): a tall narrow portal DOOR_W x DOOR_H
 ##                              with bronze doors at the back of a FRAME_W x FRAME_H stepped frame
@@ -309,7 +320,8 @@ const EASEL_W := 1.6
 const EASEL_LETTER := 0.28
 const NEWEL_W := 1.4           ## the car opening's two newels (with marker lamps)
 const NEWEL_H := 1.9
-const PLANTER := [11.0, 23.0, -55.5, -47.2]  ## x0, x1, d0, d1 (both sides): fills the deck beside the landing
+const KERB_H := 0.35           ## (pass 5) the low stone kerb between the newels: the car's way in (as THE QUORUM)
+const PLANTER := [11.0, 23.0, -54.6, -48.2]  ## x0, x1, d0, d1 (both sides): fills the deck beside the landing (pass 5: -55.5..-47.2 -> -54.6..-48.2, 2 m walk lanes past the newel and the door vitrine)
 const PLANTER_H := 1.0         ## the stone kerb; the dark clipped mass above it ...
 const HEDGE_H := 2.1           ## ... to this height
 
