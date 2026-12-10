@@ -236,6 +236,10 @@ static func lift_spec() -> Dictionary:
 		# the tower's south face either side of the slot (x LIFT[0] .. LIFT[1]); west of x W_ARM[1]
 		# below the deck the arm's mass hides that spill
 		"face_w": Vector2(ROUTE_X - sw - float(LIFT[0]), float(LIFT[1]) - (ROUTE_X + sw)),
+		# east of the slot no face stands at right angles to catch the cab's light (west: the arm's east
+		# face below): the tower's own face there takes a stronger spill, so the slot's edge glows on
+		# both sides as the cab passes
+		"face_gain": Vector2(0.8, 1.7),
 		# the west arm's east face beside the slot (x W_ARM[1], looking east), up to the deck's edge
 		"side_faces": [{"x": float(W_ARM[1]) - ROUTE_X, "facing": 1.0, "reach": 8.0, "top": deck_y()}],
 		# the far mark: the module's lit lines at the cheeks with their narrow fall (defaults)

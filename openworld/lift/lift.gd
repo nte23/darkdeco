@@ -22,6 +22,10 @@ extends Node3D
 ##   "face_top" float       (optional) where the face round the slot ends (no spill above it)
 ##   "face_w"  Vector2      (optional) metres of face left and right of the slot that take the cab's
 ##                          spill (default 7.5 each; clamp it where the face ends, or the spill hangs in air)
+##   "face_gain" Vector2    (optional) the strength of that spill left and right (default 0.8 each): the
+##                          face takes the cab's light at a grazing angle, so a side with no face at
+##                          right angles beside it (no "side_faces") may want more to glow as the cab
+##                          passes
 ##   "side_faces" Array     (optional) faces at right angles to the slot's face that stand beside it
 ##                          and take the cab's light: {"x": the plane's offset along "right" from the
 ##                          slot's centre, "facing": +1 / -1 (its normal along "right"), "reach": m out
@@ -375,13 +379,14 @@ func _build_carriage(world) -> void:
 	if spec.has("face_top"):
 		above = clampf(float(spec["face_top"]) - top_stop - 0.1, 1.0, above)
 	var fw: Vector2 = spec.get("face_w", Vector2(7.5, 7.5))
+	var fg: Vector2 = spec.get("face_gain", Vector2(0.8, 0.8))
 	for s in [-1.0, 1.0]:
 		Paint.spill(b, Vector3(s * sw, -below, -sd), Vector3(0, 0, sd), Vector3(0, below + above, 0), 4, 24,
 			Vector3(-s, 0, 0), srcs, 0.04, LIGHT_FOG, 0.3)
 		var wide: float = fw.x if s < 0.0 else fw.y
 		if wide > 0.05:
 			Paint.spill(b, Vector3(s * sw, -below, 0.0), Vector3(s * wide, 0, 0), Vector3(0, below + above, 0),
-				maxi(2, int(ceil(wide / 0.55))), 28, Vector3(0, 0, 1), srcs, 0.06, LIGHT_FOG, 0.8)
+				maxi(2, int(ceil(wide / 0.55))), 28, Vector3(0, 0, 1), srcs, 0.06, LIGHT_FOG, fg.x if s < 0.0 else fg.y)
 	b.glow(Vector3(0, h * 0.5, z0 + 0.6), 3.6, LIT, 0.5, 2.0, LIGHT_FOG, 0.8, 1.2)
 	b.commit()
 	# the far halo: wide and weak, so the cab reads as more than a pip from a few hundred metres; its
