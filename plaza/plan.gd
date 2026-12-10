@@ -247,6 +247,10 @@ static func lift_spec() -> Dictionary:
 		"edge": {"w": 0.55, "peak": 0.75},
 		# rail and edge are alternatives (the rail strip showed as a brown band out of the L2 door's head)
 		"rail": null,
+		# the tower's flight copy has a hole where the slot is cut (the ride check found the mouth open
+		# on the flight layer at both stops and mid-shaft): the module's box over the mouth keeps the
+		# walking camera's boom and the speeder out of it, off during rides
+		"camera_stop": true,
 		"cab": Vector3(CAB[0], CAB[1], CAB[2]),
 		"speed": 10.0,
 		"ramp": 6.0,
