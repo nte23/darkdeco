@@ -1,20 +1,25 @@
 extends SceneTree
-## Ride test of the plaza lift (openworld/lift/lift.gd, actor plaza/actors/lift.gd) in the open world.
+## Ride test of a lift (openworld/lift/lift.gd) in the open world; default the plaza's (actor
+## plaza/actors/lift.gd). Another lift: --lift-building=<the hand-built lot's node name> and
+## --lift-id=<the spec's id>; the test rides between the spec's first and second stop.
 ## Windows: python tools/hidden_run.py --timeout 500 -- GODOT --path . --script res://openworld/lift/ride_check.gd -- --scene=openworld --no-hud --buildings-watch=0 --dropin-actors=0
 ## Walker at the L2 door, key, ride up; he stands on the L4 floor and walks; ride down, the camera is
 ## back on its boom; a call from the other stop; the ride dropped by an R reset; a live rebuild of
 ## the plaza mid-ride (no stale HUD prompt after it); a call made while the empty cab runs to the
 ## other stop; he faces the stop's look after arriving; the ride camera's path is clear of
-## colliders at ten heights. Prints PASS / FAIL lines and a total.
+## colliders (the camera rig's own sphere sweep, at 11 heights and every 0.5 m over the last 6 m at
+## each stop); every stop's mouth is closed to walking; the walk in and out keeps the walking pace.
+## Prints PASS / FAIL lines and a total.
 
 const Sim = preload("res://scripts/sim.gd")
-const PPlan = preload("res://plaza/plan.gd")
 const DT := 1.0 / 60.0
 const WALK_DISTANCE := 5.5
 var main: Node
 var vehicle: CharacterBody3D
 var walker: CharacterBody3D
-var plaza: Node3D
+var plaza: Node3D               ## the building that carries the lift
+var building_name := "plaza"
+var lift_id := "plaza"
 var camera: Camera3D
 var failures: PackedStringArray = []
 var checks := 0
@@ -38,10 +43,37 @@ func tick(frames: int) -> void:
 
 
 func lift() -> Node:
-	return plaza.content.get_node_or_null("lift") if is_instance_valid(plaza.content) else null
+	if not is_instance_valid(plaza) or not is_instance_valid(plaza.content):
+		return null
+	return _find_lift(plaza.content)
+
+
+func _find_lift(n: Node) -> Node:
+	if "lift_id" in n and String(n.get("lift_id")) == lift_id and n.has_method("camera_pose"):
+		return n
+	for c in n.get_children():
+		var f := _find_lift(c)
+		if f != null:
+			return f
+	return null
+
+
+func _find_rig(n: Node) -> Node:
+	if n.has_method("_clear_camera"):
+		return n
+	for c in n.get_children():
+		var f := _find_rig(c)
+		if f != null:
+			return f
+	return null
 
 
 func run() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--lift-building="):
+			building_name = a.split("=", true, 1)[1]
+		elif a.begins_with("--lift-id="):
+			lift_id = a.split("=", true, 1)[1]
 	Engine.physics_ticks_per_second = 240
 	Engine.time_scale = 4.0
 	Engine.max_physics_steps_per_frame = 64
@@ -54,9 +86,9 @@ func run() -> void:
 	await process_frame
 	vehicle = get_first_node_in_group("speeder_vehicle")
 	var city := get_first_node_in_group("openworld_city")
-	plaza = city._handbuilt.get_node_or_null("plaza") if city != null else null
+	plaza = city._handbuilt.get_node_or_null(building_name) if city != null else null
 	if vehicle == null or plaza == null or lift() == null:
-		push_error("speeder, plaza or its lift missing")
+		push_error("speeder, building '%s' or its lift '%s' missing" % [building_name, lift_id])
 		quit(1)
 		return
 	vehicle.set_physics_process(false)
@@ -66,8 +98,9 @@ func run() -> void:
 	await physics_frame
 	walker._active = true
 	var L: Node = lift()
-	var y2 := PPlan.plaza_y()
-	var y4 := PPlan.deck_y()
+	# the stops' floors (global y): the first stop and the second (the plaza: L2 and L4)
+	var y2: float = L.to_global(Vector3(0, float(L.stops[0]["y"]), 0)).y
+	var y4: float = L.to_global(Vector3(0, float(L.stops[1]["y"]), 0)).y
 
 	# ---- 1. up: at the L2 door, the key, the ride
 	await _put(L, 0)
@@ -196,19 +229,65 @@ func run() -> void:
 		await _ride(L)
 		check(absf(walker.global_position.y - y4) < 0.2, "that ride ends on L4")
 
-	# ---- 7. the ride camera's path is clear of colliders (spec sanity, before the camera's own sweep)
+	# ---- 7. the ride camera's path, through the camera rig's own sweep (a 0.30 m sphere): 11 heights
+	# over the shaft and every 0.5 m over the last 6 m at each stop (a low parapet by a door)
+	var rig: Node = _find_rig(main)
+	check(rig != null, "the camera rig is found (its _clear_camera)")
+	if rig != null:
+		var lo_l: float = float(L.stops[0]["y"])
+		var hi_l: float = float(L.stops[0]["y"])
+		for st in L.stops:
+			lo_l = minf(lo_l, float(st["y"]))
+			hi_l = maxf(hi_l, float(st["y"]))
+		var heights: Array = []
+		for k in 11:
+			heights.append(lerpf(lo_l, hi_l, k / 10.0))
+		for st in L.stops:
+			var sy := float(st["y"])
+			for k in 13:
+				var dy := 0.5 * k
+				if sy - dy >= lo_l - 0.01:
+					heights.append(sy - dy)
+				if k > 0 and sy + dy <= hi_l + 0.01:
+					heights.append(sy + dy)
+		var blocked := 0
+		var worst := INF
+		for yl in heights:
+			var pts: Array = L.shot_points(yl, yl)
+			var want: float = (pts[2] as Vector3).distance_to(pts[0])
+			var got: Vector3 = rig._clear_camera(pts[2], pts[0])
+			var gd: float = (pts[2] as Vector3).distance_to(got)
+			worst = minf(worst, gd - want)
+			if gd < want - 0.5:
+				blocked += 1
+				print("  camera pulled in at y %.2f (local): %.2f of %.2f m from the sweep's start" % [yl, gd, want])
+		# the control: the old sweep start (1.2 m out) at the top stop (it collapsed on the plaza's parapet)
+		var top_pts: Array = L.shot_points(hi_l, hi_l)
+		var old_start: Vector3 = L.to_global(L.mouth + L.nrm * 1.2 + Vector3.UP * (hi_l + 1.45))
+		print("  control: a sweep from 1.2 m out at the top stop keeps %.2f of %.2f m" % [old_start.distance_to(rig._clear_camera(old_start, top_pts[0])), old_start.distance_to(top_pts[0])])
+		check(blocked == 0, "the ride camera keeps its distance at %d heights (%d pulled in, worst %.2f m)" % [heights.size(), blocked, worst])
+
+	# ---- 8. every stop's mouth is closed to walking (the lift's own blocker), the walk keeps its pace
 	var space := walker.get_world_3d().direct_space_state
-	var blocked := 0
-	for k in 11:
-		var yy := lerpf(y2, y4, k / 10.0)
-		var pts: Array = L.shot_points(yy - L.global_position.y, yy - L.global_position.y)
-		var q := PhysicsRayQueryParameters3D.create(pts[2], pts[0], 0xFFFFFFFF)
-		q.exclude = [walker.get_rid(), vehicle.get_rid()]
-		var hit := space.intersect_ray(q)
-		if not hit.is_empty():
-			blocked += 1
-			print("  camera path blocked at y %.1f by %s at %s" % [yy, hit.collider, hit.position])
-	check(blocked == 0, "the ride camera sees the cab from outside at 11 heights (%d blocked)" % blocked)
+	var open_mouths := 0
+	for i in L.stops.size():
+		var sy := float(L.stops[i]["y"])
+		var a: Vector3 = L.to_global(Vector3(float(L.mouth.x), sy, float(L.mouth.z)) + L.nrm * 1.0 + Vector3.UP * 1.0)
+		var bq: Vector3 = L.to_global(L.cab_spot(sy) + Vector3.UP * 1.0)
+		var q := PhysicsRayQueryParameters3D.create(a, bq, 1)
+		q.exclude = [walker.get_rid()]
+		if space.intersect_ray(q).is_empty():
+			open_mouths += 1
+	check(open_mouths == 0, "every stop's mouth is closed on the walk layer (%d open)" % open_mouths)
+	var here: int = maxi(int(L.cab_stop), 0)
+	await _put(L, here)
+	check(L.use() and not L.ride.is_empty(), "a ride starts from stop %d for the pace check" % here)
+	var r: Dictionary = L.ride.duplicate()
+	var pace_in: float = float(r["len_in"]) / float(r["t_in"])
+	var pace_out: float = float(r["len_out"]) / (float(r["t_out"]) - float(r["t3"]))
+	check(pace_in <= 1.26 and pace_out <= 1.26, "the walk in and out keep the walking pace (%.2f / %.2f m/s over %.2f / %.2f m)" % [pace_in, pace_out, float(r["len_in"]), float(r["len_out"])])
+	if not L.ride.is_empty():
+		await _ride(L)
 
 	print("LIFT CHECKS ", checks, " / FAILURES ", failures.size())
 	for f in failures:

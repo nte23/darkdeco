@@ -40,10 +40,20 @@ extends Node3D
 ##             the following stop)}
 ##   "camera"  {"out": m from the face, "side": m to the right, "rise": m above the rider's eye,
 ##             "lag": s the camera trails the cab, "out_top" / "side_top": (optional) the same at the
-##             highest stop (the shot widens as he rises); the shot is swept clear of colliders from
-##             the slot's mouth (the camera's own sweep)}
+##             highest stop (the shot widens as he rises); "clear_from": (optional, default 1.2) m out
+##             from the face where the camera's own collision sweep starts: put it past every stop's
+##             own floor edge and railing, or a low parapet in front of a door collapses the shot onto
+##             the cab; "frame": (optional Vector2, default (0, 0)) where the cab sits in the frame at
+##             the lowest and at the highest stop, as a fraction of half the frame's height (+ up):
+##             (0.4, -0.4) shows the floor below him low on the ride and the sky above him high (a lens
+##             shift only, verticals stay vertical)}
 ##   "rail"    Color        (optional) the slot's faint lit rail strip (draw_slot), so the slot reads
 ##                          from far as a warm line with the cab as a bead on it; null: none
+##
+## THE NAV CONTRACT: the lift itself closes each stop's mouth to walking (a thin collider on the
+## walk layer across the slot's mouth at every stop, door high; the walker never crosses it on foot:
+## the ride poses him directly). The building's nav still has to give every stop a floor out to the
+## "stand" and "arrive" spots and must not leave a hole beside the slot's cheeks.
 ##
 ## ON FOOT (the open world's speeder rig, openworld/speeder/vehicle.gd): standing in a stop's zone the
 ## HUD prompt offers the lift (vehicle meta META_PROMPT, read by speeder/camera.gd), on the same key
@@ -105,6 +115,8 @@ const BLEND_OUT := 1.0        ## s before arrival it starts back to the boom
 const META_RIDE := "lift_ride"
 const META_PROMPT := "lift_prompt"
 const META_OWNER := "lift_prompt_owner"
+const WALK_LAYER := 1         ## the walk navigation's layer (openworld/speeder/collisions.gd)
+const FAR_HALO_FROM := 60.0   ## the wide far halo shows only to a camera further than this (m)
 
 var spec: Dictionary = {}
 var lift_id := ""
@@ -119,6 +131,7 @@ var cam_cfg: Dictionary = {}
 var carriage: Node3D
 var gates: Array = []          ## per stop {"left", "right", "slit", "dim", "hot", "spill"}
 var side_bands: Array = []     ## [node, band top above the cab floor, the face's top y]
+var far_halo: Node3D
 var cab_y := 0.0
 var cab_stop := 0              ## the stop the cab stands at (-1: between stops)
 var trip: Dictionary = {}      ## an empty trip: {"from", "to", "t", "speed"}
@@ -148,6 +161,7 @@ func setup_lift(world, opts: Dictionary, p_spec: Dictionary) -> void:
 	cab_stop = clampi(int(spec.get("home", 0)), 0, stops.size() - 1)
 	cab_y = float(stops[cab_stop]["y"])
 	process_priority = 50
+	_check_fit()
 	_build_carriage(world)
 	for i in stops.size():
 		gates.append(_build_gate(world, i))
@@ -161,6 +175,24 @@ func setup_lift(world, opts: Dictionary, p_spec: Dictionary) -> void:
 	_update_visuals()
 	print("[lift] %s: %d stops (y %s), cab %s, %.1f m/s" % [lift_id, stops.size(),
 		str(stops.map(func(s): return float(s["y"]))), str(cab), vmax])
+
+
+## Warn when the spec's cab does not fit its slot (it would stand through the face or the soffit).
+func _check_fit() -> void:
+	var slot: Vector2 = spec["slot"]
+	if cab.x > slot.x - 2.0 * FRAME_T + 0.001:
+		push_warning("[lift] %s: the cab (%.2f m wide) does not fit the slot (%.2f m; at most %.2f)" % [lift_id, cab.x, slot.x, slot.x - 2.0 * FRAME_T])
+	if cab.z + RECESS + 0.12 > slot.y + 0.001:
+		push_warning("[lift] %s: the cab (%.2f m deep) does not fit the slot (%.2f m; at most %.2f)" % [lift_id, cab.z, slot.y, slot.y - RECESS - 0.12])
+	var hi := -INF
+	var lo := INF
+	for st in stops:
+		hi = maxf(hi, float(st["y"]))
+		lo = minf(lo, float(st["y"]))
+	if hi + cab.y + HEADER > float(spec["top"]) + 0.001:
+		push_warning("[lift] %s: at the top stop the cab's header (y %.2f) stands above the slot's head (y %.2f)" % [lift_id, hi + cab.y + HEADER, float(spec["top"])])
+	if lo - SILL < float(spec["bottom"]) - 0.001:
+		push_warning("[lift] %s: at the lowest stop the cab's sill (y %.2f) stands below the slot's foot (y %.2f)" % [lift_id, lo - SILL, float(spec["bottom"])])
 
 
 # =====================================================================================
@@ -277,9 +309,15 @@ func _build_carriage(world) -> void:
 			Paint.spill(b, Vector3(s * sw, -below, 0.0), Vector3(s * wide, 0, 0), Vector3(0, below + above, 0),
 				maxi(2, int(ceil(wide / 0.55))), 28, Vector3(0, 0, 1), srcs, 0.06, LIGHT_FOG, 0.8)
 	b.glow(Vector3(0, h * 0.5, z0 + 0.6), 3.6, LIT, 0.5, 2.0, LIGHT_FOG, 0.8, 1.2)
-	# the far halo: wide and weak, so the cab reads as more than a pip from a few hundred metres
-	b.glow(Vector3(0, h * 0.5, z0 + 0.8), 7.0, LIT, 0.16, 2.0, LIGHT_FOG, 0.9, 1.3)
 	b.commit()
+	# the far halo: wide and weak, so the cab reads as more than a pip from a few hundred metres; its
+	# own holder, shown only to a far camera (close up it would be a round bloom on the wall)
+	far_halo = Node3D.new()
+	far_halo.name = "far_halo"
+	carriage.add_child(far_halo)
+	var bh = _builder(world, far_halo, "far_halo")
+	bh.glow(Vector3(0, h * 0.5, z0 + 0.8), 7.0, LIT, 0.16, 2.0, LIGHT_FOG, 0.9, 1.3)
+	bh.commit()
 	# the faces beside the slot at right angles to it: their spill in BAND m bands, cut as the cab rises
 	for sf: Dictionary in spec.get("side_faces", []):
 		var fx := float(sf["x"])
@@ -352,6 +390,19 @@ func _build_gate(world, i: int) -> Dictionary:
 			Paint.point(Vector3(0, 2.6, minf(3.0, ap.z * 0.5)), 8.0, 0.35, Light.WARM, 0.5)], 0.0, LIGHT_FOG)
 	bf.commit()
 	g["spill"] = sp
+	# the walk blocker across the mouth (never crossed on foot; the ride poses him directly)
+	var body := StaticBody3D.new()
+	body.name = "mouth_block"
+	body.collision_layer = WALK_LAYER
+	body.collision_mask = 0
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(sw * 2.0, dh, 0.1)
+	shape.shape = box
+	shape.position = Vector3(0, dh * 0.5, -0.075)
+	body.add_child(shape)
+	root.add_child(body)
+	g["block"] = body
 	return g
 
 
@@ -477,7 +528,7 @@ static func _path_at(path: Array, dist: float) -> Array:
 # the ride
 # =====================================================================================
 
-func _start_ride(from: int, to: int, p0_local: Vector3, start_yaw: float) -> void:
+func _start_ride(from: int, to: int, p0_local: Vector3) -> void:
 	var ya := float(stops[from]["y"])
 	var yb := float(stops[to]["y"])
 	var p0 := Vector3(p0_local.x, ya, p0_local.z)
@@ -488,14 +539,15 @@ func _start_ride(from: int, to: int, p0_local: Vector3, start_yaw: float) -> voi
 	var path_out := [cab_spot(yb), _axis_point(to), arrive]
 	var len_in := _path_len(path_in)
 	var len_out := _path_len(path_out)
-	var t_in := clampf(len_in / WALK_SPEED, 0.6, 5.0)
+	# at the walking pace (the pose is set for it); the caps only guard a spec's far-off spot
+	var t_in := clampf(len_in / WALK_SPEED, 0.6, 12.0)
 	var t1 := t_in + TURN_S + PAUSE_S
 	var t2 := t1 + travel_time(absf(yb - ya))
 	var t3 := t2 + PAUSE_S
-	var t_out := clampf(len_out / WALK_SPEED, 0.6, 5.0)
+	var t_out := clampf(len_out / WALK_SPEED, 0.6, 12.0)
 	var walk_dir: Vector3 = _path_at(path_out, len_out)[1]
 	var turn := TURN_S if absf(angle_difference(_yaw_of(walk_dir), _yaw_of(_look(to)))) > 0.17 else 0.0
-	ride = {"from": from, "to": to, "tau": 0.0, "p0": p0, "yaw0": start_yaw, "active": walker._active,
+	ride = {"from": from, "to": to, "tau": 0.0, "p0": p0, "active": walker._active,
 		"path_in": path_in, "len_in": len_in, "path_out": path_out, "len_out": len_out,
 		"t_in": t_in, "t1": t1, "t2": t2, "t3": t3, "t_out": t3 + t_out, "t4": t3 + t_out + turn}
 	_start_yaw = null
@@ -652,7 +704,7 @@ func shot_points(y_cam_floor: float, y_aim_floor: float) -> Array:
 	var pc := mouth + nrm * out + right * side
 	pc.y = y_cam_floor + 1.6 + float(cam_cfg.get("rise", 0.8))
 	var aim_l := cab_spot(y_aim_floor) + Vector3.UP * 1.45
-	var start := mouth + nrm * 1.2 + Vector3.UP * (y_aim_floor + 1.45)
+	var start := mouth + nrm * float(cam_cfg.get("clear_from", 1.2)) + Vector3.UP * (y_aim_floor + 1.45)
 	return [to_global(pc), to_global(aim_l), to_global(start)]
 
 
@@ -673,6 +725,7 @@ func camera_pose(boom_pos: Vector3, boom_basis: Basis, boom_aim: Vector3, clear 
 	var aim_g: Vector3 = pts[1]
 	if clear is Callable and (clear as Callable).is_valid():
 		cam_g = (clear as Callable).call(pts[2], cam_g)
+	aim_g += Vector3.UP * _frame_shift(_ride_cab_y(tau), cam_g, aim_g)
 	# the view turns toward the blended aim from the blended position (the cab stays in frame
 	# through the blend); the boom's own offset from its aim line fades out with w
 	var pos := boom_pos.lerp(cam_g, w)
@@ -682,6 +735,37 @@ func camera_pose(boom_pos: Vector3, boom_basis: Basis, boom_aim: Vector3, clear 
 	var dir := aim - pos
 	var yaw := atan2(-dir.x, -dir.z) + off * (1.0 - w) if Vector2(dir.x, dir.z).length() > 0.1 else boom_basis.get_euler().y
 	return [pos, Basis(Vector3.UP, yaw), aim]
+
+
+## How far the shot's aim (the frame's centre, after the lens shift) sits ABOVE the cab's aim point so
+## the cab stands at the spec's "frame" place: 0 centred, + the cab high in the frame.
+func _frame_shift(y_cab: float, cam_g: Vector3, aim_g: Vector3) -> float:
+	var fr: Vector2 = cam_cfg.get("frame", Vector2.ZERO)
+	if fr == Vector2.ZERO:
+		return 0.0
+	var y_lo := INF
+	var y_hi := -INF
+	for st in stops:
+		y_lo = minf(y_lo, float(st["y"]))
+		y_hi = maxf(y_hi, float(st["y"]))
+	var f := clampf((y_cab - y_lo) / maxf(y_hi - y_lo, 0.01), 0.0, 1.0)
+	var place := lerpf(fr.x, fr.y, f)
+	var fov := 70.0
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	if cam != null:
+		fov = cam.fov
+	var depth := Vector2(aim_g.x - cam_g.x, aim_g.z - cam_g.z).length()
+	return -place * depth * tan(deg_to_rad(fov) * 0.5)
+
+
+## The wide far halo only for a far camera.
+func _update_far_halo() -> void:
+	if not is_instance_valid(far_halo) or not is_inside_tree():
+		return
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	far_halo.visible = cam.global_position.distance_to(far_halo.global_position) > FAR_HALO_FROM
 
 
 # =====================================================================================
@@ -703,7 +787,7 @@ func _process(delta: float) -> void:
 		_step_ride(delta)
 	elif not _shot_ride.is_empty() and is_instance_valid(walker) and vehicle.is_walking():
 		var from: int = _shot_ride[0]
-		_start_ride(from, int(_shot_ride[1]), _stand(from), _yaw_of(-nrm))
+		_start_ride(from, int(_shot_ride[1]), _stand(from))
 		_step_ride(0.0)
 	else:
 		_step_cab(delta)
@@ -791,6 +875,9 @@ func _dispatch(i: int) -> void:
 func zone_of_walker() -> int:
 	if not is_instance_valid(walker) or not is_instance_valid(vehicle) or not vehicle.is_walking() or not vehicle.pilot.active:
 		return -1
+	# another lift carries him: not ours to offer or start
+	if vehicle.has_meta(META_RIDE) and vehicle.get_meta(META_RIDE) != self:
+		return -1
 	var p := to_local(walker.global_position)
 	for i in stops.size():
 		var st: Dictionary = stops[i]
@@ -814,7 +901,7 @@ func _offer() -> void:
 	var to := next_stop(i)
 	if called == i:
 		if cab_stop == i and trip.is_empty():
-			_start_ride(i, to, to_local(walker.global_position), _walker_cam_yaw())
+			_start_ride(i, to, to_local(walker.global_position))
 			return
 		if trip.is_empty() and _fixed < 0.0 and not _demo:
 			_dispatch(i)
@@ -826,11 +913,6 @@ func _offer() -> void:
 		_set_prompt("F · Aufzug rufen")
 
 
-func _walker_cam_yaw() -> float:
-	var cam := get_viewport().get_camera_3d()
-	return cam.global_rotation.y if cam != null else 0.0
-
-
 ## The key: ride from here, or call the cab here.
 func use() -> bool:
 	_find_vehicle()
@@ -840,7 +922,7 @@ func use() -> bool:
 	if i < 0 or _speeder_first():
 		return false
 	if cab_stop == i and trip.is_empty():
-		_start_ride(i, next_stop(i), to_local(walker.global_position), _walker_cam_yaw())
+		_start_ride(i, next_stop(i), to_local(walker.global_position))
 		return true
 	called = i
 	if trip.is_empty():
@@ -862,10 +944,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.physical_keycode != KEY_F or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		return
-	if not ride.is_empty():
+	if not ride.is_empty() or use():
 		get_viewport().set_input_as_handled()
-		return
-	use()
 
 
 func _set_prompt(text: String) -> void:
@@ -900,6 +980,7 @@ func _update_visuals() -> void:
 		(g["hot"] as Node3D).visible = coming and open < 0.5
 		(g["dim"] as Node3D).visible = not coming and open < 0.5
 		(g["spill"] as Node3D).visible = open > 0.5
+	_update_far_halo()
 	# the side faces' spill bands: none above where that face ends
 	for sb: Array in side_bands:
 		(sb[0] as Node3D).visible = cab_y + float(sb[1]) <= float(sb[2]) + 0.05
