@@ -26,7 +26,7 @@ const SHOW_FLOOR := Color("#ff00ff66")
 const SHOW_WALL := Color("#00ffff55")
 
 var b
-var Y := 244.0
+var Y := 0.0      ## the walk level: set from Plan.entry_y() in _l4() (no plain heights)
 var _shown: Array = []
 
 

@@ -312,7 +312,7 @@ const KIOSK_S := Vector3(2.6, 2.6, 3.4)       ## ... its size
 ## the doorman knows who went up that night), and a POLICE trestle beside the way to the lift (the
 ## lift the murderer took; the police are in the house tonight). Letters at most 0.4 m.
 const LECTERN := Vector2(-7.4, -36.2)         ## x, d (in the hole, west of the door, by the doorman)
-const BARRIER := Vector2(30.0, -43.1)         ## x, d (against the block front, west of the lift passage)
+const BARRIER := Vector2(27.6, -43.1)         ## x, d (against the block front, west of the lift passage; pass-5 gate fix: 30 -> 27.6, clear of the east canopy column's line from the cross street)
 const CAR := Vector3(-36.0, -50.0, 74.0)      ## the parked car: x, d, yaw deg (nose from north toward east; crooked)
 const DOOR_BACK_FRAME := Vector2(1.2, 1.2)    ## the door's bronze surround: jamb width, head height
 const GLASS_COL := Vector3(2.4, 22.0, 56.0)   ## the stair hall's glass over the door: TWO tall strips this wide, y0, y1 above L4 ...
@@ -480,17 +480,35 @@ static func lift_spec() -> Dictionary:
 
 
 ## The unlit stone's height gradient: [y, extra brightness] stops (Light.stone).
+## Pass-5 gate fix: a steeper ramp over the tower (L5 .. L8) so the foot reads darker and the head
+## fog-lighter in the city (the city's fog had flattened the old ramp: top = bottom in the frames).
 static func stone_lift() -> Array:
-	return [[ground_y(), -0.35], [layer_y(L1), 0.0], [layer_y(L4), 0.25], [layer_y(L6), 0.55], [top_y(), 0.8]]
+	return [[ground_y(), -0.35], [layer_y(L1), -0.15], [layer_y(L4), -0.1], [layer_y(L5), -0.1],
+		[layer_y(L6), 0.2], [layer_y(L7), 0.55], [layer_y(L8), 1.0], [top_y(), 1.15]]
+
+
+## How far a face turned away from the street (south) steps toward DEEP: east (the sky side of the
+## canyon) a little, west more, north most. Pass-5 gate fix: the value step between planes that face
+## different ways (the casino's and THE COURIER's faces step clearly; ours were one slate).
+const TURN_DARK := {"east": 0.16, "west": 0.24, "north": 0.3}
 
 
 ## The unlit stone at p with outward normal n: the height gradient, a step toward the city's teal
-## with height, a small lift on faces turned to the sky side. Faces looking up or down: DEEP.
+## with height, a small lift on faces turned to the sky side, a step darker on faces turned away
+## from the front. Faces looking up or down: DEEP.
 static func stone_col(base: Color, p: Vector3, n: Vector3) -> Color:
 	if absf(n.y) > 0.5:
 		return DEEP
 	var k := clampf((p.y - layer_y(L1)) / (top_y() - layer_y(L1)), 0.0, 1.0)
-	return Light.stone(base.lerp(TEAL, 0.05 + 0.10 * k), n, p.y, stone_lift(), 1.0)
+	var c := Light.stone(base.lerp(TEAL, 0.05 + 0.10 * k), n, p.y, stone_lift(), 1.0)
+	var t := 0.0
+	if n.z < -0.5:
+		t = TURN_DARK["north"]
+	elif n.x > 0.5:
+		t = TURN_DARK["east"]
+	elif n.x < -0.5:
+		t = TURN_DARK["west"]
+	return c.lerp(DEEP, t) if t > 0.0 else c
 
 
 static func wall_base(n: Vector3) -> Color:

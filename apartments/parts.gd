@@ -11,9 +11,9 @@ const Kit = preload("res://openworld/gen/kit.gd")
 const Light = preload("res://tower/light.gd")
 const Paint = preload("res://tower/paint.gd")
 
-const EDGE_W := 0.9
+const EDGE_W := 1.3            ## pass-5 gate fix: wider and lighter, so the outer corners read in the fog (was 0.9 / 0.42)
 const EDGE_O := 0.08
-const EDGE_MIX := 0.42
+const EDGE_MIX := 0.52
 
 var b
 var cuts: Array = []
@@ -23,6 +23,9 @@ var src_garden: Array = []
 var src_terrace: Array = []
 var src_soffit: Array = []
 var src_lamps: Array = []      ## the terrace's lamp pair and the canopy's two lit strips (tower/paint.gd sources)
+var src_portal: Array = []     ## the doorway's light on the portal stone (spill grids in front.gd)
+var src_portal_soft: Array = [] ## the same, weaker, on the bronze round the leaves
+var src_pool: Array = []       ## the floor pools under the canopy and the wall lanterns (terrace_col only)
 
 
 func _init(p_b) -> void:
@@ -59,9 +62,31 @@ func _setup() -> void:
 	# pass 5: the two bronze WALL LANTERNS on the portal's jambs (Plan.LAMPS, LAMP_H: the lantern's middle)
 	for lp in Plan.LAMPS:
 		src_lamps.append(Paint.point(Vector3(lp.x, l4 + Plan.LAMP_H, -lp.y), 7.0, 0.75, Plan.LIT))
-	# the canopy's eight lit coffers over the way to the door (front.gd _coffers)
+	# the canopy's lit coffers over the way to the door (front.gd _coffers): the soffit's own glow
 	var cy := l4 + Plan.CANOPY_Y - 0.3
-	src_lamps.append(Paint.segment(Vector3(-6.0, cy, -(Plan.block_front() - 5.0)), Vector3(6.0, cy, -(Plan.block_front() - 5.0)), 7.0, 0.35, Plan.LIT))
+	src_lamps.append(Paint.segment(Vector3(-14.0, cy, -(Plan.block_front() - 5.0)), Vector3(14.0, cy, -(Plan.block_front() - 5.0)), 8.0, 0.35, Plan.LIT))
+	# pass-5 gate fix: the PORTAL's light on the stone round the leaves: two short vertical sources
+	# just in front of the jambs (hot at the jamb, slate by ~5 m); front.gd lays it on the hole's
+	# back wall and reveals as spill grids, the bronze takes a softer copy
+	var back := Plan.block_front() + Plan.DOOR_HOLE_D
+	src_portal = []
+	src_portal_soft = []
+	for sx in [-1.0, 1.0]:
+		var a := Vector3(sx * 3.4, l4 + 0.4, -(back - 1.5))
+		var e := Vector3(sx * 3.4, l4 + Plan.DOOR_LEAF_H, -(back - 1.5))
+		src_portal.append(Paint.segment(a, e, 8.0, 1.5, Plan.LIT))
+		src_portal_soft.append(Paint.segment(a, e, 6.0, 0.35, Plan.LIT))
+	# pass-5 gate fix: painted FLOOR POOLS (terrace_col only): under the canopy's lit coffers (strongest
+	# on the axis, dimming outward, slate by the columns and the canopy's outer edge) and a small pool
+	# under each wall lantern. The sources sit low on purpose, so each pool really ends.
+	src_pool = []
+	var pd := -(Plan.block_front() - 4.5)
+	for sx in [-1.0, 1.0]:
+		var sg := Paint.segment(Vector3(0, l4 + 2.6, pd), Vector3(sx * 13.0, l4 + 2.6, pd), 9.0, 1.1, Plan.LIT)
+		sg.sb = 0.3
+		src_pool.append(sg)
+	for lp in Plan.LAMPS:
+		src_pool.append(Paint.point(Vector3(lp.x, l4 + 1.7, -(lp.y - 1.0)), 5.0, 1.6, Plan.LIT))
 	src_garden = [Light.area(Vector3(0, l8 + 0.4, 22.0), Vector3(0, 1, 0),
 		Vector3(19, 0, 0), Vector3(0, 0, 16), 0.5, 14.0)]
 	src_soffit = [Light.area(Vector3(0, l8 + 1.0, 22.0), Vector3(0, 1, 0),
@@ -114,14 +139,18 @@ func slate_col(p: Vector3, n: Vector3) -> Color:
 func oriel_col(p: Vector3, n: Vector3) -> Color:
 	if absf(n.y) > 0.5:
 		return Plan.DEEP
+	# pass-5 gate fix: a clear value step between the planes: fronts lightest, cants a middle step,
+	# straight sides dark (Plan.stone_col already darkens faces turned east, west and north)
 	var c: Color
 	if n.z > 0.95:
-		c = Plan.stone_col(Plan.PIER, p, n)
+		c = Plan.stone_col(Plan.PIER, p, n).lerp(Plan.EDGE, 0.08)
 	elif absf(n.x) > 0.95:
-		c = Plan.stone_col(Plan.WALL_X, p, n).lerp(Plan.DEEP, 0.25)
+		c = Plan.stone_col(Plan.WALL_X, p, n).lerp(Plan.DEEP, 0.35)
 	else:
-		c = Plan.stone_col(Plan.PIER, p, n).lerp(Plan.DEEP, 0.12)
-	return Light.lit(c, p, n, src_garden)
+		c = Plan.stone_col(Plan.PIER, p, n).lerp(Plan.DEEP, 0.2)
+	# the straight sides of the belvedere's posts take the garden's light weakly (from the east they
+	# read as a dull warm block in the open side bay)
+	return Light.lit(c, p, n, src_garden, 0.3 if absf(n.x) > 0.95 else 1.0)
 
 
 ## Crown faces: stone, lit from below by the garden.
@@ -143,7 +172,14 @@ func core_col(p: Vector3, n: Vector3) -> Color:
 
 
 func terrace_col(p: Vector3, n: Vector3) -> Color:
-	return Paint.shade(Light.lit(Plan.DEEP, p, n, src_terrace, 0.8), 1.0, src_lamps, p, n)
+	return Paint.shade(Light.lit(Plan.DEEP, p, n, src_terrace, 0.8), 1.0, src_lamps + src_pool, p, n)
+
+
+## The threshold step (pass-5 gate fix: it read as a cool lighter slab): warm-dark in the door's
+## falloff, a shade over the floor's value.
+func step_col(p: Vector3, n: Vector3) -> Color:
+	# its front faces the street (away from the door): the floor's own value there, a shade darker
+	return terrace_col(p, Vector3.UP).lerp(Plan.DEEP, 0.0 if n.y > 0.5 else 0.5)
 
 
 ## Stone on the terrace (parapet, planters, plinths): the plan's stone lit by the terrace's light.
@@ -156,7 +192,7 @@ func terrace_stone(p: Vector3, n: Vector3) -> Color:
 ## sheen, warm only where the light falls on it.
 func bronze_col(p: Vector3, n: Vector3) -> Color:
 	var c := Plan.DEEP.lerp(Plan.EDGE, 0.12) if absf(n.y) < 0.5 else Plan.DEEP
-	return Paint.shade(Light.lit(c, p, n, src_terrace, 1.0), 1.0, src_lamps, p, n)
+	return Paint.shade(Light.lit(c, p, n, src_terrace, 1.0), 1.0, src_lamps + src_portal_soft, p, n)
 
 
 func glass_col(p: Vector3, _n: Vector3) -> Color:
@@ -402,6 +438,21 @@ func glass(face: int, t0: float, t1: float, o: float, y0: float, y1: float) -> v
 
 func glass_s(x0: float, x1: float, y0: float, y1: float, d: float) -> void:
 	glass(1, x0, x1, -d, y0, y1)
+
+
+## Pass-5 gate fix: the old "dim warm" panes read as brown boards. DARK GLASS with glazing bars that
+## read: the dark glass value and `rows` - 1 transoms plus one mullion in a lighter bronze, 2 cm proud.
+func dark_glass(face: int, t0: float, t1: float, o: float, y0: float, y1: float, rows := 3) -> void:
+	glass(face, t0, t1, o, y0, y1)
+	var bar := Plan.DEEP.lerp(Plan.EDGE, 0.26)
+	var n := face_n(face)
+	var ob := o + 0.02
+	var bw := clampf((t1 - t0) * 0.06, 0.08, 0.16)
+	var tm := (t0 + t1) * 0.5
+	b.quad(w3(face, tm - bw, ob, y0), w3(face, tm + bw, ob, y0), w3(face, tm + bw, ob, y1), w3(face, tm - bw, ob, y1), bar, n)
+	for i in range(1, rows):
+		var y := lerpf(y0, y1, float(i) / float(rows))
+		b.quad(w3(face, t0, ob, y - bw), w3(face, t1, ob, y - bw), w3(face, t1, ob, y + bw), w3(face, t0, ob, y + bw), bar, n)
 
 
 ## A LIT pane on a face (o = the glass plane), with a few bars, brighter at the bottom, and its

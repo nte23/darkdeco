@@ -50,6 +50,7 @@ func build(p_b) -> void:
 	_parapets()
 	_gallery_rail()
 	_spills()
+	_portal_spill()
 	_shadows()
 
 
@@ -119,17 +120,48 @@ func _door() -> void:
 	var inner := Plan.DOOR_FRAME.x * 0.5 - Plan.DOOR_REVEAL_STEP * Plan.DOOR_REVEALS
 	for sx in [-1.0, 1.0]:
 		var xm2: float = sx * (dw + jw + inner) * 0.5
-		k.lit_quad_s(xm2 - 0.8, xm2 + 0.8, l4 + 0.6, yb, back - 0.04, Plan.LIT.lerp(Plan.DEEP, 0.3), 0.2)
+		# pass-5 gate fix: glass in the doorway's falloff (warm at the edge near the leaves, dark
+		# glass at the outer edge) with glazing bars, not a flat brown board
+		var xi: float = xm2 - sx * 0.8
+		var xo: float = xm2 + sx * 0.8
+		var sl := Callable(self, "side_light_col").bind(xi, xo, l4 + 0.6, yb)
+		b.quad(Vector3(xm2 - 0.8, l4 + 0.6, -(back - 0.04)), Vector3(xm2 + 0.8, l4 + 0.6, -(back - 0.04)),
+			Vector3(xm2 + 0.8, yb, -(back - 0.04)), Vector3(xm2 - 0.8, yb, -(back - 0.04)), sl, Kit.N_SOUTH)
+		_side_light_bars(xm2, l4 + 0.6, yb, back - 0.08)
 		k.box(xm2 - 1.0, xm2 + 1.0, yb, yb + 0.4, back - 0.3, back, br, true, true)
-	# the threshold step
-	k.box(-dw - jw - 0.6, dw + jw + 0.6, l4, l4 + 0.3, back - 2.2, back - 0.6, Callable(k, "terrace_stone"), true, false)
+	# the threshold step: built in eight pieces along x so the door's falloff shows on its front
+	# (pass-5 gate fix: one piece read as a cool lighter slab)
+	var sx0 := -dw - jw - 0.6
+	var sx1 := dw + jw + 0.6
+	var stc := Callable(k, "step_col")
+	for i in 8:
+		var xa := lerpf(sx0, sx1, float(i) / 8.0)
+		var xb := lerpf(sx0, sx1, float(i + 1) / 8.0)
+		k.box(xa, xb, l4, l4 + 0.3, back - 2.2, back - 0.6, stc, true, false, stc)
 	# THE GLASS COLUMN over the door (the stair hall): two tall dim strips, a few transoms, a
 	# bronze sill band under them
 	var gc := Plan.GLASS_COL
 	for sx in [-1.0, 1.0]:
 		var xm: float = sx * Plan.GLASS_COL_X
-		k.lit_pane(1, xm - gc.x * 0.5, xm + gc.x * 0.5, -(back - 0.05), l4 + gc.y, l4 + gc.z, Plan.LIT.lerp(Plan.DEEP, 0.45), 0.16, 6, 1.0)   # pass 5: a low warm depth, never a rival to 14B
+		k.dark_glass(1, xm - gc.x * 0.5, xm + gc.x * 0.5, -(back - 0.05), l4 + gc.y, l4 + gc.z, 6)   # pass-5 gate fix: dark glass with its transoms (was a brown "warm depth")
 	k.box(-Plan.GLASS_COL_X - gc.x * 0.5 - 0.6, Plan.GLASS_COL_X + gc.x * 0.5 + 0.6, l4 + gc.y - 0.9, l4 + gc.y, back - 0.5, back, br, true, true)
+
+
+func side_light_col(p: Vector3, _n: Vector3, xi: float, xo: float, y0: float, y1: float) -> Color:
+	var t := clampf((p.x - xi) / (xo - xi), 0.0, 1.0)
+	var v := clampf((p.y - y0) / maxf(y1 - y0, 0.01), 0.0, 1.0)
+	var warm := Plan.LIT.lerp(Plan.DEEP, 0.35 + 0.2 * v)
+	return warm.lerp(Plan.GLASS_DARK, smoothstep(0.0, 1.0, t))
+
+
+## The side light's glazing bars: a mullion and two transoms, bronze.
+func _side_light_bars(xm: float, y0: float, y1: float, d: float) -> void:
+	var bar := Plan.DEEP.lerp(Plan.EDGE, 0.2)
+	var z := -d
+	b.quad(Vector3(xm - 0.07, y0, z), Vector3(xm + 0.07, y0, z), Vector3(xm + 0.07, y1, z), Vector3(xm - 0.07, y1, z), bar, Kit.N_SOUTH)
+	for f in [0.36, 0.7]:
+		var y := lerpf(y0, y1, f)
+		b.quad(Vector3(xm - 0.8, y - 0.07, z), Vector3(xm + 0.8, y - 0.07, z), Vector3(xm + 0.8, y + 0.07, z), Vector3(xm - 0.8, y + 0.07, z), bar, Kit.N_SOUTH)
 
 
 ## The bronze FAN in the portal over the leaves (x0..x1, y0..y1, on the plane d): a dark bronze
@@ -200,8 +232,11 @@ func _fan(x0: float, x1: float, y0: float, y1: float, d: float) -> void:
 func _coffers(x0: float, x1: float, d0: float, d1: float, y: float) -> void:
 	b.quad(Vector3(x0, y - 0.02, -d0), Vector3(x1, y - 0.02, -d0), Vector3(x1, y - 0.02, -d1),
 		Vector3(x0, y - 0.02, -d1), Callable(self, "soffit_col"), Kit.N_DOWN)
-	var nx := 8
-	var nd := 2
+	# pass-5 gate fix: a finer grid (12 x 3, cells 4 x 3.3 m), EVERY cell a light, in a falloff from
+	# the door's axis: hot on the axis, dimming outward, the outermost cells only a dark-warm glass;
+	# the floor pool under them is Parts.src_pool (terrace_col)
+	var nx := 12
+	var nd := 3
 	var br := Callable(k, "bronze_col")
 	for i in range(1, nx):
 		var x := lerpf(x0, x1, float(i) / nx)
@@ -209,13 +244,18 @@ func _coffers(x0: float, x1: float, d0: float, d1: float, y: float) -> void:
 	for j in range(1, nd):
 		var d := lerpf(d0, d1, float(j) / nd)
 		k.box(x0 + 0.3, x1 - 0.3, y - 0.45, y - 0.02, d - 0.14, d + 0.14, br, false, true)
+	var hot := Plan.LIT.lerp(Plan.LIT_HOT, 0.3)
+	var hw := (x1 - x0) * 0.5
 	for i in nx:
 		for j in nd:
 			var xm := lerpf(x0, x1, (float(i) + 0.5) / nx)
 			var dm := lerpf(d0, d1, (float(j) + 0.5) / nd)
-			if absf(xm) < 6.5:
-				b.quad(Vector3(xm - 1.4, y - 0.06, -(dm - 0.9)), Vector3(xm + 1.4, y - 0.06, -(dm - 0.9)),
-					Vector3(xm + 1.4, y - 0.06, -(dm + 0.9)), Vector3(xm - 1.4, y - 0.06, -(dm + 0.9)), Plan.LIT.lerp(Plan.LIT_HOT, 0.25), Kit.N_DOWN)
+			var f := pow(clampf(1.0 - absf(xm) / hw, 0.0, 1.0), 1.4)
+			var col := Plan.DEEP.lerp(Plan.LIT, 0.1).lerp(hot, clampf(0.12 + 0.95 * f, 0.0, 1.0))
+			var cx := (x1 - x0) / nx * 0.5 - 0.55
+			var cz := (d1 - d0) / nd * 0.5 - 0.5
+			b.quad(Vector3(xm - cx, y - 0.06, -(dm - cz)), Vector3(xm + cx, y - 0.06, -(dm - cz)),
+				Vector3(xm + cx, y - 0.06, -(dm + cz)), Vector3(xm - cx, y - 0.06, -(dm + cz)), col, Kit.N_DOWN)
 
 
 func soffit_col(p: Vector3, n: Vector3) -> Color:
@@ -315,6 +355,12 @@ func _lore() -> void:
 		k.box(xl - 0.07, xl + 0.07, l4, l4 + 1.0, bd + 0.2, bd + 0.35, dark, true, false)
 	k.box(bx - 1.3, bx + 1.3, l4 + 0.7, l4 + 1.15, bd - 0.06, bd + 0.06, dark)
 	Letters.emit(b, "POLICE", Vector3(bx, l4 + 0.73, -(bd - 0.07)), Vector3(0, 0, 1), 0.4, Plan.LIT.lerp(Plan.DEEP, 0.35), {"depth": 0.02})
+	# pass-5 gate fix: a small dim warm lamp on the trestle's top bar (a police post by the passage,
+	# it reads from across the street): a hood, a lit box, a small halo
+	var ly := l4 + 1.15
+	k.box(bx + 0.75, bx + 1.05, ly, ly + 0.34, bd - 0.15, bd + 0.15, Callable(k, "_grad").bind(ly, ly + 0.34, Plan.LIT_HOT, Plan.LIT), true, false)
+	k.box(bx + 0.7, bx + 1.1, ly + 0.34, ly + 0.42, bd - 0.2, bd + 0.2, dark)
+	k.halo(Vector3(bx + 0.9, ly + 0.2, -(bd - 0.4)), 0.9, Plan.LIT, 0.16)
 
 
 ## The landing: the pad's marks, the doorman's box, the parked car, the planters and their trees.
@@ -404,6 +450,40 @@ func _gallery_rail() -> void:
 func rail_col(p: Vector3, n: Vector3) -> Color:
 	var c := Plan.DEEP.lerp(Plan.EDGE, 0.18) if absf(n.y) < 0.5 else Plan.DEEP
 	return c
+
+
+## Pass-5 gate fix: the doorway's light on the PORTAL STONE (Parts.src_portal, two short sources just
+## in front of the leaves' jambs): additive spill grids on the hole's back wall either side of the
+## bronze surround and on the three nested reveals' fronts and inner sides, so the stone is hot at
+## the jamb and slate again within ~5 m. Only where the light reaches (the grids stop at ~16 m up).
+func _portal_spill() -> void:
+	var l4 := Plan.entry_y()
+	var bf := Plan.block_front()
+	var back := bf + Plan.DOOR_HOLE_D
+	var hx := Plan.DOOR_FRAME.x * 0.5
+	var st := Plan.DOOR_REVEAL_STEP
+	var src: Array = k.src_portal
+	var jx := Plan.DOOR.x * 0.5 + Plan.DOOR_BACK_FRAME.x
+	var inner := hx - st * Plan.DOOR_REVEALS
+	var hh := 16.0
+	for sx in [-1.0, 1.0]:
+		# the back wall between the surround and the innermost reveal
+		var xa: float = minf(sx * jx, sx * inner)
+		b.view_origin = Vector3(sx * 6.0, l4 + 6.0, 1000.0)
+		Paint.spill(b, Vector3(xa, l4, -back), Vector3(absf(inner - jx), 0, 0), Vector3(0, hh, 0), 8, 10, Vector3(0, 0, 1), src, 0.07)
+		for i in Plan.DOOR_REVEALS:
+			var o := hx - st * i
+			var ii := o - st
+			var d0 := bf + 2.0 * (i + 1)
+			var d_vis := minf(d0 + 2.0, back) if i < Plan.DOOR_REVEALS - 1 else back
+			# the reveal's front (south) face, x ii..o
+			var xr: float = minf(sx * ii, sx * o)
+			b.view_origin = Vector3(sx * (ii + o) * 0.5, l4 + 6.0, 1000.0)
+			Paint.spill(b, Vector3(xr, l4, -d0), Vector3(st, 0, 0), Vector3(0, hh, 0), 3, 10, Vector3(0, 0, 1), src, 0.05)
+			# its inner side (facing the axis), from its front back to where the next reveal covers it
+			var nn := Vector3(-sx, 0, 0)
+			b.view_origin = Vector3(0, l4 + 6.0, -(d0 - 20.0))
+			Paint.spill(b, Vector3(sx * ii, l4, -d0), Vector3(0, 0, -(d_vis - d0)), Vector3(0, hh, 0), 3, 10, nn, src, 0.05)
 
 
 ## Painted light on the block's front round the door and the lamps (model B spill, no subdivision).

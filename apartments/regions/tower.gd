@@ -90,20 +90,15 @@ func _oriels() -> void:
 			var ya: float = sg[0]
 			var yb: float = sg[1]
 			if i * 2 == Plan.ORIEL_N - 1 and ya < l6:
-				# the stair column: the centre oriel's glass lit DIM over the door (L5 + 14 .. L5 + 50,
-				# pass 3 tunes it with the door); it must stay well under the one window
-				var s0 := Plan.layer_y(Plan.L5) + 14.0
-				var s1 := Plan.layer_y(Plan.L5) + 50.0
-				k.glass(1, x - gw, x + gw, o, ya, s0)
-				k.lit_pane(1, x - gw, x + gw, o, s0, s1, Plan.LIT.lerp(Plan.DEEP, 0.55), 0.16, 3, 0.5)   # pass 5: a low warm depth (14B is THE light)
-				k.glass(1, x - gw, x + gw, o, s1, yb)
+				# the stair column over the door: DARK glass with its transoms (pass-5 gate fix: the
+				# "low warm depth" read as a brown board; 14B is the tower's only light)
+				k.dark_glass(1, x - gw, x + gw, o, ya, yb, 4)
 			else:
 				k.glass(1, x - gw, x + gw, o, ya, yb)
 		_slits(x, g0, g1)
-	# two dim panes (a late lamp behind a curtain), far from the one window
+		_arrises(x)
+	# (pass-5 gate fix: the two dim panes in oriels 0 and 4 are gone; they read as rust patches)
 	var pw := Plan.MURDER_PANE.x * 0.5
-	k.lit_pane(1, Plan.oriel_x(0) - pw, Plan.oriel_x(0) + pw, o + 0.01, l6 + 22.0, l6 + 30.0, Plan.LIT.lerp(Plan.DEEP, 0.5), 0.22, 1, 0.5)
-	k.lit_pane(1, Plan.oriel_x(4) - pw, Plan.oriel_x(4) + pw, o + 0.01, l5_y() + 46.0, l5_y() + 53.0, Plan.LIT.lerp(Plan.DEEP, 0.5), 0.2, 1, 0.5)
 	# THE ONE WINDOW: flat 14B, oriel 3, hot, its shade drawn a quarter down
 	var mx := Plan.oriel_x(Plan.MURDER_ORIEL)
 	var my := Plan.murder_y()
@@ -148,6 +143,18 @@ func _cant_slit(x: float, y0: float, y1: float) -> void:
 
 static func l5_y() -> float:
 	return Plan.layer_y(Plan.L5)
+
+
+## Pass-5 gate fix: a lighter EDGE strip down the two outer arrises of the oriel at x (where its
+## front meets its cants), the oriel's full height: the oriels read as lit-edged verticals in the
+## fog, as the casino's fluted piers do. Only on the oriels; the stone between stays calm.
+func _arrises(x: float) -> void:
+	var o := -(Plan.TOWER_FRONT - Plan.ORIEL_OUT) + 0.03
+	var hf := Plan.ORIEL_FACE_W * 0.5
+	var w := 0.55
+	var ed := Callable(k, "edge_col")
+	for s in [[x - hf, x - hf + w], [x + hf - w, x + hf]]:
+		k.face_quad(1, s[0], s[1], o, Plan.oriel_y0(), Plan.layer_y(Plan.L8), ed)
 
 
 ## A narrow dark slit on each cant face of the oriel at x.
@@ -209,13 +216,21 @@ func _east() -> void:
 	var pts := PackedVector2Array([Vector2(h - 0.5, a), Vector2(h + o - 2.0, a), Vector2(h + o, a + 1.6),
 		Vector2(h + o, e - 1.6), Vector2(h + o - 2.0, e), Vector2(h - 0.5, e)])
 	var ya := Plan.attic_top() - 2.0
-	k.prism(pts, ya, l8, Callable(k, "pier_col"), true, true)
+	# pass-5 gate fix: the east face's ONE big form: the east oriel a step LIGHTER than the face
+	# behind it, with a lit edge down both of its front arrises
+	k.prism(pts, ya, l8, Callable(self, "east_oriel_col"), true, true)
 	k.edges(h, h + o, a, a + 1.6, ya, l8, 1.0, -1.0)
+	k.edges(h, h + o, e - 1.6, e, ya, l8, 1.0, 1.0)
 	var dc := (a + e) * 0.5
 	var my := Plan.murder_y()
 	k.glass(2, dc - RUN_W * 0.5, dc + RUN_W * 0.5, h + o + 0.03, y0, my - 3.0)
 	k.lit_pane(2, dc - RUN_W * 0.5, dc + RUN_W * 0.5, h + o + 0.03, my - 1.0, my + 11.0, Plan.LIT, 0.7, 2, 1.0)
 	k.glass(2, dc - RUN_W * 0.5, dc + RUN_W * 0.5, h + o + 0.03, my + 13.0, y1)
+
+
+func east_oriel_col(p: Vector3, n: Vector3) -> Color:
+	var c: Color = k.pier_col(p, n)
+	return c if absf(n.y) > 0.5 else c.lerp(Plan.EDGE, 0.22)
 
 
 ## North: a tall run either side of the light well, one stretch dim.

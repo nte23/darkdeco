@@ -66,7 +66,7 @@ func _doorway(g: Dictionary) -> void:
 	# pass 5: the glass dimmer (it read as a plain lit square), a lit TRANSOM over it, the jambs and
 	# the head in the lighter edge stone so the frame reads against the dark court
 	var ed := Callable(k, "edge_col")
-	k.lit_pane(2, d0, d1, x + 0.03, gy, gy + 3.6, Plan.LIT.lerp(Plan.DEEP, 0.3), 0.14, 2, 0.8)
+	k.dark_glass(2, d0, d1, x + 0.03, gy, gy + 3.6, 2)   # pass-5 gate fix: dark glass with bars under the lit transom (was a flat brown)
 	k.box(x, x + 0.25, gy + 3.6, gy + 3.85, d0, d1, br, true, true)
 	k.lit_quad_e(x + 0.03, d0, d1, gy + 3.85, gy + 4.6, Plan.LIT_HOT, 0.75)
 	k.box(x, x + 0.6, gy, gy + 5.4, d0 - 0.7, d0, ed, true, false)
