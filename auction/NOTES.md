@@ -259,7 +259,7 @@ faces, 3 entrance and signs, 4 lower levels, 5 light and figures, 6 polish.
 - NOT THE BOURSE / MONTFORT DOOR: the two lamp standards are gone; on their spots stand TWO DOOR
   VITRINES (CASE_*: stone plinth, dark glass in a thin bronze frame, one object on a small bronze
   plinth lit low and deep, a tight halo; their light falls on the paving and the pylon's side).
-- LORE at the door (letters <= 0.36 m, far under 1.2 m):
+- LORE at the door (letters <= 0.39 m: LOT 14; far under 1.2 m):
   * THE SALE EASEL on the threshold, "TONIGHT / LOT 14 / MIDNIGHT": an auction house whose sales are
     at midnight under the lantern, and lot 14 is the one the detective has come for (the sapphire).
   * THE DOOR VITRINES: one jewel each on a bust, lit low in a dark case: a court jeweller shows a
@@ -277,7 +277,32 @@ faces, 3 entrance and signs, 4 lower levels, 5 light and figures, 6 polish.
   the glass above the canopy is mostly dark, the light low and deep.
 - SIDE FACE (world south, local east): two giant piers (PIER_T, as north / west) frame the lift's
   cheeks from the sill to the cornice: a value step on what was one flat plane.
-- Walk route: routes/landing_door.txt (landing -> door -> push tests through every open edge).
+- Walk route: routes/landing_door.txt (landing -> door -> both side terraces by the parapet lane and
+  the inner lanes): WALK PASS, 28 waypoints, 0 falls. Push tests (each must end "stuck" = held):
+  push_canyon, push_chamfer, push_side (bridge socket), push_kerb, push_chamfer_n: all held, on_floor,
+  no fall. The lift's L4 door is an interior stop (pass 1): not reachable from the terrace (pass 4).
+  PLANTER d -55.5..-47.2 -> -54.6..-48.2: the lanes past the newel and past the door vitrine were
+  ~1 m and the walker stuck there.
+
+## Pass 5 numbers
+- City frames f5_* (screenshots/auction_work/city/), 0 ERROR lines in all 8 logs. Build in the open
+  world: 761, 802, 694, 740, 733, 726, 728, 1245 ms (last under machine load): median 734 ms (was
+  2005-2230). Speed-up frames diffed before/after: max channel difference 0-1.
+- Design views p5: 20 views, 0 log errors/warnings, inside check 0 magenta (the kerb and planter
+  change landed during that run: later views include them, the first ones may not).
+- Lit share: mid_front 3.52 % (8999 px), front_full 0.89 % (casino 2.70 / 1.26; pass 3: 2.65 / 0.66):
+  the 22 m lantern is the rise.
+- Door: leaves 4.2 m in code; in the city door frame the open leaf measures ~4.1 m against a 1.8 m
+  figure (97 px). Letters: ESTREL 2.2 m (door plate, front), "& CIE" 1.0 m, easel "LOT 14" 0.39 m,
+  "TONIGHT" / "MIDNIGHT" 0.28 m (threshold). No other letters.
+- Light samples, door at eye height (f5_door; 20 / 30 m wall from f5_door2, floor 20 / 30 m is behind
+  the camera / beyond the terrace): wall 2 m #1e1f1a (jamb/leaf #4d3928), 6 m #111a20, 12 m #213035,
+  20 m #223239, 30 m #22323a; floor 2 m #6d4c2e, 6 m #3c2c21, 12 m #0f161b, 15 m #0e161a. Casino
+  tower_door.png (positions by eye): wall #a0704a, #976b48, #72543e, #775842, #725641; floor #7e5738,
+  #7c5637, #6c4c34, #5f4531, #584130 (its own door frame is warm edge to edge).
+- Still weak: lit share 0.8 points over the casino at mid_front; the grille reads as warm stepped slots
+  between bars at 21 m; the side / canyon poses are grazing (the new east piers hardly show); easel
+  letters crude at 21 m; the walls beyond the light are near-black slate (#111a20) at eye height.
 
 ## REQUESTS (shared files)
 - None in pass 2.

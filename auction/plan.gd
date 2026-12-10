@@ -51,7 +51,7 @@ extends RefCounted
 ##                            GRILLE_BARS dark bronze bars proud of a darker field; THE JEWELLER'S
 ##                            CASE: two door vitrines (CASE_*) on the old lamp spots, one object lit
 ##                            low and deep in each; THE SALE EASEL (EASEL: TONIGHT / LOT 14 /
-##                            MIDNIGHT, letters <= 0.36 m); a low kerb across the car opening
+##                            MIDNIGHT, letters <= 0.39 m); a low kerb across the car opening
 ##                            (KERB_H); the figures' floor shadows (FIG_SHADOW) and world-space keys;
 ##                            the lantern's glass LANTERN_H 22 m; the lid pitched to a louvred
 ##                            VENTILATOR DRUM (VENT_*; top lid_y1() + LID_TOP_H + LID_PITCH +
