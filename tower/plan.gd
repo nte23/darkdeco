@@ -220,6 +220,21 @@ const FOOT_LIFT_BACK := 55.0
 const FOOT_LIFT_FRONT := 62.8       ## the housing stands 2.8 m out of the face (x 60)
 const FOOT_LIFT_SLOT := Vector2(3.8, 2.6)
 const FOOT_LIFT_LEDGE_T := [37.5, 51.2]   ## its L1 / L4 ledges along t (inside the arcade bay at L1)
+const FOOT_FRAME_W := 22.0          ## the stepped reveal round the lift housing (t 35 .. 57)
+## THE L4 GALLERY from the lift's ledge (x 62.5 .. 66.6, d -51.2 .. -37.5) north to the doorstep stub
+## (x 60 .. 66, d -8 .. 8; its south parapet at d -8 .. -7.3): wide where the face is plain, narrow
+## (x 62.6 ..) past the south lantern pylon (ENTRY_PYLON_D, front x ENTRY_PYLON_X)
+const FOOT_GALLERY := [[60.2, 66.0, -37.5, -28.0], [62.6, 66.0, -28.0, -21.0], [60.2, 66.0, -21.0, -8.0]]
+const FOOT_GALLERY_SOLID := [[59.6, 60.2, -37.5, -28.0], [60.2, 62.6, -28.0, -21.0], [59.6, 60.2, -21.0, -8.0],
+	[60.2, 66.0, -8.0, -7.3]]       ## the face, the pylon, the stub's parapet: no rail, blocked
+const FOOT_GALLERY_BRACKETS := [[60.2, 66.0, -36.0, -34.8, "x0"], [60.2, 66.0, -31.0, -29.8, "x0"],
+	[60.2, 66.0, -19.0, -17.8, "x0"], [60.2, 66.0, -13.0, -11.8, "x0"]]
+const FOOT_GALLERY_LAMP := [65.5, -24.5]   ## (x, d) a lamp post by the outer rail, mid gallery
+
+
+## The east face pipe at t 35 (shaft.gd PIPES, east [35, 120]) as a keep-out of the foot (t, y, w, h).
+static func foot_pipe_keepout() -> Rect2:
+	return Rect2(35.0 - 2.6, 50.0, 5.2, 120.0 + 9.0 - 50.0)
 
 
 static func foot_lift_y0() -> float:

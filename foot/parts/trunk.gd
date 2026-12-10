@@ -4,9 +4,10 @@ extends RefCounted
 ## KIT_BRIEF rule 4: giant forms into the haze, as MASS (deep reveals, proud piers, a battered base),
 ## two or three tiers at most; no rows of small hoods, no thin outline rims, no dot rows.
 ##
-## Types (part dict "kind": the alias or "trunk/<type>"; "tiers" and "dock" have no alias in the core
-## yet: write "trunk/tiers", "trunk/dock"; numbers in the face frame: t along, o out, y world height).
-## Every key has a default; the defaults are the values after "=".
+## Types (part dict "kind": the alias or "trunk/<type>"; "tiers" and "dock" are aliases too since fix
+## round 1; numbers in the face frame: t along, o out, y world height).
+## Every key has a default (the values after "="), EXCEPT the required ones the core checks
+## (foot/foot.gd REQUIRED: piers {t}, recess {piers}, band {y}, slits {t}, door {t}, dock {t}).
 ## Example (a 100 m face with pier lines every 24 m, the dock over the middle bay):
 ##   {"side": "south", "o": 50.0, "t0": -50.0, "t1": 50.0, "parts": [
 ##       {"kind": "trunk/tiers", "piers": [-36.0, -12.0, 12.0, 36.0], "ext1": 17.5},

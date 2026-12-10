@@ -150,6 +150,17 @@ const FOOT_GALLERY_OUT := 5.0     ## the gallery's depth out of the body's face 
 const FOOT_GALLERY := [[-36.5, -15.0, -53.0, -48.0], [-36.5, -31.5, -60.2, -53.0]]
 const FOOT_DOORSTEP_JOIN := [-15.0, -14.0, -53.0, -48.0]   ## where the gallery meets the doorstep (no rail)
 const FOOT_GALLERY_BACK := [-36.5, -15.0, -48.0, -46.5]    ## the body behind the gallery (no rail, blocked)
-## the gate in the SW corner's west rail where the footbridge to THE PLAZA's square will land:
-## x -65.5 (world x 159.5), d -64.5 .. -61.0 (world d 40.5 .. 44.0), 3.5 m wide, at L2
-const FOOT_BRIDGE_GATE := [-66.5, -65.5, -64.5, -61.0]
+## THE GALLERY's stepped brackets (under its floor, against the body: plan rects + the wall edge) and
+## its lamp (x, d) by the outer rail
+const FOOT_GALLERY_BRACKETS := [[-35.6, -34.4, -53.0, -48.0, "d1"], [-29.6, -28.4, -53.0, -48.0, "d1"],
+	[-22.6, -21.4, -53.0, -48.0, "d1"], [-17.6, -16.4, -53.0, -48.0, "d1"]]
+const FOOT_GALLERY_LAMP := [-25.0, -52.55]
+## THE GREAT ARCH of the south face (below L1, the east end): centre t, clear width, the mass beside
+## the mouth; its block runs t -60.5 .. -27.5, its top at L1 - 13 (under the great windows' keep-out)
+const FOOT_ARCH_T := -44.0
+const FOOT_ARCH_W := 30.0
+const FOOT_ARCH_FRAME := 1.5
+## THE WEST FACE's giant form: a tall mouth under the walk at the footbridge's landing, from the SW
+## corner to the first great window's bay (t -60.2 .. -32.6)
+const FOOT_WEST_ARCH_T := -46.4
+const FOOT_WEST_ARCH_W := 24.6

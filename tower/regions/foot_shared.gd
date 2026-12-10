@@ -6,7 +6,13 @@ extends RefCounted
 ##         FOOTBRIDGE straight east to the square's west parapet (Plan.FOOT_BRIDGE_T; its opening
 ##         there is PlazaPlan.WEST_BRIDGE), a gallery canopy, one lamp, a
 ##         small shop at the walk's south end with two figures, and the WORKING LIFT (L1, L2, L4;
-##         actor tower/actors/lift.gd) clear of the service dock and the grand entry. Its walk
+##         actor tower/actors/lift.gd) clear of the service dock and the grand entry. The lift is the
+##         face's ONE GIANT FORM: a stepped reveal of mass round its housing from over the canopy to
+##         the L4 ledge. At L4 a gallery runs north along the face from the ledge to the grand entry's
+##         doorstep stub; TODAY it ends at the stub's south parapet (tower/regions/entry_east.gd draws
+##         it, plaza/regions/nav.gd blocks it): the opening there is a request to the tower's owner.
+##         The L1 ledge stands in the arcade bay and leads nowhere yet (nothing at L1 is walkable
+##         there; tower/tools/ride_check.gd rides all three stops). Its walk
 ##         piers stand on the arcade's posts; below the arcade, the deep trunk's tiers.
 ##   SOUTH (the main canyon, the getaway's face): the root arcade's own middle bay lit low and deep
 ##         (the arch part's host mode, a parked machine's nose inside); below the arcade the deep
@@ -53,7 +59,7 @@ static func spec(shaft) -> Dictionary:
 	var et := tiers.duplicate()
 	et["ext1"] = 6.0 + 9.0 + 2.5               # the SE corner: the east tiers wrap the south ones
 	var east := {"side": "east", "o": o, "wall": o, "root": root, "back": 59.5, "depth": Plan.FOOT_WALK_D,
-		"keepout": [Rect2(-dock.end.x, dock.position.y, dock.size.x, dock.size.y), bay], "parts": [
+		"keepout": [Rect2(-dock.end.x, dock.position.y, dock.size.x, dock.size.y), bay, Plan.foot_pipe_keepout()], "parts": [
 		et,
 		{"kind": "piers", "t": [21.5, 55.0], "y0": tier_top, "low_top": Shaft.ARC_TOP, "low_front": 70.4},
 		{"kind": "coves", "t": [21.5, 55.0], "r": 9.0},
@@ -62,10 +68,18 @@ static func spec(shaft) -> Dictionary:
 		# west edge (plaza x -HALF, world 17 = local x 92 here; the lots' centres are 150 m apart)
 		{"kind": "street/bridge", "t": (float(Plan.FOOT_BRIDGE_T[0]) + float(Plan.FOOT_BRIDGE_T[1])) * 0.5, "w": 3.4,
 			"len": (150.0 - PlazaPlan.HALF) - (o + Plan.FOOT_WALK_D), "end": "join"},
-		{"kind": "shop", "t": 54.45, "w": 3.9, "door": false, "awning": false, "name": "CIGARS", "figures": 2},
+		# the shop stands against the lift housing (the walk ends at t 57.4): its light goes out of the
+		# pane's front, not sideways onto the housing (ep 2.2)
+		{"kind": "shop", "t": 54.45, "w": 3.9, "door": false, "awning": false, "name": "CIGARS", "figures": 2, "ep": 2.2},
 		{"kind": "lift", "id": "casino_east", "t": lt, "back": Plan.FOOT_LIFT_BACK, "front": Plan.FOOT_LIFT_FRONT,
 			"y0": Plan.foot_lift_y0(), "top": Plan.foot_lift_top(), "slot": Plan.FOOT_LIFT_SLOT,
-			"stops": [l1, l2, l4], "ledges": [l1, l4], "ledge_t": Plan.FOOT_LIFT_LEDGE_T, "spawn": false},
+			"stops": [l1, l2, l4], "ledges": [l1, l4], "ledge_t": Plan.FOOT_LIFT_LEDGE_T, "spawn": false,
+			# the east face's ONE GIANT FORM: a stepped reveal of mass round the housing from over the
+			# canopy up to the L4 ledge (its head); the face pipe at t 35 shortens its north side
+			"frame": {"w": Plan.FOOT_FRAME_W, "steps": 2, "y1": l4 - 1.4},
+			# the L4 gallery north along the face to the grand entry's doorstep stub (tower/plan.gd)
+			"ledge_rects": Plan.FOOT_GALLERY, "ledge_solid": Plan.FOOT_GALLERY_SOLID,
+			"ledge_brackets": Plan.FOOT_GALLERY_BRACKETS, "ledge_lamps": [Plan.FOOT_GALLERY_LAMP + [l4]]},
 		{"kind": "street/canopy", "piers": [21.5, 29.5, 37.5, 55.0]},
 		{"kind": "street/lamps", "t": [31.0]},
 		{"kind": "street/paving"},

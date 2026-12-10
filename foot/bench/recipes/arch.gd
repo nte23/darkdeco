@@ -1,13 +1,13 @@
 extends RefCounted
 ## Bench recipe "arch" (scene footbench, --bench=arch): THE GREAT ARCH (foot/parts/arch.gd) in its
 ## variants, no walk, so the arches are judged alone in the fog:
-##   a south: three sizes side by side and below: 24 m (gantry), 32 m (reels) with sills at y 30,
+##   a south: three sizes side by side and below: 24 m (gantry), 32 m (pipes; flat heads: the reel pile and round niches were rejected) with sills at y 30,
 ##            40 m (a parked machine's nose, a loading lip with its car gap) with its sill at y -50
 ##   b south: HOST MODE: a plain round-headed opening (the host's masonry, drawn here by the same part
 ##            with one reveal and no glow), lit at the back by an "arch/host" part (gantry);
 ##            below it an arch with its sill at y -120 going down into the haze (pipes, lip)
 ##   b east:  an arch low on the trunk, its sill at L1, a flat head (nose, lip with a car gap)
-##   c south: cheap mode (a generated tower): 32 m, reels
+##   c south: cheap mode (a generated tower): 32 m, pipes
 ## specs(h) -> {"a", "b", "c"}; h[key]["half"] = Vector2(half x, half d).
 
 const OpenPlan = preload("res://openworld/plan.gd")
@@ -18,8 +18,8 @@ func specs(h: Dictionary) -> Dictionary:
 	var r := {}
 	var ha: Vector2 = h["a"]["half"]
 	r["a"] = {"faces": [{"side": "south", "o": ha.y, "t0": -ha.x, "t1": ha.x, "parts": [
-		{"kind": "arch", "t": -26.0, "w": 24.0, "sill": l1 + 30.0, "inside": "gantry"},
-		{"kind": "arch", "t": 22.0, "w": 32.0, "sill": l1 + 30.0, "inside": "reels"},
+		{"kind": "arch", "t": -26.0, "w": 24.0, "sill": l1 + 30.0, "inside": "gantry", "head": "flat"},
+		{"kind": "arch", "t": 22.0, "w": 32.0, "sill": l1 + 30.0, "inside": "pipes", "head": "flat"},
 		{"kind": "arch", "t": 0.0, "w": 40.0, "sill": l1 - 50.0, "inside": "nose", "lip": 6.0},
 	]}]}
 	var hb: Vector2 = h["b"]["half"]
@@ -41,6 +41,6 @@ func specs(h: Dictionary) -> Dictionary:
 	]}
 	var hc: Vector2 = h["c"]["half"]
 	r["c"] = {"faces": [{"side": "south", "o": hc.y, "t0": -hc.x, "t1": hc.x, "parts": [
-		{"kind": "arch", "t": 0.0, "w": 32.0, "sill": l1 + 10.0, "inside": "reels"},
+		{"kind": "arch", "t": 0.0, "w": 32.0, "sill": l1 + 10.0, "inside": "pipes", "head": "flat"},
 	]}]}
 	return r

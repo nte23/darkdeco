@@ -31,7 +31,7 @@ extends RefCounted
 ## dictionary to a host that prefers a thin actor (as plaza/actors/lift.gd) with "spawn": false.
 ##
 ## =============================================================================================
-## THE SPEC (a Dictionary; EVERY key is optional)
+## THE SPEC (a Dictionary; every SPEC key is optional; a PART's required keys are listed below)
 ## =============================================================================================
 ## Axes: x east, d north (world z = -d), y up, in the HOST'S LOCAL PLAN (the building's node).
 ## A FACE FRAME: t along the face, o out of the face (outward normal), y = world height.
@@ -56,7 +56,9 @@ extends RefCounted
 ##       "seg"     [Vector2 a, Vector2 b]   instead of "side": any plan segment; t = 0 at a, t = |b-a|
 ##                 at b, the outward normal is a->b turned 90 deg counter-clockwise (left of a->b),
 ##                 o = 0 on the segment
-##       "t0", "t1"  float     the face's extent along t (default: -60..60 for "side", 0..|b-a|)
+##       "t0", "t1"  float     the face's extent along t (default: 0..|b-a| for "seg"; for "side"
+##                             -60..60 WHATEVER THE HOST'S SIZE: give t0 / t1 on any host that is not
+##                             120 m wide, or a walk runs past the corners into the air)
 ##       "o"       float       the host's outermost surface at the walk (the walk's inner edge; 0)
 ##       "wall"    float       the surface behind the walk that furniture is set against (default o)
 ##       "root"    float       the host's surface below L1 (default wall)
@@ -86,16 +88,27 @@ extends RefCounted
 ##   "figures"   Array[[face (name or 0..3), t, o, y, yaw_deg]]  the game's own rig, dark, placed last
 ##
 ## THE PART KINDS (part dict "kind"): "<family>" or "<family>/<type>" or an alias below; the family
-## is the part file foot/parts/<family>.gd. Aliases (KIND_ALIAS): shop, stair, stub, overhang,
-## coves, sign -> street; piers, corner_pier, recess, band, slits, door -> trunk; great_arch -> arch;
-## fan, louvre, duct_organ -> machine. Part numbers are each family's own (see each file's header).
-## The kinds built today (B's ARCADE STREET, ported):
-##   street  shop {t} | stair {t, dir} | stub {t, len} | overhang {y, t0?, t1?} |
-##           coves {t: [..], r?} | sign {t, y, o, text, h}
-##   trunk   piers {t: [..]} | corner_pier (corner faces) | recess {top, piers: [..]} |
-##           band {y, piers: [..]} | slits {t, y0, y1} | door {t, y, o, h, ledge: [t0, t1, out]}
-##   lift    {t, back, front, y0, top, stops: [y | {y, name}], ledges: [y], id, spawn (true)}
-##   arch, machine   placeholders: {t, w, y0, y1, o?} one plain dark recess
+## is the part file foot/parts/<family>.gd. EACH PART FILE'S HEADER IS ITS FULL KEY LIST (read it:
+## the list below is the index, with the keys a part cannot do without).
+## Aliases (KIND_ALIAS): shop, stair, stub, overhang, coves, sign, lamps, canopy, paving, bridge ->
+## street; piers, corner_pier, recess, band, slits, door, tiers, dock -> trunk; great_arch -> arch;
+## fan, louvre, duct_organ -> machine.
+## REQUIRED keys (a part without them is skipped and named in the [foot] line, "missing"):
+##   street  shop {t} | stair {t} | stub {t, len} | overhang {y} | coves {t: [..]} | sign {t} |
+##           lamps {} | canopy {} | paving {} | bridge {t}
+##   trunk   piers {t: [..]} | corner_pier (corner faces) | recess {piers: [..]} | band {y} |
+##           slits {t} | door {t} | tiers {} | dock {t}
+##   lift    {t, back, front, y0, top, stops: [y | {y, name}]}  (+ ledges, ledge_t, ledge_rects,
+##           ledge_open, ledge_solid, ledge_brackets, ledge_lamps, gallery_y, frame, slot, stand,
+##           id, spawn: foot/parts/lift.gd)
+##   arch    {} (t, w, h, sill, head, reveals, inside, lip, base, ...; NOT y0 / y1: foot/parts/arch.gd)
+##           host mode "arch/host" {rect: [t0, t1, y0, y1]}
+##   machine fan {} | louvre {} | duct_organ {}  (t, y, r, o, ...: foot/parts/machine.gd)
+## The kinds the kit has today: street (B's arcade street: the walk's furniture, the shop, the stair
+## door, lamps and the 30 m rule, the canopy, paving, footbridges), trunk (piers, the deep trunk's
+## tiers, slits, the L1 dock), arch (the great arch; host mode lights a host's own opening), machine
+## (fan drum, louvre, duct organ), lift (a working lift in a housing, ledges, a gallery, its frame).
+## Street.figures_at(face_name, side_idx, f_o, t, y, n, side) -> rows for the spec's "figures".
 ##
 ## =============================================================================================
 ## THE PART INTERFACE (a part file foot/parts/<family>.gd, extends RefCounted)
@@ -158,6 +171,7 @@ const OpenPlan = preload("res://openworld/plan.gd")
 const PersonRig = preload("res://scripts/actors/person_rig.gd")
 const Shim = preload("res://foot/shim.gd")
 const LiftMod = preload("res://openworld/lift/lift.gd")
+const LiftNode = preload("res://foot/lift_actor.gd")   ## the module with the cab light toned for a walk
 
 const PART_DIR := "res://foot/parts/"
 const KIND_ALIAS := {
@@ -165,8 +179,16 @@ const KIND_ALIAS := {
 	"sign": "street",
 	"piers": "trunk", "corner_pier": "trunk", "recess": "trunk", "band": "trunk", "slits": "trunk",
 	"door": "trunk",
+	"lamps": "street", "canopy": "street", "paving": "street", "bridge": "street",
+	"tiers": "trunk", "dock": "trunk",
 	"great_arch": "arch",
 	"fan": "machine", "louvre": "machine", "duct_organ": "machine",
+}
+## the keys a part type cannot do without (the [foot] line names a part that lacks one; it is skipped)
+const REQUIRED := {
+	"shop": ["t"], "stair": ["t"], "stub": ["t", "len"], "overhang": ["y"], "coves": ["t"], "sign": ["t"],
+	"bridge": ["t"], "piers": ["t"], "recess": ["piers"], "band": ["y"], "slits": ["t"], "door": ["t"],
+	"dock": ["t"], "lift": ["t", "back", "front", "y0", "top", "stops"],
 }
 const SIDES := {"north": 0, "south": 1, "east": 2, "west": 3}
 const SIDE_NAMES := ["north", "south", "east", "west"]
@@ -352,6 +374,13 @@ func _resolve(p0, f: Dictionary) -> Dictionary:
 		typ = kind
 	p["family"] = fam
 	p["type"] = typ
+	var need: Array = REQUIRED.get(typ, [])
+	if fam == "arch" and (typ == "host" or String(p.get("mode", "")) == "host"):
+		need = ["rect"]
+	var miss: Array = need.filter(func(key): return not p.has(key))
+	if not miss.is_empty():
+		_report["missing"].append("%s %s: no %s" % [kind, f["name"], ", ".join(PackedStringArray(miss.map(func(m): return String(m))))])
+		return {}
 	return p
 
 
@@ -414,7 +443,7 @@ func _log_line(ms: int) -> String:
 	if not _report["calm"].is_empty():
 		s += "; light inside calm rects: %d %s" % [_report["calm"].size(), str(_report["calm"].slice(0, 6))]
 	if not _report["missing"].is_empty():
-		s += "; part files missing or broken: %s" % str(_report["missing"])
+		s += "; parts skipped (part file missing or broken, or a required key missing): %s" % str(_report["missing"])
 	if not _report["note"].is_empty():
 		s += "; notes: %s" % str(_report["note"])
 	s += "; parts %s" % str(_prof)
@@ -1161,7 +1190,7 @@ func spawn_lift(d: Dictionary) -> void:
 		return
 	var shim = _shim()
 	var node := Node3D.new()
-	node.set_script(LiftMod)
+	node.set_script(LiftNode)
 	node.name = "foot_lift_" + String(d["id"])
 	b.root.add_child(node)
 	node.setup_lift(shim, _opts(), d)
@@ -1203,7 +1232,10 @@ func _figures() -> void:
 			continue
 		var rig = PersonRig.new()
 		rig.name = "foot_figure_%d" % i
-		rig.setup(shim, {"coat": "#15191c", "trousers": "#121518", "shoes": "#0b0a09"})
+		# faceless dark silhouettes: the skin as dark as the coat, little rim light on it (the rig's
+		# default #4a4038 skin showed as a brown face patch in shop light)
+		rig.setup(shim, {"coat": "#15191c", "trousers": "#121518", "shoes": "#0b0a09", "skin": "#141618",
+			"rx_skin": 0.15})
 		rig.position = w3(f, float(m[1]), float(m[2]), float(m[3]))
 		rig.rotation.y = deg_to_rad(float(m[4]))
 		b.root.add_child(rig)

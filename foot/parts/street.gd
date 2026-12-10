@@ -8,7 +8,8 @@ extends RefCounted
 ##          two brackets, a gooseneck lamp, a small fascia name; warm light on the deck and soffit.
 ##          {t, wall? (f.wall), y?, w 6.0 (pane width), h 3.1 (pane height), bars 3, door true,
 ##           awning true (false under a canopy), lamp true, name "" (fascia text), name_h 0.8
-##           (capped at 1.6), reach 2.4 (the pane light's reach), glow 1.0, figures 0 (1..3 rig
+##           (capped at 1.6), reach 1.9 (the pane light's reach), ep 1.0 (its spread: higher = less
+##           light thrown sideways, for a shop beside a housing or pier), glow 1.0, figures 0 (1..3 rig
 ##           figures in its light, added to the spec's "figures")}
 ## stair    a one-storey stair along the wall to a landing with a lit door in a stepped surround.
 ##          {t, dir 1 (the side the stair runs to), wall?, y?, reach 2.4, figures 0}
@@ -100,8 +101,10 @@ func sources(k, f: Dictionary, p: Dictionary) -> Array:
 			var pw: float = g["p1"] - g["p0"]
 			var ph: float = float(p.get("h", 3.1))
 			var gl: float = float(p.get("glow", 1.0))
+			# ep 1.0: the pane throws its light out of its front, little sideways (a housing or pier beside
+			# the shop stays slate beyond a metre or two)
 			r.append(Light.area(k.w3(f, (g["p0"] + g["p1"]) * 0.5, wall + 1.12, y + 0.9 + ph * 0.5), k.n3(f), k.t3(f) * pw * 0.5,
-				Vector3(0, ph * 0.5, 0), 1.05 * gl, float(p.get("reach", 2.4))))
+				Vector3(0, ph * 0.5, 0), 0.95 * gl, float(p.get("reach", 1.9)), Vector2.ZERO, float(p.get("ep", 1.0))))
 			if bool(p.get("lamp", true)):
 				r.append(Light.area(k.w3(f, g["d0"] + 0.9, wall + 1.7, y + 5.0), (k.n3(f) * 0.4 + Vector3.DOWN).normalized(),
 					k.t3(f) * 0.2, k.n3(f) * 0.2, 0.7 * gl, 1.8))
@@ -333,6 +336,32 @@ func _lit_ts(k, f: Dictionary) -> Array:
 	return r
 
 
+## The t's of the HOST's own sources (spec "sources": its lit windows) that light this face's walk:
+## facing out of the face, within 12 m of the walk's level and 6 m of the walk's inner edge. They
+## count for the dark-stretch check only (lamp placement is the part's own).
+func _host_lit_ts(k, f: Dictionary) -> Array:
+	var r: Array = []
+	var fr: Dictionary = f
+	var at: Vector2 = fr["at"]
+	var dir: Vector2 = fr["dir"]
+	var nn: Vector2 = fr["n"]
+	for s0 in k.S.get("sources", []):
+		var s: Dictionary = s0
+		var c: Vector3 = s["c"]
+		var sn: Vector3 = s["n"]
+		if Vector2(sn.x, -sn.z).dot(nn) < 0.7 or absf(c.y - k.WY) > 12.0:
+			continue
+		var q := Vector2(c.x, -c.z) - at
+		if absf(q.dot(nn) - float(f["o"])) > 6.0:
+			continue
+		var tc := q.dot(dir)
+		var hu := (s["u"] as Vector3).length()
+		r.append(tc - hu)
+		r.append(tc)
+		r.append(tc + hu)
+	return r
+
+
 ## Spans the lamps must keep clear of (bridge mouths, lift fronts, stair runs, shop fronts).
 func _busy(k, f: Dictionary, p: Dictionary) -> Array:
 	var r: Array = (p.get("avoid", []) as Array).duplicate()
@@ -421,7 +450,7 @@ func _lamps(k, f: Dictionary, p: Dictionary):
 	var wt: Array = k.walk_t(f)
 	if wt.is_empty():
 		return null
-	var all: Array = _lit_ts(k, f) + ts
+	var all: Array = _lit_ts(k, f) + ts + _host_lit_ts(k, f)
 	all.sort()
 	var t0: float = minf(float(wt[0]), float(wt[1]))
 	var t1: float = maxf(float(wt[0]), float(wt[1]))

@@ -3,13 +3,17 @@ extends RefCounted
 ## HOST SPEC lives here; the kit builds. ONE COMPOSITION PER FACE:
 ##   SOUTH (main canyon, the public walk): the L2 walk 5 m deep from the hall's pier fronts. The EAST
 ##         end is the stage seen from STATION WEST's terrace: the EARLY EDITION shop with figures under
-##         a gallery canopy, lamps; under it, below L1, the one great arch (a flat-headed mouth, a
-##         machine's nose inside). The middle (THE BRIDGE's opening, world x 190..260) is dark and
+##         a gallery canopy, lamps; under it, below L1, the one great arch (a wide flat-headed mouth in
+##         a mass standing in front of the root's corner pylon, a gantry inside). The middle (THE BRIDGE's opening, world x 190..260) is dark and
 ##         plain: the walk passes open in front of the printing hall's great windows, which light it.
 ##         The WEST end: the working lift from the walk (L2) to a gallery at L4 that joins THE
-##         BRIDGE's doorstep (press/regions/front.gd opens the doorstep's west rail for it).
+##         BRIDGE's doorstep (press/regions/front.gd opens the doorstep's west rail for it); stepped
+##         brackets under the gallery, one lamp on it. TODAY the station's end stop at THE BRIDGE's
+##         north end (station/regions/nav.gd, _wall_box at BRIDGE_END) still blocks walking from the
+##         bridge onto the doorstep: a request to the station's owner.
 ##   WEST  (the E|F canyon toward THE PLAZA's square): the walk continues round the SW corner (the
-##         canopy turns it); the night-shift stair door; THE FOOTBRIDGE to THE PLAZA's square (street/
+##         canopy turns it); the face's giant form, a tall flat-headed mouth under the walk at the
+##         footbridge's landing; the night-shift stair door; THE FOOTBRIDGE to THE PLAZA's square (street/
 ##         bridge, 5.5 m north of the SW corner, straight west to the square's east parapet; its
 ##         opening there is PlazaPlan.EAST_BRIDGE).
 ##   NORTH (service, the cross street): one machine (the press hall's fan drum) below L1, the night
@@ -48,18 +52,22 @@ static func spec() -> Dictionary:
 	south["parts"] = [
 		{"kind": "piers", "t": [-13.0, 13.0, 39.0]},
 		# the walk's two east piers stand on the arch's head (the arch belongs to the walk above it)
-		{"kind": "piers", "t": [-58.0, -39.0], "y0": l1 - 8.0},
+		{"kind": "piers", "t": [-58.0, -39.0], "y0": l1 - 13.0},
 		{"kind": "coves", "t": [-58.0, -39.0, -13.0, 13.0, 39.0]},
 		{"kind": "band", "y": -100.0, "piers": [-13.0, 13.0, 39.0]},
-		# the one great arch (the paper stores) below L1 at the east end, in front of the root's
-		# buttress (o = its front), clear of the great windows' bays
-		{"kind": "arch", "t": -46.0, "w": 20.0, "h": 22.0, "head": "flat", "sill": l1 - 34.0, "inside": "nose",
-			"o": root + Hall.BUTTRESS_OUT + 0.1, "proud": 4.0, "reveals": 2, "plinth": 0.0},
+		# the one great arch (the paper stores) below L1 at the east end: a WIDE flat-headed mouth in a
+		# mass that stands in front of the root's corner pylon and buttress (o = the pylon's front), so
+		# no host pier crosses its mouth; the mass rises to the string course, where the walk's east
+		# piers stand on it; it runs down to the root's lower plinth as one buttress (no niche)
+		{"kind": "arch", "t": Plan.FOOT_ARCH_T, "w": Plan.FOOT_ARCH_W, "h": 26.0, "head": "flat",
+			"sill": l1 - 45.0, "frame": Plan.FOOT_ARCH_FRAME, "frame_top": 6.0, "inside": "gantry",
+			"o": po + 0.1, "proud": 5.0, "reveals": 3, "base": Plan.ground_y() + float(Hall.FOOT[0][1])},
 		{"kind": "shop", "t": -44.0, "wall": po, "name": "EARLY EDITION", "name_h": 0.8, "awning": false, "figures": 2},
 		{"kind": "lift", "id": "courier", "t": lt, "back": 47.0, "front": po, "y0": l2 - 6.0, "top": l4 + 14.0,
 			"stops": [l2, l4], "ledges": [l4], "spawn": false,
 			"ledge_rects": Plan.FOOT_GALLERY, "ledge_open": [Plan.FOOT_DOORSTEP_JOIN],
-			"ledge_solid": [Plan.FOOT_GALLERY_BACK]},
+			"ledge_solid": [Plan.FOOT_GALLERY_BACK],
+			"ledge_brackets": Plan.FOOT_GALLERY_BRACKETS, "ledge_lamps": [Plan.FOOT_GALLERY_LAMP + [l4]]},
 		{"kind": "street/canopy", "piers": [-58.0, -39.0, 39.0, 58.0], "skip": [calm]},
 		{"kind": "street/lamps", "avoid": [calm]},
 		{"kind": "street/paving"},
@@ -68,10 +76,16 @@ static func spec() -> Dictionary:
 	var west: Dictionary = face.duplicate()
 	west["side"] = "west"
 	west["parts"] = [
-		{"kind": "piers", "t": [-39.0, -13.0, 13.0, 39.0, 58.0]},
-		{"kind": "coves", "t": [-39.0, -13.0, 13.0, 39.0, 58.0]},
-		{"kind": "recess", "piers": [-39.0, -13.0, 13.0, 39.0, 58.0]},
+		{"kind": "piers", "t": [-13.0, 13.0, 39.0, 58.0]},
+		{"kind": "coves", "t": [-13.0, 13.0, 39.0, 58.0]},
+		{"kind": "recess", "piers": [-13.0, 13.0, 39.0, 58.0]},
 		{"kind": "band", "y": -100.0, "piers": [-39.0, -13.0, 13.0, 39.0, 58.0]},
+		# the face's ONE GIANT FORM toward the square: a tall flat-headed mouth under the walk at the
+		# footbridge's landing (the bridge springs from its mass), in front of the SW pylon, between
+		# the corner and the first great window; dark, a low glow at its back, no letters
+		{"kind": "arch", "t": Plan.FOOT_WEST_ARCH_T, "w": Plan.FOOT_WEST_ARCH_W, "h": l2 - 1.6 - 8.0 - (l1 + 1.0),
+			"head": "flat", "sill": l1 + 1.0, "frame": 1.5, "frame_top": 8.0, "inside": "pipes",
+			"o": po + 0.1, "proud": 5.0, "reveals": 3, "base": l1 - Hall.COURSE_H, "glow_h": 0.25},
 		{"kind": "stair", "t": 36.5, "dir": 1.0, "figures": 1},
 		# the footbridge to the square: west face t = local d (= world d - 105, the same frame as THE
 		# PLAZA's, both lots centred on d 105); from the walk's edge (x -65.5, world 159.5) to the

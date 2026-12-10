@@ -27,6 +27,8 @@ extends RefCounted
 ##   back      0.4     where the dark back sits, relative to o (negative: the host has a void)
 ##   rd        0.2 x (proud - back)   how far each reveal steps back; the rest is the dark tunnel
 ##   plinth    0.22 h  the corbel under the sill (a wedge back into the face; 0: none)
+##   base      (sill)  the block runs down to this y (a buttress of the host, no corbel): use it when
+##                     the block stands proud of the host's piers, so it never reads as a framed niche
 ##   glow      1.0     strength of the low warm glow at the back (0: a dark mouth)
 ##   glow_h    0.36    the share of the clear height the glow climbs before it is gone
 ##   glow_fog  0.38    fog weight of the lit back (0 = no fog; lower reads further)
@@ -141,6 +143,7 @@ func _g(k, f: Dictionary, p: Dictionary) -> Dictionary:
 	g["HB"] = hw0 + frame
 	g["top"] = sp + rise0 + frame_top
 	g["plinth"] = float(p.get("plinth", h * 0.22))
+	g["base"] = float(p.get("base", sill))
 	g["lip"] = float(p.get("lip", 0.0))
 	g["gap"] = p.get("gap", [0.0, 9.0])
 	return g
@@ -217,20 +220,29 @@ func _surround(k, f: Dictionary, g: Dictionary) -> void:
 	var N: Vector3 = k.n3(f)
 	var T: Vector3 = k.t3(f)
 	var P := func(t: float, oo: float, y: float) -> Vector3: return k.w3(f, t, oo, y)
-	# sides and top of the block (the back against the host's face is hidden but closed)
+	# sides and top of the block (the back against the host's face is hidden but closed); with "base"
+	# the block runs on down to it (a buttress of the host, not a framed niche) and needs no corbel
+	var lo: float = minf(float(g["base"]), sill)
 	for s: float in [-1.0, 1.0]:
 		var tt := tc + s * HB
-		k.q(P.call(tt, o, sill), P.call(tt, of0, sill), P.call(tt, of0, top), P.call(tt, o, top), k.SH_PIER, T * s)
+		k.q(P.call(tt, o, lo), P.call(tt, of0, lo), P.call(tt, of0, top), P.call(tt, o, top), k.SH_PIER, T * s)
 	k.q(P.call(tc - HB, o, top), P.call(tc + HB, o, top), P.call(tc + HB, of0, top), P.call(tc - HB, of0, top), k.SH_WALL, Vector3.UP)
-	k.q(P.call(tc + HB, o, sill), P.call(tc - HB, o, sill), P.call(tc - HB, o, top), P.call(tc + HB, o, top), k.SH_WALL, -N)
-	# the corbel under the sill: a wedge back into the face; its top is the mouth's floor
+	k.q(P.call(tc + HB, o, lo), P.call(tc - HB, o, lo), P.call(tc - HB, o, top), P.call(tc + HB, o, top), k.SH_WALL, -N)
 	var pl: float = g["plinth"]
 	var pts: Array
-	if pl > 0.5:
+	if lo < sill - 0.5:
+		k.q(P.call(tc - HB, of0, lo), P.call(tc + HB, of0, lo), P.call(tc + HB, of0, sill), P.call(tc - HB, of0, sill), k.SH_PIER, N)
+		k.q(P.call(tc - HB, o, lo), P.call(tc - HB, of0, lo), P.call(tc + HB, of0, lo), P.call(tc + HB, o, lo), k.SH_UNDER, Vector3.DOWN)
+		pl = -1.0
+	# the corbel under the sill: a wedge back into the face; its top is the mouth's floor
+	if pl < 0.0:
+		pass
+	elif pl > 0.5:
 		pts = [Vector2(o, sill), Vector2(of0, sill), Vector2(of0, sill - pl * 0.35), Vector2(o, sill - pl)]
 	else:
 		pts = [Vector2(o, sill), Vector2(of0, sill), Vector2(of0, sill - 1.5), Vector2(o, sill - 1.5)]
-	k.prism(k.w3(f, 0.0, 0.0, 0.0), N, T, pts, tc - HB, tc + HB, k.SH_PIER)
+	if pl >= 0.0:
+		k.prism(k.w3(f, 0.0, 0.0, 0.0), N, T, pts, tc - HB, tc + HB, k.SH_PIER)
 	# the outer ring at the front: jamb strips and two spandrel fans from the top corners
 	var hw0: float = (g["hw"] as Array)[0]
 	var op := _open_pts(tc, hw0, sill, g["sp"], (g["rise"] as Array)[0], g["seg"])
