@@ -39,8 +39,10 @@ static func emit(ctx: Dictionary) -> void:
 			rng.seed = Plan.lot_seed(c, r) ^ 0x68E31DA4
 			if rng.randf() < 0.05:
 				continue
-			# the police headquarters stands there (Plan.police_lot); every lot has its own seed, so
-			# skipping these re-rolls nothing else
+			# the police headquarters stands there (Plan.police_lot). Every lot has its own seed, so
+			# no other lot's massing re-rolls; but a skipped lot never enters _forms, so the top
+			# families of its east and south neighbours (whose avoid lists read it) can differ from a
+			# city without the police
 			if Plan.police_lot(c, r):
 				continue
 			stats["lots"] += 1
