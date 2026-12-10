@@ -2,8 +2,9 @@ extends RefCounted
 ## The casino tower's lower levels from the foot kit (foot/foot.gd; its header is the manual). Only
 ## the HOST SPEC lives here; the kit builds. ONE composition per face (KIT_BRIEF section 7):
 ##   EAST  (the public side, toward THE PLAZA's square across the D|E avenue): the L2 walk, 6 m
-##         deep, from the dock bay's jamb (t 18.5) to the SE trunk pipe (t 57.4); a stair door, the
-##         gate for the footbridge to the square (Plan.FOOT_BRIDGE_T), a gallery canopy, one lamp, a
+##         deep, from the dock bay's jamb (t 18.5) to the SE trunk pipe (t 57.4); a stair door, THE
+##         FOOTBRIDGE straight east to the square's west parapet (Plan.FOOT_BRIDGE_T; its opening
+##         there is PlazaPlan.WEST_BRIDGE), a gallery canopy, one lamp, a
 ##         small shop at the walk's south end with two figures, and the WORKING LIFT (L1, L2, L4;
 ##         actor tower/actors/lift.gd) clear of the service dock and the grand entry. Its walk
 ##         piers stand on the arcade's posts; below the arcade, the deep trunk's tiers.
@@ -19,6 +20,7 @@ extends RefCounted
 const Foot = preload("res://foot/foot.gd")
 const Plan = preload("res://tower/plan.gd")
 const Shaft = preload("res://tower/regions/shaft.gd")
+const PlazaPlan = preload("res://plaza/plan.gd")
 
 
 static func spec(shaft) -> Dictionary:
@@ -46,7 +48,7 @@ static func spec(shaft) -> Dictionary:
 		tiers.duplicate(),
 	]}
 
-	# ---- EAST: the public walk, the lift, the gate for the footbridge
+	# ---- EAST: the public walk, the lift, the footbridge to the square
 	var east_t := -Shaft.ARC_O0                # east / west arcade frames stop against the corners
 	var et := tiers.duplicate()
 	et["ext1"] = 6.0 + 9.0 + 2.5               # the SE corner: the east tiers wrap the south ones
@@ -56,6 +58,10 @@ static func spec(shaft) -> Dictionary:
 		{"kind": "piers", "t": [21.5, 55.0], "y0": tier_top, "low_top": Shaft.ARC_TOP, "low_front": 70.4},
 		{"kind": "coves", "t": [21.5, 55.0], "r": 9.0},
 		{"kind": "stair", "t": 22.0, "dir": 1.0, "figures": 1},
+		# the footbridge to THE PLAZA's square: from the walk's edge (x 66, world -9) to the square's
+		# west edge (plaza x -HALF, world 17 = local x 92 here; the lots' centres are 150 m apart)
+		{"kind": "street/bridge", "t": (float(Plan.FOOT_BRIDGE_T[0]) + float(Plan.FOOT_BRIDGE_T[1])) * 0.5, "w": 3.4,
+			"len": (150.0 - PlazaPlan.HALF) - (o + Plan.FOOT_WALK_D), "end": "join"},
 		{"kind": "shop", "t": 54.45, "w": 3.9, "door": false, "awning": false, "name": "CIGARS", "figures": 2},
 		{"kind": "lift", "id": "casino_east", "t": lt, "back": Plan.FOOT_LIFT_BACK, "front": Plan.FOOT_LIFT_FRONT,
 			"y0": Plan.foot_lift_y0(), "top": Plan.foot_lift_top(), "slot": Plan.FOOT_LIFT_SLOT,
@@ -73,7 +79,6 @@ static func spec(shaft) -> Dictionary:
 		{"kind": "trunk/dock", "t": 0.0, "o": Shaft.ARC_O_BACK, "y": l1, "w": 14.0, "out": 7.0},
 	]}
 
-	var gate_d := [-float(Plan.FOOT_BRIDGE_T[1]), -float(Plan.FOOT_BRIDGE_T[0])]
 	var st = shaft if shaft != null else Shaft.new()
 	return {
 		"name": "casino",
@@ -85,7 +90,6 @@ static func spec(shaft) -> Dictionary:
 		"faces": [south, east, west],
 		"walk": {
 			"along": [{"face": "east", "t0": wt[0], "t1": wt[1], "ends": ["wall", "wall"]}],
-			"gates": [[o + Plan.FOOT_WALK_D, o + Plan.FOOT_WALK_D + 1.0, gate_d[0], gate_d[1]]],
 			"blockers": [[po - pr, po + pr, -35.0 - pr, -35.0 + pr]],
 		},
 		"figures": [["west", 3.5, Shaft.ARC_O_BACK + 3.0, l1, 120.0]],

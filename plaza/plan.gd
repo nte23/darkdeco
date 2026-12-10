@@ -157,6 +157,21 @@ const CLOCK_H := 11.0
 ## parapet here, x WALKWAY_SPOT[0] .. [1] at d -HALF. Not open yet; keep furniture off this corner
 ## (x > WALKWAY_SPOT[0] - 6, d < -HALF + 16).
 const WALKWAY_SPOT := [42.0, 57.3]
+## THE TWO FOOTBRIDGES at L2 (the foot kit's street/bridge part, built by the neighbours' feet: a thin
+## band on one flat arch, 3.4-3.5 m clear between its rails). The square's parapet opens exactly the
+## bridge's clear width (its rails stand on the opening's two ends); local d0 .. d1 of each opening:
+##   EAST: from THE COURIER's west walk (world x 159.5) straight west over the E|F canyon's mouth to the
+##         east parapet (x HALF), world d 50 .. 53.5 (press/regions/foot_shared.gd, west face t -55 ..
+##         -51.5). Straight, not from the WALKWAY SPOT: THE COURIER's walk turns its SW corner at world
+##         d 44.5, south of this podium (d 47), so a bridge from the south parapet needs a landing and a
+##         turn in the main canyon; the WALKWAY SPOT stays reserved and closed.
+##   WEST: from the casino's east walk (world x -9) straight east over the D|E avenue to the west
+##         parapet (x -HALF), world d 75.53 .. 79.02 (tower/regions/foot_shared.gd, east face t 25.98 ..
+##         29.47: Plan.FOOT_BRIDGE_T snapped by street.gd to the walk's 0.4987 m outline step).
+const EAST_BRIDGE := [-55.0, -51.5]
+const WEST_BRIDGE := [-29.472, -25.981]
+## Each bridge lands on the square's own paving (no separate deck); the square's furniture keeps at
+## least 8 m clear of both openings (nearest today: the kiosk, 10.5 m from the west one).
 
 
 static func ground_y() -> float:
@@ -237,13 +252,18 @@ static func lift_spec() -> Dictionary:
 	}
 
 
-## The plaza's open edges at plaza_y() (the garage closes the rest): parapet runs [x0, x1, d0, d1].
+## The plaza's open edges at plaza_y() (the garage closes the rest): parapet runs [x0, x1, d0, d1],
+## opened where the two footbridges land (EAST_BRIDGE, WEST_BRIDGE).
 static func plaza_parapets() -> Array:
 	var t := PARAPET_T
 	var h := HALF
+	var e: Array = EAST_BRIDGE
+	var w: Array = WEST_BRIDGE
 	return [
 		[-h, h, -h, -h + t],                         # south
-		[h - t, h, -h + t, h],                       # east
-		[-h, -h + t, -h + t, float(W_ARM[2])],       # west, south of the garage
+		[h - t, h, -h + t, float(e[0])],             # east, south of THE COURIER's bridge
+		[h - t, h, float(e[1]), h],                  # east, north of it
+		[-h, -h + t, -h + t, float(w[0])],           # west, south of the casino's bridge
+		[-h, -h + t, float(w[1]), float(W_ARM[2])],  # west, north of it to the garage
 		[float(N_ARM[1]), h - t, h - t, h],          # north, east of the garage
 	]

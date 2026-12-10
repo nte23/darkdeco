@@ -9,8 +9,9 @@ extends RefCounted
 ##         The WEST end: the working lift from the walk (L2) to a gallery at L4 that joins THE
 ##         BRIDGE's doorstep (press/regions/front.gd opens the doorstep's west rail for it).
 ##   WEST  (the E|F canyon toward THE PLAZA's square): the walk continues round the SW corner (the
-##         canopy turns it); the night-shift stair door; a GATE in the corner's west rail where the
-##         footbridge to the square's WALKWAY SPOT will land (Plan.FOOT_BRIDGE_GATE).
+##         canopy turns it); the night-shift stair door; THE FOOTBRIDGE to THE PLAZA's square (street/
+##         bridge, 5.5 m north of the SW corner, straight west to the square's east parapet; its
+##         opening there is PlazaPlan.EAST_BRIDGE).
 ##   NORTH (service, the cross street): one machine (the press hall's fan drum) below L1, the night
 ##         dock at L1.
 ##   EAST  (toward G3): calm, the deep trunk only (giant arch tiers into the haze).
@@ -20,6 +21,7 @@ const Foot = preload("res://foot/foot.gd")
 const Plan = preload("res://press/plan.gd")
 const Hall = preload("res://press/regions/hall.gd")
 const Light = preload("res://tower/light.gd")
+const PlazaPlan = preload("res://plaza/plan.gd")
 
 
 static func spec() -> Dictionary:
@@ -62,7 +64,7 @@ static func spec() -> Dictionary:
 		{"kind": "street/lamps", "avoid": [calm]},
 		{"kind": "street/paving"},
 	]
-	# ---- WEST: the walk toward the square, the stair door, the footbridge's gate at the corner ----
+	# ---- WEST: the walk toward the square, the stair door, the footbridge to the square -----------
 	var west: Dictionary = face.duplicate()
 	west["side"] = "west"
 	west["parts"] = [
@@ -71,6 +73,12 @@ static func spec() -> Dictionary:
 		{"kind": "recess", "piers": [-39.0, -13.0, 13.0, 39.0, 58.0]},
 		{"kind": "band", "y": -100.0, "piers": [-39.0, -13.0, 13.0, 39.0, 58.0]},
 		{"kind": "stair", "t": 36.5, "dir": 1.0, "figures": 1},
+		# the footbridge to the square: west face t = local d (= world d - 105, the same frame as THE
+		# PLAZA's, both lots centred on d 105); from the walk's edge (x -65.5, world 159.5) to the
+		# square's east edge (plaza x HALF, world 133 = local x -92)
+		{"kind": "street/bridge", "t": (float(PlazaPlan.EAST_BRIDGE[0]) + float(PlazaPlan.EAST_BRIDGE[1])) * 0.5,
+			"w": float(PlazaPlan.EAST_BRIDGE[1]) - float(PlazaPlan.EAST_BRIDGE[0]),
+			"len": (225.0 - (75.0 + PlazaPlan.HALF)) - (po + Foot.DEPTH), "end": "join"},
 		{"kind": "street/canopy", "piers": [-39.0, -13.0, 13.0, 39.0, 58.0]},
 		{"kind": "street/lamps"},
 		{"kind": "street/paving"},
@@ -99,7 +107,6 @@ static func spec() -> Dictionary:
 		"walk": {
 			"along": [{"face": "south", "ends": ["wall", "join"]}, {"face": "west", "ends": ["join", "wall"]}],
 			"corners": [["south", "west", {"parts": [{"kind": "corner_pier"}, {"kind": "street/canopy"}]}]],
-			"gates": [Plan.FOOT_BRIDGE_GATE],
 		},
 		"figures": [["south", lt - 7.5, po + 2.6, l2, 120.0], ["west", -8.0, po + 3.2, l2, 200.0]],
 	}
