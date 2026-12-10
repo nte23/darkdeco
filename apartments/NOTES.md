@@ -43,6 +43,13 @@ the row: `BIBLE.md` beside it. Style: `.agents/skills/darkdeco-style/SKILL.md`, 
 - New design views: `door_close`, `pad_walk`, `lift_door`. A better city door pose (from the cross
   street, 32 m, sees the canopy and the name): `-375,249,-181,0,-4` ("door2").
 
+- Checks (2026-12-10): design views ok, log errors 0; inside check 0 magenta (9 views incl. the
+  door place); lit share 0.58 % mid_front / 0.24 % front_full (casino 2.70 / 1.26); open-world build
+  370-430 ms (`[buildings] apartments`, front 27-36 ms, nav 0-1 ms); tallest letter 1.6 m. City
+  frames `screenshots/apartments_work/city/p3f_*.png`; sheet
+  `C:/code/darkdeco/screenshots/citypass/street_apartments_03_door.png`. City pose for the L4 lift
+  door from the B|C side canyon: `-300,250,-232,262,2` ("gallery").
+
 ### Still weak after pass 3
 - In the city the door can be seen only from the cross street and the terrace; B3 still hides it
   from everywhere else (REQUESTS 1). From the far, sky and side poses pass 3 does not show at all.
