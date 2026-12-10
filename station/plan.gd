@@ -327,7 +327,7 @@ const LIFT_STRIP_L4 := [1.05, 1.1, 4.0]
 ## stop [L2, L4] the doorway's source, the slot's full width, on the inner reveals [intensity,
 ## reach, centre y over the floor, half height, half width]: strongest on the reveals right beside
 ## the door, half gone ~1.5 m higher, plain stone again ~4 m up
-const LIFT_DOOR_LIGHT := [[1.8, 1.1, 1.3, 1.0, 1.7], [2.4, 1.1, 1.3, 1.0, 1.7]]
+const LIFT_DOOR_LIGHT := [[2.2, 1.05, 1.2, 0.9, 1.7], [2.4, 1.05, 1.2, 0.9, 1.7]]
 ## and the light spilling out of the door sideways onto the inner layer's front, one small source
 ## per side in front of the door's edge, facing the wall: [|dx| centre, centre y, m out from the
 ## face, half width, half height, intensity, reach] per stop [L2, L4]. Falls off within ~1.5 m:

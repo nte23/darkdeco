@@ -52,13 +52,14 @@ func build(p_b) -> void:
 		_dsrcs.append(Light.area(Vector3(S.LIFT_X, y + float(dl[2]), face + 0.05), Vector3(0, 0, 1),
 			Vector3(float(dl[4]), 0, 0), Vector3(0, float(dl[3]), 0), float(dl[0]), float(dl[1]), Vector2(0.9, 0.3), 0.5))
 		# the strip on the shaft line (at L4 a little wider and hotter, LIFT_STRIP_L4): its light
-		# stays on the reveals next to it
+		# stays on the reveals next to it (short reach: it no longer reaches down onto the door's
+		# reveals)
 		var ya: float = y + float(S.LIFT_STRIP[1])
 		var yb: float = y + float(S.LIFT_STRIP[2])
 		var sw: float = float(S.LIFT_STRIP_L4[0]) if upper else st_w
 		_dsrcs.append(Light.area(Vector3(S.LIFT_X, (ya + yb) * 0.5, face + 0.08), Vector3(0, 0, 1),
 			Vector3(sw * 0.5, 0, 0), Vector3(0, (yb - ya) * 0.5, 0), float(S.LIFT_STRIP_L4[1]) if upper else 0.85,
-			float(S.LIFT_STRIP_L4[2]) if upper else 4.5, Vector2(0.5, 0.85), 0.5))
+			float(S.LIFT_STRIP_L4[2]) if upper else 3.0, Vector2(0.5, 0.85), 0.5))
 		# the door's light spilling out sideways onto the inner layer's front: one small source per
 		# side in front of the door's edge, facing the wall (S.LIFT_SPILL); the middle layer takes a
 		# little, the outer layer stays stone. The portal leads as a compact bright doorway whose
