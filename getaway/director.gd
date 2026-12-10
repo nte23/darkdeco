@@ -62,6 +62,11 @@ const VehicleBase = preload("res://speeder/actors/vehicle.gd")
 const FlightCam = preload("res://speeder/camera.gd")
 const Menu = preload("res://scripts/scene_menu.gd")
 const CARD_BG := "#0b1014"   ## casino/look_params.gd BACKGROUND: the hall's black
+## real play's opening: the veil over the first live picture (the card's colour) and its fades
+const VEIL_A := 0.55
+const VEIL_FADE := 0.8        ## screen seconds: the veil is gone this long after the start (and after a restart)
+const TITLE_FADE := 1.6       ## screen seconds: the title line is gone this long after the start
+const PAINT_WAIT := 120       ## the opening waits at most this many painting frames for main.gd's fade-in to end
 
 const TIMELINE := "res://getaway/timeline.gd"
 const PATH := "res://getaway/path.gd"
@@ -79,6 +84,12 @@ const MODULES := {
 	"ui": "res://getaway/ui/ui.gd",
 }
 const MODULE_ORDER := ["car", "cast", "fx", "ext", "mood", "ui"]
+## modules the opening sets up EARLY (before the city, so that they are in the painting) although
+## their own file does not say const EARLY := true yet: mood draws S01's dark surround (wash,
+## screen frame, grade) at the start time, and its setup needs only stage.fx_hall, d.look and a
+## canvas layer (notes/spine.md). Without it the painting lacks that surround and play starts
+## with a pop. A module's own const EARLY also counts; an id here can go once its file says so.
+const EARLY_IDS := ["mood"]
 ## speeder/actors/vehicle.gd: the pivot in the car's model space
 const BODY_PIVOT := Vector3(0.3428, 0.93, 0.0)
 ## the studio's camera when no --gw-cam is given
@@ -140,10 +151,25 @@ var _still_t := INF    ## a still's time (the guard: a still must stay at its ti
 var _release_pending := ""   ## the grace ends: the release happens in the next physics step
 var _release_frame := -1     ## Engine physics frame of the release
 
+var setups: Dictionary = {}   ## module id -> how often its setup(d) ran (once)
+var opening := ""      ## real play before the first live frame: "card", "painting", "build", "warm"; "" after
+var cover_img: Image   ## real play: the opening's painting exactly as presented (the cover while the city builds)
+var opening_log: Dictionary = {}   ## real play: what the opening did, with Time.get_ticks_msec() stamps
+var cover_frames := 0  ## frames drawn with the cover up (the warm-up)
+var opening_keys: Array = []   ## real play: the scene keys (digits, M) the opening ate: [[key, phase]]
+var _menu_locked: Node = null  ## the scene menu whose input the opening holds off (scripts/scene_menu.gd)
+
 var _first := true
 var _built := false
 var physics_live := false   ## after the release: the speeder's own physics has stepped it
 var _card: CanvasLayer
+var _card_bg: ColorRect     ## the card's ground; from the painting on: the veil
+var _card_title: Label
+var _cover: TextureRect
+var _veil_t0 := 0.0         ## the veil and the title fade from this screen time
+var _veil_on := false
+var _title_on := false
+var _hold := false          ## real play: the next frame does not move the clock (the first frame after the opening / a restart)
 var _dt := 0.0
 var _gates: Array = []          ## [[id, t_open, keycode]] of kind "gate"
 var _gate_wait: Dictionary = {} ## id -> seconds waited at it
@@ -201,39 +227,128 @@ func setup(p_look, p_cfg: GDScript, p_opts: Dictionary) -> void:
 	if still or live_step > 0.0:
 		_build_all()
 		return
-	# real play: ONE static frame first (the window is not blank while the sets build, about
-	# 50 s with the full city), then the build
+	await _opening()
+
+
+## REAL PLAY'S OPENING (DESIGN.md section 5, "the opening"): the wait for the city reads as a
+## title over the opening picture, and play starts from that very picture.
+##   a. the dark card with the small title line, two frames;
+##   b. ONLY the hall, the car mount, the hall's props; the modules loaded, setup(d) only for
+##      the EARLY ones (const EARLY := true: their setup works while stage.city is null);
+##   c. the live frame at the start time (the hall, frozen as at that t in play) under the veil
+##      (the card's colour, VEIL_A) and the title; two frames presented; that picture grabbed
+##      exactly as presented (cover_img) and kept on screen as the cover;
+##   d. the city, the open world's actors and the speeder (one blocking call: the last presented
+##      frame stays on the screen), the other modules set up, city_ready(d) for every module;
+##   e. the warm-up behind the cover (an opaque full-screen picture on the card's layer);
+##   f. _reset, the live frame at the start time under the cover, the cover dropped (veil and
+##      title stay): play starts; the veil fades over VEIL_FADE s, the title over TITLE_FADE s,
+##      pure functions of t (a pause holds them). A restart fades the veil again, no title.
+func _opening() -> void:
+	var ms0 := Time.get_ticks_msec()
+	opening = "card"
+	_lock_scene_keys.call_deferred(true)   # deferred: main.gd adds the scene menu after this setup
 	_show_card()
 	for i in 2:
 		await get_tree().process_frame
 		await RenderingServer.frame_post_draw
+		if not is_inside_tree():
+			return   # the scene was left meanwhile (the opening holds the keys; this is the last guard)
 		card_frames += 1
-	_build_all(false)
+	# b. the hall
+	opening = "painting"
+	var t_start := t
+	var want := _begin_build()
+	var hall_want: Array = want.filter(func(x): return x != "city")
+	_build_sets(hall_want)
+	_make_car_mount()
+	var first_set := _first_set()
+	if first_set != "city":
+		_make_props(first_set)
+	_load_modules()
+	_setup_modules(true)
+	Sim.frozen = true
+	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
+	opening_log["hall_ms"] = Time.get_ticks_msec() - ms0
+	# c. the painting: the live frame at the start under the veil and the title
+	_dt = 0.0
+	_first = true
+	_frame()
+	_card_bg.color = Color(Color(CARD_BG), VEIL_A)
+	# two frames, and more while main.gd's fade-in from black (a scene switch into the getaway:
+	# FADE_TIME * 1.4 s) still darkens the drawn frame: the cover must not keep that black, or
+	# play would start a step brighter than the painting (at most PAINT_WAIT frames)
+	var painting_frames := 0
+	var fade_frames := 0
+	while painting_frames < 2 or (_arrival_fade() > 0.0 and painting_frames < PAINT_WAIT):
+		await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		if not is_inside_tree():
+			return   # the scene was left meanwhile (the opening holds the keys; this is the last guard)
+		painting_frames += 1
+		if painting_frames > 2:
+			fade_frames += 1
+	cover_img = get_viewport().get_texture().get_image()
+	opening_log["painting_frames"] = painting_frames
+	opening_log["fade_frames"] = fade_frames
+	opening_log["fade_a"] = _arrival_fade()
+	opening_log["cover_ms"] = Time.get_ticks_msec() - ms0
+	opening_log["cover_t"] = t
+	_show_cover()
+	# d. the city (the painting stands on the screen meanwhile)
+	opening = "build"
+	opening_log["city_start_ms"] = Time.get_ticks_msec() - ms0
+	if want.has("city"):
+		_build_sets(["city"])
+		_setup_vehicle()
+		if first_set == "city":
+			_make_props(first_set)
+	_setup_modules(false)
+	_city_ready_all()
+	opening_log["city_end_ms"] = Time.get_ticks_msec() - ms0
+	print("[getaway] opening: the painting stood after %d ms (hall and EARLY modules %s; %d frames waited for the arrival fade-in, left %.3f), the city and the other modules took %d ms behind it" % [
+		int(opening_log["cover_ms"]), _mod_ids(true), int(opening_log["fade_frames"]), float(opening_log["fade_a"]), int(opening_log["city_end_ms"]) - int(opening_log["city_start_ms"])])
+	# e. the warm-up behind the cover
+	opening = "warm"
 	if String(opts.get("gw-warm", "1")) != "0":
 		await _warm()
+	if not is_inside_tree():
+		return   # the scene was left meanwhile (the opening holds the keys; this is the last guard)
+	# f. play starts from the painting
+	_reset(t_start)
+	opening = ""
+	_lock_scene_keys(false)
 	_built = true
+	_veil_t0 = t
+	_veil_on = true
+	_title_on = true
+	_hold = true   # the next drawn frame is the frame at the start time: the clock moves from the one after
+	_drop_cover()
 	_frame()
-	_hide_card()
+	opening_log["play_ms"] = Time.get_ticks_msec() - ms0
+	opening_log["play_t"] = t
+	opening_log["cover_frames"] = cover_frames
 
 
-## The sets, the car mount, the speeder, the props, the modules, the first frame.
-func _build_all(go := true) -> void:
+## the sets to build (--gw-set; auto: a still builds the set of its first frame, play builds
+## hall and city); makes the stage
+func _begin_build() -> Array:
 	builds += 1
 	stage = Stage.new()
 	add_child(stage)
 	stage.setup(world, look, opts)
 	set_mode = String(opts.get("gw-set", "auto"))
-	var first_set := _first_set()
-	var want: Array = []
-	match set_mode:
-		"hall": want = ["hall"]
-		"city": want = ["city"]
-		"both": want = ["hall", "city"]
-		"studio": want = ["studio"]
-		_:
-			want = [first_set] if still else ["hall", "city"]
-	var t0 := Time.get_ticks_msec()
 	stage.hall_mode = String(opts.get("gw-hall", "origin"))
+	match set_mode:
+		"hall": return ["hall"]
+		"city": return ["city"]
+		"both": return ["hall", "city"]
+		"studio": return ["studio"]
+	return [_first_set()] if still else ["hall", "city"]
+
+
+func _build_sets(want: Array) -> void:
+	var t0 := Time.get_ticks_msec()
 	if want.has("hall"):
 		stage.build_hall()
 	if want.has("city"):
@@ -243,12 +358,20 @@ func _build_all(go := true) -> void:
 	if want.has("studio"):
 		stage.build_studio()
 	stage.place_hall(stage.hall_mode)
-	print("[getaway] sets %s built in %d ms (--gw-set=%s, t %.2f, first set %s)" % [want, Time.get_ticks_msec() - t0, set_mode, t, first_set])
+	print("[getaway] sets %s built in %d ms (--gw-set=%s, t %.2f, first set %s)" % [want, Time.get_ticks_msec() - t0, set_mode, t, _first_set()])
 
+
+## The sets, the car mount, the speeder, the props, the modules, the first frame (stills and
+## fixed-step runs: one step).
+func _build_all(go := true) -> void:
+	var want := _begin_build()
+	_build_sets(want)
+	var first_set := _first_set()
 	_make_car_mount()
 	_setup_vehicle()
 	_make_props(first_set)
 	_load_modules()
+	_setup_modules(false)
 	Sim.frozen = true
 	if not still:
 		Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
@@ -271,11 +394,12 @@ func _build_all(go := true) -> void:
 ## each shot's start and middle, at every prompt, at the glass and at the hand-over (with the
 ## speeder, its driver and its HUD shown), so that Godot compiles the pipelines of every set,
 ## material and effect before the first live frame. The frames are stills (c.still: nothing is
-## resolved, nothing kept); then everything is put back (_reset) at the start time.
+## resolved, nothing kept); the caller puts everything back (_reset) at the start time.
 func _warm() -> void:
 	var us0 := Time.get_ticks_usec()
-	var t_start := t
 	for m in mods:
+		if not m["ready"]:
+			continue
 		if m["inst"].has_method("warm"):
 			m["inst"].warm(self)
 	var th := t_handover()
@@ -306,16 +430,19 @@ func _warm() -> void:
 			_warm_speeder(true)
 		await get_tree().process_frame
 		await RenderingServer.frame_post_draw
+		if not is_inside_tree():
+			return   # the scene was left meanwhile (the opening holds the keys; this is the last guard)
 		warmed += 1
+		if _cover != null:
+			cover_frames += 1
 	if vehicle != null:
 		_warm_speeder(false)
 	still = false
 	c.still = false
 	_warming = false
-	_reset(t_start)
 	events.clear()   # the warm frames' set switches and cuts are not play
-	print("[getaway] warm: %d frames behind the title card in %d ms (modules with warm(): %s)" % [warmed, (Time.get_ticks_usec() - us0) / 1000,
-		mods.filter(func(m): return m["inst"].has_method("warm")).map(func(m): return m["id"])])
+	print("[getaway] warm: %d frames behind the cover in %d ms (modules with warm(): %s)" % [warmed, (Time.get_ticks_usec() - us0) / 1000,
+		mods.filter(func(m): return m["ready"] and m["inst"].has_method("warm")).map(func(m): return m["id"])])
 
 
 ## one warm frame of what the hand-over shows: the speeder (its seated driver), its HUD
@@ -347,6 +474,7 @@ func _show_card() -> void:
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_card.add_child(bg)
+	_card_bg = bg
 	var sf := SystemFont.new()
 	sf.font_names = PackedStringArray(Menu.FONT_NAMES)
 	var wide := FontVariation.new()
@@ -362,12 +490,101 @@ func _show_card() -> void:
 	l.set_anchors_preset(Control.PRESET_FULL_RECT)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_card.add_child(l)
+	_card_title = l
 
 
-func _hide_card() -> void:
-	if _card != null:
-		_card.queue_free()
-		_card = null
+## the painting as presented (cover_img), opaque over everything under the card's layer, pixel
+## for pixel (the window's size, no filtering)
+func _show_cover() -> void:
+	if _card == null or cover_img == null:
+		return
+	var img := cover_img.duplicate() as Image
+	if img.get_format() != Image.FORMAT_RGB8:
+		img.convert(Image.FORMAT_RGB8)
+	_cover = TextureRect.new()
+	_cover.name = "Cover"
+	_cover.texture = ImageTexture.create_from_image(img)
+	_cover.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_cover.stretch_mode = TextureRect.STRETCH_SCALE
+	_cover.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_cover.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_cover.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_card.add_child(_cover)
+
+
+func _drop_cover() -> void:
+	if _cover != null:
+		_cover.visible = false
+		_cover.queue_free()
+		_cover = null
+
+
+## THE OPENING HOLDS THE SCENE KEYS: _opening() and _warm() wait at awaits, and a scene switch
+## then would free the director in the middle of them (a key pressed during the blocking city
+## build is buffered and arrives in the warm-up). So from the first frame until play starts the
+## scene menu (scripts/scene_menu.gd: it reads M in its own _input, before this node) does not
+## read input, and _input below eats the digit keys and M (main.gd's _unhandled_input never sees
+## them). After the opening both work as before.
+func _lock_scene_keys(on: bool) -> void:
+	if on:
+		if opening == "" or _menu_locked != null or opts.has("gw-no-keylock"):
+			return   # the opening is already over (or locked; --gw-no-keylock: the test of the realplay check)
+		var m = get_parent().get("menu") if get_parent() != null else null
+		if m is Node and is_instance_valid(m):
+			_menu_locked = m
+			(m as Node).set_process_input(false)
+	else:
+		if _menu_locked != null and is_instance_valid(_menu_locked):
+			_menu_locked.set_process_input(true)
+		_menu_locked = null
+
+
+## the alpha of main.gd's scene fade (its ColorRect on layer 110) as last drawn: above 0 while a
+## scene switch into the getaway still fades in from black
+func _arrival_fade() -> float:
+	var f = get_parent().get("_fade") if get_parent() != null else null
+	if f is ColorRect and is_instance_valid(f) and (f as ColorRect).is_visible_in_tree():
+		return (f as ColorRect).color.a
+	return 0.0
+
+
+## a key that would leave the scene or open the menu (main.gd SCENE_KEYS: the digits; the menu's M)
+static func _scene_key(event: InputEvent) -> bool:
+	var k := event as InputEventKey
+	if k == null:
+		return false
+	var code := int(k.physical_keycode)
+	return (code >= KEY_0 and code <= KEY_9) or (code >= KEY_KP_0 and code <= KEY_KP_9) or code == Menu.OPEN_KEY
+
+
+## true while the card's layer shows anything (the card, the cover, the veil or the title)
+func card_up() -> bool:
+	return _card != null and is_instance_valid(_card) and _card.visible
+
+
+## the veil's and the title's alpha at screen time tt (pure: the start or the last restart)
+func veil_alpha(tt: float) -> float:
+	if not _veil_on or phase != "script":
+		return 0.0
+	return VEIL_A * (1.0 - smoothstep(0.0, VEIL_FADE, tt - _veil_t0))
+
+
+func title_alpha(tt: float) -> float:
+	if not _title_on or phase != "script":
+		return 0.0
+	return 1.0 - smoothstep(0.0, TITLE_FADE, tt - _veil_t0)
+
+
+func _update_veil() -> void:
+	if _card == null or opening != "" or _warming:
+		return
+	var va := veil_alpha(t)
+	var ta := title_alpha(t)
+	_card_bg.color = Color(Color(CARD_BG), va)
+	_card_title.modulate.a = ta
+	var on := va > 0.0 or ta > 0.0 or _cover != null
+	if _card.visible != on:
+		_card.visible = on
 
 
 ## --gw-live / --gw-selftest inside a shot run: the live clock at a fixed step per physics tick,
@@ -407,8 +624,20 @@ func _setup_real_run() -> void:
 	still = false
 	real = true
 	Sim.shot_mode = false
+	# the real path plays as the game does (no --shot): leaving the scene puts back the game's
+	# values, not the shot run's frozen clock
+	_saved["shot_mode"] = false
+	_saved["frozen"] = false
 	var shot := String(opts.get("shot", ""))
 	opts.erase("shot")   # main.gd: no _take_shot (it runs after this setup returns)
+	# a driver that outlived a scene switch (it waits at the tree's root): the same run, the
+	# getaway entered again
+	var prev := get_tree().get_first_node_in_group("getaway_realplay")
+	if prev != null and is_instance_valid(prev) and prev.has_method("attach"):
+		realplay = prev
+		prev.attach(self)
+		print("[getaway] real-play run: the driver from before the scene switch plays this entry")
+		return
 	var scr = _load_ok(REALPLAY)
 	if scr == null:
 		push_error("[getaway] %s does not load: no real-play driver" % REALPLAY)
@@ -420,6 +649,7 @@ func _setup_real_run() -> void:
 
 
 func _exit_tree() -> void:
+	_lock_scene_keys(false)
 	_restore_globals()
 
 
@@ -708,15 +938,47 @@ func _load_modules() -> void:
 			if inst is Node:
 				inst.free()
 			continue
+		var early: bool = (scr as GDScript).get_script_constant_map().get("EARLY", false) == true or EARLY_IDS.has(String(id)) or EARLY_IDS.has(p.get_file().get_basename())
+		mods.append({"id": String(id), "inst": inst, "path": p, "early": early, "ready": false, "city": false})
+		if String(id) == "ui" or p == MODULES["ui"]:
+			ui_loaded = true
+
+
+## Set up the loaded modules that are not set up yet (early_only: only those with
+## const EARLY := true, whose setup works while stage.city is null). A Node module joins the tree
+## here. A module set up while the city exists gets city_ready(d) right after its setup.
+func _setup_modules(early_only: bool) -> void:
+	for m in mods:
+		if m["ready"] or (early_only and not m["early"]):
+			continue
+		var inst = m["inst"]
 		if inst is Node:
-			(inst as Node).name = "mod_" + String(id)
+			(inst as Node).name = "mod_" + String(m["id"])
 			add_child(inst)
 		if inst.has_method("setup"):
 			inst.setup(self)
-		mods.append({"id": String(id), "inst": inst})
-		if String(id) == "ui" or p == MODULES["ui"]:
-			ui_loaded = true
-		print("[getaway] module %s loaded (%s)" % [id, p])
+		m["ready"] = true
+		setups[m["id"]] = int(setups.get(m["id"], 0)) + 1
+		print("[getaway] module %s loaded (%s)%s" % [m["id"], m["path"], " EARLY" if m["early"] else ""])
+	if not early_only:
+		_city_ready_all()
+
+
+## city_ready(d) once for every module that is set up, when the city set exists
+func _city_ready_all() -> void:
+	if stage == null or stage.city == null:
+		return
+	for m in mods:
+		if not m["ready"] or m["city"]:
+			continue
+		m["city"] = true
+		if m["inst"].has_method("city_ready"):
+			m["inst"].city_ready(self)
+
+
+## ids of the modules set up (early: only the EARLY ones)
+func _mod_ids(early := false) -> Array:
+	return mods.filter(func(x): return x["ready"] and (x["early"] or not early)).map(func(x): return x["id"])
 
 
 # ---------------------------------------------------------------------------------------------
@@ -727,7 +989,9 @@ func _process(delta: float) -> void:
 		return   # fixed-step run: _physics_process
 	# a still stays at its time: tools/shot.py renders several frames before it saves one.
 	# Real play: a long frame (a hitch) moves the scripted clock by at most MAX_DT.
-	_advance(0.0 if still else (minf(delta, MAX_DT) if phase == "script" else delta))
+	var hold := _hold
+	_hold = false
+	_advance(0.0 if (still or hold) else (minf(delta, MAX_DT) if phase == "script" else delta))
 	_frame()
 
 
@@ -807,6 +1071,14 @@ func _auto_q() -> void:
 ## Without the ui module the director also answers the keys (a fresh press of the event's key:
 ## a gate the clock stands at, a tap inside its window), so a run without the ui stays playable.
 func _input(event: InputEvent) -> void:
+	if opening != "" and _scene_key(event) and not opts.has("gw-no-keylock"):
+		# the opening holds the scene keys (_lock_scene_keys): no switch while it waits at an await
+		get_viewport().set_input_as_handled()
+		var k := event as InputEventKey
+		if k.pressed and not k.echo:
+			opening_keys.append([OS.get_keycode_string(k.physical_keycode), opening])
+			print("[getaway] opening (%s): key %s held off (no scene switch, no menu until play starts)" % [opening, OS.get_keycode_string(k.physical_keycode)])
+		return
 	if phase == "grace" and event is InputEventMouseMotion:
 		_grace_mouse += (event as InputEventMouseMotion).relative.length()
 	if still or ui_loaded or phase != "script":
@@ -843,6 +1115,12 @@ func restart(p_t := 0.0) -> void:
 	_reset(p_t)
 	print("[getaway] restart at t %.2f" % t)
 	events.append("restart")
+	if _card != null:
+		# real play: the veil softens the jump back to the table (no title), from this frame on
+		_veil_t0 = t
+		_veil_on = true
+		_title_on = false
+		_hold = true
 	_frame()
 
 
@@ -870,6 +1148,8 @@ func _reset(p_t: float) -> void:
 	_first = true
 	_dt = 0.0
 	for m in mods:
+		if not m["ready"]:
+			continue
 		if m["inst"].has_method("restart"):
 			m["inst"].restart(self)
 
@@ -972,6 +1252,8 @@ func _frame() -> void:
 		c.cam = Cam.to_world(pose, c.hall_xf, c.win_xf, c.car)
 
 	for m in mods:
+		if not m["ready"]:
+			continue
 		var mu := Time.get_ticks_usec()
 		m["inst"].update(c)
 		mu = Time.get_ticks_usec() - mu
@@ -1004,6 +1286,7 @@ func _frame() -> void:
 		print("[getaway] t %.3f s %.3f rate %.3f beat %s (%.2f) shot %s (%.2f s) set %s | car %s %s | cam %s" % [
 			c.t, c.s, c.rate, c.beat, c.bu, c.shot, c.st, c.set_id, c.car_space,
 			str(c.car.origin), Cam.fmt(c.cam)])
+	_update_veil()
 	frame_us = Time.get_ticks_usec() - us0
 	ticked.emit()
 
@@ -1043,6 +1326,8 @@ func _handover() -> void:
 		if live_step <= 0.0:
 			Sim.frozen = false
 		for m in mods:
+			if not m["ready"]:
+				continue
 			if m["inst"].has_method("release"):
 				m["inst"].release(self)
 		print("[getaway] hand-over at t %.3f: no speeder (no home berth, --gw-city=%s): the car cruises on under Cam.chase" % [t, stage.city_mode])
@@ -1098,6 +1383,8 @@ func _handover() -> void:
 	_grace_mouse = 0.0
 	_stale_space = Input.is_physical_key_pressed(KEY_SPACE)
 	for m in mods:
+		if not m["ready"]:
+			continue
 		if m["inst"].has_method("release"):
 			m["inst"].release(self)
 	print("[getaway] hand-over at t %.3f: v %.1f m/s, limit %d km/h | camera jump %s | body %s | mount vs assembly %s" % [

@@ -1,5 +1,65 @@
 # Spine notes (remarks for the lead and the next spine agent)
 
+## Fourth shift, fix round (2026-12-10, after the checker)
+- **No pop when play starts.** `mood` is EARLY now through the director's `EARLY_IDS := ["mood"]`
+  (mood.gd is the shots owner's file; the id can go once it says `const EARLY := true` itself).
+  The painting has S01's dark surround; cover vs first live frame: mean 0.000, max 0, 0 % (was
+  15.3 / 72 / 62.6 %). realplay.gd now FAILS on it ("the first live frame is the cover": the
+  first live frame read back in the game and compared with `d.cover_img`, every 2nd pixel, mean
+  under 1, under 1 % of the pixels off by more than 8).
+- **A second pop it found: arriving by a scene switch.** main.gd fades in from black over 0.63 s
+  when a scene is entered by a switch (the menu, a digit): the painting was grabbed inside that
+  fade, so the cover was much darker than play (second entry of a trip: mean 13.5, 100 %). The
+  opening now presents painting frames until main's fade is at 0 (`_arrival_fade()`, at most
+  `PAINT_WAIT` 120 frames; measured 89 frames, about 0.4 s) and only then grabs the cover.
+  `opening_log` has `fade_frames` / `fade_a`. After: 0.000 on both entries of a trip.
+- **The opening holds the scene keys.** Reproduced first with `--gw-no-keylock`: a digit in the
+  warm-up switched to undercity, `_warm()` resumed outside the tree (SCRIPT ERROR get_tree() null,
+  vehicle.gd direct_space_state null) and no verdict. Now the scene menu's input is off from the
+  first frame until play starts and the director's `_input` eats digits and M (`opening_keys`,
+  one log line each); after each await the opening returns if the director left the tree.
+  realplay `--gw-open-keys` / `realplay.py --open-keys` (default `card:1,painting:2,warm:3,warm:M`,
+  so both real-play runs test it); a run whose getaway is left without a trip FAILS at once.
+
+## State after the fourth shift (2026-12-10)
+- **The opening (real play).** `director._opening()`: card (2 frames) -> hall + car mount + hall
+  props + EARLY modules -> the live frame at the start time under the veil (CARD_BG at 0.55) and
+  the title, 2 frames, grabbed as presented (`d.cover_img`) and shown as an opaque TextureRect on
+  layer 107 -> the city, the open-world actors, the speeder, the other modules, `city_ready(d)` ->
+  the warm-up behind the cover -> `_reset`, the cover dropped and the frame at the start time
+  drawn in the same frame (`_hold`: the clock moves from the frame after) -> veil fades over
+  0.8 s, title over 1.6 s (`veil_alpha(t)`, `title_alpha(t)`). Backspace: the veil again, no title.
+  Measured (flight city, 8-10 Godot processes): the painting stands 1.1 s after start, the city
+  and the late modules take 11.7 s behind it, the warm-up 0.34-0.55 s, play at 13.4 s.
+- **Cover against the first live frame:** with only EARLY modules (`--gw-mods=cast`) identical
+  (mean 0.000, max 0). With every module: mean 15.3, max 72, 62.6 % of the pixels differ by more
+  than 8: the whole frame is the S01 dark surround of `mood` (wash + screen frame + grade), which
+  is set up only after the city. The car is not in the S01 frame.
+- **What each module needs to become EARLY** (their owners; none edited by the spine):
+  - `mood` (shots): only `const EARLY := true` (setup uses stage.fx_hall and a canvas layer, no
+    city). Done meanwhile by the director's `EARLY_IDS` (fix round above).
+  - `car` (car): only `const EARLY := true` (setup uses d.car_mount, d.world, d.clock). Not in
+    the t 0 frame, but the stand-in is swapped for the hero car at play start otherwise.
+  - `ui` (ui): only `const EARLY := true` (setup reads the timeline, makes the prompt line; its
+    _process / _input already ignore d == null). Nothing shows at t 0.
+  - `fx` (glass / fx): `const EARLY := true` in fx/fx.gd plus a `city_ready(d)` there that
+    forwards to the effects; glass.gd setup builds the city side `if d.stage.city != null`
+    (lines 55-56): move `_make_side("city", d.stage.fx_world, d.stage.win_city)` and the
+    GLASS_TUBE uniforms for that side into `city_ready(d)`. sparks / spill / streaks / cards use
+    fx_world / fx_hall only.
+- **--hide / --only** for the hall in `stage.build_hall` (casino names; getaway hall files as
+  `gw_<file>` or `<file>`): a region left out is not built. `getaway/hall/zz_hide.gd` deleted.
+- **Leaving and coming back** (`realplay.py --trip T:KEY`): tested at t 10 (hall, to casino),
+  t 32 (dive slow motion, to speeder) and 5 s after the hand-over (free flight, to casino); the
+  second entry of the run plays the default script and passes every check. `_saved` in real
+  play holds the game's values (not frozen, no shot mode). The stage puts `Plan.tune["labels"]`
+  back (it was left off for the open world after a getaway).
+- realplay checks added: the opening (painting before the city, cover over every warm frame,
+  first live frame at the start with veil 0.55 / title 1), the fades as pure functions of t,
+  M during the fade holds it, the veil after Backspace, sets built once / modules set up once
+  (`stage.built`, `d.setups`), the trip checks. The hitch table tags a read-back one row late
+  (the snap asked for in the opening's last tick) as `snap`.
+
 ## State after the third shift (2026-12-10)
 - **The real play path is tested unseen.** `--gw-real` (inside a tools/shot.py run) takes the
   game's own path: Sim.shot_mode off, the title card, the build behind it, the warm-up, the clock
@@ -73,11 +133,16 @@
 - The user's real screen: fullscreen, his monitor's vsync and refresh, a focused window, a real
   mouse (40 px of travel ends the grace; mouse steering). The hidden desktop renders at about
   240 fps with no compositor; a slower machine or 60 Hz vsync is not measured.
-- Leaving with a digit key or the menu (scene switch) during the sequence: `_exit_tree` restores
-  the globals, never run. Esc quits (not tested on purpose).
+- Leaving with a digit key during the sequence and coming back through the menu: tested (fourth
+  shift). Keys in the opening (card, painting, warm-up) are held off and tested (fix round).
+  Not tested: leaving with the menu while the menu itself paused the getaway; a click on the
+  (closed) menu during the opening. Esc quits (not tested on purpose, also not in the opening).
+- In the trip test the other scene runs under a shot run (main.gd puts it in shot mode during
+  its _ready; the driver undoes it right after): actors that read Sim.shot_mode in their setup
+  saw it on.
 - The grace colliding with something (the route is clear; a collision in the grace is untested).
 - The speeder camera's boom sweep is not in `Cam.chase` (a wall within 10.8 m behind the car at
   T_HANDOVER would make the camera jump in): not on today's route.
 - `place_hall("tower")` untested; the ghost phase (no home berth) not reached in any run.
-- `--gw-real` with `--gw-city=full` (about 40 s more build behind the card) not run this shift.
+- `--gw-real` with `--gw-city=full`: see the fourth shift's report (run once end to end).
 - The prompt panel looks offset to the left of its text in the real-play frames (ui owner).

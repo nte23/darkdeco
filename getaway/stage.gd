@@ -88,6 +88,15 @@ var vehicle                      ## the speeder (WorldSpeeder), or null
 var collision                    ## openworld/speeder/collisions.gd (the flight colliders), or null
 var refresh_us := 0              ## what the last refresh_colliders() cost, microseconds
 var colliders_for := ""          ## the set shown when the flight colliders were last refreshed
+var built: Dictionary = {}       ## set -> how often it was built (once)
+var _labels_before = null        ## Plan.tune["labels"] before the city switched the lot labels off (static: put back on exit)
+
+
+func _exit_tree() -> void:
+	# Plan.tune is static: the open world played after the getaway keeps its own lot labels
+	if _labels_before != null:
+		Plan.tune["labels"] = _labels_before
+		_labels_before = null
 
 
 func setup(p_world, p_look, p_opts: Dictionary) -> void:
@@ -134,13 +143,33 @@ func build_hall() -> void:
 
 	var saved: Dictionary = Builder.fog_params
 	Builder.fog_params = CasinoLook.FOG
-	for r in CasinoScene.REGIONS:
+	# --only / --hide as scripts/world.gd honours them (the casino's names, e.g. "backstop", and
+	# the getaway's own hall regions as "gw_<file>" or "<file>"); an optional casino region
+	# (OPTIONAL_REGIONS) is built only when --only names it
+	var only := _arg_list("only")
+	var hide := _arg_list("hide")
+	var casino_order: Array = CasinoScene.REGIONS.duplicate()
+	for r in CasinoScene.OPTIONAL_REGIONS:
+		if only.has(r):
+			casino_order.append(r)
+	var skipped: Array = []
+	for r in casino_order:
 		if HALL_SKIP.has(r):
+			continue
+		if (not only.is_empty() and not only.has(r)) or hide.has(r):
+			skipped.append(r)
 			continue
 		_build_region(CasinoScene.REGION_DIR + "%s.gd" % r, r)
 	for f in _hall_files():
-		_build_region(HALL_DIR + f, "gw_" + f.get_basename())
+		var nm := "gw_" + f.get_basename()
+		var names := [nm, f.get_basename()]
+		if (not only.is_empty() and not (only.has(names[0]) or only.has(names[1]))) or hide.has(names[0]) or hide.has(names[1]):
+			skipped.append(nm)
+			continue
+		_build_region(HALL_DIR + f, nm)
 	Builder.fog_params = saved
+	if not skipped.is_empty():
+		print("[getaway] hall regions not built (--only / --hide): %s" % [skipped])
 	var t_regions := Time.get_ticks_msec() - t0
 
 	for a in HALL_ACTORS:
@@ -158,6 +187,7 @@ func build_hall() -> void:
 			hall_people = n
 	_tame_detective()
 	timings["hall"] = Time.get_ticks_msec() - t0
+	built["hall"] = int(built.get("hall", 0)) + 1
 	print("[getaway] hall built in %d ms (regions %d ms): %s" % [timings["hall"], t_regions, timings.get("hall_regions", {})])
 	place_hall(hall_mode)
 
@@ -183,6 +213,13 @@ func _build_region(path: String, rname: String) -> void:
 	var tr: Dictionary = timings.get("hall_regions", {})
 	tr[rname] = Time.get_ticks_msec() - t
 	timings["hall_regions"] = tr
+
+
+## --NAME=a,b of the game's arguments (main's opts) as a list; empty when not given
+func _arg_list(key: String) -> PackedStringArray:
+	if not opts.has(key) or String(opts[key]) == "" or String(opts[key]) == "1":
+		return PackedStringArray()
+	return String(opts[key]).split(",", false)
 
 
 func _hall_files() -> PackedStringArray:
@@ -256,6 +293,7 @@ func build_city(mode: String) -> void:
 		copts[nm] = "0"
 	Plan.init_once()
 	if not opts.has("ow-labels"):
+		_labels_before = Plan.tune["labels"]
 		Plan.tune["labels"] = false
 	city = Node3D.new()
 	city.name = "city"
@@ -266,6 +304,7 @@ func build_city(mode: String) -> void:
 	citygen.setup(world.mats, world.registry, copts)
 	city_opts = copts
 	timings["city"] = Time.get_ticks_msec() - t0
+	built["city"] = int(built.get("city", 0)) + 1
 	print("[getaway] city (%s) built in %d ms" % [mode, timings["city"]])
 
 
@@ -295,6 +334,7 @@ func build_open_world(only: Array = []) -> void:
 	vehicle = get_tree().get_first_node_in_group("speeder_vehicle")
 	collision = get_tree().get_first_node_in_group("speeder_world_collision")
 	timings["ow_actors"] = Time.get_ticks_msec() - t0
+	built["ow_actors"] = int(built.get("ow_actors", 0)) + 1
 	print("[getaway] open-world actors %s built in %d ms (vehicle %s)" % [only if not only.is_empty() else cfg.ACTORS, timings["ow_actors"], "yes" if vehicle != null else "NONE: no MERIDIAN berth in --gw-city=%s" % city_mode])
 
 
@@ -341,6 +381,7 @@ func build_studio() -> void:
 	b.quad(Vector3(-20, 0.003, z_far + 0.6), Vector3(20, 0.003, z_far + 0.6), Vector3(20, 0.003, z_far), Vector3(-20, 0.003, z_far), K.S(K.FLOOR_LINE), Vector3.UP)
 	b.commit()
 	timings["studio"] = Time.get_ticks_msec() - t0
+	built["studio"] = int(built.get("studio", 0)) + 1
 	print("[getaway] studio built in %d ms" % timings["studio"])
 
 

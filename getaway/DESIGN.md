@@ -264,8 +264,12 @@ python tools/shot.py OUT.png --scene getaway --time T [--extra=--gw-...]     # t
 | `--gw-snap=T1,T2,...` | with `--gw-live`: also save `OUT_t<T>.png` when the clock reaches each T (the clock and the speeder stand still for it) |
 | `--gw-keys=W@52.3-54.2,F@12.9` | with `--gw-live`: press a key (name as `OS.find_keycode_from_string`) at the first time, release it at the second (default 0.1 s later) |
 | `--gw-selftest` | the self-test (section 6); a fixed-step live run |
-| `--gw-real` (= `--gw-live=real`) | inside a `tools/shot.py` run: the REAL play path (section 6, `realplay.py`): `Sim.shot_mode` off, the title card, the build and the warm-up behind it, the clock moved by `director._process` with the real frame delta (Engine.time_scale 1, normal physics rate), real key events. `getaway/tools/realplay.gd` plays and watches: `--gw-keys=KEY@T[+WAIT][-T2][~HOLD],...` (pressed in list order once the clock is at T and WAIT wall seconds passed; released at clock T2 or after HOLD wall seconds, default 0.1; M opens and the next M closes the scene menu; Backspace restarts), `--gw-snap=card,T1,T2,...` (PNG `OUT_t<T>.png` in the first frame at or past each T, in list order; a smaller T waits for a restart), `--gw-end=T` (when every key and snap is done and the clock is at T: checks, the main PNG, quit 0 / 1), `--gw-wall=S` (safety, wall seconds after the build). One log line per frame `RP\|...` |
-| `--gw-warm=0` | real play: no warm-up frames behind the title card |
+| `--gw-real` (= `--gw-live=real`) | inside a `tools/shot.py` run: the REAL play path (section 6, `realplay.py`): `Sim.shot_mode` off, the opening (below: the card, the painting under the title while the city builds, the warm-up behind it), the clock moved by `director._process` with the real frame delta (Engine.time_scale 1, normal physics rate), real key events. `getaway/tools/realplay.gd` plays and watches: `--gw-keys=KEY@T[+WAIT][-T2][~HOLD],...` (pressed in list order once the clock is at T and WAIT wall seconds passed; released at clock T2 or after HOLD wall seconds, default 0.1; M opens and the next M closes the scene menu; Backspace restarts), `--gw-snap=card,cover,T1,T2,...` (PNG `OUT_t<T>.png` in the first frame at or past each T, in list order; a smaller T waits for a restart; `card` the first drawn frame, `cover` the opening's painting exactly as grabbed, `OUT_cover.png`), `--gw-end=T` (when every key and snap is done and the clock is at T: checks, the main PNG, quit 0 / 1), `--gw-wall=S` (safety, wall seconds after the build). One log line per frame `RP\|...` (before play its set column is the opening's phase: `card`, `painting`, `build`, `warm`) |
+| `--gw-trip=T:KEY` | with `--gw-real`: leave and come back. The first entry plays itself (gate keys after 0.3 s, taps 0.1 s into their windows) and presses KEY (a digit: main.gd switches scene) at clock T; the driver waits at the tree's root, checks the other scene (the globals the getaway left behind, `Sim.t` running, no node of the getaway; it undoes the shot mode main.gd gives that scene), saves `OUT_trip.png`, opens the scene menu and picks the getaway; the second entry is played with `--gw-keys` / `--gw-snap` / `--gw-end` and checked as a first one |
+| `--gw-warm=0` | real play: no warm-up frames behind the cover |
+| `--gw-open-keys=PHASE:KEY,...` | with `--gw-real`: press KEY (a digit, M) in the first frame the opening is in PHASE (`card`, `painting`, `warm`); the check wants the scene kept, the menu shut and play started |
+| `--gw-no-keylock` | real play: the opening does not hold the scene keys (the test of that check only) |
+| `--only=a,b` / `--hide=a,b` (main's) | honoured by `stage.build_hall()` as `scripts/world.gd` does: the casino's region names (`backstop`, `outside`, ...; an OPTIONAL one only through `--only`) and the getaway's hall files as `gw_<file>` or `<file>`; a region left out is not built at all |
 | `--gw-info` | print the timeline (beats, shots, rate keys with s, quick-time windows, T_GLASS, T_HANDOVER) |
 | `--gw-standin=0` | no stand-in car under the car mount (for the car owner) |
 
@@ -311,8 +315,10 @@ missing or does not compile is skipped with one log line, the frame still render
 3. The modules of `director.MODULES`, in this order: `car` `res://getaway/car/car.gd`, `cast`
    `res://getaway/cast/cast.gd`, `fx` `res://getaway/fx/fx.gd`, `ext` `res://getaway/ext/ext.gd`,
    `mood` `res://getaway/mood.gd`, `ui` `res://getaway/ui/ui.gd`. Each is a script with
-   `func setup(d) -> void` (once, after the sets and the car mount exist), `func update(c) -> void`
-   (every frame) and optionally `func warm(d)` (real play only, once, behind the title card
+   `func setup(d) -> void` (once, after the sets and the car mount exist; see EARLY below), `func update(c) -> void`
+   (every frame) and optionally `func city_ready(d)` (once, when the city set exists and the
+   module is set up: in real play's opening after the city build, in a one-step build right
+   after setup if the city was built; never in a build without the city), `func warm(d)` (real play only, once, behind the cover
    before the warm-up frames: create and show every piece you will ever draw, so that Godot
    compiles its pipelines there and not in play; the director then draws one still frame at
    the start and middle of every shot, at every prompt, at the glass and at the hand-over with
@@ -323,10 +329,53 @@ missing or does not compile is skipped with one log line, the frame still render
    skipped with one log line `[getaway] module X skipped: ...`. GDScript has no try / catch: a
    runtime error inside `update` aborts that call only (the others still run), but it is not
    detected; keep `update` simple.
+   **EARLY (opt-in):** a module whose script declares `const EARLY := true` promises that its
+   `setup(d)` works while `d.stage.city` is still null; real play sets it up before the city is
+   built, so it is already in the opening's painting. Everything it does with the city goes into
+   `city_ready(d)`. The other modules are set up after the city exists; until a module is set up
+   the director calls nothing of it (a Node module joins the tree only at its setup). Stills and
+   fixed-step runs set every module up in one step. `d.setups` counts the setups (once each).
+   Today EARLY: `cast` (its own const) and `mood` (the director's `EARLY_IDS`, until mood.gd says
+   so itself: it draws S01's dark surround at the start time, so it must be in the painting).
+   What the others would need: `getaway/notes/spine.md`.
 4. Then the camera is applied (`c.cam`, or the `--gw-cam` override, or the studio's own view).
    From `T_HANDOVER - 1.2 s` the director itself eases whatever `c.cam` is into
    `Cam.chase(c.car)` (smoothstep), so the hand-over never depends on shots.gd. The car pivot
    node is moved to `c.car` before the modules run (hidden in the studio).
+
+**The opening (real play only; stills and fixed-step runs build in one step and show none of it).**
+The wait for the city reads as a title over the opening picture, and play starts from that very
+picture with no cut. `director._opening()`, in this order: (a) the dark card (`CARD_BG`) with the
+small line THE GETAWAY, two frames; (b) only the hall, the car mount, the hall's props, the
+modules loaded and the EARLY ones set up; (c) the live frame at the start time (the hall, frozen as
+at that t in play) under the veil (the card's colour at `VEIL_A` 0.55) and the title, two frames
+presented (more while main.gd's fade-in from black after a scene switch into the getaway still
+darkens the frame, at most `PAINT_WAIT` frames: the cover must not keep that black), that picture grabbed exactly as presented (`d.cover_img`) and kept as the cover (an
+opaque full-screen picture on the card's layer 107, pixel for pixel); (d) the city, the open
+world's actors and the speeder in one blocking call (the last presented frame, the painting,
+stays on the screen), the other modules set up, `city_ready(d)`; (e) the warm-up behind the
+cover; (f) `_reset`, the cover dropped and the live frame at the start time drawn in the same
+frame (the clock moves from the frame after); the veil fades out over `VEIL_FADE` 0.8 s and the
+title over `TITLE_FADE` 1.6 s, pure functions of t (`d.veil_alpha(t)`, `d.title_alpha(t)`: a pause
+holds them). After a Backspace restart the veil fades again (it softens the jump back to the
+table), no title. `d.opening` is the phase (`card`, `painting`, `build`, `warm`, `""` in play),
+`d.opening_log` the times. A module that is not EARLY is missing from the painting and appears in
+the first live frame: it must draw nothing at the start time, or play starts with a pop (real
+play checks it: the first live frame against the cover, mean under 1 of 255, under 1 % of the
+pixels off by more than 8; today 0 and 0 %).
+**The opening holds the scene keys.** `_opening()` and `_warm()` wait at awaits; a scene switch
+then would remove the director in the middle of them (a key pressed during the blocking city build
+is buffered and arrives in the warm-up). So from the first frame until play starts the scene menu
+does not read input (`set_process_input(false)` on main.gd's menu) and the director's `_input`
+eats the digit keys and M (`d.opening_keys` lists them, one log line each); both work again from
+the first live frame. After every await the opening also returns if the director has left the
+tree. `--gw-no-keylock` turns the hold off (only to show that the real-play check catches it).
+
+**Leaving the scene.** The director's `_exit_tree` puts back what it changed globally (`Sim.frozen`,
+`Sim.t`, `Sim.shot_mode`, Engine.time_scale, the physics tick rate, max physics steps per frame,
+the mouse mode, `Builder.fog_params`); in real play the values the game had before the scene
+(no shot mode, the clock running). The stage puts `Plan.tune["labels"]` back (the open world's lot
+labels). Everything else of the getaway hangs under the director and goes with it.
 
 **Gates and time.** A QTES entry of kind `"gate"` (t_close = t_open) holds the clock at t_open
 while `d.q[id].state` is `"pending"`; `c.idle` runs meanwhile. Kind `"tap"` never holds. The ui
@@ -410,8 +459,9 @@ python getaway/tools/post.py IMG OWNER "what it shows; what is still missing"   
 python getaway/tools/live.py --from 50 --at 50,51,52,54 [--keys W@52.3-54] [--city flight] [--owner O] [--name N] [--extra=...]   # LIVE frames, one run
 python getaway/tools/selftest.py [--city flight] [--extra=...]                              # the self-test
 python getaway/tools/selftest.py --real                                                    # the second self-test: the real play path
-python getaway/tools/realplay.py [--script default|gates] [--keys ...] [--snap ...] [--end T] [--name N]   # REAL play, one run, checks + hitch tables
+python getaway/tools/realplay.py [--script default|gates] [--keys ...] [--snap ...] [--end T] [--open-keys PHASE:KEY,...|none] [--name N]   # REAL play, one run, checks + hitch tables
 python getaway/tools/realplay.py --table LOG                                               # only the hitch tables of an earlier run
+python getaway/tools/realplay.py --trip 10:5 | 32:1 | ho+5:5 [--name N]                     # leave at t (a digit key), check the other scene, come back, play the second entry
 ```
 `at.py` writes `PREFIX_t<T>.png` plus the full Godot log `.log` into
 `screenshots/getaway_work/OWNER/` (OWNER default `misc`) and prints the render time, t, s, beat,
@@ -424,15 +474,20 @@ with the caption burned in under the picture; NN counts up per owner.
 frame at each `--at` time (keys held with `--keys`), then a labelled sheet
 `screenshots/getaway_work/OWNER/NAME_sheet.png`. Use it for anything that depends on play:
 gates, the hand-over, free flight.
-`realplay.py` plays the scene on the REAL path (`--gw-real`): the title card, the build and the
-warm-up behind it, the frame-delta clock, real key events. Its default script is built from
-`timeline.gd` (never hard-coded): F and W at the gates after a wait, T1 T2 T3 hit 0.2 s into their
+`realplay.py` plays the scene on the REAL path (`--gw-real`): the opening (section 5), the
+frame-delta clock, real key events. Its default script is built from
+`timeline.gd` (never hard-coded): M at t 0.3 for 1 s (a pause during the opening's fade), F and W at the gates after a wait, T1 T2 T3 hit 0.2 s into their
 windows, T4 missed, M twice between T2 and T3 (1.2 s of menu), W held in the grace, Backspace in
-free flight, the hall again to t 1; snaps of the card, the gates, the hop, the glass, the dive,
-the hand-over, free flight and the restart. It prints the checks (card, one build, the gates on
+free flight, the hall again to t 1; scene keys in the opening (`--open-keys`, default
+`card:1,painting:2,warm:3,warm:M`); snaps of the card, the cover, t 0 / 0.4 / 0.8 / 1.6, the gates, the hop, the glass, the dive,
+the hand-over, free flight and the restart. It prints the checks (card, sets built once and modules set up once,
+the opening: the painting stands behind the title while the city builds and play starts from it,
+the first live frame is the cover (no pop: mean under 1, under 1 % of the pixels off by more
+than 8, compared in the game), the opening holds the scene keys (no switch, no menu, play
+starts), the fades as pure functions of t, the gates on
 real keys, every tap window, the cut in one frame, no camera jump, the grace ends on W, the HUD
-within 5 % of the car in the grace, Backspace into the hall, M holds the clock, no step back, no
-SCRIPT ERROR), then the hitch tables: the machine's load (Godot processes at the start), mean /
+within 5 % of the car in the grace, Backspace into the hall with the veil again, M holds the clock (and the fade), no step back, no
+SCRIPT ERROR; a run whose getaway is left without `--trip` fails at once), the cover against the first live frame from the PNGs (mean / largest pixel difference), then the hitch tables (the opening's phases apart): the machine's load (Godot processes at the start), mean /
 median / worst frame time per beat, and every frame over 40 ms with what happened in it (frames
 that save a PNG stall on the read-back: marked `snap`, left out). About 90 s with `--city flight`.
 The hidden desktop is not the user's screen (no fullscreen, its own vsync, about 240 fps here):

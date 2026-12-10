@@ -10,7 +10,7 @@ times, the checks at the end.
 usage:
   python getaway/tools/realplay.py [--script default|gates] [--keys K@T,...] [--snap T,...]
         [--end T] [--wall S] [--city flight] [--owner spine] [--name real] [--extra=--gw-...]
-        [--timeout S]
+        [--timeout S] [--open-keys PHASE:KEY,...|none]
   python getaway/tools/realplay.py --table LOG        # only the hitch tables of an earlier run
 
 Prints: the machine's load (Godot processes at the start), the checks "[realplay] PASS|FAIL",
@@ -48,10 +48,14 @@ def timeline():
 
 def script(name):
     """(keys, snaps, end) of a named script, from the timeline.
-    default: the whole sequence as a player plays it: the gate keys after a wait (0.8 s, 0.6 s),
-    T1 T2 T3 hit 0.2 s into their windows, T4 missed on purpose (no key), M between T2 and T3
-    for 1.2 s of wall time, W 0.6 s into the grace held 3 s, Backspace in free flight, then the
-    hall again until t 1. gates: only the start (card, build, the two gates)."""
+    default: the whole sequence as a player plays it: M at t 0.3 for 1.0 s of wall time (a pause
+    during the opening's fade), the gate keys after a wait (0.8 s, 0.6 s), T1 T2 T3 hit 0.2 s into
+    their windows, T4 missed on purpose (no key), M between T2 and T3 for 1.2 s of wall time, W
+    0.6 s into the grace held 3 s, Backspace in free flight, then the hall again until t 1. Snaps:
+    the card, the cover (the opening's painting), the first live frames at t 0, 0.4, 0.8, 1.6,
+    then the sequence. gates: only the start (card, build, the two gates).
+    Both also press scene keys during the opening (OPEN_KEYS: a digit in the card, the painting
+    and the warm-up, M in the warm-up); the opening must hold them off."""
     q, tg, th = timeline()
     g1, g2 = q.get("G1", ("gate", "F", 12.9, 12.9)), q.get("G2", ("gate", "W", 16.9, 16.9))
     tap = lambda i, dt=0.2: "%s@%.3f" % (q[i][1], q[i][2] + dt)
@@ -59,26 +63,38 @@ def script(name):
         return ("%s@%.3f+0.8,%s@%.3f+0.6" % (g1[1], g1[2], g2[1], g2[2]),
                 "card,%.3f,%.3f,%.3f" % (g1[2], g2[2], g2[2] + 0.5), g2[2] + 0.6)
     m = (q["T2"][3] + q["T3"][2]) * 0.5 if "T2" in q and "T3" in q else 37.0
-    keys = ["%s@%.3f+0.8" % (g1[1], g1[2]), "%s@%.3f+0.6" % (g2[1], g2[2])]
+    keys = ["M@0.300+0", "M@0.300+1.0"]
+    keys += ["%s@%.3f+0.8" % (g1[1], g1[2]), "%s@%.3f+0.6" % (g2[1], g2[2])]
     keys += [tap(i) for i in ("T1", "T2") if i in q]
     keys += ["M@%.3f+0" % m, "M@%.3f+1.2" % m]
     keys += [tap(i) for i in ("T3",) if i in q]
     keys += ["W@%.3f~3.0" % (th + 0.6), "Backspace@%.3f" % (th + 4.2)]
     t1 = q["T1"][3] if "T1" in q else 18.6
-    snaps = ["card", "3", "%.3f" % g1[2], "%.3f" % g2[2], "%.3f" % (t1 + 1.2), "%.3f" % (tg + 0.3), "%.3f" % (tg + 4.0),
+    snaps = ["card", "cover", "0", "0.4", "0.8", "1.6", "3", "%.3f" % g1[2], "%.3f" % g2[2], "%.3f" % (t1 + 1.2), "%.3f" % (tg + 0.3), "%.3f" % (tg + 4.0),
              "%.3f" % (q["T2"][2] + 0.25 if "T2" in q else 36), "%.3f" % ((tg + th) * 0.5 + 6.0), "%.3f" % (th - 4.0),
              "%.3f" % (th + 0.3), "%.3f" % (th + 2.0), "0.5"]
     return ",".join(keys), ",".join(snaps), 1.0
+
+
+# scene keys pressed during the opening (realplay.gd --gw-open-keys): a digit would switch scene,
+# M would open the menu; a key pressed during the blocking city build arrives in the warm-up
+OPEN_KEYS = "card:1,painting:2,warm:3,warm:M"
 
 
 def hitch_tables(rows, out=print):
     """rows: [frame, wall, delta, t, s, idle, beat, shot, set, phase, us, paused, prompt, events]"""
     # a row is written at the start of a frame and describes the frame before it: its clock,
     # its events and its length (delta)
-    frames = [dict(r, ms=r["delta"]) for r in rows if r["set"] not in ("card", "warm")]
-    warm = [r for r in rows if r["set"] == "warm"]
-    if warm:
-        out("warm-up behind the title card: %d frames, %.0f ms in all, worst %.1f ms" % (len(warm), sum(r["delta"] for r in warm), max(r["delta"] for r in warm)))
+    # a snap asked for in the opening's last tick (the first live frame) reads back one row later
+    for i in range(1, len(rows)):
+        p, r = rows[i - 1], rows[i]
+        if "snap" in p["events"] and p["delta"] <= 40 and r["delta"] > 40 and not r["events"]:
+            r["events"] = "snap (read-back of the frame before)"
+    frames = [dict(r, ms=r["delta"]) for r in rows if r["set"] not in OPENING]
+    for ph in OPENING:
+        fs = [r for r in rows if r["set"] == ph]
+        if fs:
+            out("opening, %-8s %3d frames, %6.0f ms in all, worst %7.1f ms" % (ph + ":", len(fs), sum(r["delta"] for r in fs), max(r["delta"] for r in fs)))
     if not frames:
         out("no frames")
         return
@@ -106,6 +122,29 @@ def hitch_tables(rows, out=print):
     if n == 0:
         out("  none")
     return med
+
+
+OPENING = ("card", "painting", "build", "warm")   # the opening's phases (not play)
+
+
+def image_diff(a_path, b_path):
+    """mean and largest per-channel difference (0..255) of two PNGs, the share of pixels that
+    differ by more than 8, and the box of those pixels; None if a file is missing"""
+    if not (os.path.exists(a_path) and os.path.exists(b_path)):
+        return None
+    import numpy as np
+    from PIL import Image
+    a = np.asarray(Image.open(a_path).convert("RGB"), dtype=np.int16)
+    b = np.asarray(Image.open(b_path).convert("RGB"), dtype=np.int16)
+    if a.shape != b.shape:
+        return {"shape": (a.shape, b.shape)}
+    d = np.abs(a - b)
+    m = d.max(axis=2) > 8
+    box = None
+    if m.any():
+        ys, xs = np.nonzero(m)
+        box = (int(xs.min()), int(ys.min()), int(xs.max()), int(ys.max()))
+    return {"mean": float(d.mean()), "max": int(d.max()), "share": float(m.mean()), "box": box}
 
 
 def parse_rows(log):
@@ -138,7 +177,10 @@ def main():
     ap.add_argument("--extra", action="append", default=[])
     ap.add_argument("--timeout", type=float, default=600)
     ap.add_argument("--wall", type=float, default=150, help="the run ends this many wall seconds after the build at the latest")
+    ap.add_argument("--open-keys", default=OPEN_KEYS, help="PHASE:KEY,... scene keys pressed in the opening's phases (card, painting, warm); none: no keys")
     ap.add_argument("--table", default="", help="only print the hitch tables of an existing log")
+    ap.add_argument("--trip", default="", help="T:KEY: leave the getaway at screen time T with the key KEY (a digit), check the other scene, "
+                    "come back through the scene menu and play the second entry with the script (T may be ho+X: X s after the hand-over)")
     a = ap.parse_args()
     if a.table:
         hitch_tables(parse_rows(open(a.table, encoding="utf-8", errors="replace").read()))
@@ -153,6 +195,13 @@ def main():
     extra = ["--gw-real", "--gw-city=" + a.city, "--gw-keys=" + keys, "--gw-end=%.3f" % end, "--gw-wall=%.0f" % a.wall]
     if snap:
         extra.append("--gw-snap=" + snap)
+    if a.open_keys and a.open_keys != "none":
+        extra.append("--gw-open-keys=" + a.open_keys)
+    if a.trip:
+        tt, key = a.trip.split(":")
+        if tt.startswith("ho"):
+            tt = "%.3f" % (timeline()[2] + float(tt[2:] or 0))
+        extra.append("--gw-trip=%s:%s" % (tt, key))
     extra += a.extra
     print("load: %d Godot processes on the machine at the start" % load0)
     print("keys: %s" % keys)
@@ -163,7 +212,9 @@ def main():
     for l in lines:
         if l.startswith("[realplay] PASS") or l.startswith("[realplay] FAIL") or l.startswith("[getaway] hand-over") \
                 or l.startswith("[getaway] free flight") or l.startswith("[getaway] sets") or l.startswith("[getaway] warm") \
-                or l.startswith("[getaway] STILL") or l.startswith("[getaway] restart"):
+                or l.startswith("[getaway] STILL") or l.startswith("[getaway] restart") or l.startswith("[getaway] opening") \
+                or l.startswith("[realplay] trip") or l.startswith("[realplay] entry") or l.startswith("[realplay] opening key") \
+                or l.startswith("[getaway] opening (") or l.startswith("GETAWAY REALPLAY FAIL"):
             print(l)
     errors = [l for l in lines if "SCRIPT ERROR" in l or "Parse Error" in l]
     if errors:
@@ -175,6 +226,12 @@ def main():
         print("[realplay] PASS no SCRIPT ERROR / Parse Error in the log: 0 lines")
     rows = parse_rows(log)
     hitch_tables(rows)
+    dd = image_diff(base + "_cover.png", base + "_t000.00.png")
+    if dd is not None:
+        print("")
+        print("the opening: the cover (the painting as presented) against the first live frame (t 0, the veil and the title as in the cover):")
+        print("  mean %.3f, largest %s (of 255), %.3f %% of the pixels differ by more than 8, their box %s" % (
+            dd.get("mean", -1), dd.get("max", "-"), 100.0 * dd.get("share", 0), dd.get("box")))
     print("")
     for l in lines:
         if l.startswith("SHOT_SAVED"):

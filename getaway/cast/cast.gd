@@ -46,6 +46,9 @@ const CP = preload("res://casino/regions/centerpiece.gd")
 const K = preload("res://casino/regions/kit.gd")
 const Stairs = preload("res://casino/regions/stairs.gd")
 const Poses = preload("res://getaway/cast/poses.gd")
+## the director may set this module up before the city set exists (real play's opening); the
+## city's part (the terrace figures) comes in city_ready(d)
+const EARLY := true
 
 ## the path's events (getaway/notes/path.md) until path.gd exports EVENTS; keys normalized
 ## (lower case, no spaces / dashes / underscores)
@@ -148,6 +151,14 @@ func setup(p_d) -> void:
 	if st.studio != null:
 		_build_studio()
 	print("[cast] ready: ignite s %.2f launch s %.2f gates %s hall %s studio %s" % [s_ignite, s_launch, gate_s, st.hall != null, st.studio != null])
+	if st.city != null:
+		city_ready(d)
+
+
+## the city set exists (the director calls it once; setup calls it too when the city was there
+## first): the terrace figures
+func city_ready(_d) -> void:
+	_find_terrace()
 
 
 func update(c) -> void:
