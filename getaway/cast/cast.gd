@@ -76,10 +76,11 @@ const DRV_POS := Vector3(1.17, 0.368, 0.44)
 const DRV_SEAT_H := 0.388       ## (0.50 + SEAT_SHIFT.y) * 0.8 + 0.02
 const DRV_FEET := Vector2(-0.3738, 0.474)   ## leg_ik(0.484 * 0.8 + ANKLE_H - hip_y, 1.17 - 0.87 * 0.8)
 const GRIPS := [Vector3(0.784, 1.216, 0.216), Vector3(0.784, 1.216, 0.664)]   ## driver.gd GRIPS * 0.8
-## guesses until the hero car exists (getaway/notes: ask the car owner)
-const DOOR_Z := 0.82            ## the left flank at the seat (getaway/car/car_body.gd HULL: half width 0.79 at x 1.0..1.55)
-const DOOR_TOP := 0.99          ## the cockpit rim above the floor line (HULL y_top 0.97..0.99 there)
-const STARTER := Vector3(0.80, 1.08, 0.08)
+## the final roadster's hard points (getaway/notes/car.md)
+const DOOR_Z := 0.80            ## the left flank's outer face at the seat (y 0.62)
+const DOOR_TOP := 0.85          ## the left door sill (the cockpit rim) above the floor line
+const SILL_Z := 0.62            ## where the hands go on the sill in the vault
+const STARTER := Vector3(0.55, 1.03, 0.12)   ## on the dash top just behind the windscreen's foot
 const PLINTH := [2.6, 5.4, 23.0, 30.0, 0.30]  ## x0, x1, d0, d1, top (path notes; used only if the hall set built one)
 
 # ---- house men ----
@@ -110,6 +111,7 @@ var d                          ## the director
 var _c                         ## the frame context (the director's, re-read every frame)
 var ev: Dictionary = {}
 var gate_s: Dictionary = {}
+var tap_s: Dictionary = {}     ## tap id -> Vector2(story s of its window's open, close)
 var s_ignite := 12.8
 var s_launch := 15.4
 var mount := Transform3D.IDENTITY     ## pivot frame -> model space (d.car_mount.transform)
@@ -136,6 +138,29 @@ var has_plinth := false
 var check := false
 var _checked := 0
 var _det_head := Vector3.ZERO  ## this frame's head of the detective (hall-local), for looks
+var _tint_shaders: Dictionary = {}   ## base shader id -> its tinted copy
+var _tint_mats: Dictionary = {}      ## "material id|band" -> tinted ShaderMaterial
+var _speeder_undo: Array = []        ## [mesh, surface (-1 = override), material before]
+var _keep_undo: Array = []           ## the cast's own rigs (never undone)
+
+# ---- the dark face (DESIGN.md 13: the detective is faceless, a near-black silhouette) ----
+## A tint band (x, y, z, w): a vertex colour with luma above x is scaled by y, else above z by w,
+## else kept. Applied in the shader (a copy of the rig's own with COLOR.rgb passed through it),
+## so the cast's driver and the speeder's own driver (same palette, same material) go dark the
+## same way, and the hand-over frame does not change.
+## city (speeder/driver.gd palette): skin #8a8076 (0.51) and shirt #7d7a74 (0.48) and their
+## tones (>= 0.265) -> x 0.19 (= the coat's 0.093); the hands #4b4140 (0.26) -> x 0.44 (0.115,
+## one step lighter), their shirt cuff -> 0.19.
+## The sweater and tie (0.16) also go down a step (x 0.75, above the lapels' 0.136), and every
+## tinted colour keeps only TINT_SAT of its colour: no maroon V under the hat (red only in the sky).
+const TINT_SAT := 0.35
+const TINT_CITY_BODY := Vector4(0.20, 0.19, 0.15, 0.75)
+const TINT_CITY_HAND := Vector4(0.37, 0.19, 0.0, 0.44)
+## hall (casino people.gd palette, flat, no tailoring): skin #1b2127 (0.125), shirt, sweater and
+## tie (0.16..0.18) -> x 0.75 (the face 0.094 = the coat's 0.09); the hands #171d23 (0.107) stay,
+## one small step lighter than the face.
+const TINT_HALL_BODY := Vector4(0.115, 0.75, 9.0, 1.0)
+const TINT_HALL_HAND := Vector4(9.0, 1.0, 9.0, 1.0)
 
 
 func setup(p_d) -> void:
@@ -151,12 +176,9 @@ func setup(p_d) -> void:
 	if st.studio != null:
 		_build_studio()
 	print("[cast] ready: ignite s %.2f launch s %.2f gates %s hall %s studio %s" % [s_ignite, s_launch, gate_s, st.hall != null, st.studio != null])
-	if st.city != null:
-		city_ready(d)
 
 
-## the city set exists (the director calls it once; setup calls it too when the city was there
-## first): the terrace figures
+## the city set exists (the director calls it once, also in a one-step build): the terrace figures
 func city_ready(_d) -> void:
 	_find_terrace()
 
@@ -165,6 +187,8 @@ func update(c) -> void:
 	_c = c
 
 
+## the hand-over: the cast's driver goes, the speeder's own seated driver takes his place; that
+## rig is darkened exactly as the cast's city driver (the same tinted material), undone in restart
 func release(_d) -> void:
 	for k in car_rigs:
 		(car_rigs[k] as Node3D).visible = false
@@ -174,13 +198,24 @@ func release(_d) -> void:
 		players.set_process(true)
 	for t in terrace:
 		_terrace_rest(t)
+	_untint(_speeder_undo)
+	if d != null and d.vehicle != null and is_instance_valid(d.vehicle):
+		var drv = d.vehicle.get("driver")
+		if drv is Node3D:
+			_tint_rig(drv, TINT_CITY_BODY, TINT_CITY_HAND, _speeder_undo)
+
+
+func restart(_d) -> void:
+	_untint(_speeder_undo)
 
 
 func _process(_delta: float) -> void:
 	if _c == null:
 		return
 	var c = _c
-	if c.free_flight:
+	if c.free_flight or String(c.phase) != "script":
+		for k in car_rigs:
+			(car_rigs[k] as Node3D).visible = false
 		return
 	var s: float = c.s
 	match String(c.set_id):
@@ -220,6 +255,8 @@ func _read_events() -> void:
 				gate_s.clear()
 				any = true
 			gate_s[String(qe[0])] = d.clock.s_of(float(qe[3]))
+		else:
+			tap_s[String(qe[0])] = Vector2(d.clock.s_of(float(qe[3])), d.clock.s_of(float(qe[4])))
 	s_ignite = maxf(float(ev["ignite"]), float(gate_s.get("G1", 0.0)))
 	s_launch = maxf(float(ev["launch"]), float(gate_s.get("G2", 0.0)))
 
@@ -250,6 +287,7 @@ func _setup_hall(st) -> void:
 		player = people.player
 		if player != null:
 			det = player.rig
+			_tint_rig(det, TINT_HALL_BODY, TINT_HALL_HAND, _keep_undo)
 			walk_cfg = det.cfg
 			sit_cfg = walk_cfg.duplicate()
 			for key in ["thigh_fwd", "knee_flex", "hem_front"]:
@@ -375,6 +413,103 @@ func _setup_car() -> void:
 		r.rotation.y = -PI * 0.5
 		r.visible = false
 		car_rigs[k] = r
+		if k == "city":
+			_tint_rig(r, TINT_CITY_BODY, TINT_CITY_HAND, _keep_undo)
+		else:
+			_tint_rig(r, TINT_HALL_BODY, TINT_HALL_HAND, _keep_undo)
+
+
+# =====================================================================================
+# the dark face: a tinted copy of the rig's own material
+# =====================================================================================
+
+func _tint_rig(rig: Node, body: Vector4, hand: Vector4, undo: Array) -> void:
+	for n in rig.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		var band: Vector4 = hand if _in_hand(mi, rig) else body
+		if band.x > 8.0 and band.z > 8.0:
+			continue
+		if mi.material_override is ShaderMaterial:
+			var tm: ShaderMaterial = _tint_mat(mi.material_override, band)
+			if tm != null:
+				undo.append([mi, -1, mi.material_override])
+				mi.material_override = tm
+			continue
+		if mi.mesh == null:
+			continue
+		for i in mi.mesh.get_surface_count():
+			var m = mi.get_active_material(i)
+			if m is ShaderMaterial:
+				var tm2: ShaderMaterial = _tint_mat(m, band)
+				if tm2 != null:
+					undo.append([mi, i, mi.get_surface_override_material(i)])
+					mi.set_surface_override_material(i, tm2)
+
+
+static func _in_hand(n: Node, rig: Node) -> bool:
+	var p: Node = n
+	while p != null and p != rig:
+		if String(p.name) == "hand":
+			return true
+		p = p.get_parent()
+	return false
+
+
+func _untint(undo: Array) -> void:
+	for i in range(undo.size() - 1, -1, -1):
+		var u: Array = undo[i]
+		var mi = u[0]
+		if mi == null or not is_instance_valid(mi):
+			continue
+		if int(u[1]) < 0:
+			(mi as MeshInstance3D).material_override = u[2]
+		else:
+			(mi as MeshInstance3D).set_surface_override_material(int(u[1]), u[2])
+	undo.clear()
+
+
+func _tint_mat(base: ShaderMaterial, band: Vector4) -> ShaderMaterial:
+	if base.shader == null:
+		return null
+	var key := "%d|%s" % [base.get_instance_id(), band]
+	if _tint_mats.has(key):
+		return _tint_mats[key]
+	var sh: Shader = _tint_shader(base.shader)
+	if sh == null:
+		return null
+	var m := ShaderMaterial.new()
+	m.shader = sh
+	m.render_priority = base.render_priority
+	for u in base.shader.get_shader_uniform_list():
+		var nm: String = String(u["name"])
+		var v = base.get_shader_parameter(nm)
+		if v != null:
+			m.set_shader_parameter(nm, v)
+	m.set_shader_parameter("cast_tint", band)
+	m.set_shader_parameter("cast_sat", TINT_SAT)
+	_tint_mats[key] = m
+	return m
+
+
+func _tint_shader(base: Shader) -> Shader:
+	var id: int = base.get_instance_id()
+	if _tint_shaders.has(id):
+		return _tint_shaders[id]
+	var code: String = base.code
+	var fi: int = code.find("void fragment()")
+	if fi < 0 or not code.substr(fi).contains("COLOR.rgb"):
+		_tint_shaders[id] = null
+		return null
+	var inject := "uniform vec4 cast_tint = vec4(9.0, 1.0, 9.0, 1.0);\n" \
+		+ "uniform float cast_sat = 1.0;\n" \
+		+ "vec3 cast_tone(vec3 c) {\n" \
+		+ "\tfloat l = dot(c, vec3(0.299, 0.587, 0.114));\n" \
+		+ "\tfloat k = l > cast_tint.x ? cast_tint.y : (l > cast_tint.z ? cast_tint.w : 1.0);\n" \
+		+ "\treturn k == 1.0 ? c : mix(vec3(l), c, cast_sat) * k;\n}\n\n"
+	var sh := Shader.new()
+	sh.code = code.substr(0, fi) + inject + code.substr(fi).replace("COLOR.rgb", "cast_tone(COLOR.rgb)")
+	_tint_shaders[id] = sh
+	return sh
 
 
 # =====================================================================================
@@ -650,7 +785,7 @@ func _vault(rig, u: float, car_m: Transform3D, gm: float, dir_p: Vector3, run_ph
 	else:
 		h = P.lerp(S, smoothstep(0.25, 0.85, u))
 	var base_y: float = lerpf(gm, S.y, smoothstep(0.25, 0.95, u))
-	var hump: float = (DOOR_TOP + 0.45 - PersonRig.HIP_Y - lerpf(gm, S.y, 0.5)) * sin(PI * clampf((u - 0.25) / 0.6, 0.0, 1.0))
+	var hump: float = (DOOR_TOP + 0.38 - PersonRig.HIP_Y - lerpf(gm, S.y, 0.5)) * sin(PI * clampf((u - 0.25) / 0.6, 0.0, 1.0))
 	h.y = base_y + maxf(hump, 0.0)
 	# facing, model space
 	var dm: Vector3 = car_m.basis.inverse() * dir_p
@@ -686,7 +821,7 @@ func _vault(rig, u: float, car_m: Transform3D, gm: float, dir_p: Vector3, run_ph
 	var w_door: float = smoothstep(0.06, 0.22, u) * (1.0 - smoothstep(0.7, 0.88, u))
 	var w_grip: float = smoothstep(0.78, 1.0, u)
 	for i in 2:
-		var door := Vector3(DRV_POS.x + (0.3 if i == 0 else -0.3), DOOR_TOP + 0.03, DOOR_Z - 0.02)
+		var door := Vector3(DRV_POS.x + (0.3 if i == 0 else -0.3), DOOR_TOP + 0.03, SILL_Z)
 		Poses.reach_w(rig, i, inv * door, 35.0, w_door)
 		Poses.reach_w(rig, i, inv * (GRIPS[i] as Vector3), 20.0, w_grip)
 	return car_m * rig_m
@@ -736,13 +871,23 @@ func _men(c, s: float) -> void:
 		var dive_s: float = s_launch + float(MEN_DIVE[j])
 		if s >= dive_s:
 			var ud: float = clampf((s - dive_s) / 0.8, 0.0, 1.0)
-			var dir := Vector3(-1.0, 0.0, 0.3 - 0.5 * float(j)).normalized()
+			# up the bottom steps and apart: the first man (nearer the car's line) across the
+			# flight one way, the second the other way, so they never land on one another
+			var up_f: Vector3 = Stairs.sp(1.0, w) - Stairs.sp(0.0, w)
+			var across: Vector3 = Stairs.sp(0.0, w + 1.0) - Stairs.sp(0.0, w)
+			up_f.y = 0.0
+			across.y = 0.0
+			var dir: Vector3 = (up_f.normalized() * 0.85 + across.normalized() * (-0.55 if j == 0 else 0.55)).normalized()
 			var dyaw: float = yaw_of(dir)
 			var p: Vector3 = foot + dir * 1.9 * smoothstep(0.0, 0.7, ud)
 			var gy: float = ground(p.x, p.z)
 			p.y = gy + 0.35 * sin(PI * clampf(ud / 0.55, 0.0, 1.0)) - (PersonRig.HIP_Y - 0.22) * smoothstep(0.4, 0.75, ud)
+			# the push-off: from standing into the dive's flung arms over the first fifth
+			Poses.stand(rig)
+			var k_st: Dictionary = Poses.snap(rig)
 			Poses.dive_body(rig, smoothstep(0.55, 0.95, ud))
-			rig.transform = Poses.body_xf(p, lerp_angle(yaw, dyaw, smoothstep(0.0, 0.2, ud)), deg_to_rad(80.0) * smoothstep(0.08, 0.62, ud))
+			Poses.mix(rig, k_st, Poses.snap(rig), smoothstep(0.04, 0.34, ud))
+			rig.transform = Poses.body_xf(p, lerp_angle(yaw, dyaw, smoothstep(0.0, 0.2, ud)), deg_to_rad(80.0) * smoothstep(0.0, 0.5, ud))
 			continue
 		rig.transform = Transform3D(Basis(Vector3.UP, yaw), foot)
 		var gw: float = gate_w(s, "G1") + gate_w(s, "G2")
@@ -890,7 +1035,7 @@ func _check(c, s: float) -> void:
 func _driver(c, s: float) -> void:
 	if car_rigs.is_empty():
 		return
-	var on: bool = s >= S_VAULT[1] and String(c.set_id) != "studio"
+	var on: bool = s >= S_VAULT[1] and String(c.set_id) != "studio" and String(c.phase) == "script"
 	var look_k := "city" if String(c.set_id) == "city" else "hall"
 	for k in car_rigs:
 		(car_rigs[k] as Node3D).visible = on and k == look_k
@@ -903,14 +1048,16 @@ func _driver(c, s: float) -> void:
 	var men_h: Vector3 = (men[0] as Node3D).position + Vector3(0.0, 1.6, 0.0) if men.size() > 0 else Vector3(-9.0, 1.6, -45.0)
 	var car_h: Transform3D = c.hall_xf.affine_inverse() * c.car
 	var men_rig: Vector3 = (car_h * mount * rig.transform).affine_inverse() * men_h
-	_drive_pose(rig, s, float(c.idle), a_l, clampf(-g_l.z, 0.0, 1.0), men_rig)
+	_drive_pose(rig, s, float(c.idle), a_l, clampf(-g_l.z, 0.0, 1.0), men_rig, c.q)
 
 
 ## The seated driver: speeder/driver.gd's rest pose (players.gd sit at t 0, hands on the grips
 ## with the elbows out 20 deg), plus everything the ride adds, faded out before the hand-over.
-func _drive_pose(rig, s: float, idle: float, a_l: Vector3, hang: float, glance_at: Vector3) -> void:
+func _drive_pose(rig, s: float, idle: float, a_l: Vector3, hang: float, glance_at: Vector3, q: Dictionary = {}) -> void:
 	Players.sit(rig, 0.0)
 	var live: float = 1.0 - smoothstep(E("handover") - 1.6, E("handover") - 0.4, s)
+	var dz: Dictionary = dive_moves(s, q)
+	var wdg: float = float(dz["dodge"])
 	var w1: float = gate_w(s, "G1")
 	var w2: float = gate_w(s, "G2")
 	# breath: always a little, more while waiting
@@ -919,7 +1066,7 @@ func _drive_pose(rig, s: float, idle: float, a_l: Vector3, hang: float, glance_a
 	# the ride: thrown sideways and back by the path's acceleration, hanging in the straps nose down
 	var lat: float = clampf(a_l.x / 9.8, -1.5, 1.5)
 	var lon: float = clampf(a_l.z / 9.8, -1.5, 1.5)
-	rig.torso.rotation.z += deg_to_rad(-9.0) * lat * live
+	rig.torso.rotation.z += deg_to_rad(-9.0) * lat * live * (1.0 - 0.85 * wdg)
 	rig.torso.rotation.x += (deg_to_rad(8.0) * lon + deg_to_rad(20.0) * hang) * live
 	rig.pelvis.position.z += 0.05 * hang * live
 	rig.neck.rotation.x -= (deg_to_rad(5.0) * lon + deg_to_rad(28.0) * hang) * live
@@ -934,10 +1081,25 @@ func _drive_pose(rig, s: float, idle: float, a_l: Vector3, hang: float, glance_a
 	var gl: float = (0.5 - 0.5 * cos(TAU * idle / 6.5)) * w1 + (0.5 - 0.5 * cos(TAU * (idle + 2.0) / 5.5)) * w2
 	gl = maxf(gl, 0.6 * smoothstep(S_VAULT[1] + 0.2, S_VAULT[1] + 0.6, s) * (1.0 - smoothstep(S_STARTER[0] - 0.2, S_STARTER[0] + 0.2, s)))
 	Poses.look_at(rig, glance_at, gl, deg_to_rad(80.0), deg_to_rad(15.0))
-	# hands: the grips; the right hand at the starter before the engine; the left up at the glass
+	# the dive: the lean and the look toward the open side before each D, the pull at E, the jolt
+	# of a missed tap (dive_moves)
+	var wp: float = float(dz["pull"])
+	var jl: float = float(dz["jolt_side"])
+	var jf: float = float(dz["jolt_fwd"])
+	rig.torso.rotation.z += deg_to_rad(27.0) * wdg + deg_to_rad(-16.0) * jl
+	rig.torso.rotation.x += deg_to_rad(8.0) * wdg - deg_to_rad(16.0) * wp + deg_to_rad(16.0) * absf(jl) + deg_to_rad(18.0) * jf
+	rig.torso.rotation.y += deg_to_rad(-10.0) * wdg
+	rig.pelvis.position.y -= 0.035 * wp
+	rig.pelvis.position.x += -0.03 * wdg + 0.04 * jl
+	rig.neck.rotation.y = lerpf(rig.neck.rotation.y, deg_to_rad(-48.0), wdg)
+	rig.neck.rotation.z += deg_to_rad(10.0) * wdg + deg_to_rad(14.0) * jl
+	rig.neck.rotation.x += deg_to_rad(-6.0) * wdg + deg_to_rad(12.0) * wp - deg_to_rad(14.0) * jf + deg_to_rad(10.0) * absf(jl)
+	# hands: the grips (the wheel turned by phi, pulled back at E); the right hand at the starter
+	# before the engine; the left up at the glass
 	var inv: Transform3D = (rig.transform as Transform3D).affine_inverse()
+	var phi: float = float(dz["wheel"])
 	for i in 2:
-		Players.reach(rig, i, inv * (GRIPS[i] as Vector3), 20.0)
+		Players.reach(rig, i, inv * grip_at(i, phi, wp), lerpf(20.0, 26.0, maxf(wp, wdg)))
 	var g1: float = float(gate_s.get("G1", s_ignite))
 	var ws: float = smoothstep(S_STARTER[0], S_STARTER[1], s) * (1.0 - smoothstep(g1 + 0.15, g1 + 0.6, s))
 	if ws > 0.0:
@@ -946,6 +1108,67 @@ func _drive_pose(rig, s: float, idle: float, a_l: Vector3, hang: float, glance_a
 		Poses.reach_w(rig, 0, inv * (STARTER + Vector3(-press - tap, 0.0, 0.0)), 18.0, ws)
 	if wd > 0.0:
 		Poses.reach_w(rig, 1, Poses.neck_xf(rig) * Vector3(0.06, 0.1, 0.24), 45.0, wd)
+
+
+## the wheel (car.md: centre (0.784, 1.216, 0.44), r 0.224, tilted 28 deg, its top toward the
+## driver): grip i (0 right, 1 left) with the wheel turned by phi (radians, + = to the right,
+## clockwise as he sees it), pulled back toward him by pull (0..1) at the pull-out
+const WHEEL_C := Vector3(0.784, 1.216, 0.44)
+const WHEEL_R := 0.224
+const WHEEL_UP := Vector3(0.4695, 0.8829, 0.0)
+
+static func grip_at(i: int, phi: float, pull: float = 0.0) -> Vector3:
+	var th: float = (PI if i == 0 else 0.0) + phi
+	return WHEEL_C + WHEEL_R * (cos(th) * Vector3.BACK + sin(th) * WHEEL_UP) + Vector3(0.07, -0.03, 0.0) * pull
+
+
+## The driver's moves in the dive, closed form in story s (q: the tap results):
+##   dodge  0..1  the lean and the look toward the open side (his right, the car's +X): it builds
+##                from the tap window's open to the dodge's start, holds through the slide, and
+##                lets go 0.6 s after it is done (dodge 1 and dodge 2)
+##   wheel  rad   the wheel turned right: a little with the lean, hard in the slide, back after
+##   pull   0..1  E: from T4's window over the pull-out to the lowest point, the arms pulling back
+##                and the body pressed into the seat
+##   jolt_side / jolt_fwd   a missed tap's scrape: a shove that rings out in about a second
+##                (T2 / T3 sideways at the pier heads, T4 forward at the soffit)
+func dive_moves(s: float, q: Dictionary) -> Dictionary:
+	var dodge := 0.0
+	var wheel := 0.0
+	for k in [["T2", "dodge1", "dodge1done"], ["T3", "dodge2", "dodge2done"]]:
+		var d0: float = E(k[1])
+		var d1: float = E(k[2])
+		if d0 <= 0.0 or d1 <= d0:
+			continue
+		var tw: Vector2 = tap_s.get(k[0], Vector2(d0 - 0.6, d0 - 0.05))
+		var s0: float = minf(tw.x, d0 - 0.25)
+		var up: float = smoothstep(s0, d0, s)
+		var down: float = 1.0 - smoothstep(d1, d1 + 0.6, s)
+		var w: float = up * down
+		dodge = maxf(dodge, w)
+		var slide: float = sin(PI * clampf((s - d0) / (d1 - d0), 0.0, 1.0))
+		wheel = maxf(wheel, deg_to_rad(18.0) * w + deg_to_rad(55.0) * slide)
+	var pull := 0.0
+	var p0: float = E("pullout")
+	var lo: float = E("lowest")
+	if p0 > 0.0:
+		var t4: Vector2 = tap_s.get("T4", Vector2(p0 - 0.6, p0 - 0.05))
+		pull = smoothstep(minf(t4.y, p0 - 0.15), p0 + 0.25, s) * (1.0 - smoothstep(lo, lo + 0.8, s))
+	var js := 0.0
+	var jf := 0.0
+	for id in ["T2", "T3", "T4"]:
+		var r = q.get(id, null)
+		if not (r is Dictionary) or String((r as Dictionary).get("state", "")) != "miss":
+			continue
+		var sc: float = E("scrape" + String(id).to_lower())
+		var u: float = s - sc
+		if sc <= 0.0 or u < 0.0 or u > 1.4:
+			continue
+		var j: float = exp(-4.0 * u) * cos(TAU * 2.4 * u) * smoothstep(0.0, 0.04, u)
+		if id == "T4":
+			jf += j
+		else:
+			js += j
+	return {"dodge": dodge, "wheel": wheel, "pull": pull, "jolt_side": js, "jolt_fwd": jf}
 
 
 # =====================================================================================

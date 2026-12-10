@@ -228,8 +228,9 @@ static func tuck(rig) -> void:
 		(rig.hips[i] as Node3D).position.z = 0.0
 		rig._hip_z[i] = 0.0
 		rig._set_leg(i, deg_to_rad(95.0 if i == 1 else 82.0), deg_to_rad(118.0 if i == 1 else 105.0), deg_to_rad(10.0))
-	rig.torso.rotation = Vector3(deg_to_rad(18.0), 0.0, deg_to_rad(6.0))
-	rig.neck.rotation = Vector3(deg_to_rad(4.0), 0.0, 0.0)
+	## the body bowed over the planted hands (the weight on the arms), the head up
+	rig.torso.rotation = Vector3(deg_to_rad(32.0), 0.0, deg_to_rad(6.0))
+	rig.neck.rotation = Vector3(deg_to_rad(-14.0), 0.0, 0.0)
 
 
 ## the plant before a vault: knees bent, the body bowed over the hands
