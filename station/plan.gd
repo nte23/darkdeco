@@ -325,7 +325,7 @@ const LIFT_STRIP := [0.75, 8.6, 19.6]  ## the lit strip on the axis: width, foot
 const LIFT_STRIP_L4 := [1.05, 1.35, 7.5]
 ## at L4 a warm wash on the portal's outer layers (painted, facing the portal from in front of it):
 ## centre y over the floor, m out from the face, half height, intensity, reach
-const LIFT_WASH_L4 := [4.5, 3.0, 4.5, 0.75, 5.0]
+const LIFT_WASH_L4 := [4.0, 2.5, 4.0, 0.6, 4.0]
 const LIFT_PLATE_PITCH := 0.062        ## the plate's dot pitch (7 dots: 0.43 m letters)
 const LIFT_PLATES := ["MERIDIAN", "STATION WEST"]   ## per stop: where the lift goes from here
 ## THE WAYMARK on the plaza (regions/liftway.gd, blocker nav_l2.gd): one broad stone pylon by

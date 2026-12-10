@@ -237,11 +237,14 @@ func _steps(a: float, c2: float, step: float, extra: Array = []) -> Array:
 
 ## Closed box x0..x1, y0..y1, d0..d1 (world plan coordinates), every face cut into cells of
 ## about `step` m (the y cuts also at `cuts`).
-func sbox(x0: float, x1: float, y0: float, y1: float, d0: float, d1: float, sh, step := 4.0, top := true, bottom := true) -> void:
+## back = false leaves out the face at d1 (the one looking north), for boxes whose back is buried
+## in a mass (it is never seen, and on big walls it is half the cells and their light).
+func sbox(x0: float, x1: float, y0: float, y1: float, d0: float, d1: float, sh, step := 4.0, top := true, bottom := true, back := true) -> void:
 	var xs := _steps(x0, x1, step)
 	var ds := _steps(d0, d1, step)
 	var ys := _steps(y0, y1, step, cuts)
-	_grid(func(u, v): return Vector3(u, v, -d1), xs, ys, sh, Kit.N_NORTH)
+	if back:
+		_grid(func(u, v): return Vector3(u, v, -d1), xs, ys, sh, Kit.N_NORTH)
 	_grid(func(u, v): return Vector3(u, v, -d0), xs, ys, sh, Kit.N_SOUTH)
 	_grid(func(u, v): return Vector3(x1, v, -u), ds, ys, sh, Kit.N_EAST)
 	_grid(func(u, v): return Vector3(x0, v, -u), ds, ys, sh, Kit.N_WEST)

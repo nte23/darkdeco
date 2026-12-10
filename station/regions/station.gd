@@ -157,24 +157,25 @@ func _upper() -> void:
 	var dco := -S.core_d() + 0.5          # 0.5 m into the core
 	var dw := -S.UPPER_WALL_O
 	# the sign band over the head band, a little behind the pylons' front
-	sbox(-hx, hx, S.frame_top(), ysg, S.FRONT_OUT + S.SIGN_BAND_OUT, dco, usc, 2.0)
+	# (the boxes of the tall front end 0.5 m inside the core: their back faces are left out)
+	sbox(-hx, hx, S.frame_top(), ysg, S.FRONT_OUT + S.SIGN_BAND_OUT, dco, usc, 2.0, true, true, false)
 	# the wall round the bays: the stone between them and over them
 	var x := -hx
 	for bay in S.upper_bays():
 		var x0: float = bay[0]
 		var x1: float = bay[1]
 		var y1: float = bay[3]
-		sbox(x, x0, ysg, ytop, dw, dco, usc, 2.0)
-		sbox(x0, x1, y1, ytop, dw, dco, usc, 2.0)
+		sbox(x, x0, ysg, ytop, dw, dco, usc, 2.0, true, true, false)
+		sbox(x0, x1, y1, ytop, dw, dco, usc, 2.0, true, true, false)
 		if absf(x0 + x1) < 0.1:
 			# the middle bay's stepped head (as the colonnade's openings)
 			for k in 2:
 				var w := HEAD_STEP_W * float(k + 1)
 				var ya := y1 - HEAD_STEP_H * float(2 - k)
-				sbox(x0, x0 + w, ya, y1, dw + 0.4, dco, usc, 1.5)
-				sbox(x1 - w, x1, ya, y1, dw + 0.4, dco, usc, 1.5)
+				sbox(x0, x0 + w, ya, y1, dw + 0.4, dco, usc, 1.5, true, true, false)
+				sbox(x1 - w, x1, ya, y1, dw + 0.4, dco, usc, 1.5, true, true, false)
 		x = x1
-	sbox(x, hx, ysg, ytop, dw, dco, usc, 2.0)
+	sbox(x, hx, ysg, ytop, dw, dco, usc, 2.0, true, true, false)
 	# the crown
 	var y := ytop
 	for st in S.UPPER_CROWN:

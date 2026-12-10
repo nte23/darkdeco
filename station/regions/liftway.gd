@@ -57,9 +57,14 @@ func build(p_b) -> void:
 			# L4: the door's glow washed out onto the fronts of the two outer layers, low and warm
 			# (strongest at the door's height, gone by ~10 m): from the forecourt the portal is the
 			# brightest vertical in the walking camera's frame, which shows ~7 m up at 30 m
+			# one source over each side's two outer layers (|dx| LIFT_FRAME[1][0]..[2][1]); the inner
+			# lintel and its plate stay as they were
 			var wl: Array = S.LIFT_WASH_L4
-			_dsrcs.append(Light.area(Vector3(S.LIFT_X, y + float(wl[0]), face + float(wl[1])), Vector3(0, 0, -1),
-				Vector3(float(S.LIFT_FRAME[2][1]), 0, 0), Vector3(0, float(wl[2]), 0), float(wl[3]), float(wl[4]), Vector2(0.3, 0.4), 0.5))
+			var wa: float = S.LIFT_FRAME[1][0]
+			var we: float = S.LIFT_FRAME[2][1]
+			for sx in [-1.0, 1.0]:
+				_dsrcs.append(Light.area(Vector3(S.LIFT_X + sx * (wa + we) * 0.5, y + float(wl[0]), face + float(wl[1])), Vector3(0, 0, -1),
+					Vector3((we - wa) * 0.5, 0, 0), Vector3(0, float(wl[2]), 0), float(wl[3]), float(wl[4]), Vector2(0.3, 0.4), 0.5))
 	_dlow = []
 	_dhigh = []
 	for src in _dsrcs:
