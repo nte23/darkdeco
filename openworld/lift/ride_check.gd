@@ -289,6 +289,39 @@ func run() -> void:
 	if not L.ride.is_empty():
 		await _ride(L)
 
+	# ---- 9. a ride dropped while he stands in the travelling cab (he is moved 0.6 m inside it): the
+	# drop guard sets him on the nearest stop's standing spot, on its floor, clear of every blocker
+	here = maxi(int(L.cab_stop), 0)
+	await _put(L, here)
+	L.use()
+	var mid_t: float = (float(L.ride["t1"]) + float(L.ride["t2"])) * 0.5 if not L.ride.is_empty() else 0.0
+	await _ride_for(L, mid_t)
+	var in_cab: bool = not L.ride.is_empty() and L.in_slot_or_mouth(L.to_local(walker.global_position))
+	walker.global_position += L.global_basis * (-L.nrm) * 0.6
+	await tick(3)
+	await process_frame
+	check(in_cab and L.ride.is_empty() and not vehicle.has_meta("lift_ride"), "a ride is dropped while he is in the travelling cab (tau %.1f s)" % mid_t)
+	await tick(40)
+	p = walker.global_position
+	var lp: Vector3 = L.to_local(p)
+	var on_stop := -1
+	for i in L.stops.size():
+		var sp: Vector3 = L.stops[i]["stand"]
+		if absf(lp.y - float(L.stops[i]["y"])) < 0.2 and Vector2(lp.x - sp.x, lp.z - sp.z).length() < 0.3:
+			on_stop = i
+	check(on_stop >= 0 and walker.is_on_floor() and walker._active, "the dropped ride sets him on a stop's standing spot, on its floor, free (stop %d, local %s)" % [on_stop, str(lp)])
+	check(not L.in_slot_or_mouth(lp) and _blockers_touching(L) == 0, "he stands outside the slot, its mouth and every blocker (%d touching)" % _blockers_touching(L))
+	var before9 := walker.global_position
+	var away: Vector3 = L.global_basis * L.nrm
+	for i in 60:
+		await physics_frame
+		walker.velocity = Vector3(away.x * 1.3, walker.velocity.y, away.z * 1.3)
+		walker.move_and_slide()
+		vehicle.advance(DT, Vector3.ZERO, false)
+	await tick(20)
+	var moved9 := Vector2(walker.global_position.x - before9.x, walker.global_position.z - before9.z).length()
+	check(moved9 > 0.5 and walker.is_on_floor(), "he walks away from the door after the drop (%.2f m)" % moved9)
+
 	print("LIFT CHECKS ", checks, " / FAILURES ", failures.size())
 	for f in failures:
 		print("FAILED: ", f)
@@ -296,6 +329,28 @@ func run() -> void:
 	main.queue_free()
 	await process_frame
 	quit(0 if failures.is_empty() else 1)
+
+
+## How many of the lift's mouth blockers the walker's own collision shape overlaps.
+func _blockers_touching(L: Node) -> int:
+	var shape_node: CollisionShape3D = null
+	for c in walker.get_children():
+		if c is CollisionShape3D:
+			shape_node = c
+			break
+	if shape_node == null:
+		return -1
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = shape_node.shape
+	q.transform = shape_node.global_transform
+	q.collision_mask = 1
+	q.exclude = [walker.get_rid()]
+	var n := 0
+	for hit in walker.get_world_3d().direct_space_state.intersect_shape(q, 32):
+		var col: Object = hit.get("collider")
+		if col is Node and String((col as Node).name) == "mouth_block" and L.is_ancestor_of(col):
+			n += 1
+	return n
 
 
 ## How well the walker faces stop i's look (dot of his forward with it).

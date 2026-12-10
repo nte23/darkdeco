@@ -87,7 +87,9 @@ extends Node3D
 ##     prompts nor answers F (the speeder wins).
 ##   - he boards the speeder, or something else moves him (R reset, a teleport, a test): the ride is
 ##     dropped at once: he is not touched again, the camera goes back to its boom (meta removed), the
-##     cab finishes its trip empty.
+##     cab finishes its trip empty. THE DROP GUARD: if a dropped ride leaves him on foot in the slot,
+##     in its mouth or in a mouth blocker (in_slot_or_mouth), he is set on the nearest stop's standing
+##     spot, on its floor, facing out (never held in a blocker on the walk layer or left in the shaft).
 ##   - a live rebuild (the building re-creates its actors) or any other removal of this node mid-ride:
 ##     _exit_tree puts him on the destination stop's arrival spot, feeds the fall guard and releases
 ##     him, and clears the HUD prompt; the new lift starts with its cab at its home stop. He is never
@@ -131,7 +133,9 @@ const META_PROMPT := "lift_prompt"
 const META_OWNER := "lift_prompt_owner"
 const WALK_LAYER := 1         ## the walk navigation's layer (openworld/speeder/collisions.gd)
 const FAR_HALO_FROM := 60.0   ## the wide far halo shows only to a camera further than this (m)
-const EDGE_W := 0.45          ## the far mark's lines: default width (spec "edge")
+const GUARD_OUT := 1.0        ## the drop guard's reach out of the face (m; the blocker's depth plus his radius)
+const GUARD_SIDE := 0.6       ## ... and beside the slot's cheeks
+const EDGE_W := 0.45         ## the far mark's lines: default width (spec "edge")
 const EDGE_COL := Color("#e3a663")  ## ... and colour (between LIT and LIT_HOT)
 
 var spec: Dictionary = {}
@@ -706,13 +710,51 @@ func _finish_ride(place: bool) -> void:
 			walker._apply_pose(0.0)
 			if "_last_floor" in vehicle:
 				vehicle._last_floor = gp
+		elif not place and not ride.is_empty() and _shot_ride.is_empty() and _can_place():
+			# a dropped ride never leaves him in the slot, in its mouth or in a mouth blocker (the walk
+			# layer would hold him there, or he would fall down the shaft): the nearest stop's door
+			_set_down_if_inside()
 		if is_instance_valid(walker) and vehicle.is_walking() and vehicle.pilot.active and not ride.is_empty():
 			walker._active = bool(ride.get("active", not Sim.shot_mode))
 	ride.clear()
 	_expect = Vector3.INF
 
 
-## Drop the ride without touching the walker; the cab completes its trip empty.
+## True when the local point p is inside the slot, in its mouth or in a stop's mouth blocker (with the
+## walker's own radius round it): from the slot's back to GUARD_OUT m out of the face, across the
+## slot's width plus GUARD_SIDE either side, from the slot's foot to its head.
+func in_slot_or_mouth(p: Vector3) -> bool:
+	var q := p - mouth
+	var out := q.dot(nrm)
+	var lat := absf(q.dot(right))
+	var sw: float = (spec["slot"] as Vector2).x * 0.5
+	var sd: float = (spec["slot"] as Vector2).y
+	return out > -sd - 0.1 and out < GUARD_OUT and lat < sw + GUARD_SIDE \
+		and p.y > float(spec["bottom"]) - 1.0 and p.y < float(spec["top"]) + 1.0
+
+
+## The drop guard: if he stands in the slot, its mouth or a blocker, set him on the nearest stop's
+## standing spot (on its floor, facing out of the slot) and feed the fall guard.
+func _set_down_if_inside() -> void:
+	var p := to_local(walker.global_position)
+	if not in_slot_or_mouth(p):
+		return
+	var i := _nearest_stop(p.y)
+	var spot := _stand(i)
+	spot.y = float(stops[i]["y"])
+	var gp := to_global(spot)
+	walker.global_position = gp + Vector3.UP * 0.02
+	walker.velocity = Vector3.ZERO
+	walker.reset_motion()
+	walker.yaw = _yaw_of(nrm)
+	walker._apply_pose(0.0)
+	if "_last_floor" in vehicle:
+		vehicle._last_floor = gp
+	print("[lift] %s: the dropped ride left him in the slot - set down at %s" % [lift_id, stops[i]["name"]])
+
+
+## Drop the ride without touching the walker (unless he is in the slot or its mouth: the drop
+## guard above); the cab completes its trip empty.
 ## Placing him needs this node, him and the vehicle in the tree (not on a quit or a scene switch).
 func _can_place() -> bool:
 	return is_inside_tree() and is_instance_valid(walker) and walker.is_inside_tree() \
