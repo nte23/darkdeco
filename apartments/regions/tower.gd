@@ -95,15 +95,15 @@ func _oriels() -> void:
 				var s0 := Plan.layer_y(Plan.L5) + 14.0
 				var s1 := Plan.layer_y(Plan.L5) + 50.0
 				k.glass(1, x - gw, x + gw, o, ya, s0)
-				k.lit_pane(1, x - gw, x + gw, o, s0, s1, Plan.LIT, 0.25, 3, 0.7)
+				k.lit_pane(1, x - gw, x + gw, o, s0, s1, Plan.LIT.lerp(Plan.DEEP, 0.55), 0.16, 3, 0.5)   # pass 5: a low warm depth (14B is THE light)
 				k.glass(1, x - gw, x + gw, o, s1, yb)
 			else:
 				k.glass(1, x - gw, x + gw, o, ya, yb)
 		_slits(x, g0, g1)
 	# two dim panes (a late lamp behind a curtain), far from the one window
 	var pw := Plan.MURDER_PANE.x * 0.5
-	k.lit_pane(1, Plan.oriel_x(0) - pw, Plan.oriel_x(0) + pw, o + 0.01, l6 + 22.0, l6 + 30.0, Plan.LIT, 0.35, 1, 0.6)
-	k.lit_pane(1, Plan.oriel_x(4) - pw, Plan.oriel_x(4) + pw, o + 0.01, l5_y() + 46.0, l5_y() + 53.0, Plan.LIT, 0.3, 1, 0.6)
+	k.lit_pane(1, Plan.oriel_x(0) - pw, Plan.oriel_x(0) + pw, o + 0.01, l6 + 22.0, l6 + 30.0, Plan.LIT.lerp(Plan.DEEP, 0.5), 0.22, 1, 0.5)
+	k.lit_pane(1, Plan.oriel_x(4) - pw, Plan.oriel_x(4) + pw, o + 0.01, l5_y() + 46.0, l5_y() + 53.0, Plan.LIT.lerp(Plan.DEEP, 0.5), 0.2, 1, 0.5)
 	# THE ONE WINDOW: flat 14B, oriel 3, hot, its shade drawn a quarter down
 	var mx := Plan.oriel_x(Plan.MURDER_ORIEL)
 	var my := Plan.murder_y()

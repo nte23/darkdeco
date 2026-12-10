@@ -64,7 +64,8 @@ func build(b) -> void:
 	k.grid(-h + wt, h - wt, dfr, Plan.TOWER_BACK - wt, y0 - 0.03, 10, 8, Callable(k, "soffit_col"), Kit.N_DOWN)
 	k.grid(-h + wt, h - wt, core, Plan.TOWER_BACK - wt, l8 + 0.03, 8, 6, c, Kit.N_UP)
 	# the glow in the open band, seen from the front
-	k.halo(Vector3(0, l8 + p + Plan.OPEN_H * 0.45, -core + 1.0), 18.0, Plan.LIT, 0.09, 1.3, 0.5)
+	# pass 5: front plane only (its crossed side plane showed as a dim warm block in the side bay from the east)
+	b.glow(Vector3(0, l8 + p + Plan.OPEN_H * 0.45, -core + 1.0), 18.0, Plan.LIT, 0.09, 2.2, 0.6, 1.3, 0.5)
 	_trees()
 	_lantern(y1)
 

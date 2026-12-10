@@ -50,17 +50,18 @@ func _setup() -> void:
 	# is warmest at the threshold and falls off toward the hole's mouth; no broad wash at the mouth
 	var lh := Plan.DOOR_LEAF_H
 	src_door = [Light.area(Vector3(0, l4 + lh * 0.5, dz), Vector3(0, 0, 1),
-		Vector3(Plan.DOOR.x * 0.5, 0, 0), Vector3(0, lh * 0.5, 0), 1.2, 13.0)]
+		Vector3(Plan.DOOR.x * 0.5, 0, 0), Vector3(0, lh * 0.5, 0), 1.5, 5.0)]   # pass 5: reach 13 -> 5 (the floor and the reveals warm only near the door)
 	var cz := -Plan.block_front() + Plan.CANOPY.y * 0.5
 	src_canopy = [Light.area(Vector3(0, l4 + Plan.CANOPY_Y - 0.1, cz), Vector3(0, -1, 0),
-		Vector3(8.0, 0, 0), Vector3(0, 0, 2.5), 0.3, 8.0)]
+		Vector3(14.0, 0, 0), Vector3(0, 0, 3.5), 0.22, 5.0)]   # pass 5: the soft light under the canopy's soffit (no floor wash)
 	src_terrace = src_canopy + src_door
 	src_lamps = []
+	# pass 5: the two bronze WALL LANTERNS on the portal's jambs (Plan.LAMPS, LAMP_H: the lantern's middle)
 	for lp in Plan.LAMPS:
-		src_lamps.append(Paint.point(Vector3(lp.x, l4 + Plan.LAMP_H + 0.9, -lp.y), 8.0, 0.85, Plan.LIT))
+		src_lamps.append(Paint.point(Vector3(lp.x, l4 + Plan.LAMP_H, -lp.y), 7.0, 0.75, Plan.LIT))
 	# the canopy's eight lit coffers over the way to the door (front.gd _coffers)
 	var cy := l4 + Plan.CANOPY_Y - 0.3
-	src_lamps.append(Paint.segment(Vector3(-6.0, cy, -(Plan.block_front() - 5.0)), Vector3(6.0, cy, -(Plan.block_front() - 5.0)), 9.0, 0.4, Plan.LIT))
+	src_lamps.append(Paint.segment(Vector3(-6.0, cy, -(Plan.block_front() - 5.0)), Vector3(6.0, cy, -(Plan.block_front() - 5.0)), 7.0, 0.35, Plan.LIT))
 	src_garden = [Light.area(Vector3(0, l8 + 0.4, 22.0), Vector3(0, 1, 0),
 		Vector3(19, 0, 0), Vector3(0, 0, 16), 0.5, 14.0)]
 	src_soffit = [Light.area(Vector3(0, l8 + 1.0, 22.0), Vector3(0, 1, 0),

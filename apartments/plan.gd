@@ -43,8 +43,18 @@ extends RefCounted
 ##                               its shade a quarter down; the rest of the oriel glass dark.
 ##                            3. the level dark attic band (the step in the silhouette).
 ##                            4. the lantern belvedere: the warm soffit seen between three posts.
-##                            5. the doorman's canopy at L4 with THE MONTFORT (1.6 m, its edge), the lit
-##                               glass stair column in the centre oriel above the door (L5..L6).
+##                            5. the doorman's canopy at L4 with THE MONTFORT (1.6 m, its edge), the
+##                               stair column in the centre oriel above the door (L5..L6), a low warm
+##                               depth only (pass 5: dimmed, it must never rival 14B).
+##   pass 5 (the public face) THE APARTMENT HOUSE's door, not BOURSE's or ESTREL's: the long canopy to the
+##                            kerb with the small name stays; the two lantern POSTS are gone: two bronze
+##                            WALL LANTERNS on the portal's jambs (LAMPS, LAMP_H) and a soft light under
+##                            the soffit (Parts.src_canopy, the lit coffers); the DOORMAN stands at the
+##                            door by his LECTERN (the callers' book); a POLICE trestle by the way to the
+##                            lift (BARRIER). Door leaves DOOR_LEAF_H 4.2 m, push bars at 1.0-1.12 m.
+##                            The lobby light (Parts.src_door) reaches ~5 m (was 13): hot at the
+##                            threshold, slate beyond. Every lit thing but 14B is dim (stair column,
+##                            oriel panes, wing panes, glass column over the door).
 ##   human-scale places ..... THE RICH DOOR, L4 (244), front (south): a 30 x 66 square-headed hole in
 ##                              the block's plinth with three nested reveals, the door 6 x 14 at
 ##                              its back, the canopy 48 x 10 in front with MONTFORT on it, the lit
@@ -291,13 +301,18 @@ const RAIL_T := 0.22
 const CANOPY_COLS := [-23.2, -9.0, 9.0, 23.2] ## x of the canopy's four thin bronze columns ...
 const CANOPY_COL_D := -51.2                   ## ... their centre d (the canopy's outer edge is d -52)
 const CANOPY_COL_W := 0.7
-const LAMPS := [Vector2(-13.0, -44.6), Vector2(13.0, -44.6)]   ## the lamp pair at the hole's mouth (x, d)
-const LAMP_H := 6.6                           ## the lantern's foot above L4 (lantern 1.2 x 1.9)
+const LAMPS := [Vector2(-16.6, -42.75), Vector2(16.6, -42.75)]  ## pass 5: two bronze WALL LANTERNS on the portal's jambs (the block front just outside the hole's mouth, x, d of the lantern's middle); the lantern posts are gone
+const LAMP_H := 4.4                           ## the lantern's middle above L4 (lantern 0.9 x 1.5 on a bracket)
 const PLANTERS := [Vector2(-50.5, -51.0), Vector2(51.0, -51.0)]  ## the two square planters (centres x, d)
 const PLANTER := Vector3(6.0, 6.0, 1.6)       ## width, depth, height
 const TREE := Vector3(5.2, 5.2, 3.6)          ## the blunt clipped square mass standing on it (no trunk)
 const KIOSK := Vector2(-20.0, -45.6)          ## the doorman's box (centre x, d) ...
 const KIOSK_S := Vector3(2.6, 2.6, 3.4)       ## ... its size
+## pass 5, LORE at the door: the doorman's LECTERN with the callers' book (callers are announced:
+## the doorman knows who went up that night), and a POLICE trestle beside the way to the lift (the
+## lift the murderer took; the police are in the house tonight). Letters at most 0.4 m.
+const LECTERN := Vector2(-7.4, -36.2)         ## x, d (in the hole, west of the door, by the doorman)
+const BARRIER := Vector2(30.0, -43.1)         ## x, d (against the block front, west of the lift passage)
 const CAR := Vector3(-36.0, -50.0, 74.0)      ## the parked car: x, d, yaw deg (nose from north toward east; crooked)
 const DOOR_BACK_FRAME := Vector2(1.2, 1.2)    ## the door's bronze surround: jamb width, head height
 const GLASS_COL := Vector3(2.4, 22.0, 56.0)   ## the stair hall's glass over the door: TWO tall strips this wide, y0, y1 above L4 ...

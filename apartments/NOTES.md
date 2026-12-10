@@ -4,6 +4,58 @@ Read `apartments/plan.gd` (DESIGN block and every shared number) first, then thi
 Brief: `C:/code/darkdeco/screenshots/citypass/_data/street/apartments.md` (a proposal to the owner),
 the row: `BIBLE.md` beside it. Style: `.agents/skills/darkdeco-style/SKILL.md`, `docs/BUILDING_GUIDE.md`.
 
+## Pass 5 of 6: the public face, 2026-12-10
+
+What changed (frames `screenshots/apartments_work/p5/`, city frames with the other five switched off):
+- DOOR SCALE: the leaves stay `Plan.DOOR_LEAF_H` 4.2 m (push bars at 1.0-1.12 m) under the bronze fan in
+  the 14 m portal. Measured in the city door frame (`f_eye20.png`, camera 20 m from the door, 1.7 m up):
+  the visible leaf (step top to transom bar) is 201 px at 19.65 m = 3.95 m (4.2 m opening less the 0.2 m
+  gap and the 0.05 m head); the figure beside it at 15.4 m is 117 px = 1.80 m.
+- NOT BOURSE'S OR ESTREL'S DOOR: the two lantern POSTS are gone. Two bronze WALL LANTERNS hang on the
+  portal's jambs (block front just outside the hole, `Plan.LAMPS` x +-16.6, `LAMP_H` 4.4: back plate,
+  bracket, lantern 0.9 x 1.5, stepped cap, halo 1.9 m) with their own point sources (reach 7). The canopy's
+  soffit light is soft (`Parts.src_canopy` 0.22, reach 5) and its four lit coffers are LIT, not LIT_HOT.
+  The DOORMAN now stands at the door (`door_people.gd` FIGURES[0]) by his LECTERN; the lantern posts'
+  colliders went with them (nav.gd).
+- LIGHT AT EYE HEIGHT: `Parts.src_door` reach 13 -> 5 (intensity 1.2 -> 1.5): the floor is hot at the
+  threshold and slate within ~10 m; the hole's reveal walls no longer warm out to the mouth. Samples
+  (sRGB, city door frame, floor on the axis): BEFORE 2.5 m 152,102,55 | 6 m 129,87,48 | 12 m 80,55,37 |
+  16.6 m 58,42,33; AFTER 143,96,53 | 76,54,36 | 24,23,24 | 16,20,23. Reveal side walls ~7 m from the door:
+  before 96,75,54 / 116,84,57, after 58,52,47 / 67,55,47.
+- THE ONE WINDOW is THE light: the stair column (tower.gd) 0.25 -> a low warm depth (LIT.lerp(DEEP, 0.55),
+  0.16); the oriel 0 and 4 panes, the west wing's lit run and the glass column over the door likewise
+  darkened (LIT.lerp(DEEP, ...)); in the canyon frame over B3 (`f_canyon.png`) 14B is now the only bright
+  light on the tower.
+- MINORS done: the east wing's lit run (the warm patch right of the canopy end) moved up 20 m, dim and
+  tight; the hole's reveal walls fall off (src_door); the crown's band glow is front-only (b.glow, no
+  crossed side plane); the L2 gallery doorway (and every gallery doorway): dim glass under a bronze bar, a
+  LIT TRANSOM, jambs and head in edge stone (spine.gd `_doorway`). NOT done: shadows on the threshold step;
+  the dim warm block in the crown's side bay from the east is still there (it is the garden-lit inner wall
+  seen through the 10 m open bay, not the halo).
+- LORE (letters at most 0.4 m): the doorman's LECTERN with the callers' book (a warm page on a bronze
+  stand): callers are announced at THE MONTFORT, so the doorman knows who went up to 14B that night.
+  A POLICE trestle against the block front beside the passage to the lift (POLICE, 0.4 m, dim): the police
+  are in the house tonight, at the lift the murderer took.
+- FIGURES: the building is installed unturned (front south, local = world), so the rig's key direction
+  needs no world turn (the club's bug does not apply); in the door frame the figures are dark with the
+  rim toward the doorway.
+- WALK (`apartments/routes/landing.txt`, start on the pad's car rectangle): pad -> the door's threshold ->
+  back -> the lift passage -> the L4 gallery -> the lift door -> back -> along the terrace to both ends:
+  WALK PASS, 19 waypoints, falls 0 (one waypoint added to pass the canopy column at x 9). Push tests, one
+  run each (`routes/push_*.txt`; the walker stops "stuck" = held): gallery east held at x 39.5 (rail 40),
+  gallery north at d -16.5 (rail -16), terrace south at d -55.7 (parapet -56), west end x -55.7, east end
+  x 55.7, all on the floor.
+- LETTERS: THE MONTFORT 1.6 m on the canopy's front fascia (the only name); POLICE 0.4 m on the trestle.
+- Build time in the open world (`[buildings] apartments`, six renders of this state): 659, 484, 410, 437,
+  413, 433 ms, median 435 ms (budget 1.2 s; no subdivision work needed).
+
+Still weak after pass 5:
+- Stone and side faces (item 9) not reworked: next to the casino and THE COURIER the tower's faces lack the
+  broad lit verticals and the fluted planes; the east face reads as one flat slate plane with the spine.
+- From the far east pose a generated needle spire stands right behind the lid (not mine; another branch
+  blunts the generated tops). The over-B3 head pose shows B1 standing behind the lid.
+- The terrace in front of the canopy is now dark at eye height: the door reads, the landing does not glow.
+
 ## Fix round after the public-face gate (pass 3 of 6), 2026-12-10
 
 What changed (findings of the two gate judges, checked against my own city frames first):

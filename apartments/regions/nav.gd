@@ -92,8 +92,9 @@ func _l4() -> void:
 	var cdd := Plan.CANOPY_COL_D
 	for x in Plan.CANOPY_COLS:
 		_wall(float(x) - 0.8, float(x) + 0.8, cdd - 0.8, cdd + 0.8, WALL_H)
-	for lp in Plan.LAMPS:
-		_wall(float(lp.x) - 0.7, float(lp.x) + 0.7, float(lp.y) - 0.7, float(lp.y) + 0.7, WALL_H)
+	# (pass 5: the lanterns hang on the wall at LAMP_H: no collider)
+	_wall(Plan.LECTERN.x - 0.5, Plan.LECTERN.x + 0.5, Plan.LECTERN.y - 0.4, Plan.LECTERN.y + 0.4, 1.3)
+	_wall(Plan.BARRIER.x - 1.4, Plan.BARRIER.x + 1.4, Plan.BARRIER.y - 0.4, Plan.BARRIER.y + 0.4, 1.2)
 	var ks := Plan.KIOSK_S
 	_wall(Plan.KIOSK.x - ks.x * 0.5 - 0.35, Plan.KIOSK.x + ks.x * 0.5 + 0.35, Plan.KIOSK.y - ks.y * 0.5 - 0.35,
 		Plan.KIOSK.y + ks.y * 0.5 + 0.35, WALL_H)

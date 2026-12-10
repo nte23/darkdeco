@@ -63,10 +63,16 @@ func _doorway(g: Dictionary) -> void:
 	var d0 := dr.position.y
 	var d1 := dr.end.y
 	var br := Callable(k, "bronze_col")
-	k.lit_pane(2, d0, d1, x + 0.03, gy, gy + 4.2, Plan.LIT, 0.26, 2, 1.0)
-	k.box(x, x + 0.5, gy, gy + 4.8, d0 - 0.6, d0, br, true, false)
-	k.box(x, x + 0.5, gy, gy + 4.8, d1, d1 + 0.6, br, true, false)
-	k.box(x, x + 0.6, gy + 4.2, gy + 5.0, d0 - 0.8, d1 + 0.8, br)
+	# pass 5: the glass dimmer (it read as a plain lit square), a lit TRANSOM over it, the jambs and
+	# the head in the lighter edge stone so the frame reads against the dark court
+	var ed := Callable(k, "edge_col")
+	k.lit_pane(2, d0, d1, x + 0.03, gy, gy + 3.6, Plan.LIT.lerp(Plan.DEEP, 0.3), 0.14, 2, 0.8)
+	k.box(x, x + 0.25, gy + 3.6, gy + 3.85, d0, d1, br, true, true)
+	k.lit_quad_e(x + 0.03, d0, d1, gy + 3.85, gy + 4.6, Plan.LIT_HOT, 0.75)
+	k.box(x, x + 0.6, gy, gy + 5.4, d0 - 0.7, d0, ed, true, false)
+	k.box(x, x + 0.6, gy, gy + 5.4, d1, d1 + 0.7, ed, true, false)
+	k.box(x, x + 0.7, gy + 4.6, gy + 5.4, d0 - 0.9, d1 + 0.9, ed)
+	k.box(x, x + 0.9, gy + 5.4, gy + 5.8, d0 - 1.2, d1 + 1.2, br)
 	var srcs := [Paint.segment(Vector3(x + 0.4, gy + 0.4, -(d0 + 0.5)), Vector3(x + 0.4, gy + 0.4, -(d1 - 0.5)), 6.0, 0.4, Plan.LIT)]
 	var arm: Rect2 = g["rects"][1]
 	Paint.spill(b_of(), Vector3(arm.position.x, gy, -arm.position.y), Vector3(arm.size.x, 0, 0), Vector3(0, 0, -arm.size.y), 8, 6, Vector3.UP, srcs, 0.04)
