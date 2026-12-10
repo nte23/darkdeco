@@ -150,11 +150,13 @@ static func _lot(b, rng: RandomNumberGenerator, rc: Rect2, ring: int, H: float, 
 		# with the maroon tip on their highest piece and sometimes tall lit strips
 		var giant := top > H * 1.1
 		var av: Array = avoid + (got.get("all", []) as Array)
-		Tops.slot_pal = _slot_pal()
+		# (pass 3, item 7) no slot of the top's own (Tops.slot_pal stays empty): the faces' composition
+		# runs on up through the top's base box instead (base_top below)
+		got.erase("base_top")
 		var parts := DK.tower(b, rng, ft[0], y0, top, {"pal": gpal, "tip": giant,
 			"spire_p": 0.6 if giant else (0.45 if top > 0.0 else 0.6), "setback_p": 0.75 if giant else 0.55, "tiers_min": 2 if giant else 1,
 			"top": Tops.dk_top(b, form, gpal, trng if trng != null else Tops.rng_of(0), table, av, top < H, got)})
-		Tops.slot_pal = []
+		var base_top := float(got.get("base_top", -INF))
 		if got.has("all") and got.has("form"):
 			(got["all"] as Array).append(String(got["form"]))
 		stats["towers"] += 1
@@ -180,7 +182,13 @@ static func _lot(b, rng: RandomNumberGenerator, rc: Rect2, ring: int, H: float, 
 				_dress(b, rng, pp[0], pp[1], pp[2], gst)
 			if ring <= EDGE_RINGS:
 				Paint.edges_dk(pp[0], maxf(float(pp[1]), DK._floor), minf(float(pp[2]), H * 0.75))
-			_compose_part(b, pp[0], pp[1], pp[2], fplan, composed)
+			# THE COMPOSITION THROUGH THE TOP'S BASE (pass 3, item 7: the top's base box, which carries
+			# on the shaft's footprint, was a blank band over the composed shaft with a lone 2.4-4.5 m
+			# slot of its own up its middle; from the ring views that slot read as a crack starting
+			# partway up a blank face): the top part's piers, bays and slot run on up to the head of
+			# that box, and the top draws no slot of its own (the generator's draws are unchanged)
+			var cy1: float = maxf(float(pp[2]), base_top) if pp == parts[parts.size() - 1] else float(pp[2])
+			_compose_part(b, pp[0], pp[1], cy1, fplan, composed)
 			if composed and ring <= RING_LIT_RINGS:
 				_ring_group(b, crng, pp, fplan)
 		if canyon != 0 and not parts.is_empty():
@@ -368,6 +376,13 @@ static func _dress(b, rng: RandomNumberGenerator, f: Array, y0: float, y1: float
 const COMPOSE_RINGS := 3
 const COMPOSE_H := 40.0
 const FACE_MOTIFS := {"order": 0.45, "channel": 0.3, "fin": 0.25}
+## NO CRACKS (pass 3, item 7: lone dark runs of 2-4 m read as hairline cracks in the ring views):
+## the dark glass run in each side bay of an "order" front is BAY_RUN_K of the bay wide (BAY_RUN_W m),
+## the calm face's slot CALM_SLOT_K of the face (CALM_SLOT_W m). Nothing random is drawn for them.
+const BAY_RUN_K := 0.3
+const BAY_RUN_W := Vector2(3.0, 4.5)
+const CALM_SLOT_K := 0.18
+const CALM_SLOT_W := Vector2(5.0, 8.0)
 
 
 static func _face_plan(rng: RandomNumberGenerator, parts: Array, ring: int) -> Array:
@@ -443,7 +458,7 @@ static func _compose_part(b, f: Array, y0: float, y1: float, fplan: Array, compo
 					var bw: float = float(bb[1]) - float(bb[0])
 					if bw >= 6.0:
 						var mid := (float(bb[0]) + float(bb[1])) * 0.5
-						var gw := clampf(bw * 0.2, 1.6, 2.6)
+						var gw := clampf(bw * BAY_RUN_K, BAY_RUN_W.x, BAY_RUN_W.y)
 						DK.dark_run(b, face, plane, mid - gw * 0.5, mid + gw * 0.5, ya + 2.0, yb - 4.0)
 			"channel":
 				var cw: float = minf(float(fp["cw"]), L * 0.3)
@@ -456,11 +471,12 @@ static func _compose_part(b, f: Array, y0: float, y1: float, fplan: Array, compo
 				DK.pilaster(b, face, plane, tc - fw * 0.5, tc + fw * 0.5, ya, yb, float(fp["fp"]), pn, pe, true, true)
 				stats["ribs"] += 1
 			_:
-				# calm: two corner piers and the slot
+				# calm: two corner piers and the slot (pass 3, item 7: a channel CALM_SLOT wide; the
+				# 2.4-4.5 m slot, seen along the face from the fronts' side, read as a crack)
 				var wc := clampf(L * 0.08, 3.5, 5.5)
 				DK.pilaster(b, face, plane, lo, lo + wc, ya, yb, 1.4, pn, pe, true, true)
 				DK.pilaster(b, face, plane, hi - wc, hi, ya, yb, 1.4, pn, pe, true, true)
-				var sw: float = minf(float(fp["slot"]), L * 0.25)
+				var sw: float = minf(clampf(L * CALM_SLOT_K, CALM_SLOT_W.x, CALM_SLOT_W.y), L * 0.25)
 				DK.pilaster(b, face, plane, tc - sw * 0.5, tc + sw * 0.5, ya, yb - 2.0, 0.3, deep, deep, true, true)
 				stats["ribs"] += 2
 

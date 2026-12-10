@@ -497,6 +497,11 @@ static func dk_top(b, form: String, p: Array, trng: RandomNumberGenerator, table
 		var fm := fit(trng, form, table if not table.is_empty() else {"attic": 1.0, "sealed": 1.0}, avoid, f, steps, wide, true)
 		var pr := plan(fm, f, y0, y_roof, y_lim, trng, steps, wide)
 		got["form"] = fm
+		# the head of the top's base box when it carries on the shaft's footprint (pass 3: the outer
+		# city composes the shaft's faces on up to there), else the shaft top
+		got["base_top"] = y0
+		if not pr.is_empty() and String(pr[0]["t"]) == "box" and pr[0]["f"] == f:
+			got["base_top"] = float(pr[0]["y1"])
 		if not pr.is_empty():
 			drawn(fm, f)
 		got["steps"] = steps + steps_of(fm, steps)
