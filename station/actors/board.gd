@@ -17,9 +17,9 @@ extends Node3D
 ##               is due within a game minute or passing. A new text starts from its first column
 ##               (a clean cut); the scroll offset counts from the start of the text's segment, so
 ##               it is a pure function of t too. Rebuilt when the column offset or the text changes.
-## --no-board-scroll keeps the notice still (from its first column). Before the first frame (the
-## building's build) and if the timetable cannot be loaded, the board shows the fallback lines
-## (station/plan.gd HALL_LINES) and the old notice TEXT.
+## --no-board-scroll keeps the notice still (from its first column). The departures are first
+## drawn on the first frame (the build draws only the notice, as before); if the timetable cannot
+## be loaded, the board shows the fallback lines (station/plan.gd HALL_LINES) and the old notice TEXT.
 
 const Sim = preload("res://scripts/sim.gd")
 const S = preload("res://station/plan.gd")
@@ -60,11 +60,11 @@ func _process(_delta: float) -> void:
 
 func _update() -> void:
 	var t := Sim.t
-	# the departures
-	var ls: Array
+	# the departures (not during the build: the first frame draws them, from the timetable)
+	var ls: Array = []
 	if RV != null:
 		ls = RV.board_lines(t)
-	else:
+	elif _live:
 		ls = S.HALL_LINES.slice(1, 4)
 	if ls != lines:
 		lines = ls

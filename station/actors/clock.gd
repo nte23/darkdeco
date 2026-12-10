@@ -32,26 +32,36 @@ func setup(p_world, opts: Dictionary) -> void:
 	var cy: float = y0 + float(S.HALL_CLOCK[1])
 	var cd: float = S.HALL_CLOCK[2]
 	var r := S.HALL_CLOCK_R
-	for sz in [1.0, -1.0]:
-		var zf: float = -cd + sz * 0.31
-		var zm: float = zf + sz * 0.02
-		# [z, tail, tip, width] as hall.gd drew them: hour 0.25 back / 0.55 r long / 0.14 wide,
-		# minute 0.3 back / 0.85 r / 0.09
-		var hands := [[zm + sz * 0.01, 0.25, r * 0.55, 0.14], [zm + sz * 0.02, 0.3, r * 0.85, 0.09]]
-		for k in 2:
-			var h: Array = hands[k]
-			var p := Node3D.new()
-			p.name = "%s_%s" % ["south" if sz > 0.0 else "north", "hour" if k == 0 else "minute"]
-			add_child(p)
-			p.position = Vector3(cx, cy, float(h[0]))
-			var b = world.new_builder(p, "clock_hand")
-			var w: float = float(h[3]) * 0.5
-			var pts := PackedVector3Array([Vector3(sz * w, -float(h[1]), 0.0), Vector3(sz * w, float(h[2]), 0.0),
-				Vector3(-sz * w, float(h[2]), 0.0), Vector3(-sz * w, -float(h[1]), 0.0)])
-			b.view_origin = Vector3(0, 0, sz * 1000.0)
-			b.poly(pts, {"all": Hall.MARK, "fog": Hall.LIGHT_FOG, "light": 0.0}, Vector3(0, 0, sz))
-			b.commit()
-			pivots.append([p, sz, k])
+	# the south face's two hands are built (one builder each); the north face's are the same meshes
+	# under a holder turned 180 deg about the dial's vertical axis (the hand shapes are symmetric
+	# about their axis; seen from the north the turned frame reads like the south one)
+	var zf: float = -cd + 0.31
+	var zm: float = zf + 0.02
+	# [z, tail, tip, width] as hall.gd drew them: hour 0.25 back / 0.55 r long / 0.14 wide,
+	# minute 0.3 back / 0.85 r / 0.09
+	var hands := [[zm + 0.01, 0.25, r * 0.55, 0.14], [zm + 0.02, 0.3, r * 0.85, 0.09]]
+	var north := Node3D.new()
+	north.name = "north"
+	add_child(north)
+	north.transform = Transform3D(Basis(Vector3.UP, PI), Vector3(2.0 * cx, 0.0, -2.0 * cd))
+	for k in 2:
+		var h: Array = hands[k]
+		var p := Node3D.new()
+		p.name = "south_%s" % ["hour" if k == 0 else "minute"]
+		add_child(p)
+		p.position = Vector3(cx, cy, float(h[0]))
+		var b = world.new_builder(p, "clock_hand")
+		var w: float = float(h[3]) * 0.5
+		var pts := PackedVector3Array([Vector3(w, -float(h[1]), 0.0), Vector3(w, float(h[2]), 0.0),
+			Vector3(-w, float(h[2]), 0.0), Vector3(-w, -float(h[1]), 0.0)])
+		b.view_origin = Vector3(0, 0, 1000.0)
+		b.poly(pts, {"all": Hall.MARK, "fog": Hall.LIGHT_FOG, "light": 0.0}, Vector3(0, 0, 1))
+		b.commit()
+		pivots.append([p, 1.0, k])
+		var q: Node3D = p.duplicate()
+		q.name = "north_%s" % ["hour" if k == 0 else "minute"]
+		north.add_child(q)
+		pivots.append([q, 1.0, k])
 	_update()
 
 
@@ -75,7 +85,8 @@ func _update() -> void:
 		return
 	_last = a
 	for pv in pivots:
-		# clockwise as seen from the face's side: about +z by -angle on the south face, +angle on the north
+		# clockwise as seen from the face's side: about +z by -angle (the north pivots stand in the
+		# turned holder, where the same rule holds)
 		var ang: float = a.x if int(pv[2]) == 0 else a.y
 		(pv[0] as Node3D).rotation = Vector3(0.0, 0.0, -float(pv[1]) * ang)
 	if log_changes and RV != null:
@@ -87,7 +98,7 @@ func reading() -> String:
 	var h := 0.0
 	var m := 0.0
 	for pv in pivots:
-		if float(pv[1]) > 0.0:
+		if (pv[0] as Node3D).get_parent() == self:
 			var a: float = -(pv[0] as Node3D).rotation.z
 			if int(pv[2]) == 0:
 				h = a
