@@ -320,6 +320,14 @@ const LIFT_FRAME := [[2.6, 3.4, 0.9, 7.6], [3.4, 4.4, 0.6, 22.0], [4.4, 5.6, 0.3
 const LIFT_HEADS := [[0.0, 7.6], [20.4, 22.0], [26.2, 28.0]]   ## per layer: [lintel foot (0: the slot head), top]
 const LIFT_CROWN := [3.0, 2.2, 0.25]   ## the crown block over the head band: |dx|, height, proud
 const LIFT_STRIP := [0.75, 8.6, 19.6]  ## the lit strip on the axis: width, foot, head above the stop
+## at L4 the strip is the forecourt's brightest vertical: width, its source's intensity and reach
+## (the light on the reveals of the two outer portal layers)
+const LIFT_STRIP_L4 := [1.05, 1.35, 7.5]
+## at L4 a warm wash on the portal's outer layers (painted, facing the portal from in front of it):
+## centre y over the floor, m out from the face, half height, intensity, reach. Low (0..6 m: what
+## the walking camera shows of the portal from 30 m out) and strong, so the portal outshines the
+## store's lit arcade piers from the forecourt
+const LIFT_WASH_L4 := [3.0, 2.0, 3.0, 1.6, 4.5]
 const LIFT_PLATE_PITCH := 0.062        ## the plate's dot pitch (7 dots: 0.43 m letters)
 const LIFT_PLATES := ["MERIDIAN", "STATION WEST"]   ## per stop: where the lift goes from here
 ## THE WAYMARK on the plaza (regions/liftway.gd, blocker nav_l2.gd): one broad stone pylon by
@@ -330,6 +338,20 @@ const LIFT_PLATES := ["MERIDIAN", "STATION WEST"]   ## per stop: where the lift 
 ## [x, o, half width (x), half depth (o), height to the crown]
 const WAYMARK := [-39.5, 83.0, 1.0, 1.5, 9.5]
 const WAYMARK_PLINTH := 0.3            ## the plinth's margin round the shaft (its blocker too)
+const WAYMARK_PLINTH_N := 85.8         ## the plinth runs north to here (o): the plaza front rail's inner side (no sliver behind it)
+
+
+## Game arg --waymark=0: build the plaza without the waymark (and without its blocker), for the
+## owner's comparison renders. Default: built.
+static func waymark_on() -> bool:
+	return not OS.get_cmdline_user_args().has("--waymark=0")
+
+
+## The waymark plinth's footprint (x0, x1, o0, o1), the same for the drawn plinth and its blocker.
+static func waymark_plinth() -> Array:
+	var wm: Array = WAYMARK
+	var pm := float(WAYMARK_PLINTH)
+	return [float(wm[0]) - float(wm[2]) - pm, float(wm[0]) + float(wm[2]) + pm, float(wm[1]) - float(wm[3]) - pm, WAYMARK_PLINTH_N]
 const WAYMARK_STRIP := [0.5, 4.4, 0.8] ## the lit strip: width, foot above the floor, gap under the crown
 const WAYMARK_CHEVRON := [2.9, 1.0, 0.55, 0.32]   ## centre y above the floor, half height, half depth, thickness
 ## THE TERRACE at L2 (regions/terrace.gd, colliders regions/nav_l2.gd): a narrow stone ledge at the
@@ -345,13 +367,22 @@ const TERRACE_PARAPET := [1.1, 0.5]    ## height, thickness
 const GATE := 0
 ## The platform-edge railing along the south track (drawn and blocking), d of its line.
 const EDGE_RAIL_D := -6.35
-const TERRACE_LANTERN := [-44.5, 63.6]
+## The terrace's lantern stands in the arrival view, 3.25 m along from the lift's door axis (out of
+## the notch, where its plinth stopped the camera; under the bracket's inner leaf, hidden from the
+## bridge's opening), and a stone bench along the parapet just past it (x0, x1, o of its middle).
+const TERRACE_LANTERN := [-49.0, 63.6]
+const TERRACE_BENCH := [-46.8, -43.2, 63.75]
+const TERRACE_BENCH_D := 0.7       ## the bench's depth (its back almost at the parapet's inner face)
+const TERRACE_COPING := [0.24, 0.12]   ## the parapet's coping band: height, proud of the outer face
 ## THE HALL's fittings on the south platform, ported from station_hall/ (plan.gd, regions/
 ## fittings.gd, signs.gd) at this hall's heights (theirs + plat_y()): (x, d).
 ## The lanterns: three along the track edge, one in front of the pier east of the gate (its light
 ## falls on that pier and on the floor where one walks in).
 const HALL_LANTERNS := [[28.0, -15.0], [6.0, -15.0], [-14.0, -15.0], [-23.4, -48.4]]
-const HALL_BENCHES := [[24.0, -40.0], [0.0, -40.0], [-18.0, -40.0]]
+## two rows: by the colonnade (d -40) and a second, shorter row nearer the track (d -24), off the
+## walk-in route (x -22.5 and west); the west bench of the second row (x -16.5) stands in the view
+## from the gate toward the platform
+const HALL_BENCHES := [[24.0, -40.0], [0.0, -40.0], [-18.0, -40.0], [14.0, -24.0], [-16.5, -24.0]]
 const HALL_BENCH_L := 4.2
 const HALL_KIOSK := [14.0, -42.0]               ## the ticket booth's centre (x, d)
 const HALL_KIOSK_SIZE := [6.0, 3.6, 3.6]        ## x, height, d
@@ -375,11 +406,17 @@ static func walkin_figures() -> Array:
 	var y2 := plat_y()
 	return [
 		[-58.2, y4, 63.4, PI - 0.4, -1.0],    # waiting by the lift's L4 door (out of the arrival boom's line), facing the store
-		[-40.0, y2, 63.6, 0.15, -1.0],        # on the terrace at the parapet, looking out over the canyon
+		[-42.4, y2, 63.4, 0.15, -1.0],        # on the terrace at the parapet past the bench, looking out over the canyon (in the ride's arrival view)
 		[-6.0, y2, 7.2, PI, -1.0],            # waiting behind the edge railing, facing the track
 		[-14.0, y2, 7.6, PI + 0.3, -1.0],
 		[1.6, y2, 41.0, PI - 0.2, -1.0],      # by the benches
 		[8.0, y2, 30.0, PI * 0.5, 0.4],       # crossing the platform
+		# the second bench row and a walker toward the gate: dark coats, warm rim against the back wall
+		[-2.0, y2, 24.7, PI, -1.0, true],     # by the second bench row, facing the track
+		[20.0, y2, 12.5, -PI * 0.5, 0.75, true],   # walking along the platform toward the gate
+		# in the walk-in's own sightlines (gate -> platform, platform -> gate), off its route (x -22.5..-29)
+		[-20.5, y2, 37.5, PI + 0.4, -1.0, true],   # by the west bench of the first row, facing the track
+		[-15.5, y2, 30.0, -0.52, 0.3, true],       # walking from the platform toward the gate
 	]
 
 

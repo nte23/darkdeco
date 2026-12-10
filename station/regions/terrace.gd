@@ -9,7 +9,8 @@ extends "res://station/kit.gd"
 ##   to TERRACE_OUT; three corbel steps under its front (the plaza brackets' language, small); a
 ##   solid stone PARAPET on its three open edges, joined at the corners, with a lighter top. The
 ##   back edges are walls (no rail); the openings are the lift's door and the gate.
-## LIGHT (painted, no engine lights): ONE lantern (S.TERRACE_LANTERN) with a warm pool on the floor,
+## LIGHT (painted, no engine lights): ONE lantern (S.TERRACE_LANTERN) with a warm band on the floor
+##   stretched along the terrace,
 ##   its plinth and the parapet round it; the hall's light falling out of the gate over the threshold and onto
 ##   the floor near it (weak: nothing glows up toward THE BRIDGE's opening); the lift's lit door
 ##   (the actor's spill). Everything else dark stone.
@@ -30,6 +31,8 @@ func build(p_b) -> void:
 	_slab()
 	_parapet()
 	_lantern(float(S.TERRACE_LANTERN[0]), float(S.TERRACE_LANTERN[1]))
+	_bench()
+	nofly_finish()
 	print("[station terrace] x %.1f..%.1f, o ..%.1f at y %.2f" % [float(S.TERRACE_PIECES[0][0]),
 		float(S.TERRACE_PIECES[S.TERRACE_PIECES.size() - 1][1]), S.TERRACE_OUT, ys])
 
@@ -46,8 +49,9 @@ func _light() -> void:
 	var lo: float = S.TERRACE_LANTERN[1]
 	# the lantern: a warm pool on the floor, the parapet and its own plinth (rule 5: the light reaches
 	# the stone round it), from its head down and out on all four sides
-	_tsrcs.append(Light.area(Vector3(lx, ys + S.LANTERN_H - 0.9, lo), Vector3(0, -1, 0), Vector3(0.3, 0, 0), Vector3(0, 0, 0.3),
-		0.34, 2.6, Vector2.ZERO, 0.5))
+	# the floor light is a band stretched along the terrace (x), not a round pool
+	_tsrcs.append(Light.area(Vector3(lx, ys + S.LANTERN_H - 0.9, lo - 0.3), Vector3(0, -1, 0), Vector3(2.2, 0, 0), Vector3(0, 0, 0.3),
+		0.34, 3.0, Vector2(1.0, 0.0), 0.5))
 	for nn in [Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0, 0, -1)]:
 		_tsrcs.append(Light.area(Vector3(lx, ys + S.LANTERN_H - 0.9, lo) + nn * 0.3, nn, Vector3(nn.z, 0, nn.x) * 0.26,
 			Vector3(0, 0.4, 0), 0.3, 2.6, Vector2.ZERO, 0.6))
@@ -137,13 +141,36 @@ func _parapet() -> void:
 	var back_w: float = S.TERRACE_PIECES[0][2]
 	var back_e: float = S.TERRACE_PIECES[S.TERRACE_PIECES.size() - 1][2]
 	var yt := ys + h
-	# the body (stone) and the lighter coping on top
-	obox(xa, xb, ys - 0.05, yt - 0.12, out - t, out, st, 2.0)
-	obox(xa, xa + t, ys - 0.05, yt - 0.12, back_w - 0.05, out - t, st, 2.0)
-	obox(xb - t, xb, ys - 0.05, yt - 0.12, back_e - 0.05, out - t, st, 2.0)
-	obox(xa - 0.05, xb + 0.05, yt - 0.12, yt, out - t - 0.05, out + 0.05, tp, 4.0)
-	obox(xa - 0.05, xa + t + 0.05, yt - 0.12, yt, back_w - 0.05, out - t - 0.05, tp, 4.0)
-	obox(xb - t - 0.05, xb + 0.05, yt - 0.12, yt, back_e - 0.05, out - t - 0.05, tp, 4.0)
+	var ym := ys + NOFLY_Y
+	# the body (stone) and the lighter coping on top. Only the body's foot (to NOFLY_Y) keeps a
+	# flight-layer copy: above it the walking camera's sweep must pass (kit.gd NO FLIGHT COPY).
+	# The two parts share the cut at ym (the foot has no top, the upper part no bottom).
+	for run in [[xa, xb, out - t, out], [xa, xa + t, back_w - 0.05, out - t], [xb - t, xb, back_e - 0.05, out - t]]:
+		sbox(run[0], run[1], ys - 0.05, ym, -run[3], -run[2], st, 2.0, false, true)
+	nofly_begin()
+	for run in [[xa, xb, out - t, out], [xa, xa + t, back_w - 0.05, out - t], [xb - t, xb, back_e - 0.05, out - t]]:
+		sbox(run[0], run[1], ym, yt - 0.12, -run[3], -run[2], st, 2.0, true, false)
+	var ch: float = S.TERRACE_COPING[0]
+	var cp: float = S.TERRACE_COPING[1]
+	obox(xa - cp, xb + cp, yt - ch, yt, out - t - 0.05, out + cp, tp, 4.0)
+	obox(xa - cp, xa + t + 0.05, yt - 0.12, yt, back_w - 0.05, out - t - 0.05, tp, 4.0)
+	obox(xb - t - 0.05, xb + cp, yt - 0.12, yt, back_e - 0.05, out - t - 0.05, tp, 4.0)
+	nofly_end()
+	# a lighter string course along the slab's front at the floor line (seen from the canyon and
+	# the ride: the parapet and the slab read as a drawn band, not one blank slab)
+	obox(xa - 0.06, xb + 0.06, ys - 0.42, ys - 0.12, out - 0.05, out + 0.06, Callable(self, "edge_col"), 6.0)
+
+
+## A plain stone bench along the parapet, past the lantern (blocker: nav_l2.gd).
+func _bench() -> void:
+	var x0: float = S.TERRACE_BENCH[0]
+	var x1: float = S.TERRACE_BENCH[1]
+	var om: float = S.TERRACE_BENCH[2]
+	var hd: float = S.TERRACE_BENCH_D * 0.5
+	var st := Callable(self, "stone_col")
+	for xs in [x0 + 0.15, x1 - 0.65]:
+		obox(xs, xs + 0.5, ys, ys + 0.38, om - hd + 0.1, om + hd - 0.1, st, 1.0)
+	obox(x0, x1, ys + 0.38, ys + 0.5, om - hd, om + hd, Callable(self, "top_col"), 1.0)
 
 
 ## A tall lantern on a stepped plinth (as regions/plaza.gd), its head lit.

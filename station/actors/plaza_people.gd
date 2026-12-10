@@ -23,6 +23,11 @@ const MAN_BARE := {"coat": "#191e21", "hat": "#121416", "skin": "#4a382c", "hand
 ## rim strengths: [lit_mul, lit_add]
 const RIM_WARM := [Vector3(2.3, 1.7, 1.15), Vector3(0.26, 0.14, 0.04)]
 const RIM_FAINT := [Vector3(1.5, 1.25, 1.0), Vector3(0.1, 0.05, 0.01)]
+## the walk-in's people (S.walkin_figures()): all dark coats and a thin rim only, so they read as
+## near-black silhouettes against the lit doors, the hall's glass and the lanterns (a lit_add of
+## 0.1 already turned a dark coat tan)
+const RIM_WALKIN := [Vector3(1.9, 1.5, 1.1), Vector3(0.035, 0.018, 0.005)]
+const RIM_WALKIN_FAINT := [Vector3(1.35, 1.15, 1.0), Vector3(0.012, 0.006, 0.002)]
 const SHADOW_MUL := Vector3(0.8, 0.82, 0.86)
 const RIM_EDGE := 0.25
 
@@ -65,13 +70,13 @@ func setup(world, opts: Dictionary) -> void:
 		var rig: Node3D = PersonRig.new()
 		rig.name = "walkin_figure_%d" % i
 		var at_door := k < 2
-		rig.setup(world, (MAN if at_door else cfgs[i % cfgs.size()] as Dictionary).duplicate())
+		rig.setup(world, (MAN_BARE if k % 4 == 3 else MAN).duplicate())
 		rig.position = feet
 		rig.rotation.y = float(f[3])
 		if float(f[4]) >= 0.0:
 			rig.pose_walk(float(f[4]), 1.0, 0.45)
 		add_child(rig)
-		_own_material(rig, key, RIM_WARM if bool(src[1]) and not at_door else RIM_FAINT)
+		_own_material(rig, key, RIM_WALKIN if bool(src[1]) and not at_door else RIM_WALKIN_FAINT)
 		_rigs.append([rig, key])
 		i += 1
 		k += 1

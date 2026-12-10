@@ -52,6 +52,7 @@ func build(p_b) -> void:
 	_platforms()
 	_back_wall()
 	_railings()
+	nofly_finish()
 
 
 # -------------------------------------------------------------------------------------------
@@ -80,9 +81,17 @@ func _colonnade() -> void:
 	sbox(gate.x, gate.y, y0, yp, S.FRONT_PIER, S.FRONT_IN, fl, 2.0)
 	for dk in [S.FRONT_PIER, S.FRONT_IN - 0.3]:
 		sbox(gate.x, gate.y, yp, yp + 0.02, dk, dk + 0.3, Callable(self, "kerb_line_col"), 3.0)
+	# the parapet's top (from NOFLY_Y over the platform to the sill) has no flight-layer copy, so
+	# the walking camera passes over it (kit.gd NO FLIGHT COPY); the mass below keeps it
+	var ym := yp + NOFLY_Y
+	var runs: Array = [[gate.y, hx]]
 	if gate.x > -hx + 0.01:
-		sbox(-hx, gate.x, y0, ys, S.FRONT_PIER, S.FRONT_IN, psh, 2.0)
-	sbox(gate.y, hx, y0, ys, S.FRONT_PIER, S.FRONT_IN, psh, 2.0)
+		runs.append([-hx, gate.x])
+	for r in runs:
+		sbox(r[0], r[1], y0, ym, S.FRONT_PIER, S.FRONT_IN, psh, 2.0, false, true)
+		nofly_begin()
+		sbox(r[0], r[1], ym, ys, S.FRONT_PIER, S.FRONT_IN, psh, 2.0, true, false)
+		nofly_end()
 	sbox(-hx, hx, yh, yt, S.FRONT_OUT, S.FRONT_IN, wsh, 2.0)
 	# the piers between the openings, and the stepped heads
 	var ops := S.openings()
@@ -148,24 +157,25 @@ func _upper() -> void:
 	var dco := -S.core_d() + 0.5          # 0.5 m into the core
 	var dw := -S.UPPER_WALL_O
 	# the sign band over the head band, a little behind the pylons' front
-	sbox(-hx, hx, S.frame_top(), ysg, S.FRONT_OUT + S.SIGN_BAND_OUT, dco, usc, 2.0)
+	# (the boxes of the tall front end 0.5 m inside the core: their back faces are left out)
+	sbox(-hx, hx, S.frame_top(), ysg, S.FRONT_OUT + S.SIGN_BAND_OUT, dco, usc, 2.0, true, true, false)
 	# the wall round the bays: the stone between them and over them
 	var x := -hx
 	for bay in S.upper_bays():
 		var x0: float = bay[0]
 		var x1: float = bay[1]
 		var y1: float = bay[3]
-		sbox(x, x0, ysg, ytop, dw, dco, usc, 2.0)
-		sbox(x0, x1, y1, ytop, dw, dco, usc, 2.0)
+		sbox(x, x0, ysg, ytop, dw, dco, usc, 2.0, true, true, false)
+		sbox(x0, x1, y1, ytop, dw, dco, usc, 2.0, true, true, false)
 		if absf(x0 + x1) < 0.1:
 			# the middle bay's stepped head (as the colonnade's openings)
 			for k in 2:
 				var w := HEAD_STEP_W * float(k + 1)
 				var ya := y1 - HEAD_STEP_H * float(2 - k)
-				sbox(x0, x0 + w, ya, y1, dw + 0.4, dco, usc, 1.5)
-				sbox(x1 - w, x1, ya, y1, dw + 0.4, dco, usc, 1.5)
+				sbox(x0, x0 + w, ya, y1, dw + 0.4, dco, usc, 1.5, true, true, false)
+				sbox(x1 - w, x1, ya, y1, dw + 0.4, dco, usc, 1.5, true, true, false)
 		x = x1
-	sbox(x, hx, ysg, ytop, dw, dco, usc, 2.0)
+	sbox(x, hx, ysg, ytop, dw, dco, usc, 2.0, true, true, false)
 	# the crown
 	var y := ytop
 	for st in S.UPPER_CROWN:
@@ -356,7 +366,10 @@ func _railings() -> void:
 	var path := PackedVector3Array()
 	for q in S.edge_rail_path():
 		path.append(Vector3(q.x, y, -q.y))
+	# iron rails: no flight-layer copy (kit.gd NO FLIGHT COPY); nav_l2.gd's blockers hold him
+	nofly_begin()
 	b.railing(path, RAIL_COL, opts)
 	for sx in [-1.0, 1.0]:
 		var x: float = sx * (S.HALL_HX - 0.15)
 		b.railing(PackedVector3Array([Vector3(x, y, -float(pl[1][2])), Vector3(x, y, -S.tun_d1())]), RAIL_COL, opts)
+	nofly_end()
