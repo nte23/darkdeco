@@ -8,6 +8,8 @@ point at the walk's level (L2, y 80) with --at:
     python openworld/tools/walk_check.py --route foot/routes/casino_l4_ledge.txt --at=-10.2,244.6,-59 --no-keys
     python openworld/tools/walk_check.py --route foot/routes/casino_l1_ledge.txt --at=-10.2,0.6,-59 --no-keys
     python openworld/tools/walk_check.py --route foot/routes/casino_l1_dock.txt --at=-139,0.6,-103 --no-keys
+    python openworld/tools/walk_check.py --route foot/routes/street_courier.txt --at=47.5,80.6,-122.4 --no-keys
+    python openworld/tools/walk_check.py --route foot/routes/street_casino.txt --at=47.5,80.6,-122.4 --no-keys
 
 - courier_south_west.txt: THE COURIER (lot F3, centre x 225, d 105): the south walk from its east end
   past the lift housing, round the SW corner, up the west walk past the stair door and the stub.
@@ -17,3 +19,9 @@ point at the walk's level (L2, y 80) with --at:
 - casino_l4_ledge.txt, casino_l1_ledge.txt: the lift's L4 and L1 ledges in front of its doors (reached
   by the lift only; tower/tools/ride_check.gd rides it).
 - casino_l1_dock.txt: the cash dock at L1 on the west face (reached by a flying car only).
+- street_courier.txt, street_casino.txt: THE FIRST L2 STREET. From THE PLAZA lift's square door (world
+  47.5, 122.4) across the square; street_courier.txt leaves by the east parapet's opening over the
+  footbridge across the E|F canyon's mouth (world d 50..53.5) onto THE COURIER's west walk, round its SW
+  corner to its lift's L2 door (183, 43.1); street_casino.txt leaves by the west parapet's opening over
+  the footbridge across the D|E avenue (world d 75.5..79) onto the casino's east walk, past the face pipe
+  to its lift's L2 door (-10.8, 59). The lifts' rides: press/tools/ride_check.gd, tower/tools/ride_check.gd.
