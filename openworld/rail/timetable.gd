@@ -16,7 +16,9 @@ extends RefCounted
 ##
 ##   Example (the default night, at the default pace):
 ##     Timetable.getaway_span_windows(0.0, 120.0)
-##       -> {"east": [[t, t], ...], "west": [[t, t], ...]}  (the numbers: STEP1.md, CHECK_step1.txt)
+##       -> {"east": [[64.7, 67.1]], "west": [[31.9, 35.4], [113.0, 116.1]]}
+##     (high-line chainage 289.68 .. 320.61; the high line runs every 16 game minutes = 80 s, so the
+##     pattern repeats with t + 80; a train's nose crosses the span for about 2.5 to 3.5 s)
 ## ---------------------------------------------------------------------------------------------
 ##
 ## Other calls:

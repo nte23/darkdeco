@@ -8,7 +8,8 @@ extends RefCounted
 ##
 ## The rule: the night starts at START_MIN (21:30) at t = 0; one game minute lasts SEC_PER_MIN real
 ## seconds; after NIGHT_MIN game minutes (05:30) the night WRAPS to 21:30. Every regular pattern
-## repeats every 12 game minutes and 480 = 40 x 12, so the wrap is seamless. t may be negative or
+## repeats every 12 (low line) or 16 (high line) game minutes, and 480 = 40 x 12 = 30 x 16, so the
+## wrap is seamless. t may be negative or
 ## jump: the night is periodic in t with period night_len() real seconds.
 ##
 ## OWNER QUESTION 2 IS OPEN: the pace (SEC_PER_MIN) is the plan's proposed default, ONE constant.
