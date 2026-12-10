@@ -244,7 +244,7 @@ static func lift_spec() -> Dictionary:
 		"side_faces": [{"x": float(W_ARM[1]) - ROUTE_X, "facing": 1.0, "reach": 8.0, "top": deck_y()}],
 		# the far mark: the module's lit lines at the cheeks with their narrow fall (a little
 		# wider and brighter than the defaults so they still read from 230 m, still under the lit cab)
-		"edge": {"w": 0.55, "peak": 0.75, "w_top": 0.8},
+		"edge": {"w": 0.55, "peak": 0.75},
 		# rail and edge are alternatives (the rail strip showed as a brown band out of the L2 door's head)
 		"rail": null,
 		"cab": Vector3(CAB[0], CAB[1], CAB[2]),
