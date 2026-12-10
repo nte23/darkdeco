@@ -83,7 +83,7 @@ func _setup() -> void:
 	var sz := -(Plan.GLASS_D - 0.3)
 	for k in Plan.DOORS_OPEN:
 		srcs.append(Light.area(Vector3(Plan.door_x(k), y4 + 5.5, sz), Vector3(0, 0, 1), Vector3(Plan.DOOR_W * 0.5, 0, 0),
-			Vector3(0, 5.5, 0), 1.5, 8.5, Vector2(0.3, 0.2), 0.5))
+			Vector3(0, 5.5, 0), 0.85, 6.5, Vector2(0.3, 0.2), 0.7))
 	for sx in [-1.0, 1.0]:
 		srcs.append(Light.area(Vector3(sx * Plan.DOOR_LAMP_X, y4 + Plan.DOOR_LAMP_H - 1.6, -Plan.DOOR_LAMP_D), Vector3(0, -1, 0),
 			Vector3(0.6, 0, 0), Vector3(0, 0, 0.6), 0.9, 3.2, Vector2.ZERO, 0.6))
@@ -214,9 +214,11 @@ func _house() -> void:
 	box(-r0, lx0, y4 - 6.0, y4, -h, Plan.GLASS_D, fc, false, true, 4)
 	box(lx1, r0, y4 - 6.0, y4, -h, Plan.GLASS_D, fc, false)
 	box(lx0, lx1, y4 - 6.0, y4, slot_back, Plan.GLASS_D, fc, false)
-	_floor_grid(-r0, lx0, -h, Plan.GLASS_D, y4, 36, 7)
-	_floor_grid(lx1, r0, -h, Plan.GLASS_D, y4, 3, 7)
-	_floor_grid(lx0, lx1, slot_back, Plan.GLASS_D, y4, 4, 4)
+	var dsc := Plan.GLASS_D - Plan.SCREEN_T     # the door screen's face: the lit floor ends there
+	_floor_grid(-r0, lx0, -h, dsc, y4, 36, 8)
+	_floor_grid(lx1, r0, -h, dsc, y4, 3, 8)
+	_floor_grid(lx0, lx1, slot_back, dsc, y4, 4, 4)
+	_floor_grid(-r0, r0, dsc, Plan.GLASS_D, y4, 1, 1)
 	# ---- the glass: a dark solid behind, the lit lower third painted on its face
 	var gd := Plan.GLASS_D
 	box(-Plan.ARCH_HALF, Plan.ARCH_HALF, y4, sp, gd, d3.y, Callable(self, "recess_col"))
@@ -716,8 +718,8 @@ func _lamp(x: float, d: float, y: float, h: float) -> void:
 	var lb := y + h - 2.4
 	var lt := y + h - 0.5
 	var lc := Callable(self, "lantern_col").bind(lb, lt)
-	box(x - 0.55, x + 0.55, lb, lt, d - 0.55, d + 0.55, lc)
-	box(x - 0.8, x + 0.8, lt, y + h, d - 0.8, d + 0.8, Callable(self, "rail_col"))
+	box(x - 0.4, x + 0.4, lb + 0.5, lt, d - 0.4, d + 0.4, lc)
+	box(x - 0.6, x + 0.6, lt, y + h, d - 0.6, d + 0.6, Callable(self, "rail_col"))
 	_halo(Vector3(x, (lb + lt) * 0.5, z), 2.2, Plan.LIT, 0.5)
 
 

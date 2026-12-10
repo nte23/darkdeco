@@ -22,6 +22,17 @@ extends RefCounted
 ##                            at the fly tower), so the three parts read from the front and the
 ##                            corners: screen 412 / drum 440 / fly 520; the fly slit moved up to
 ##                            458 .. 508 over the drum's lid; APOLLO re-cut in broad masses.
+##   pass 3 ................. THE RICH DOOR (front.gd): a dark bronze DOOR SCREEN in the arch's foot
+##                            (L4 .. the marquee's underside, d -46.1 .. -45.1, x +-36), seven doors
+##                            6 x 12 (door_x()), the middle three open (lit lobby), four shut (dark
+##                            leaves, a lit seam); the MARQUEE x +-33 rests on the portals and hangs
+##                            from two pairs of tie rods into the outer reveal; ORPHEON 9 m + one dot
+##                            line (DOTS); two 9 m DOOR LAMPS at x +-10, d -59.6; the BOX OFFICE window
+##                            (west portal) and the LIFT's lit surround (east portal); railings
+##                            (front.gd rail_runs()); a programme pillar and a bench fill the west
+##                            terrace; the car bay is 13 x 8 (x 9.5 .. 22.5). THE PROMENADE
+##                            (promenade.gd) to the hotel's deck edge d PROM_D1. Walk colliders: nav.gd.
+##                            Figures: actors/entry_people.gd (front.gd FIGURES).
 ##   signature features ..... 1 the GREAT ARCH: clear 72 m wide, L4 .. 384, round head, three nested
 ##                              4 m reveals (outer frame 96 m), filled with clean glass, only the
 ##                              LOWER THIRD lit (brightest at the bottom); the reveals take the light.
@@ -108,7 +119,12 @@ extends RefCounted
 ##                             hatches), APOLLO and his plinth
 ##   front  regions/front.gd   add-ons at L4: terrace + arms + consoles, marquee + letters, the two
 ##                             portals (lift head, box office); doors and lamps (pass 3)
-##   (later) promenade.gd (pass 3), nav.gd (walk surfaces)
+##   promenade regions/promenade.gd (pass 3): the footbridge deck x +-7, d -70 .. PROM_D1, its arch
+##                             rib (d -55 .. -154, springing L4 - 34) and cross walls, rails, lamps
+##   nav    regions/nav.gd     (pass 3) walk colliders at L4 and rail / furniture blockers
+## KEEP-OUTS added in pass 3: nothing on walk_axis but the dark runner; nothing in the car bay but
+## its outline; the door screen's posts and the portals' faces carry nothing more; the promenade's
+## corridor (x +-7, d -70 .. -138, L4 - 36 .. L4 + 8) is the bridge's alone.
 ## Seams: L4 (foot | house, fly, front). The drum meets the fly tower on the plane d = FLY_D0 (the
 ## upper drum's chord there is the tower's width), the screen's top from inside (its foot
 ## DRUM_UPPER_FROM is inside the solid screen). Build time target: under 3 s.
@@ -272,8 +288,8 @@ const DOOR_LAMP_D := -59.6       ## inner edge right under the marquee's front e
 const DOOR_LAMP_H := 9.0         ## ... 9 m to the top of the lamp head
 const DOTS := "TONIGHT  LA NOTTE NERA"   ## the marquee's one dot-matrix line under the name
 const DOT_PITCH := 0.42
-const PILLAR := [-16.0, -65.0, 1.6, 7.0]   ## the programme pillar on the west terrace: x, d, r, h
-const BENCH := [-22.6, -21.4, -68.6, -62.0]  ## the stone bench along the west end: x0, x1, d0, d1
+const PILLAR := [-19.5, -66.0, 1.6, 7.0]   ## the programme pillar on the west terrace: x, d, r, h
+const BENCH := [-22.6, -21.4, -63.4, -59.2]  ## the stone bench along the west end: x0, x1, d0, d1
 const BRACKET_X := 18.0          ## centres of the two quadrant consoles under the terrace
 const BRACKET_W := 6.0
 const CONSOLE_OUT := 13.0        ## the consoles: a quarter ellipse 13 m out from the podium bay ...

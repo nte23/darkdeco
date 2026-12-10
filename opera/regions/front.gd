@@ -235,13 +235,13 @@ func _portals() -> void:
 	# EAST: the lift's door at L4. A lit surround (a slim warm frame on the portal's face round
 	# the slot's mouth, its glow on the jambs), a call lamp, the LIFT plate on the lintel. The slot,
 	# the cab and the gates are the shared lift module's (pass 4).
-	var z := h + 0.06
-	var fw := 0.4
+	var z := h + Plan.PROUD * 0.0 + EDGE_O + 0.06    # in front of the jambs' edge strips
+	var fw := 0.6
 	var lit := Plan.LIT_HOT
 	b.quad(Vector3(lx0 - fw, y4, z), Vector3(lx0, y4, z), Vector3(lx0, lin, z), Vector3(lx0 - fw, lin, z), lit, Vector3(0, 0, 1))
 	b.quad(Vector3(lx1, y4, z), Vector3(lx1 + fw, y4, z), Vector3(lx1 + fw, lin, z), Vector3(lx1, lin, z), lit, Vector3(0, 0, 1))
 	b.quad(Vector3(lx0 - fw, lin - fw, z), Vector3(lx1 + fw, lin - fw, z), Vector3(lx1 + fw, lin, z), Vector3(lx0 - fw, lin, z), lit, Vector3(0, 0, 1))
-	var warm := Color(Plan.LIT.r, Plan.LIT.g, Plan.LIT.b, 0.42)
+	var warm := Color(Plan.LIT.r, Plan.LIT.g, Plan.LIT.b, 0.6)
 	var clear := Color(Plan.LIT.r, Plan.LIT.g, Plan.LIT.b, 0.0)
 	var oz := z + 0.02
 	b.view_origin = Vector3(Plan.LIFT_X, y4 + 10.0, h + 1000.0)
@@ -341,7 +341,7 @@ func mark_col(p: Vector3, n: Vector3) -> Color:
 
 
 func soffit_col(p: Vector3, n: Vector3) -> Color:
-	return Light.lit(Color("#141d22"), p, n, _s(p), 1.1)
+	return Light.lit(Color("#141d22"), p, n, _s(p), 0.8)
 
 
 ## The door screen: dark bronze; its posts' sides take the open doors' light.
@@ -368,4 +368,7 @@ func poster_col(p: Vector3, n: Vector3, y0: float, y1: float) -> Color:
 	if absf(n.y) > 0.5:
 		return Plan.DEEP
 	var t := clampf((p.y - y0) / (y1 - y0), 0.0, 1.0)
-	return Plan.LIT.lerp(Plan.LIT_LOW, t * 0.8)
+	# only the half turned to the canyon is a lit poster; the back half is a dark board
+	if n.z < -0.2:
+		return Light.lit(Plan.PIER, p, n, _s(p))
+	return Plan.LIT_LOW.lerp(Plan.LIT, 0.5 - 0.5 * t).lerp(Plan.GLASS_DARK, t * 0.4)

@@ -5,6 +5,83 @@ constant or function there. The brief this follows is `screenshots/citypass/_dat
 (outside the repo, in the main checkout) and the row bible `BIBLE.md` next to it. Read
 `.agents/skills/darkdeco-style/SKILL.md` and `docs/BUILDING_GUIDE.md` before any pass.
 
+## State after pass 3 (the rich door, the landing and the name), 2026-12-10
+
+New regions: `promenade` and `nav` (scene.gd REGIONS); actor `entry_people` (scene.gd ACTORS). The
+FRONT section moved out of part.gd into `regions/front.gd`; part.gd now also holds `_rail()`,
+`_lamp()`, `_halo()`, `rail_col`, `lantern_col` (shared with the promenade).
+
+Built:
+- THE DOOR SCREEN in the arch's foot: dark bronze (BRONZE), L4 .. the marquee's underside, in front
+  of the glass (d -46.1 .. -45.1, x +-36), seven doors 6 x 12 between 2.25 m posts
+  (Plan.door_x()). The middle three stand OPEN: a painted lit lobby panel (LIT_HOT low, LIT high)
+  with a slim transom bar; three Light.area sources there (srcs[4..6]) light the porch floor, the
+  posts' sides, the reveals' foot and the marquee's soffit. The outer four are SHUT: dark leaves
+  0.5 m inside the screen's face with a 0.22 m lit seam.
+- THE MARQUEE: x +-33, so its ends rest on the two portals' inner jambs; two pairs of tie rods from
+  its top edge up to the outer reveal's inner side (anchor plates at L4 + 58); the soffit is a lit
+  grid (the doors light it), the front 1.6 m of the underside a lit edge.
+- THE NAME: ORPHEON once, 9 m (Plan.LETTER_H; was 10 m) at the marquee's underside + 4.4, and ONE
+  dot line under it (Plan.DOTS "TONIGHT  LA NOTTE NERA", pitch 0.42 m, 2.9 m tall, ~55 m wide).
+  Plates: LIFT 1.0 m (east lintel), BOX OFFICE 0.9 m (west lintel). Tallest letter: 9 m.
+- THE DOOR LAMPS: two 9 m lamp standards at x +-10, d -59.6 (either side of the walk axis, right
+  under the marquee's front edge), lanterns LIT_HOT, a down-facing source each and a crossed halo.
+- THE LIFT'S DOOR at L4 (east portal x 33 .. 45): a 0.6 m LIT_HOT frame round the slot's mouth on
+  the jambs' face (in front of their edge strips), a warm overlay fading out over the jambs and the
+  lintel, a call lamp with a small halo on the east jamb, LIFT plate. The slot, cab and gates are the
+  lift module's (pass 4); the nav blocks the slot's mouth (the module's gate).
+- THE BOX OFFICE (west portal niche): a lit window 4.8 x 2.4 over a dark counter, its own small
+  source, BOX OFFICE plate.
+- THE LANDING: the car bay is now 13 x 8 (x 9.5 .. 22.5, d -69 .. -61; was 15 x 10, the east door
+  lamp stands at its inner corner), marked by a dark outline only. A dark RUNNER (x +-2.4) on the
+  axis from the terrace's edge to the door screen. The west terrace is filled by a programme
+  PILLAR (r 1.6, 7 m, lit poster band on its canyon half only) at x -19.5, d -66 and a stone bench
+  along the west end. The arms now run to the arch's outer jamb (x +-48, Plan.arm_x1()), where their
+  end rails meet the front pylons' south face (d -59.5): no open gap at x 45 .. 48 any more.
+- RAILINGS (front.gd rail_runs(), 0.15 m inside each edge): kerb, middle and top rail (1.2 m), posts
+  at most 3 m apart and at every end; terrace south edge with the 14 m opening (rails end at
+  x +-6.85), its two ends, the arms' south edges, the arms' ends on the pylons. The promenade's
+  rails (x +-6.85) start at the same points, so the corners are joined.
+- THE PROMENADE (regions/promenade.gd): deck x +-7, d -70 .. -138 (world d 35 .. -33), a 2.2 m
+  slab, its top a floor grid lit by four 7 m lamps (x +-6, d -92 / -116); ONE flat arch: a 10 m
+  rib 2.6 m deep, a circular segment springing 34 m under L4 at the opera's podium bay (d -55) and at
+  the hotel's face (d -152, built to -154), meeting the deck underside at the middle (d -105,
+  world d 0); three slim cross walls a side between rib and deck.
+  HOTEL'S DECK EDGE: hotel/NOTES.md says world d -33, opening x -232 .. -218, deck rails end in
+  posts at its local x +-7. Built to that. NOTE: my terrace's outer edge is local d -70 = world d
+  35 (not 33 as the task text said); the bridge spans 68 m from there.
+- NAV (regions/nav.gd): floors: terrace, both arms, the porch (to the door screen; split round the
+  lift slot), the promenade to world d -33 and 0.5 m on into the hotel's deck. Blockers: every rail
+  run (0.4 m thick, 1.3 m), the door screen, the arch's four stepped jambs each side, the front
+  pylons' foot, the portals' jambs, the lift slot's mouth, the box office counter, six lamps, the
+  pillar, the bench. Not walked with the detective (no walk check run).
+- FIGURES (actors/entry_people.gd, feet in front.gd FIGURES): one walking in through the middle
+  door, two talking on the porch, one at the west door lamp; warm rim from the doors; painted floor
+  shadows (front.gd _shadows). All in front of the door screen.
+- LIGHT: srcs[0] (the arch glass) now sits above the marquee (centre L4 + 42, half height 12,
+  intensity 1.0, reach 13; was L4 + 22 / 22 / 2.2 / 20): the door screen covers the glass below.
+
+Checks (2026-12-10): design-scene views (17, run p3c) 0 log errors / warnings; inside check 0
+magenta pixels (corner_full, east_full, corner_mid, entry, landing, lift; run p3ic); open-world build
+of the opera 800 .. 873 ms over six city renders (foot 64, house 266, fly 118, front 129, promenade
+56, nav 0 in one); LIT SHARE mid_front 2.56 % (pass 2: 5.67 %), front_full 0.59 % (casino 2.70 /
+1.26). Tallest letter 9 m. City frames: screenshots/opera_work/city/p3_{far,sky,canyon,door,side,low}.png.
+
+Weak / not done (for pass 4 and later):
+- The porch floor shows jagged dark patches at the door screen's foot in the door view (vertex
+  interpolation of the floor grid where the door sources' plane cuts it): a finer grid in the 3 m
+  in front of the screen, or a Paint.spill grid, would smooth it.
+- The lanterns are blocky boxes up close (door view); a slimmer lantern with a cap is pass 5 / 6.
+- Figures are only a few pixels tall from the canyon view (~95 m); more of them or a group near
+  the runner's foot would help the far read.
+- The slot above the lift door is a 26 m tall dark void up to the lintel: pass 4 (the lift module's
+  cab and gates).
+- The promenade was only seen with the hotel switched off (or under construction): its meeting
+  with the hotel's deck, rails and brackets (x +-13) is unchecked in a frame.
+- The front_full lit share (0.59 %) is half the casino's: from 600 m the arch's lit third reads
+  weaker than in pass 2. Pass 5 may lift the glass above the marquee a little.
+- No walk check with the detective; colliders only checked by reading the code.
+
 ## State after pass 2 (body, side faces and top), 2026-12-10
 
 The massing region is gone; the building is four part regions listed in `scene.gd` REGIONS
@@ -197,3 +274,6 @@ west end of the main canyon, so the opera stands against the casino, not the sky
 ## REQUESTS (shared files)
 
 - none in pass 2.
+- none in pass 3. (For the hotel builder, not a shared file: the promenade meets the deck edge at
+  world d -33 with rails at world x -231.85 / -218.15; the hotel deck needs its own walk collider,
+  the opera's ends 0.5 m inside it.)
