@@ -55,7 +55,9 @@ func update(c) -> void:
 	var fwd: Vector3 = -xf.basis.z.normalized()
 	lines.begin()
 	for lp in LAMPS:
-		var amt := float(k.get(lp[0], k.get("lamps", 0.0)))
+		# squared: a lamp that dies (lamp_l at the T2 miss) leaves its light at once, as the car's
+		# own lens and beam do (car_state.gd: the beam goes with lamp^1.5)
+		var amt := pow(clampf(float(k.get(lp[0], k.get("lamps", 0.0))), 0.0, 1.0), 2.0)
 		if amt <= 0.01:
 			continue
 		var p: Vector3 = xf * (lp[1] as Vector3)
@@ -136,8 +138,10 @@ func _heads(p: Vector3, fwd: Vector3, amt: float) -> void:
 		var a := (1.0 - smoothstep(3.0, 24.0, p.y - hy)) * (1.0 - smoothstep(2.5, REACH, d_lo - pd))
 		if a <= 0.01:
 			continue
-		var y := hy + 0.03
-		var z := -d_lo + 0.05
+		# on the top of the head's cornice (getaway/ext/ext_world.gd: its upper band's top lies
+		# HEAD_R 4.41 under the crest and 0.75 m out from the pier's front), near its front edge
+		var y := hy - 4.41 + 0.03
+		var z := -(d_lo - 0.70)
 		var col := AMBER
 		col.a = clampf(0.7 * amt * a, 0.0, 1.0)
 		var c0 := Color(col.r, col.g, col.b, 0.0)

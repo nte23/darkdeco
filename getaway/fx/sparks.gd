@@ -34,8 +34,13 @@ const SPAN_AFTER := 0.62    ## story s after the contact everything is gone
 ## cone half angle (deg), lift off the surface (deg, min max)]
 const CONTACTS := {
 	"T1": ["hall", Vector3.UP, NAN, 16, 9101, false, INF, true, 28.0, Vector2(6.0, 22.0)],
-	"T2": ["world", Vector3(0, 0, 1), -55.7, 18, 9202, true, 399.9, false, 25.0, Vector2(2.0, 12.0)],
-	"T3": ["world", Vector3(0, 0, 1), -45.9, 18, 9303, true, 303.9, false, 25.0, Vector2(2.0, 12.0)],
+	# T2 / T3: the front of the head's cornice (getaway/ext/ext_world.gd: 0.75 m out from the pier
+	# fronts d 55.7 / 45.9, its top 4.45 m under the crest 400 / 304): the hull's wall side runs
+	# along it
+	# a wide fan (60 deg each way, up to 24 deg off the stone): from the shots that look down the
+	# fall the car's body hides a narrow one, and the gouge on the band's top edge is the mark
+	"T2": ["world", Vector3(0, 0, 1), -54.95, 40, 9202, true, 395.55, false, 60.0, Vector2(4.0, 24.0)],
+	"T3": ["world", Vector3(0, 0, 1), -45.15, 40, 9303, true, 299.55, false, 60.0, Vector2(4.0, 24.0)],
 	"T4": ["world", Vector3(0, -1, 0), -259.94, 14, 9404, true, INF, true, 30.0, Vector2(2.0, 10.0)],
 }
 
@@ -193,9 +198,10 @@ func _state(id: String, spec: Array, sc: float, q: Dictionary) -> Dictionary:
 		var across: Vector3 = ct[3]
 		births.append({"b": b, "root": ct[0],
 			"dir": (back * cos(az) + across * sin(az)) * cos(el) + n * sin(el),
-			"reach": rng.randf_range(1.0, 2.4) * (0.6 if hall else 1.0),
-			"len": rng.randf_range(0.5, 0.78),
-			"life": rng.randf_range(0.14, 0.26)})
+			# outside a scrape must read at 20-60 m: longer, longer-lived streaks than in the hall
+			"reach": rng.randf_range(1.0, 2.4) * 0.6 if hall else rng.randf_range(1.5, 3.6),
+			"len": rng.randf_range(0.5, 0.78) if hall else rng.randf_range(0.55, 0.85),
+			"life": rng.randf_range(0.14, 0.26) if hall else rng.randf_range(0.18, 0.34)})
 	var c0 := _contact(id, w0, q, spec, plane)
 	var st := {"key": key, "plane": plane, "births": births, "w0": w0, "w1": w1,
 		"root0": c0[0], "back0": c0[2], "across0": c0[3]}
@@ -232,7 +238,7 @@ func _draw(L: Lines, id: String, spec: Array, sc: float, c) -> void:
 		var c_tail := HOT.lerp(AMBER, smoothstep(0.2, 0.8, a))
 		c_tail.a = fade
 		var c_head := AMBER
-		c_head.a = 0.15 * fade
+		c_head.a = (0.15 if hall else 0.3) * fade
 		L.seg(root + dir * tail_d, root + dir * head_d, c_tail, c_head, 2.0)
 		drawn += 1
 	# the tight hot point at the live contact (underside / roof contacts), about 10 px across
@@ -255,9 +261,21 @@ func _draw(L: Lines, id: String, spec: Array, sc: float, c) -> void:
 		var w0: float = st["w0"]
 		var env := smoothstep(w0 - 0.01, w0 + 0.03, c.s) * (1.0 - smoothstep(w0 + 0.25, w0 + SPAN_AFTER - 0.1, c.s))
 		if env > 0.0:
-			var col := AMBER
-			col.a = 0.3 * env
+			# the scraped stone: hot where the hull bit (#f6c27a, the first moment), cooling to amber
+			# along a crisp gouge back along the track; never white, nothing round
+			var col := HOT.lerp(AMBER, smoothstep(w0 + 0.02, w0 + 0.3, c.s))
+			col.a = 0.55 * env
 			var c0 := Color(col.r, col.g, col.b, 0.0)
 			var back0: Vector3 = st["back0"]
-			L.strip((st["root0"] as Vector3) + n * 0.02 - back0 * 0.3, back0, st["across0"], 2.6, 0.16, 0.08,
-				[[0.0, c0], [0.1, col], [0.4, Color(col.r, col.g, col.b, col.a * 0.7)], [1.0, c0]])
+			L.strip((st["root0"] as Vector3) + n * 0.02 - back0 * 0.3, back0, st["across0"], 4.2, 0.2, 0.06,
+				[[0.0, c0], [0.06, col], [0.35, Color(col.r, col.g, col.b, col.a * 0.75)], [1.0, c0]])
+			# a pier head's cornice: the gouge also lies along the band's top edge, where the flank
+			# bit, so the shots that look down on it see the mark
+			var top: float = spec[6]
+			if top < 1e5 and absf(n.y) < 0.1:
+				var r0: Vector3 = st["root0"]
+				var e := Vector3(r0.x, top + 0.03, r0.z) - n * 0.12
+				var ac: Vector3 = st["across0"]
+				var cg := Color(col.r, col.g, col.b, minf(1.0, col.a * 1.2))
+				L.strip(e - ac * 1.8, ac, n, 3.6, 0.09, 0.09,
+					[[0.0, c0], [0.2, cg], [0.8, cg], [1.0, c0]])

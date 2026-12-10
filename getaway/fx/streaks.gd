@@ -92,7 +92,13 @@ func update(c) -> void:
 			continue
 		var a: Vector3 = st["a"]
 		var b: Vector3 = st["b"]
-		var al := ALPHA * w * spd_f * view_f
+		# each line also by its OWN direction: on the curved pull-out the lines ahead and behind
+		# turn away from the view and would cross the frame as scratches; only those that run to
+		# (near) the one vanishing point stay
+		var own := smoothstep(cos(deg_to_rad(VIEW_NONE)), cos(deg_to_rad(VIEW_FULL)), absf(cf.dot((b - a).normalized())))
+		var al := ALPHA * w * spd_f * view_f * own
+		if al <= 0.003:
+			continue
 		var prev_p := a
 		var prev_c := _piece_col(a, 0.0, al, cam, vp, wpx)
 		for i in range(1, PIECES + 1):
