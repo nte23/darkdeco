@@ -243,7 +243,7 @@ func _lift() -> void:
 	var sy: float = st + 0.5
 	b.fog = LIGHT_FOG
 	Letters.emit(b, Plan.LIFT_SIGN, Vector3(Plan.ROUTE_X, sy, -(float(l[2]) - 0.03)), Kit.N_SOUTH, Plan.LIFT_SIGN_H, Plan.LIT_HOT, {"wide": 0.85})
-	b.glow(Vector3(Plan.ROUTE_X, sy + Plan.LIFT_SIGN_H * 0.5, -(float(l[2]) - 0.4)), 4.5, Plan.LIT, 0.2, 2.0, LIGHT_FOG, 1.4, 0.5)
+	b.glow(Vector3(Plan.ROUTE_X, sy + Plan.LIFT_SIGN_H * 0.5, -(float(l[2]) - 0.4)), 3.5, Plan.LIT, 0.2, 2.0, LIGHT_FOG, 1.3, 0.5)
 	b.fog = 1.0
 	# the upper landing: a slab at deck level from the west arm's edge to the parapets (Plan.deck_parapets())
 	var lx0: float = Plan.W_ARM[1]

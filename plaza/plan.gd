@@ -102,8 +102,9 @@ const LANDING := [-24.4, 15.6] ## the upper landing (L4): its east edge x and so
                                ## from the west arm's deck edge x W_ARM[1] to the tower's face d LIFT[2])
 const LIFT_STAND := 1.6        ## the standing spot in front of each door (m out from the face)
 const LIFT_ARRIVE := 7.0       ## at L2 the walk-out ends this far out (the boom behind him stays outside the face and its halo)
-const LIFT_SIGN := "AUFZUG"    ## the lit word on the tower's top band over the slot
-const LIFT_SIGN_H := 1.3
+const LIFT_SIGN := "LIFT"      ## the small lit door word over the slot's head at the deck (English, as
+                               ## every sign of the city; read walking to the door, not from far)
+const LIFT_SIGN_H := 1.2
 ## the lift's far mark is the shaft itself: two thin lit lines up the slot's cheeks (lift spec "edge",
 ## openworld/lift/lift.gd), no letters
 
