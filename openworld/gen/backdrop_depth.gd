@@ -320,6 +320,12 @@ static func _dress(b, specs: Array, base_top: Dictionary) -> void:
 		# (a clock house keeps its bays for the dial)
 		for mode in ([] if clock_lots.has(String(spec["name"])) else ["side2", "low"]):
 			var g2 := _lit_group(spec, zones, obst + _group_bands(groups), mode, used)
+			if not g2.is_empty() and mode == "low" and _low_quiet(c, r):
+				# (pass 3, item 1) rolled and placed (the same draws), but not drawn: its channel stays
+				# reserved so the signs keep their places
+				obst.append_array(_group_bands([g2]))
+				stats["low_dropped"] = int(stats.get("low_dropped", 0)) + 1
+				continue
 			if not g2.is_empty():
 				srcs.append(g2["src"])
 				groups.append(g2)
@@ -696,6 +702,22 @@ static func _lit_group(spec: Dictionary, zones: Array, bands: Array, mode := "",
 			g["gap"] = k
 			return g
 	return {}
+
+
+## (pass 3, item 1) A LOW group is the nearest warm light to a walker or a flyer in the canyon: on
+## the lot's canyon face at the lower layers, 20-60 m from the camera. Beside a hero it outshone it
+## (v8: B3's low group 1.9 % of the frame beside THE ORPHEON). The rule: no low group on a capped
+## lot (Plan.LAYER_CAPS: it was cut so that a hand-built building behind it shows), nor on a lot
+## with a hand-built lot across its low face or beside it in its row (the hero stands in the same
+## frame). The background's warm light near a hero stays the hero's.
+static func _low_quiet(c: int, r: int) -> bool:
+	if Plan.layer_cap(c, r) < Plan.LAYER_COUNT - 1:
+		return true
+	var across := r + 1 if r < Plan.MAIN_AFTER_ROW else r - 1
+	for nb in [Vector2i(c, across), Vector2i(c - 1, r), Vector2i(c + 1, r)]:
+		if nb.x >= 0 and nb.x < Plan.COLS and nb.y >= 0 and nb.y < Plan.ROWS and Plan.is_handbuilt(nb.x, nb.y):
+			return true
+	return false
 
 
 static func _str_keys(d: Dictionary) -> Dictionary:
