@@ -201,7 +201,49 @@ faces, 3 entrance and signs, 4 lower levels, 5 light and figures, 6 polish.
   salon's low lit band reads a little as a lit box; lit share 0.3 points over the casino (dim the salon
   glow if it must come down).
 
+## Fix round after the public-face gate (2026-12-10)
+- DOOR (majors 1 and 4): the doorway is DOOR_W 6 x DOOR_H 4.6 (was 8 x 12), a vestibule DOOR_DEEP 2.4 deep
+  with the lobby glass at its back (3 lights, bronze mullions, a 5-light transom; body.gd). Leaves 4.2 m,
+  rail at 1.0..1.22 m (nav.gd follows DOOR_W). Over it, up to the name plate, THE STEPPED GRILLE (door.gd
+  _grille, Plan.GRILLE*): a dark bronze field with five lights whose tops step up to the axis (9.0 /
+  10.2 / 11.3 m), bronze caps, two transoms: the stepped frame's motif carried up to the name.
+- WARM STONE (majors 2 and 5): door source reach 5.5 -> 3.5 (sized to the new doorway), canopy soffit
+  0.35/6 -> 0.28/4, lamps: frame-side face dropped, pylon side 0.9/3.2 -> 0.45/2.8; floor pool alpha
+  0.34 -> 0.2, 16 m -> 7.5 m; salon source 0.55/6 -> 0.4/4. In the city door view the reveals and pylons
+  are slate again, the warmth stays at the jamb, the threshold and the lamps' halos.
+- SALON (minor): no lit 5 m box: a 2.2 m lit strip at the sill (mostly behind the canopy) and a painted
+  gradient overlay fading into the dark glass by SALON_GLOW (11 m).
+- SLITS (major 3): the 14 m reveals are a dark stone ("niche" kind, sides and back) with a painted
+  falloff ring round each slit (kit.glow_ring, 4.2 m sideways, 3 m above / below, alpha 0.4).
+- CANYON SIDE (major 4): FLUTED FIELDS on the box front below L4 outside its two piers (three 3.4 m
+  flutes per side, 1 m deep, Plan.FLUTE_*), two giant piers beside each box chamfer channel
+  (CHANNEL_PIER_*). Vitrines: a lit inner case (6.8 x 2.2 m, 3 lights, falloff ring) instead of the
+  glow strip; lid 2 -> 0.9 m. NOTE: in the official canyon view most of the "plain wall" on the right
+  half is THE COURIER's west face (the camera is in F3's stretch of the canyon), not ESTREL; ESTREL's
+  front is edge-on there, so the flutes read mainly from the plaza deck, the landing and the design views.
+- PLANTERS (minor): PLANTER d1 -45.5 -> -47.2: a 0.8 m gap to the lamp plinths.
+- FIGURES (minor): the two clients now stand at d -41.5 before the first reveal, the walker at -39.6,
+  the doorman inside the inner reveal beside the 6 m doorway; none on landing_rect() any more.
+- DOOR VIEW: pose pitch -14 -> -10 (168,247,-255,90,-10): the figures are whole, the name plate in
+  frame. door2 (146,256,-255,90,-10) stays the best frame of the whole composition.
+- Numbers: city renders g4_* (screenshots/auction_work/city/), 0 ERROR lines in all 7 logs; build in the
+  open world 2005-2230 ms (was 1794-1995; the flutes and chamfer piers add faces). Design views gf2: 20
+  views, 0 log errors/warnings, inside check 0 magenta. Lit share mid_front 2.65 % (6632 px), front_full
+  0.66 % (casino 2.70 / 1.26). Tallest letter 2.2 m (ESTREL on the plate), unchanged.
+
+## Minors for the polish pass (from the public-face gate)
+- At 400 m the lantern reads as a small lit kiosk: consider taller glass (brief: 24 m drum, built 15 m),
+  broad and blunt; re-check the 600 m skyline against THE QUORUM.
+- The lid seen from above is a bare flat octagon (50 m, a 40 m step): pitch it shallowly to a small
+  cap, or a low dark ventilator / oculus drum (8-10 m) with one lit ring. No point, no ball.
+- The low view shows only THE COURIER's flank: find a low pose for the stem and the L2 shop once pass 4
+  builds it, and update VIEWS_auction.md.
+- The grille's bronze field is one flat brown plate at 21 m; a thin stone or bronze bead round it, or a
+  darker bronze, may help. The ampersand glyph still reads weakly.
+- The build time grew to ~2.1 s; pass 4 should watch the stem (still the largest part).
+
 ## REQUESTS (shared files)
 - None in pass 2.
+- None in the gate fix round.
 - None in pass 3 (press/letters.gd has no "&": drawn locally in door.gd rather than asking for it; an "&"
   in letters.gd would be the cleaner fix if the owner of press/ wants it).

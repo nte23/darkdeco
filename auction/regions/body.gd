@@ -33,7 +33,7 @@ func build(p_b) -> void:
 		var slit := {"tc": 0.0, "w": Plan.SLIT_W, "y0": y0 + Plan.SLIT_Y0, "y1": y0 + Plan.SLIT_Y1, "dep": Plan.SLIT_DEEP,
 			"panes": [[0.0, Plan.SLIT_W, y0 + Plan.SLIT_Y0, y0 + Plan.SLIT_Y1, {"color": Plan.LIT_HOT, "cols": 1, "rows": 1, "bar": 0.0, "intensity": 0.95, "bottom_boost": 0.3, "top_dim": 0.2, "mullion": 0.3}]]}
 		_add_hole(holes, o, nd.normalized(), {"tc": 0.0, "w": Plan.SLIT_REVEAL_W, "y0": y0 + Plan.SLIT_Y0 - 3.0, "y1": y0 + Plan.SLIT_Y1 + 3.0,
-			"dep": Plan.SLIT_REVEAL_DEEP, "sub": [slit], "back_kind": "deep"})
+			"dep": Plan.SLIT_REVEAL_DEEP, "sub": [slit], "back_kind": "niche", "side_kind": "niche"})
 	var clip := Vector2(y0 - 0.15, yc)   ## overlap box.gd's half by 15 cm: no hairline at the seam
 	_add_hole(holes, o, Vector2(0, 1), cutters_panel(), clip)
 	# the west edge of the body runs d -24..40 (the front is set back): centre the field on d 0
@@ -64,6 +64,22 @@ func build(p_b) -> void:
 	for s in [-1.0, 1.0]:
 		var t: float = fe[3] * 0.5 + s * (Plan.LIFT_W * 0.5 + Plan.LIFT_CHEEK_W * 0.5)
 		fbox(fe, t - Plan.LIFT_CHEEK_W * 0.5, t + Plan.LIFT_CHEEK_W * 0.5, -0.3, Plan.LIFT_CHEEK_OUT, y0, yc, sh("frame"), true, false)
+	# (gate fix) the slits sit in lit niches: a painted falloff on each reveal's back round the slit
+	for i in [1, 3, 5, 7]:
+		var fs := frame(bo[i], bo[(i + 1) % 8])
+		var tm: float = fs[3] * 0.5
+		glow_ring(fs, tm - Plan.SLIT_W * 0.5, tm + Plan.SLIT_W * 0.5, -Plan.SLIT_REVEAL_DEEP + 0.06, y0 + Plan.SLIT_Y0, y0 + Plan.SLIT_Y1,
+			4.2, 3.0, 3.0, 0.4)
+	# (gate fix) the salon's glow: rises from the low lit strip at its sill and fades into the dark
+	# glass by SALON_GLOW (a painted gradient, no hard top)
+	var zs := -Plan.BODY_D0 - Plan.REVEAL * Plan.REVEALS + 0.07
+	var gy0 := y0 + Plan.SALON_Y0 + 2.2
+	var gy1 := y0 + Plan.SALON_Y0 + Plan.SALON_GLOW
+	var sw := Plan.SALON_W * 0.5
+	var warm := Color(Plan.LIT.r, Plan.LIT.g, Plan.LIT.b, 0.5)
+	var clear := Color(Plan.LIT.r, Plan.LIT.g, Plan.LIT.b, 0.0)
+	b.view_origin = Vector3(0, gy0, zs + 1000.0)
+	b.overlay_poly(PackedVector3Array([Vector3(-sw, gy0, zs), Vector3(sw, gy0, zs), Vector3(sw, gy1, zs), Vector3(-sw, gy1, zs)]), [warm, warm, clear, clear], 1.0, 0.0)
 	# the cutters' upper window runs
 	cutter_runs(o, y0, yc)
 	# the cornice: two steps under the eaves, the upper one prouder
@@ -76,11 +92,18 @@ func build(p_b) -> void:
 ## leaves) and the salon window: dark glass, its light only low and deep inside.
 func _door_frame(y0: float) -> Dictionary:
 	var sy0 := y0 + Plan.SALON_Y0
+	# (gate fix) the doorway is a walk-through 6 x 4.6 vestibule: the lobby glass at its back, lit
+	# brighter low, two bronze mullions and a transom (the leaves stand open in front: door.gd)
+	var vest := {"tc": 0.0, "w": Plan.DOOR_W, "y0": y0, "y1": y0 + Plan.DOOR_H, "dep": Plan.DOOR_DEEP, "floor_lift": 0.03,
+		"side_kind": "reveal", "back_kind": "deep",
+		"panes": [
+			[0.0, Plan.DOOR_W - 0.3, y0, y0 + 3.7, {"color": Plan.LIT, "cols": 3, "rows": 1, "bar": 0.025, "intensity": 0.78, "bottom_boost": 0.45, "top_dim": 0.35, "mullion": 0.1, "frame": 0.02}],
+			[0.0, Plan.DOOR_W - 0.3, y0 + 3.9, y0 + Plan.DOOR_H - 0.15, {"color": Plan.LIT, "cols": 5, "rows": 1, "bar": 0.03, "intensity": 0.5, "bottom_boost": 0.0, "top_dim": 0.3, "mullion": 0.1}],
+		]}
 	var back_panes := [
-		# (pass 3) the doorway: the lobby's warm light, brighter low; the leaves stand open (door.gd)
-		[0.0, Plan.DOOR_W, y0, y0 + Plan.DOOR_H, {"color": Plan.LIT, "cols": 1, "rows": 1, "bar": 0.0, "intensity": 0.72, "bottom_boost": 0.55, "top_dim": 0.65, "mullion": 0.0}],
+		# the salon: dark glass; its glow rises from the sill and fades out by SALON_GLOW (no hard top)
 		[0.0, Plan.SALON_W, sy0, sy0 + Plan.SALON_H, {"dark": true}],
-		[0.0, Plan.SALON_W, sy0, sy0 + 5.0, {"color": Plan.LIT, "cols": 3, "rows": 1, "bar": 0.02, "intensity": 0.6, "bottom_boost": 0.5, "top_dim": 0.85, "mullion": 0.25}],
+		[0.0, Plan.SALON_W, sy0, sy0 + 2.2, {"color": Plan.LIT, "cols": 3, "rows": 1, "bar": 0.0, "intensity": 0.55, "bottom_boost": 0.3, "top_dim": 0.3, "mullion": 0.25}],
 	]
 	var h: Dictionary = {}
 	for k in range(Plan.REVEALS - 1, -1, -1):
@@ -89,6 +112,7 @@ func _door_frame(y0: float) -> Dictionary:
 		var nh := {"tc": 0.0, "w": w, "y0": y0, "y1": y0 + hh, "dep": Plan.REVEAL, "floor_lift": 0.03}
 		if k == Plan.REVEALS - 1:
 			nh["panes"] = back_panes
+			nh["sub"] = [vest]
 		else:
 			nh["sub"] = [h]
 		h = nh

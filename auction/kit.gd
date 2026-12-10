@@ -49,18 +49,22 @@ func _lights() -> void:
 	# the salon window: its light low and deep inside (only the lowest part of the glass glows)
 	var zb := -Plan.BODY_D0 - Plan.REVEAL * Plan.REVEALS + 0.05
 	var sy0 := ey + Plan.SALON_Y0
-	srcs.append(Light.area(Vector3(0, sy0 + 4.0, zb), Vector3(0, 0, 1), Vector3(Plan.SALON_W * 0.5, 0, 0), Vector3(0, 4.0, 0), 0.55, 6.0, Vector2(0.4, 0.4)))
+	srcs.append(Light.area(Vector3(0, sy0 + 3.0, zb), Vector3(0, 0, 1), Vector3(Plan.SALON_W * 0.5, 0, 0), Vector3(0, 3.0, 0), 0.4, 4.0, Vector2(0.4, 0.4)))
 	# the door at the back of the stepped frame (pass 3 builds the door; the light stays)
-	srcs.append(Light.area(Vector3(0, ey + Plan.DOOR_H * 0.5, zb), Vector3(0, 0, 1), Vector3(Plan.DOOR_W * 0.5, 0, 0), Vector3(0, Plan.DOOR_H * 0.5, 0), 0.6, 5.5, Vector2(0.3, 0.3)))
+	# (gate fix) the doorway is 6 x 4.6 now: the source shrinks with it and reaches 3.5 m, so the
+	# reveals go from warm at the jamb to slate within one step
+	srcs.append(Light.area(Vector3(0, ey + Plan.DOOR_H * 0.5, zb), Vector3(0, 0, 1), Vector3(Plan.DOOR_W * 0.5, 0, 0), Vector3(0, Plan.DOOR_H * 0.5, 0), 0.6, 3.5, Vector2(0.3, 0.3)))
+	# (gate fix) the stepped grille's lights over the doorway: a weak short source
+	srcs.append(Light.area(Vector3(0, ey + 8.5, zb + 0.3), Vector3(0, 0, 1), Vector3(3.6, 0, 0), Vector3(0, 2.6, 0), 0.25, 2.5, Vector2(0.4, 0.4)))
 	# (pass 3) the canopy's lit soffit, facing down onto the threshold and the landing
 	var cz1 := -Plan.BODY_D0 + Plan.CANOPY_OUT
-	srcs.append(Light.area(Vector3(0, ey + Plan.CANOPY_Y - 0.05, (zb + cz1) * 0.5), Vector3.DOWN, Vector3(Plan.CANOPY_W * 0.5 - 0.6, 0, 0), Vector3(0, 0, (cz1 - zb) * 0.5 - 0.5), 0.35, 6.0, Vector2(0.5, 0.5)))
+	srcs.append(Light.area(Vector3(0, ey + Plan.CANOPY_Y - 0.05, (zb + cz1) * 0.5), Vector3.DOWN, Vector3(Plan.CANOPY_W * 0.5 - 0.6, 0, 0), Vector3(0, 0, (cz1 - zb) * 0.5 - 0.5), 0.28, 4.0, Vector2(0.5, 0.5)))
 	# (pass 3) the two lamp standards: a lantern lights its pylon (sideways), the floor and the frame
 	for sx in [-1.0, 1.0]:
 		var lc := Vector3(sx * Plan.LAMP_X, ey + Plan.LAMP_H, -Plan.LAMP_D)
-		srcs.append(Light.area(lc + Vector3(sx * 0.5, 0, 0), Vector3(sx, 0, 0), Vector3(0, 0, 0.4), Vector3(0, 0.7, 0), 0.9, 3.2, Vector2(0.4, 0.4)))
-		srcs.append(Light.area(lc + Vector3(0, 0, 0.5), Vector3(0, 0, 1), Vector3(0.4, 0, 0), Vector3(0, 0.7, 0), 0.8, 3.6, Vector2(0.4, 0.4)))
-		srcs.append(Light.area(lc + Vector3(-sx * 0.5, 0, 0), Vector3(-sx, 0, 0), Vector3(0, 0, 0.4), Vector3(0, 0.7, 0), 0.8, 3.2, Vector2(0.4, 0.4)))
+		# (gate fix) the frame-side face is gone, the pylon side halved: the halo carries the warmth
+		srcs.append(Light.area(lc + Vector3(sx * 0.5, 0, 0), Vector3(sx, 0, 0), Vector3(0, 0, 0.4), Vector3(0, 0.7, 0), 0.45, 2.8, Vector2(0.4, 0.4)))
+		srcs.append(Light.area(lc + Vector3(0, 0, 0.5), Vector3(0, 0, 1), Vector3(0.4, 0, 0), Vector3(0, 0.7, 0), 0.7, 3.2, Vector2(0.4, 0.4)))
 	# (pass 3) the lift's L4 stop: two small lamps on the cheeks' fronts beside the slot
 	for sd in [-1.0, 1.0]:
 		var dc: float = sd * (Plan.LIFT_W * 0.5 + Plan.LIFT_CHEEK_W * 0.5)
@@ -106,6 +110,9 @@ func _col(p: Vector3, n: Vector3, kind: String) -> Color:
 			c = Plan.stone_col(Plan.PIER, p, n).lerp(Plan.EDGE, EDGE_MIX)
 		"frame":
 			c = Plan.stone_col(Plan.FRAME, p, n)
+		"niche":
+			# (gate fix) the slits' reveal: a dark stone, not DEEP, so the slit's light can show on it
+			c = Plan.DEEP.lerp(Plan.stone_col(Plan.wall_base(n), p, n), 0.42)
 		"deep":
 			c = Plan.DEEP.lerp(Plan.stone_col(Plan.wall_base(n), p, n), 0.12)
 		"glass":
@@ -442,15 +449,21 @@ func window_run(fr: Array, ta: float, tb: float, o: float, y0: float, y1: float,
 		var up := Vector3(0, lb - la, 0)
 		wquad(bl, br, br + up, bl + up, N, {"color": Plan.LIT, "cols": 1, "rows": maxi(1, int(round((lb - la) / 4.2))),
 			"bar": 0.05 / maxf(lb - la, 1.0) * 4.0, "intensity": float(l[2]), "bottom_boost": 0.3, "top_dim": 0.25, "mullion": 0.25})
-		var warm := Color(Plan.LIT.r, Plan.LIT.g, Plan.LIT.b, 0.42)
-		var clear := Color(Plan.LIT.r, Plan.LIT.g, Plan.LIT.b, 0.0)
-		var oo := o + 0.06
-		var inner := [fp(fr, ta, oo, la), fp(fr, tb, oo, la), fp(fr, tb, oo, lb), fp(fr, ta, oo, lb)]
-		var outer := [fp(fr, ta - m, oo, la - 3.5), fp(fr, tb + m, oo, la - 3.5), fp(fr, tb + m, oo, lb + 1.5), fp(fr, ta - m, oo, lb + 1.5)]
-		b.view_origin = fp(fr, (ta + tb) * 0.5, o + 1000.0, (la + lb) * 0.5)
-		for i in 4:
-			var j := (i + 1) % 4
-			b.overlay_poly(PackedVector3Array([inner[i], inner[j], outer[j], outer[i]]), [warm, warm, clear, clear], 1.0, 0.0)
+		glow_ring(fr, ta, tb, o + 0.06, la, lb, m, 3.5, 1.5, 0.42)
+
+
+## A painted falloff ring round a lit opening on a face plane (frame fr, t ta..tb, y la..lb, at
+## offset o): warm (alpha a) at the opening's edge, clear m to the sides, below metres under the
+## sill and above metres over the head (as press/regions/body.gd _lit).
+func glow_ring(fr: Array, ta: float, tb: float, o: float, la: float, lb: float, m: float, below: float, above: float, a: float) -> void:
+	var warm := Color(Plan.LIT.r, Plan.LIT.g, Plan.LIT.b, a)
+	var clear := Color(Plan.LIT.r, Plan.LIT.g, Plan.LIT.b, 0.0)
+	var inner := [fp(fr, ta, o, la), fp(fr, tb, o, la), fp(fr, tb, o, lb), fp(fr, ta, o, lb)]
+	var outer := [fp(fr, ta - m, o, la - below), fp(fr, tb + m, o, la - below), fp(fr, tb + m, o, lb + above), fp(fr, ta - m, o, lb + above)]
+	b.view_origin = fp(fr, (ta + tb) * 0.5, o + 1000.0, (la + lb) * 0.5)
+	for i in 4:
+		var j := (i + 1) % 4
+		b.overlay_poly(PackedVector3Array([inner[i], inner[j], outer[j], outer[i]]), [warm, warm, clear, clear], 1.0, 0.0)
 
 
 ## A soft additive halo in two crossed vertical planes (seen from every side).

@@ -4,8 +4,11 @@ extends "res://auction/kit.gd"
 ## surround of the lift's L4 stop on local east (world south). Plan: auction/plan.gd.
 ##
 ## FORM (all at entry_y(); the door plane is the frame's back, d BODY_D0 + 3 reveals = -36):
-##   - THE DOORWAY: DOOR_W x DOOR_H, lit by the lobby (the pane is body.gd's); its two dark bronze
+##   - THE DOORWAY: DOOR_W x DOOR_H (gate fix: 6 x 4.6, walk-through scale), a vestibule DOOR_DEEP
+##     deep with the lobby glass at its back (mullions, transom; body.gd); its two dark bronze
 ##     leaves stand open outward (65 degrees), their inner faces catch the lobby light.
+##   - THE STEPPED GRILLE over the doorway (gate fix): a bronze field, five lights stepping up to
+##     the axis, two transoms; it carries the stepped frame's motif up to the name.
 ##   - THE NAME: a dark bronze plate over the doorway (NAME_PLATE) with ESTREL (NAME_H, the
 ##     building's tallest letter) over "& CIE" (NAME_H2) in lit capitals (press/letters.gd; the
 ##     ampersand is drawn here, letters.gd has none). No other name on the building.
@@ -47,6 +50,7 @@ func build(p_b) -> void:
 	zb = -Plan.BODY_D0 - Plan.REVEAL * Plan.REVEALS
 	_floor()
 	_leaves()
+	_grille()
 	_name()
 	_canopy()
 	_salon_bars()
@@ -73,12 +77,12 @@ func _floor() -> void:
 	# before the frame, to the canyon edge, between the planters
 	rect(o, fx, fz, -Plan.PLANTER[0], Plan.PLANTER[0], -Plan.BODY_D0, Plan.HALF_BOX - Plan.PARAPET_T, UP, sh("floor"))
 	# the lobby's light falling out of the doorway (painted, fades out on the landing)
-	var hot := Color(Plan.LIT.r, Plan.LIT.g, Plan.LIT.b, 0.34)
+	var hot := Color(Plan.LIT.r, Plan.LIT.g, Plan.LIT.b, 0.2)
 	var clear := Color(Plan.LIT.r, Plan.LIT.g, Plan.LIT.b, 0.0)
 	var hw := Plan.DOOR_W * 0.5
 	var yy := ey + 0.08
 	b.view_origin = Vector3(0, ey + 100.0, zb + 6.0)
-	b.overlay_poly(PackedVector3Array([Vector3(-hw, yy, zb + 0.05), Vector3(hw, yy, zb + 0.05), Vector3(hw + 4.5, yy, zb + 16.0), Vector3(-hw - 4.5, yy, zb + 16.0)]), [hot, hot, clear, clear], 1.0, 0.0)
+	b.overlay_poly(PackedVector3Array([Vector3(-hw, yy, zb + 0.05), Vector3(hw, yy, zb + 0.05), Vector3(hw + 2.5, yy, zb + 7.5), Vector3(-hw - 2.5, yy, zb + 7.5)]), [hot, hot, clear, clear], 1.0, 0.0)
 
 
 # -------------------------------------------------------------------------------------------
@@ -92,12 +96,37 @@ func _leaves() -> void:
 		var fr := [hinge, t, t.cross(UP), lw]
 		# the leaf: its face toward the doorway catches the lobby light (kit.rect)
 		var o0 := 0.0 if s > 0.0 else -LEAF_T
-		fbox(fr, 0.0, lw, o0, o0 + LEAF_T, ey, ey + Plan.DOOR_H - 0.3, sh("bronze"))
+		var lh := Plan.DOOR_H - 0.4
+		fbox(fr, 0.0, lw, o0, o0 + LEAF_T, ey, ey + lh, sh("bronze"))
 		# a raised bronze rail across each leaf at hand height and a frame bead at its free edge
-		fbox(fr, 0.2, lw - 0.2, o0 - 0.06, o0 + LEAF_T + 0.06, ey + 3.4, ey + 3.8, sh("bronze"))
-		fbox(fr, lw - 0.25, lw, o0 - 0.05, o0 + LEAF_T + 0.05, ey, ey + Plan.DOOR_H - 0.3, sh("bronze"))
+		fbox(fr, 0.2, lw - 0.2, o0 - 0.06, o0 + LEAF_T + 0.06, ey + 1.0, ey + 1.22, sh("bronze"))
+		fbox(fr, lw - 0.2, lw, o0 - 0.05, o0 + LEAF_T + 0.05, ey, ey + lh, sh("bronze"))
 	# the threshold's bronze sill across the doorway
 	box(-lw - 0.3, lw + 0.3, ey, ey + 0.12, -(zb + 0.8), -zb, sh("bronze"), true, false)
+
+
+# -------------------------------------------------------------------------------------------
+## (gate fix) THE STEPPED GRILLE between the doorway and the name plate: a dark bronze field with
+## five tall lights whose tops step up to the axis (the stepped frame's motif, rising to the name),
+## crossed by two bronze transoms.
+func _grille() -> void:
+	var hw: float = Plan.GRILLE[0]
+	var gy0: float = ey + float(Plan.GRILLE[1])
+	var gy1: float = ey + float(Plan.GRILLE[2])
+	box(-hw, hw, gy0, gy1, -(zb + 0.2), -zb, sh("bronze"))
+	var z := zb + 0.22
+	var n := Vector3(0, 0, 1)
+	var st := {"color": Plan.LIT, "cols": 1, "rows": 1, "bar": 0.0, "intensity": 0.62, "bottom_boost": -0.3, "top_dim": -0.15, "mullion": 0.1}
+	var lw := Plan.GRILLE_LIGHT_W * 0.5
+	var fy := ey + Plan.GRILLE_FOOT
+	for l in Plan.GRILLE_LIGHTS:
+		var x: float = l[0]
+		var ty: float = ey + float(l[1])
+		wquad(Vector3(x - lw, fy, z), Vector3(x + lw, fy, z), Vector3(x + lw, ty, z), Vector3(x - lw, ty, z), n, st)
+		# a bronze cap over each light, stepping with it
+		box(x - lw - 0.15, x + lw + 0.15, ty, ty + 0.3, -(zb + 0.38), -(zb + 0.18), sh("bronze"))
+	for ty in [ey + 6.9, ey + 8.1]:
+		box(-hw + 0.4, hw - 0.4, ty, ty + 0.22, -(zb + 0.36), -(zb + 0.18), sh("bronze"))
 
 
 # -------------------------------------------------------------------------------------------

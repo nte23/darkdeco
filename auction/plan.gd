@@ -236,6 +236,16 @@ const CHANNEL_W := 6.0
 const CHANNEL_DEEP := 2.0
 const CHANNEL_Y0 := 18.0       ## above box_y0() + SILL_H
 const CHANNEL_Y1 := 14.0       ## below L4
+## (gate fix) two giant piers frame each box chamfer's channel, sill to L4
+const CHANNEL_PIER_T := 5.5    ## their centres this far either side of the channel's axis
+const CHANNEL_PIER_W := 3.0
+const CHANNEL_PIER_OUT := 1.2
+## (gate fix) THE FLUTED FIELDS: the box's front below L4 (the face the canyon sees), outside its two
+## piers: three broad shallow flutes per side, as tall as the chamfer channels (one composition with
+## them; the piers and the door above stay the axis)
+const FLUTE_X := [23.5, 29.5, 35.5]
+const FLUTE_W := 3.4
+const FLUTE_DEEP := 1.0
 const BODY_PIER_T := 16.0      ## the front pylons at x +-BODY_PIER_T (L4 .. the sign band)
 const BODY_PIER_W := 5.0
 const BODY_PIER_OUT := 2.0
@@ -246,13 +256,21 @@ const FRAME_H := 56.0
 const REVEAL := 2.0            ## three reveals, each REVEAL deep and REVEAL narrower per side
 const REVEALS := 3
 const REVEAL_TOP := 2.0        ## each reveal's head steps down this much
-const DOOR_W := 8.0
-const DOOR_H := 12.0           ## (pass 3: 18 -> 12) the lit doorway; above it the name plate and canopy
+const DOOR_W := 6.0           ## (gate fix: 8 -> 6) the walk-through doorway ...
+const DOOR_H := 4.6           ## ... (gate fix: 12 -> 4.6: no giant door) its leaves DOOR_H - 0.4 tall
+const DOOR_DEEP := 2.4        ## (gate fix) the vestibule: the lit lobby glass sits this far behind the door plane
+## (gate fix) THE STEPPED GRILLE over the doorway, DOOR_H .. NAME_PLATE[0]: a dark bronze field with
+## five vertical lights whose tops step up to the axis (the frame's own stepped motif): [x, top]
+const GRILLE := [5.2, 5.0, 12.0]   ## half width, foot (above entry_y()), head
+const GRILLE_LIGHTS := [[-3.2, 9.0], [-1.6, 10.2], [0.0, 11.3], [1.6, 10.2], [3.2, 9.0]]
+const GRILLE_LIGHT_W := 0.7
+const GRILLE_FOOT := 5.7       ## the lights' common foot (above entry_y())
 const SALON_W := 12.0
 const SALON_Y0 := 22.0         ## the salon window: L4 + 22 .. L4 + 50
 const SALON_H := 28.0
 const SALON_BAR_X := 2.0       ## (pass 3) the salon window's two thin bars at x +-SALON_BAR_X
 const SALON_BAR_W := 0.3
+const SALON_GLOW := 11.0       ## (gate fix) the salon's glow rises from its sill and fades out by this height
 ## the sign band above the frame
 const SIGN_LETTER := 9.0
 const SIGN_Y0 := 13.0          ## the letters' foot BELOW top_y()
@@ -274,7 +292,7 @@ const LAMP_D := -45.2          ## ... in front of the frame, beside the pylons
 const LAMP_H := 5.6            ## the lantern's centre above the floor
 const NEWEL_W := 1.4           ## the car opening's two newels (with marker lamps)
 const NEWEL_H := 1.9
-const PLANTER := [11.0, 23.0, -55.5, -45.5]  ## x0, x1, d0, d1 (both sides): fills the deck beside the landing
+const PLANTER := [11.0, 23.0, -55.5, -47.2]  ## x0, x1, d0, d1 (both sides): fills the deck beside the landing
 const PLANTER_H := 1.0         ## the stone kerb; the dark clipped mass above it ...
 const HEDGE_H := 2.1           ## ... to this height
 
@@ -291,7 +309,7 @@ const VITRINE_X1 := 38.0
 const VITRINE_BACK := 4.0
 const VITRINE_D0 := -HALF_BOX + VITRINE_BACK     ## -54: 12 x 12
 const VITRINE_H := 16.0
-const VITRINE_LID := 2.0
+const VITRINE_LID := 0.9      ## (gate fix: 2 -> 0.9, a thinner lid)
 ## the bridge socket: on the terrace's local-east short edge (x = +HALF_BOX), this wide
 const SOCKET_W := 4.0
 
@@ -370,7 +388,9 @@ const LIFT_CAB := Vector3(3.2, 3.2, 3.0)   ## the cab the shared module draws (w
 ## ---- figures (pass 3): [x, d, yaw] at entry_y(); yaw 0 faces local south (out of the door, as
 ## press/actors/entry_people.gd): the doorman beside the doorway, two clients talking on the
 ## landing, one walking in
-const FIGURES := [[-5.9, -37.9, 0.15], [1.7, -50.6, 1.75], [3.3, -50.9, -1.4], [-2.6, -45.0, 3.0]]
+## (gate fix) the clients moved off the landing to the threshold before the first reveal; the doorman
+## stands in the inner reveal beside the (now 6 m) doorway
+const FIGURES := [[-4.6, -37.4, 0.15], [2.4, -41.4, 1.75], [3.9, -41.7, -1.4], [-1.3, -39.6, 3.0]]
 
 
 # ===========================================================================================

@@ -41,7 +41,7 @@ func _vitrines() -> void:
 	var y1 := y0 + Plan.VITRINE_H
 	var d0 := Plan.VITRINE_D0
 	var d1 := Plan.BODY_D0
-	var glow := {"color": Plan.LIT, "cols": 2, "rows": 1, "bar": 0.03, "intensity": 0.5, "bottom_boost": 0.6, "top_dim": 0.85, "mullion": 0.3}
+	var glow := {"color": Plan.LIT, "cols": 3, "rows": 1, "bar": 0.02, "intensity": 0.55, "bottom_boost": 0.2, "top_dim": 0.35, "mullion": 0.15, "frame": 0.03}
 	for s in [-1.0, 1.0]:
 		var xa: float = s * Plan.VITRINE_X0
 		var xb: float = s * Plan.VITRINE_X1
@@ -51,7 +51,11 @@ func _vitrines() -> void:
 		# the canyon face: dark glass, a low glow at its foot
 		var zf := -d0 + 0.05
 		rect(Vector3(0, 0, zf), Vector3(1, 0, 0), UP, x0 + 0.8, x1 - 0.8, y0, y1, Vector3(0, 0, 1), sh("glass"))
-		wquad(Vector3(x0 + 0.8, y0, zf + 0.03), Vector3(x1 - 0.8, y0, zf + 0.03), Vector3(x1 - 0.8, y0 + 3.2, zf + 0.03), Vector3(x0 + 0.8, y0 + 3.2, zf + 0.03), Vector3(0, 0, 1), glow)
+		# (gate fix) a lit inner case on a dark plinth, deep in the vitrine: the jewels' light, low
+		var xm := (x0 + x1) * 0.5
+		var cz := zf + 0.03
+		wquad(Vector3(xm - 3.4, y0 + 1.3, cz), Vector3(xm + 3.4, y0 + 1.3, cz), Vector3(xm + 3.4, y0 + 3.5, cz), Vector3(xm - 3.4, y0 + 3.5, cz), Vector3(0, 0, 1), glow)
+		glow_ring([Vector3(0, 0, zf), Vector3(1, 0, 0), Vector3(0, 0, 1), 0.0], xm - 3.4, xm + 3.4, 0.06, y0 + 1.3, y0 + 3.5, 1.6, 1.2, 3.0, 0.3)
 		# the axis face: dark glass
 		var xi: float = xa - s * 0.05
 		var n := Vector3(-s, 0, 0)

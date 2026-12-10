@@ -44,6 +44,11 @@ func _box() -> void:
 	# the chamfer channels
 	for nd in [Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1), Vector2(-1, -1)]:
 		_add_hole(holes, o, nd.normalized(), {"tc": 0.0, "w": Plan.CHANNEL_W, "y0": ys + Plan.CHANNEL_Y0, "y1": y1 - Plan.CHANNEL_Y1, "dep": Plan.CHANNEL_DEEP})
+	# (gate fix) the fluted fields on the front, outside its two piers
+	for s in [-1.0, 1.0]:
+		for fx in Plan.FLUTE_X:
+			_add_hole(holes, o, Vector2(0, -1), {"tc": s * float(fx), "w": Plan.FLUTE_W, "y0": ys + Plan.CHANNEL_Y0, "y1": y1 - Plan.CHANNEL_Y1,
+				"dep": Plan.FLUTE_DEEP, "back_kind": "panel"})
 	# the north and west fields (they run on above L4 in body.gd)
 	_add_hole(holes, o, Vector2(0, 1), cutters_panel(), clip)
 	_add_hole(holes, o, Vector2(-1, 0), vault_face(), clip)
@@ -55,6 +60,13 @@ func _box() -> void:
 		for s in [-1.0, 1.0]:
 			var t: float = tc + s * Plan.PIER_T
 			fbox(fr, t - Plan.PIER_W * 0.5, t + Plan.PIER_W * 0.5, -0.3, Plan.PIER_OUT, ys, y1, sh("pier"), true, true)
+	# (gate fix) two giant piers framing each chamfer channel, sill to L4
+	for e in [1, 3, 5, 7]:
+		var fc := frame(sq[e], sq[(e + 1) % 8])
+		var tcc: float = fc[3] * 0.5
+		for s in [-1.0, 1.0]:
+			var t: float = tcc + s * Plan.CHANNEL_PIER_T
+			fbox(fc, t - Plan.CHANNEL_PIER_W * 0.5, t + Plan.CHANNEL_PIER_W * 0.5, -0.3, Plan.CHANNEL_PIER_OUT, ys, y1, sh("pier"), true, true)
 	# the lift's two lighter cheeks on the east face
 	var fe := frame(sq[2], sq[3])
 	for s in [-1.0, 1.0]:
