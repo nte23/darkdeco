@@ -44,6 +44,12 @@ const GLASS := Color("#4f6c76")        ## the windscreen's additive tint
 const GRILLE_BACK := Color("#0b1114")
 const GRILLE_BAR := Color("#3b555c")
 const GRILLE_RIM := Color("#4b666e")   ## cool: the grille's rim is no chrome
+const GRILLE_FLAT := Color("#1b2c32")  ## round 3: the grille is ONE flat tone with three dark bars
+const PLATE := Color("#2e464c")        ## the skid plates: a lighter rim line under each fender
+const KEEL := Color("#24393f")         ## the keel down the belly's centre
+const BLADE := Color("#2c4349")        ## the rear bumper blade (cool steel; the warm line is the spear)
+const LIFT_RIM := Color("#2a4046")     ## the lift pods' equator (draws their outline from below)
+const TAIL_DEEP := Color("#b0663a")    ## the tail lamps' halo: deeper than the head lamps
 const CHROME := Color("#8b6a45")       ## warm chrome: the ONE warm line; never lit, never white
 const SKID := Color("#0e161a")
 const LENS_OFF := Color("#1a2529")     ## a dark lens
@@ -55,6 +61,7 @@ const DENT := Color("#10181d")         ## damage: the dented panel
 const LENS_CORE := Color("#ffecb6")
 const LENS_RIM := Color("#dd933e")
 const LAMP_GLOW := Color("#f6c27a")
+const LAMP_HOT := Color("#ffd08a")     ## the hot core (over-exposed amber, never white)
 const BEAM_NEAR := Color("#d7a56b")
 const BEAM_FAR := Color("#636a66")
 const TAIL := Color("#d08e4d")
@@ -98,10 +105,16 @@ const POD_R := [
 const LAMP := Vector3(-2.905, 0.80, 0.60)
 const LENS_R := 0.076
 const TAIL_P := Vector3(3.24, 0.73, 0.62)
-const TAIL_R := 0.042
+const TAIL_R := 0.032
 const TAIL_SY := 2.1      ## the tail lens is that much taller than wide
 ## lift pads under the fenders (x, z of the fender)
 const PADS := [[-1.75, 0.63], [2.05, 0.64]]
+## round 3: the lift pods (what carries it in the air): one flat closed pod under each fender,
+## half length, half height, half width; it hangs POD_DROP below the fender's duct
+const POD_HL := 0.48
+const POD_HH := 0.075
+const POD_HW := 0.17
+const POD_DROP := 0.05
 
 ## hard points for the cast (speeder/driver.gd, scaled by the speeder's 0.8): the rig, the grips
 const DRV_POS := Vector3(1.17, 0.368, 0.44)
@@ -177,9 +190,15 @@ static func _body(b) -> void:
 	_wheel(b)
 	_frame(b)
 	_seam(b, -2.93, 0.30)
-	_seam(b, 2.22, 3.42)
+	_seam(b, 2.22, 3.44, SWEEP, 0.03)
 	_fold_lines(b)
+	_keel(b)
+	_bumper(b)
 	for s: float in [-1.0, 1.0]:
+		for pi in 2:
+			_loft(b, lift_keys(pi, s), "lift", 14, s)
+		_pod_band(b, POD_F, s, -2.70, 0.35, -34.0, 7.0, PLATE)
+		_pod_band(b, POD_R, s, 1.05, 3.18, -34.0, 7.0, PLATE)
 		_pod_sweep(b, POD_F, s, -2.75, 0.20, 36.0)
 		_pod_sweep(b, POD_R, s, 1.15, 3.12, 36.0)
 		_door_cut(b, 0.60, s)
@@ -200,6 +219,8 @@ static func ramp(part: String, v: float) -> Color:
 			st = [[-1.0, DEEP], [-0.5, DEEP], [-0.15, POD_LO], [0.5, POD_HI], [0.82, POD_SHOULDER], [1.0, POD_HI]]
 		"fold":
 			st = [[-1.0, DEEP], [-0.2, FABRIC], [0.7, FABRIC_TOP], [1.0, FABRIC_TOP]]
+		"lift":
+			st = [[-1.0, DEEP], [-0.45, POD_LO], [0.0, LIFT_RIM], [0.45, POD_LO], [1.0, DEEP]]
 		_:
 			st = [[-1.0, DEEP], [0.2, DEEP], [1.0, FLANK_LO]]
 	if v <= float(st[0][0]):
@@ -216,7 +237,7 @@ static func ramp(part: String, v: float) -> Color:
 
 ## centre y, half height, half width, centre z of a key row
 static func _sec(part: String, k: Array, side: float) -> Array:
-	if part == "pod":
+	if part == "pod" or part == "lift":
 		return [float(k[1]), float(k[2]), float(k[3]), side * float(k[4])]
 	return [0.5 * (float(k[1]) + float(k[2])), 0.5 * (float(k[2]) - float(k[1])), float(k[3]), 0.0]
 
@@ -225,7 +246,7 @@ static func _sec(part: String, k: Array, side: float) -> Array:
 ## section (interpolated between the two rings of a quad, so the ramp runs smoothly over the
 ## whole solid and no facet or band triangle shows at the tapering ends).
 static func _loft(b, keys: Array, part: String, n: int, side := 1.0) -> void:
-	var ex := EX if part != "pod" else 2.0
+	var ex := 2.0 if part == "pod" or part == "lift" else EX
 	var rows := _sample(keys, n)
 	var rings: Array = []
 	var secs: Array = []
@@ -390,15 +411,13 @@ static func _grille(b) -> void:
 	var pts := PackedVector3Array()
 	for p in sh:
 		pts.append(p)
-	b.poly(pts, GRILLE_BACK, Vector3.LEFT)
-	for i in 5:
-		var z := lerpf(-0.072, 0.072, float(i) / 4.0)
-		var top := 0.79 - 0.05 * pow(absf(z) / 0.09, 2.0)
-		b.box(Vector3(x - 0.012, 0.47, z - 0.008), Vector3(x - 0.002, top, z + 0.008), GRILLE_BAR)
-	var rim := _shield(-2.995)
-	rim.append(rim[0])
-	for i in rim.size() - 1:
-		b.beam(rim[i], rim[i + 1], 0.016, 0.016, GRILLE_RIM)
+	# round 3: ONE flat tone for the grille and three thin dark bars (no rim, no lit bars: close
+	# up the five light bars and the cool rim read as a model)
+	b.poly(pts, GRILLE_FLAT, Vector3.LEFT)
+	for i in 3:
+		var z := lerpf(-0.05, 0.05, float(i) / 2.0)
+		var top := 0.785 - 0.05 * pow(absf(z) / 0.09, 2.0)
+		b.box(Vector3(x - 0.004, 0.49, z - 0.006), Vector3(x - 0.001, top, z + 0.006), GRILLE_BACK)
 
 
 ## the grille's outline in the prow's plane: an upright shield, round on top
@@ -446,15 +465,77 @@ static func _pod_sweep(b, keys: Array, side: float, x0: float, x1: float, a_deg:
 
 
 ## the raised seam down the hull's centre line (a thin bar), x0..x1
-static func _seam(b, x0: float, x1: float) -> void:
+static func _seam(b, x0: float, x1: float, col := SEAM, w := 0.022) -> void:
 	var n := 28
 	var prev := Vector3.ZERO
 	for i in n + 1:
 		var x := lerpf(x0, x1, float(i) / n)
 		var p := Vector3(x, hull_y(x, 0.0) + 0.01, 0.0)
 		if i > 0:
-			b.beam(prev, p, 0.022, 0.018, SEAM)
+			b.beam(prev, p, w, 0.018, col)
 		prev = p
+
+
+## round 3: the keel, a thin fin down the belly's centre (a lighter line that splits the belly
+## into hull and fenders when the car is seen from below)
+static func _keel(b) -> void:
+	var n := 24
+	var prev := Vector3.ZERO
+	for i in n + 1:
+		var x := lerpf(-2.55, 3.15, float(i) / n)
+		var p := Vector3(x, hull_y(x, 0.0, true) - 0.012, 0.0)
+		if i > 0:
+			b.beam(prev, p, 0.045, 0.05, KEEL)
+		prev = p
+
+
+## round 3: the rear bumper blade, one slim cool blade wrapped round the tail at the rear
+## fenders' foot (what a 1930s roadster shows from behind)
+static func _bumper(b) -> void:
+	var n := 20
+	var prev := Vector3.ZERO
+	for i in n + 1:
+		var z := lerpf(-0.70, 0.70, float(i) / n)
+		var p := Vector3(3.49 - 0.24 * pow(absf(z) / 0.70, 2.0), 0.615, z)
+		if i > 0:
+			b.beam(prev, p, 0.026, 0.036, BLADE)
+		prev = p
+
+
+## the lift pod under a fender (pi 0 front, 1 rear): keys in the fenders' format, left side
+static func lift_keys(pi: int, _side := 1.0) -> Array:
+	var keys: Array = POD_F if pi == 0 else POD_R
+	var x: float = PADS[pi][0]
+	var z: float = float(at(keys, x)[4])
+	var yc: float = duct_y(keys, x) - POD_DROP
+	var out: Array = []
+	for r in [[-1.0, 0.16, 0.18], [-0.83, 0.66, 0.65], [-0.45, 1.0, 0.97], [0.38, 1.0, 1.0], [0.79, 0.72, 0.70], [1.0, 0.16, 0.18]]:
+		out.append([x + POD_HL * float(r[0]), yc, POD_HH * float(r[1]), POD_HW * float(r[2]), z])
+	return out
+
+
+## the lift pod's bottom (y) under a fender
+static func lift_bottom(pi: int) -> float:
+	var keys: Array = POD_F if pi == 0 else POD_R
+	return duct_y(keys, float(PADS[pi][0])) - POD_DROP - POD_HH
+
+
+## a narrow band of even width laid on a fender at angle a_deg (0 out, -90 down), w_deg wide,
+## its ends tapered (the skid plates: a lighter rim line that draws the fender's lower outline)
+static func _pod_band(b, keys: Array, side: float, x0: float, x1: float, a_deg: float, w_deg: float, col: Color) -> void:
+	var n := 28
+	for i in n:
+		var xa := lerpf(x0, x1, float(i) / n)
+		var xb := lerpf(x0, x1, float(i + 1) / n)
+		var wa := minf(1.0, sin(PI * float(i) / n) * 3.0)
+		var wb := minf(1.0, sin(PI * float(i + 1) / n) * 3.0)
+		var p0 := _pod_pt(keys, xa, side, deg_to_rad(a_deg), 1.012)
+		var p1 := _pod_pt(keys, xb, side, deg_to_rad(a_deg), 1.012)
+		var p2 := _pod_pt(keys, xb, side, deg_to_rad(a_deg + w_deg * wb), 1.012)
+		var p3 := _pod_pt(keys, xa, side, deg_to_rad(a_deg + w_deg * wa), 1.012)
+		var k := at(keys, xa)
+		var nn := (p0 - Vector3(xa, float(k[1]), side * float(k[4]))).normalized()
+		b.quad(p0, p1, p2, p3, col, nn)
 
 
 ## the door's cut: a thin dark line down the hull's flank from the cockpit's rim to the sill
@@ -591,6 +672,8 @@ static func _scratches(b, id: String) -> void:
 			_dent(b, Vector2(-1.05, 0.74), Vector2(0.42, 0.13), -0.22, 1.0)
 			for i in 5:
 				_scratch_side(b, rng, Vector2(-0.95, 0.74), Vector2(0.55, 0.12), 1.0)
+			# round 3: the dent also over the fender's crest, so that it reads from above
+			_dent_pod(b, POD_F, -1.55, -0.70, 18.0, 96.0, 1.0)
 		"T3":
 			for i in 4:
 				_scratch_side(b, rng, Vector2(2.0, 0.74), Vector2(0.45, 0.11), 1.0)
@@ -646,6 +729,36 @@ static func _dent(b, c: Vector2, h: Vector2, rot: float, s: float) -> void:
 				var p2 := c + e.rotated(rot)
 				pts.append(Vector3(p2.x, p2.y, s * (side_z(p2.x, p2.y) + 0.004)))
 			b.quad(pts[0], pts[1], pts[2], pts[3], DENT, Vector3(0, 0, s))
+
+
+## a dent pushed into a fender's crest: a darker patch between angles a0..a1 (degrees) and x0..x1
+## with a bent edge (one lighter crease along its front and its top)
+static func _dent_pod(b, keys: Array, x0: float, x1: float, a0: float, a1: float, s: float) -> void:
+	var n := 10
+	var m := 5
+	for i in n:
+		for j in m:
+			var pts := PackedVector3Array()
+			for q in [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]]:
+				var u := float(q[0]) / n
+				var v := float(q[1]) / m
+				# a ragged outline: the patch narrows toward both ends
+				var pinch := 0.25 + 0.75 * sin(PI * u)
+				var am := lerpf(a0, a1, 0.5)
+				var a := am + (lerpf(a0, a1, v) - am) * pinch
+				pts.append(_pod_pt(keys, lerpf(x0, x1, u), s, deg_to_rad(a), 1.006))
+			var k := at(keys, pts[0].x)
+			var nn := (pts[0] - Vector3(pts[0].x, float(k[1]), s * float(k[4]))).normalized()
+			b.quad(pts[0], pts[1], pts[2], pts[3], DENT, nn)
+	var prev := Vector3.ZERO
+	for i in n + 1:
+		var u := float(i) / n
+		var pinch := 0.25 + 0.75 * sin(PI * u)
+		var am := lerpf(a0, a1, 0.5)
+		var p := _pod_pt(keys, lerpf(x0, x1, u), s, deg_to_rad(am + (a1 - am) * pinch), 1.012)
+		if i > 0:
+			b.beam(prev, p, 0.014, 0.014, SCRATCH)
+		prev = p
 
 
 static func _line_under(b, x0: float, x1: float, z0: float, z1: float) -> void:
@@ -720,24 +833,45 @@ static func _lights(root: Node3D) -> void:
 		var lc := Vector3(LAMP.x, LAMP.y, s * LAMP.z)
 		Glow.disc(lt, "lens_rim_" + sd, lc + Vector3(-0.012, 0, 0), Vector3.LEFT, LENS_R * 1.12, LENS_RIM, 0.2)
 		Glow.disc(lt, "lens_core_" + sd, lc + Vector3(-0.014, 0, 0), Vector3.LEFT, LENS_R * 0.9, LENS_CORE, 0.15)
-		Glow.halo(lt, "halo_core_" + sd, lc + Vector3(-0.09, 0, 0), 0.13, LAMP_GLOW, 2.2)
-		Glow.halo(lt, "halo_soft_" + sd, lc + Vector3(-0.12, 0, 0), 0.30, LENS_RIM, 2.0)
+		# round 3: the bloom small and tight; a hot core for the dive; the light seen from behind
+		Glow.halo(lt, "halo_core_" + sd, lc + Vector3(-0.09, 0, 0), 0.10, LAMP_GLOW, 2.4)
+		Glow.halo(lt, "halo_soft_" + sd, lc + Vector3(-0.12, 0, 0), 0.20, LENS_RIM, 2.4)
+		Glow.halo(lt, "hot_" + sd, lc + Vector3(-0.05, 0, 0), 0.06, LAMP_HOT, 1.2)
 		Glow.halo(lt, "flare_" + sd, lc + Vector3(-0.15, 0, 0), 0.55, LAMP_GLOW, 3.0)
+		# the lamp's light spilling past the nose, lit only where the lens is turned away from the
+		# camera (seen from behind, above or below), so the warm point stays in every dive frame
+		var back := Glow.halo(lt, "back_" + sd, lc + Vector3(-0.62, 0, 0), 0.58, LAMP_GLOW, 2.4)
+		Glow.face_gate(back, Vector3.LEFT, 0.62, 0.86)
+		var back_core := Glow.halo(lt, "back_core_" + sd, lc + Vector3(-0.32, 0, 0), 0.16, LAMP_HOT, 1.6)
+		Glow.face_gate(back_core, Vector3.LEFT, 0.62, 0.86)
 		Glow.beam(lt, "beam_" + sd, lc + Vector3(-0.03, 0, 0), Vector3(-1.0, -0.035, 0.0), 15.0, 0.05, 1.7, BEAM_NEAR, BEAM_FAR, 1.8, 1.6)
 		var tc := Vector3(TAIL_P.x, TAIL_P.y, s * TAIL_P.z)
-		Glow.disc(lt, "tail_core_" + sd, tc + Vector3(0.012, 0, 0), Vector3.RIGHT, TAIL_R * 0.95, TAIL, 0.25, TAIL_SY)
-		Glow.halo(lt, "tail_halo_" + sd, tc + Vector3(0.06, 0, 0), 0.12, TAIL, 2.4)
-		Glow.halo(lt, "tail_soft_" + sd, tc + Vector3(0.08, 0, 0), 0.26, TAIL, 2.6)
+		Glow.disc(lt, "tail_core_" + sd, tc + Vector3(0.012, 0, 0), Vector3.RIGHT, TAIL_R * 0.95, TAIL_DEEP, 0.25, TAIL_SY)
+		Glow.halo(lt, "tail_halo_" + sd, tc + Vector3(0.05, 0, 0), 0.07, TAIL_DEEP, 2.6)
+		Glow.halo(lt, "tail_soft_" + sd, tc + Vector3(0.06, 0, 0), 0.14, TAIL_DEEP, 2.8)
+		# the skid plates glowing where a missed tap scrapes the stone (T2 the left front
+		# fender, T3 the left rear one): the sparks' root
+		if s > 0.0:
+			for spec in [["T2", POD_F, -1.60, -0.40], ["T3", POD_R, 1.45, 2.75]]:
+				var pts := PackedVector3Array()
+				var half := PackedVector3Array()
+				for i in 17:
+					var x := lerpf(float(spec[2]), float(spec[3]), float(i) / 16.0)
+					var p := _pod_pt(spec[1], x, s, deg_to_rad(-34.0), 1.02)
+					var q := _pod_pt(spec[1], x, s, deg_to_rad(-27.0), 1.02)
+					pts.append((p + q) * 0.5)
+					half.append((q - p) * 0.5)
+				Glow.strip(lt, "plate_" + String(spec[0]), pts, half, LIFT_HOT, 0.8, 0.6)
 		# lift: a flat lit disc on the fender's underside and a short halo just below it
 		for pi in 2:
 			var keys: Array = POD_F if pi == 0 else POD_R
 			var px: float = PADS[pi][0]
 			var k := at(keys, px)
 			var pz: float = s * float(k[4])
-			var y := duct_y(keys, px)
+			var y := lift_bottom(pi)
 			var pid := ("F" if pi == 0 else "R") + sd
-			Glow.flat(lt, "pad_" + pid, Vector3(px, y - 0.012, pz), Vector3.RIGHT, Vector3.BACK, 0.30, float(k[3]) * 0.55, LIFT, 1.4)
-			Glow.beam(lt, "wash_" + pid, Vector3(px, y - 0.02, pz), Vector3.DOWN, 0.12, 0.30, 0.16, LIFT_HOT, LIFT, 1.4, 1.6)
+			Glow.flat(lt, "pad_" + pid, Vector3(px, y - 0.006, pz), Vector3.RIGHT, Vector3.BACK, POD_HL * 0.62, POD_HW * 0.62, LIFT, 1.4)
+			Glow.beam(lt, "wash_" + pid, Vector3(px, y - 0.012, pz), Vector3.DOWN, 0.12, 0.26, 0.14, LIFT_HOT, LIFT, 1.4, 1.6)
 	# on display in the hall: one tight warm wash from above that ends on the car, and the lit
 	# share it leaves on the upward-facing rims (the fender crests, the hood's shoulders)
 	Glow.beam(lt, "display_cone", Vector3(0.30, 4.9, 0.0), Vector3.DOWN, 3.9, 0.18, 1.9, LAMP_GLOW, LENS_RIM, 1.3, 1.4)

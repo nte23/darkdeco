@@ -51,19 +51,43 @@ uniform float side_pow = 1.6;
 uniform float fog_att = 1.0;
 uniform int face_cam = 1;
 uniform vec3 side = vec3(0.0, 0.0, 1.0);
+// view-dependent beams (city): the beam shortens and fades as the view lines up with its axis
+uniform float view_w = 0.0;
+uniform float view_kmin = 0.3;
+uniform float view_gmin = 0.5;
+// view-gated halos: axis (parent space) and gate; on while cos(axis, to camera) < gate.x, off above gate.y
+uniform vec4 face = vec4(-1.0, 0.0, 0.0, 0.0);
+uniform vec2 gate = vec2(0.0, 0.5);
 varying vec3 v_world;
 varying vec2 v_uv;
+varying float v_k;
 
 void vertex() {
 	v_uv = UV;
+	v_k = 1.0;
 	if (mode == 1) {
 		vec3 c = (MODELVIEW_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
 		VERTEX = c + vec3((UV.x * 2.0 - 1.0) * radius * sx, (1.0 - UV.y * 2.0) * radius * sy, 0.0);
 		v_world = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
+		if (face.w > 0.5) {
+			vec3 cw = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+			vec3 ax = normalize((MODEL_MATRIX * vec4(face.xyz, 0.0)).xyz);
+			float cv = dot(ax, normalize(INV_VIEW_MATRIX[3].xyz - cw));
+			v_k = 1.0 - smoothstep(gate.x, gate.y, cv);
+		}
 	} else if (mode == 2) {
 		float u = UV.x;
 		float v = UV.y * 2.0 - 1.0;
-		vec3 a = dir * len * u;
+		float kl = 1.0;
+		if (view_w > 0.0) {
+			vec3 lw = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+			vec3 ax = normalize((MODEL_MATRIX * vec4(dir, 0.0)).xyz);
+			float cv = abs(dot(ax, normalize(INV_VIEW_MATRIX[3].xyz - lw)));
+			float open = 1.0 - smoothstep(0.45, 0.93, cv);
+			kl = mix(1.0, mix(view_kmin, 1.0, open), view_w);
+			v_k = mix(1.0, mix(view_gmin, 1.0, open), view_w);
+		}
+		vec3 a = dir * len * kl * u;
 		vec3 s = side;
 		if (face_cam == 1) {
 			vec3 cam = (inverse(MODEL_MATRIX) * vec4(INV_VIEW_MATRIX[3].xyz, 1.0)).xyz;
@@ -73,7 +97,7 @@ void vertex() {
 			}
 		}
 		s = normalize(s);
-		vec3 p = a + s * v * mix(w0, w1, u);
+		vec3 p = a + s * v * mix(w0, w1 * kl, u);
 		v_world = (MODEL_MATRIX * vec4(p, 1.0)).xyz;
 		VERTEX = (MODELVIEW_MATRIX * vec4(p, 1.0)).xyz;
 	} else {
@@ -108,7 +132,7 @@ void fragment() {
 		a = pow(max(1.0 - r, 0.0), max(falloff, 0.01));
 	}
 	vec4 fg = deco_fog(v_world, CAMERA_POSITION_WORLD, 1.0);
-	ALBEDO = srgb2lin(cc) * gain * a * (1.0 - fg.a * fog_att);
+	ALBEDO = srgb2lin(cc) * gain * a * v_k * (1.0 - fg.a * fog_att);
 }
 """
 
@@ -265,6 +289,22 @@ static func strip(parent: Node3D, nm: String, pts: PackedVector3Array, half: Pac
 	m.set_shader_parameter("end_pow", end_pow)
 	m.set_shader_parameter("side_pow", side_pow)
 	return _inst(parent, nm, mesh, m, Vector3.ZERO, 0.5)
+
+
+## Gate a halo by the view: lit while the angle between axis (parent space) and the direction
+## to the camera has a cosine below lo, gone above hi (seen from behind and below, not head-on).
+static func face_gate(mi: MeshInstance3D, axis: Vector3, lo: float, hi: float) -> void:
+	var m := mi.material_override as ShaderMaterial
+	var a := axis.normalized()
+	m.set_shader_parameter("face", Vector4(a.x, a.y, a.z, 1.0))
+	m.set_shader_parameter("gate", Vector2(lo, hi))
+
+
+## Set any shader parameter of a glow (no-op on null).
+static func set_param(mi: MeshInstance3D, nm: String, v) -> void:
+	if mi == null:
+		return
+	(mi.material_override as ShaderMaterial).set_shader_parameter(nm, v)
 
 
 ## Set a glow's strength (0 hides it: no draw at all).

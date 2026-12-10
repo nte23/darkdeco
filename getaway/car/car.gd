@@ -7,6 +7,10 @@ extends RefCounted
 ## c.phase is "script"; after the hand-over lamps on, damage as at the hand-over, the lift glows
 ## from the real speed.
 
+## setup needs no city (d.car_mount, d.world, d.clock, d.stage.fx_hall): set up before the
+## city is built, so the hero car (not the stand-in) is in the opening picture
+const EARLY := true
+
 const Body = preload("res://getaway/car/car_body.gd")
 const State = preload("res://getaway/car/car_state.gd")
 const Glow = preload("res://getaway/car/car_glow.gd")

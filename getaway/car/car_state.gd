@@ -26,9 +26,18 @@ const Glow = preload("res://getaway/car/car_glow.gd")
 ## base strengths of each light (gain at level 1)
 const BASE := {
 	"lens_core": 1.0, "lens_rim": 0.55, "halo_core": 0.45, "halo_soft": 0.09, "flare": 0.85, "beam": 0.20,
-	"tail_core": 1.0, "tail_halo": 0.38, "tail_soft": 0.10, "pad": 0.35, "wash": 0.05,
+	"tail_core": 0.38, "tail_halo": 0.16, "tail_soft": 0.03, "pad": 0.35, "wash": 0.05,
 	"display_cone": 0.085, "crest": 0.22,
+	"hot": 0.9, "back": 0.55, "back_core": 0.9, "plate": 0.45,
 }
+## round 3: the beam's two looks. HALL: as before (long and soft). CITY: a short crisp cone
+## whose length and strength also follow the view (car_glow.gd view_w: it shortens to view_kmin
+## and fades to view_gmin as the view lines up with the beam, from the nose or from behind).
+const BEAM_HALL := {"len": 15.0, "w1": 1.7, "end_pow": 1.8, "side_pow": 1.6, "view_w": 0.0, "k": 1.0}
+const BEAM_OUT := {"len": 6.5, "w1": 0.95, "end_pow": 1.25, "side_pow": 0.55, "view_w": 1.0, "k": 1.3}
+const HOT_HALL := 0.35       ## the hot core's share in the hall (full outside)
+const BACK_HALL := 0.6       ## the light past the nose seen from behind, its share in the hall
+const PAD_CITY := 0.55       ## the lift glows outside: under the lamps, never a second warm point
 const CRESTS := 6            ## car_body.gd: the lit strips on the rims (crest_0..5)
 const BEAM_CITY := 0.85      ## the beams' share in the city's haze (they read heavier there)
 const PAD_DELAY := {"FL": 0.0, "FR": 0.16, "RL": 0.07, "RR": 0.25}   ## the lift glows come up one by one
@@ -49,6 +58,8 @@ static func from_k(k: Dictionary, s: float, q: Dictionary, idle: float, gate_w: 
 	var lamps := float(k.get("lamps", 0.0))
 	var hover := float(k.get("hover", 0.0))
 	var boost := clampf(float(k.get("boost", 0.0)), 0.0, 1.0)
+	# while a missed tap scrapes the stone the lift glows halve: the sparks' root is the hot point
+	var scrape := clampf(float(k.get("scrape", 0.0)), 0.0, 1.0)
 	# the flare: one short over-bright moment as the lamps come full, then steady
 	var flare := pulse(s, ev_l + 0.42, 0.17)
 	var st := {}
@@ -57,8 +68,10 @@ static func from_k(k: Dictionary, s: float, q: Dictionary, idle: float, gate_w: 
 		var lv := float(k.get("lamp_l" if sd == "L" else "lamp_r", lamps))
 		st["lamp_" + sd] = lv * (1.0 + 0.6 * flare)
 		st["flare_" + sd] = minf(lv, 1.0) * flare
-		st["beam_" + sd] = pow(lv, 1.5) * (1.0 + 0.35 * flare) * (BEAM_CITY if city else 1.0)
+		st["beam_" + sd] = pow(lv, 1.5) * (1.0 + 0.35 * flare) * (BEAM_CITY if city else 1.0) * float((BEAM_OUT if city else BEAM_HALL)["k"])
 		st["tail_" + sd] = lamps
+		st["hot_" + sd] = minf(lv, 1.0) * (1.0 if city else HOT_HALL)
+		st["back_" + sd] = minf(lv, 1.0) * (1.0 if city else BACK_HALL)
 	for pid in PAD_DELAY:
 		var e := clampf((s - ign - float(PAD_DELAY[pid])) / 0.9, 0.0, 1.0)
 		e = e * e * (3.0 - 2.0 * e)
@@ -66,12 +79,17 @@ static func from_k(k: Dictionary, s: float, q: Dictionary, idle: float, gate_w: 
 		var ph: float = PAD_PHASE[pid]
 		var flick := 1.0 + (1.0 - engine) * 0.45 * sin(s * 31.0 + ph) * sin(s * 11.3 + 1.7 * ph)
 		var breathe := 1.0 + 0.14 * gate_w * sin(idle * 2.3 + ph)
-		st["pad_" + pid] = e * flick * breathe * (0.6 + 0.4 * hover) * (1.0 + 0.5 * boost)
+		st["pad_" + pid] = e * flick * breathe * (0.6 + 0.4 * hover) * (1.0 + 0.5 * boost) * (1.0 - 0.5 * scrape) * (PAD_CITY if city else 1.0)
 	st["wash_len"] = 0.12 + 0.08 * boost
 	st["skids"] = hover
+	st["beam_look"] = BEAM_OUT if city else BEAM_HALL
 	var dmg := {}
 	for id in ["T1", "T2", "T3", "T4"]:
-		dmg[id] = Path.state(q, id) == "miss" and s >= float(Path.EVENTS["scrape_" + id]) - 1e-4
+		var si: float = float(Path.EVENTS["scrape_" + id])
+		var miss: bool = Path.state(q, id) == "miss"
+		dmg[id] = miss and s >= si - 1e-4
+		# the skid plate glows at the contact: hot at once, gone within 0.5 s
+		st["plate_" + id] = (1.0 - smoothstep(si, si + 0.5, s)) if miss and s >= si - 1e-4 else 0.0
 	st["damage"] = dmg
 	return st
 
@@ -111,6 +129,8 @@ static func preset(name: String, city := false) -> Dictionary:
 			return from_k(Path._k(s5, miss), s5, miss, 0.0, 0.0, city)
 		"warm":
 			var st := from_k(Path._k(34.0, {}), 34.0, miss, 0.0, 0.0, city)
+			st["plate_T2"] = 1.0
+			st["plate_T3"] = 1.0
 			return st
 	return display()
 
@@ -136,7 +156,17 @@ static func apply(root: Node3D, st: Dictionary) -> void:
 			# the lens itself stays at most fully lit; the halos carry the flare
 			var g := minf(lv, 1.0) if nm.begins_with("lens") else lv
 			Glow.set_gain(lt.get_node_or_null(nm + "_" + sd) as MeshInstance3D, float(BASE[nm]) * g)
-		Glow.set_gain(lt.get_node_or_null("beam_" + sd) as MeshInstance3D, float(BASE["beam"]) * bv)
+		var bm := lt.get_node_or_null("beam_" + sd) as MeshInstance3D
+		Glow.set_gain(bm, float(BASE["beam"]) * bv)
+		if bm != null and bm.visible:
+			var look: Dictionary = st.get("beam_look", BEAM_HALL)
+			for p in ["len", "w1", "end_pow", "side_pow", "view_w"]:
+				Glow.set_param(bm, p, float(look[p]))
+		var hv := float(st.get("hot_" + sd, 0.0))
+		Glow.set_gain(lt.get_node_or_null("hot_" + sd) as MeshInstance3D, float(BASE["hot"]) * hv)
+		var kv := float(st.get("back_" + sd, 0.0))
+		Glow.set_gain(lt.get_node_or_null("back_" + sd) as MeshInstance3D, float(BASE["back"]) * kv)
+		Glow.set_gain(lt.get_node_or_null("back_core_" + sd) as MeshInstance3D, float(BASE["back_core"]) * kv)
 		Glow.set_gain(lt.get_node_or_null("tail_core_" + sd) as MeshInstance3D, float(BASE["tail_core"]) * tv)
 		Glow.set_gain(lt.get_node_or_null("tail_halo_" + sd) as MeshInstance3D, float(BASE["tail_halo"]) * tv)
 		Glow.set_gain(lt.get_node_or_null("tail_soft_" + sd) as MeshInstance3D, float(BASE["tail_soft"]) * tv)
@@ -157,6 +187,8 @@ static func apply(root: Node3D, st: Dictionary) -> void:
 	if sk != null:
 		var h := clampf(float(st.get("skids", 0.0)), 0.0, 1.0)
 		sk.scale = Vector3(1.0, lerpf(1.0, 0.05, h), 1.0)
+	for id in ["T2", "T3"]:
+		Glow.set_gain(lt.get_node_or_null("plate_" + id) as MeshInstance3D, float(BASE["plate"]) * float(st.get("plate_" + id, 0.0)))
 	var dmg: Dictionary = st.get("damage", {})
 	for id in ["T1", "T2", "T3", "T4"]:
 		var n := root.get_node_or_null("Scratch_" + id) as Node3D

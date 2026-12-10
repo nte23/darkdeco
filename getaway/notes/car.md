@@ -18,6 +18,44 @@
 - `getaway/car/selftest_car.gd`: the car's self-test lines.
 - `concept_a.gd`, `concept_b.gd`, `concept_c.gd`: the three concepts (frozen).
 
+## Round 3 (2026-12-10): the sides the dive sees, and the light
+The hard points did not move (table below). What was added, all in `car_body.gd` / `car_state.gd` /
+`car_glow.gd`:
+- From behind: the tail's centre seam drawn one cool step lighter (SWEEP, a ridge down the tail);
+  ONE slim cool bumper blade (`#2c4349`) wrapped round the tail at the rear fenders' foot (y 0.615,
+  |z| <= 0.70, x up to 3.49); tail lenses smaller (TAIL_R 0.042 -> 0.032) and deeper (core and halos
+  `#b0663a`, gains 0.38 / 0.16 / 0.03: never brighter than the head lamps).
+- From below: a lift POD under each fender (4 closed small lofts, half length 0.48, half height
+  0.075, half width 0.17, hanging 0.05 below the duct; equator `#2a4046` draws their outline); the
+  lift glows now sit on the pods' bottoms; a KEEL down the belly's centre (`#24393f`, x -2.55..3.15);
+  a skid-plate band on each fender's lower flank at -34 deg (`#2e464c`): the lighter rim lines that
+  split the belly into hull and two fenders.
+- Front: the grille is one flat tone (`#1b2c32`) with three thin dark bars; no rim, no light bars.
+- Lamps: halo_core r 0.10, halo_soft r 0.20 (tighter); a hot core `hot_L/R` (`#ffd08a`, r 0.06,
+  full in the city, 0.35 in the hall); `back_L/R` + `back_core_L/R`: the lamp's light past the nose
+  (0.62 / 0.32 m ahead of the lens), view-gated in the shader (`Glow.face_gate`): on while the cosine
+  between the nose axis and the direction to the camera is under 0.62, gone above 0.86, so it carries
+  the warm point from behind, above and below (S20, S22, S23, S24) and leaves the nose shots to the
+  lens. The lab's LEDGE halos (dive_final.gd HALO_SHOTS; the port's ext) can go.
+- Beam: in the hall unchanged (15 m, soft). In the city (`BEAM_OUT`): 6.5 m, w1 0.95, crisp sides
+  (side_pow 0.55, end_pow 1.25), gain x1.3; and the shader shortens it to 0.3 of its length and
+  fades it to 0.5 as the view lines up with the beam (|cos| 0.45 -> 0.93; `view_w`), from the nose
+  and from behind. Pure: it reads only the camera of the frame being drawn (it also follows the
+  lab's camera and `--gw-cam`).
+- Scrapes: while k.scrape > 0 the lift glows halve; the lift glows are 0.55 in the city anyway; a
+  hot skid-plate strip `plate_T2` (left front fender) / `plate_T3` (left rear) at the contact, 1 ->
+  0 over 0.5 s after `scrape_<id>`. T2 also dents the left front fender's crest (`_dent_pod`, a
+  darker patch with a lighter crease) so it reads from above.
+- `car.gd` declares `const EARLY := true` (its setup needs no city).
+- Frames: `screenshots/getaway_work/car/d4_*` (live, lab cameras, T2 miss, tower city: 26.45 ...
+  51.9), `oldledge_t038.60.png`, `pure_t036.20.png` (the still equals the live frame on the car:
+  max difference 0); posted `car_07.png`.
+- Weak: from straight below the body still reads as one long dark mass (the pods and lines help,
+  the outline does not split); the fx spill draws a cone under the dead left lamp (not the car's);
+  the hat reads brown in some frames (cast); the long warm streak beside the car in S21 / S25 / S24
+  is the tower's own lit slit (present with `--gw-mods` without fx and without the car's beams):
+  that is the "warm wedge".
+
 ## The body, round 2 (after the art review of car_01..03)
 A 1930s teardrop ROADSTER (Figoni / Talbot-Lago) grown from concept B: a long narrow hood with an
 upright grille in the middle of its nose (1.6 : 1, cool rim), the head lamps in the front

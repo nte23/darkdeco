@@ -66,7 +66,7 @@ func run(st) -> void:
 	st.restart(t_on)
 	await st.tick(2)
 	var on: bool = _lit(d, "lens_core_L") > 0.5 and _lit(d, "lens_core_R") > 0.5 and _lit(d, "beam_L") > 0.05 and _lit(d, "pad_RR") > 0.1 \
-		and _lit(d, "tail_core_L") > 0.5 and _lit(d, "display_cone") == 0.0 and _lit(d, "flare_L") == 0.0
+		and _lit(d, "tail_core_L") > 0.2 and _lit(d, "tail_core_L") < _lit(d, "lens_core_L") and _lit(d, "display_cone") == 0.0 and _lit(d, "flare_L") == 0.0
 	st.check(on, "car: after the lamps event the lamps, beams, tail lamps and lift glows are on",
 		"t %.2f s %.2f: lens %.3f / %.3f beam %.3f tail %.3f pad %.3f skids %.2f" % [d.t, d.c.s, _lit(d, "lens_core_L"), _lit(d, "lens_core_R"),
 			_lit(d, "beam_L"), _lit(d, "tail_core_L"), _lit(d, "pad_RR"), (body.get_node("Skids") as Node3D).scale.y])
