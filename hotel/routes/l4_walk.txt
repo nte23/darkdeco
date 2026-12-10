@@ -1,0 +1,22 @@
+# HOTEL VESPER pass 5: the L4 walk (world plan x d). Car rectangle -> door -> court -> deck -> gallery
+# through the west corbel's passage -> the lift's door; push tests (beyond a rail): court front edge,
+# deck east side, deck outer edge, gallery front leg, gallery west leg, gallery end.
+-225.0 -39.0
+-225.0 -63.5
+-245.0 -53.0
+-245.0 -44.0
+-237.0 -43.0
+-242.0 -41.0
+-235.0 -36.0
+-235.0 -30.0
+-225.0 -43.0
+-213.0 -44.0
+-195.0 -44.0
+-185.0 -38.0
+-164.0 -44.0
+-164.0 -65.0
+-158.0 -65.0
+-164.0 -83.0
+-166.5 -83.0
+-164.0 -86.0
+-164.0 -92.0

@@ -121,7 +121,13 @@ func build(p_b) -> void:
 	var l7 := Plan.layer_y(Plan.END_LIT_Y0)
 	channel_runs(fw, WEST_CH_D, cd, Plan.CHANNEL_W, c0, l7 - 6.0, [[l6 + 40.0, 9.0]])
 	lit_strip(fw, WEST_CH_D - STRIP_W * 0.5, WEST_CH_D + STRIP_W * 0.5, cd - 0.09, cd, Plan.CHANNEL_W, l7, west_top - 1.5, 18.0, Plan.LIT, 1.0, 0.75)
-	_slot_edges(fw, ls, l6, lt)
+	# pass 5: the strips stop under the sky balcony's stop and resume above its lit surround, so
+	# the lift module's call lamp (0.44 .. 0.66 m beyond the slot edge, 1.45 m above the stop) sits on
+	# plain stone between slot and jamb (LIFT_JAMB_GAP)
+	var st3: float = Plan.lift_stops()[3]
+	_slot_edges(fw, ls, l6, st3 - Plan.SLAB_T)
+	if lt > st3 + Plan.LIFT_SURROUND_H:
+		_slot_edges(fw, ls, st3 + Plan.LIFT_SURROUND_H, lt)
 	var fe := _frame("E", -hb, hb, d0, d1)
 	channel_runs(fe, ec, cd, Plan.CHANNEL_W, l6 + 6.0, lt - 4.0, [[l6 + 84.0, 10.0]])
 	var fn := _frame("N", -hh, hh, d0, d1)

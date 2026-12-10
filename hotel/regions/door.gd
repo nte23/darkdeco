@@ -31,6 +31,7 @@ extends "res://hotel/solids.gd"
 ##   lift door.
 
 const Paint = preload("res://tower/paint.gd")
+const EntryPeople = preload("res://hotel/actors/entry_people.gd")
 
 const BRONZE := Color("#1a1613")
 const BRONZE_EDGE := Color("#3a2c1e")
@@ -48,18 +49,20 @@ static func door_sources() -> Array:
 	var l4 := Plan.door_y()
 	var dz := -Plan.door_d() + 0.6
 	var cz := -Plan.CANOPY_D0 - 1.0
+	# pass 5 (LIGHT AT EYE HEIGHT): every source's reach cut so its light is gone within ~10 m on the
+	# floor and ~4 m on a wall; the threshold and the jambs stay hot (higher strength, short core).
 	var out: Array = [
-		Paint.segment(Vector3(-Plan.DOOR_HALF, l4 + 3.0, dz), Vector3(Plan.DOOR_HALF, l4 + 3.0, dz), 38.0, 1.7, Plan.LIT),
-		Paint.point(Vector3(0, l4 + Plan.DOOR_H + 3.0, dz), 22.0, 0.9, Plan.LIT),
-		Paint.segment(Vector3(0, fan_top() + 4.0, dz - 0.4), Vector3(0, fan_top() + 24.0, dz - 0.4), 22.0, 0.45, Plan.LIT),
-		Paint.segment(Vector3(-Plan.CANOPY_HALF + 2.0, l4 + Plan.CANOPY_Y - 0.4, cz), Vector3(Plan.CANOPY_HALF - 2.0, l4 + Plan.CANOPY_Y - 0.4, cz), 13.0, 0.8, Plan.LIT),
+		Paint.segment(Vector3(-Plan.DOOR_HALF, l4 + 2.0, dz), Vector3(Plan.DOOR_HALF, l4 + 2.0, dz), 14.0, 2.4, Plan.LIT),
+		Paint.point(Vector3(0, l4 + Plan.DOOR_H + 3.0, dz), 10.0, 1.0, Plan.LIT),
+		Paint.segment(Vector3(0, fan_top() + 4.0, dz - 0.4), Vector3(0, fan_top() + 24.0, dz - 0.4), 12.0, 0.55, Plan.LIT),
+		Paint.segment(Vector3(-Plan.CANOPY_HALF + 2.0, l4 + Plan.CANOPY_Y - 0.4, cz), Vector3(Plan.CANOPY_HALF - 2.0, l4 + Plan.CANOPY_Y - 0.4, cz), 8.0, 0.9, Plan.LIT),
 	]
 	for lp in Plan.COURT_LAMPS:
 		var v: Vector2 = lp
-		out.append(Paint.point(Vector3(v.x, l4 + Plan.COURT_LAMP_H - 0.6, -v.y), 13.0, 1.1, Plan.LIT))
+		out.append(Paint.point(Vector3(v.x, l4 + Plan.COURT_LAMP_H - 0.6, -v.y), 8.0, 1.5, Plan.LIT))
 	for s in [-1.0, 1.0]:
 		var px: float = s * (float(Plan.PYLON_X[0]) + float(Plan.PYLON_X[1])) * 0.5
-		out.append(Paint.point(Vector3(px, l4 + Plan.PYLON_TOP - 3.5, -(Plan.DECK_D0 + Plan.PYLON_D * 0.5)), 16.0, 0.9, Plan.LIT))
+		out.append(Paint.point(Vector3(px, l4 + Plan.PYLON_TOP - 3.5, -(Plan.DECK_D0 + Plan.PYLON_D * 0.5)), 9.0, 1.1, Plan.LIT))
 	return out
 
 
@@ -68,17 +71,23 @@ func build(p_b) -> void:
 	srcs = door_sources()
 	# the floor also takes the coffered soffit's light and the door's wedge along the axis
 	var l4 := Plan.door_y()
-	var cy := l4 + Plan.CANOPY_Y - 0.4
-	var wedge = Paint.segment(Vector3(0, l4 + 1.0, -Plan.door_d() + 0.5), Vector3(0, l4 + 1.0, -Plan.DECK_D0), 13.0, 0.45, Plan.LIT)
-	wedge.sb = 0.16
-	floor_srcs = srcs + [wedge,
-		Paint.segment(Vector3(-20.0, cy, -(Plan.DECK_D0 + 7.0)), Vector3(20.0, cy, -(Plan.DECK_D0 + 7.0)), 70.0, 0.22, Plan.LIT),
-		Paint.segment(Vector3(-20.0, cy, -(Plan.WING_D0 + 5.0)), Vector3(20.0, cy, -(Plan.WING_D0 + 5.0)), 70.0, 0.22, Plan.LIT)]
+	# the door's wedge along the axis: hot at the threshold, gone ~12 m out (pass 5: the coffers' two
+	# 70 m sources that washed the whole floor one even orange are removed)
+	var wedge = Paint.segment(Vector3(0, l4 + 1.0, -Plan.door_d() + 0.5), Vector3(0, l4 + 1.0, -(Plan.door_d() - 10.0)), 9.0, 0.7, Plan.LIT)
+	wedge.sb = 0.06
+	floor_srcs = srcs + [wedge]
+	# the lamps' pools on the floor (a source low at each lamp: the pool ends ~6 m out)
+	for lp in Plan.COURT_LAMPS:
+		var v: Vector2 = lp
+		floor_srcs.append(Paint.point(Vector3(v.x, l4 + 2.2, -v.y), 7.0, 0.55, Plan.LIT))
 	_door_group()
+	_portal()
 	_lobby_slot()
 	_glass_column()
 	_lamps()
 	_floor()
+	_figure_shadows()
+	_lore()
 	_spills()
 	_lift_door()
 
@@ -124,13 +133,30 @@ func _door_group() -> void:
 	# three revolving drums: half cylinders of lit glass, dark leaf edges, a dark canopy ring
 	for xc in Plan.DRUM_X:
 		_drum(float(xc), z, l4)
-	# dark bronze door leaves in the outer bays, a thin lit slit between each pair
+	# dark bronze door leaves in the outer bays (LEAF_H, human scale), a push bar on each; the
+	# local-east bay's outer leaf stands OPEN (swung out square to the plane) beside the doorman
+	var lh := Plan.LEAF_H
 	for s in [-1.0, 1.0]:
 		var x0: float = s * (Plan.DRUM_R + absf(float(Plan.DRUM_X[2])) + 0.25)
 		var x1: float = s * (h - 0.1)
 		var xm := (x0 + x1) * 0.5
-		box(minf(x0, xm) + 0.03, maxf(x0, xm) - 0.03, l4, l4 + Plan.DRUM_H + 0.5, -z - 0.25, -z - 0.05, BRONZE)
-		box(minf(xm, x1) + 0.03, maxf(xm, x1) - 0.03, l4, l4 + Plan.DRUM_H + 0.5, -z - 0.25, -z - 0.05, BRONZE)
+		box(minf(x0, xm) + 0.03, maxf(x0, xm) - 0.03, l4, l4 + lh, -z - 0.25, -z - 0.05, BRONZE)
+		if s < 0.0:
+			box(minf(xm, x1) + 0.03, maxf(xm, x1) - 0.03, l4, l4 + lh, -z - 0.25, -z - 0.05, BRONZE)
+		else:
+			# open leaf: hinged at x1, swung out toward the court (its face toward the axis)
+			var lw := absf(x1 - xm) - 0.06
+			box(x1 - 0.2, x1, l4, l4 + lh, -z - 0.05 - lw, -z - 0.05, BRONZE)
+			box(x1 - 0.32, x1 - 0.2, l4 + Plan.PUSH_Y - 0.05, l4 + Plan.PUSH_Y + 0.05, -z - 0.05 - lw + 0.3, -z - 0.05 - 0.3, BRONZE_EDGE)
+		# push bars (lighter bronze) across each closed leaf at PUSH_Y
+		var bars: Array = [[minf(x0, xm) + 0.3, maxf(x0, xm) - 0.3]]
+		if s < 0.0:
+			bars.append([minf(xm, x1) + 0.3, maxf(xm, x1) - 0.3])
+		for bx in bars:
+			box(float(bx[0]), float(bx[1]), l4 + Plan.PUSH_Y - 0.05, l4 + Plan.PUSH_Y + 0.05, -z - 0.4, -z - 0.25, BRONZE_EDGE)
+	# a heavy bronze head beam over leaves and drums: the walked door ends here, the glass above
+	# it is the portal's transom zone
+	box(-h, h, l4 + lh, l4 + lh + 0.45, -z - 0.5, -z, BRONZE)
 	# slim bronze piers between the drums
 	for xp in [-2.4, 2.4]:
 		box(xp - 0.3, xp + 0.3, l4, top - 2.2, -z - 0.5, -z, BRONZE)
@@ -190,6 +216,89 @@ func frame_col(p: Vector3, n: Vector3) -> Color:
 		return Plan.DEEP
 	var base := Plan.stone_col(Plan.PIER, p, n)
 	return Paint.shade(base, 1.0, srcs, p, n)
+
+
+# -------------------------------------------------------------------------------------------
+# THE PORTAL (pass 5): the court between the wings becomes ONE giant portal, L4 .. base_y1()
+# (96 m), the arch's own form: a stepped head closing the court over the arch crown (two big
+# steps out of each wing's inner face, light edges on their corners), and a thin lit bronze RIM
+# round the outer arch (hot low where the court's light is, dimming toward the crown). The
+# canopy, the lamps and the small name sit inside it.
+
+func _portal() -> void:
+	var l4 := Plan.door_y()
+	var dy := l4 - 244.0
+	var by1 := Plan.base_y1()
+	var y0 := l4 + Plan.CANOPY_Y + Plan.CANOPY_T
+	var psh := Callable(self, "pier_col").bind(Kit.N_SOUTH)
+	var gap := Plan.GLASS_COL_W * 0.5 + 1.0
+	# two nested frames (outer to inner), each a pair of jambs from the canopy's top and a head
+	# split by the glass column (it rises through a notch in both heads)
+	var xo := Plan.WING_X0
+	var top := by1
+	for st in Plan.PORTAL_STEPS:
+		var xi: float = st[0]
+		var hy: float = float(st[1]) + dy
+		var dfront: float = st[2]
+		for s in [-1.0, 1.0]:
+			var xa: float = s * xi
+			var xb: float = s * xo
+			box(minf(xa, xb), maxf(xa, xb), y0, top, dfront, Plan.BLOCK_D0 + 0.5, psh, true, true)
+			var xg: float = s * gap
+			box(minf(xg, xa), maxf(xg, xa), hy, top, dfront, Plan.BLOCK_D0 + 0.5, psh, true, true)
+			_corner(xa, dfront, -s, -1.0, y0, hy, false)
+			_corner(xg, dfront, s, -1.0, hy, top, false)
+		_edge_line(-xi, xi, gap, hy, dfront)
+		xo = xi
+		top = hy
+	_arch_rim(l4)
+	# a soft warm air under the canopy over the court (the canyon sees the court as a warm room
+	# under its roof, not a dark gap); one flat glow, low, dimmed less by the fog
+	b.glow(Vector3(0, l4 + 5.0, -(Plan.WING_D0 + 2.0)), 15.0, Plan.LIT, 0.22, 2.2, 0.4, 1.4, 0.45)
+
+
+## A lighter stone line along a portal head's lower front edge (both halves, beside the notch).
+func _edge_line(x0: float, x1: float, gap: float, y: float, d: float) -> void:
+	box(x0, -gap, y, y + 0.45, d - 0.08, d + 0.4, Callable(self, "edge_col"), false, true)
+	box(gap, x1, y, y + 0.45, d - 0.08, d + 0.4, Callable(self, "edge_col"), false, true)
+
+
+## The lit bronze rim round the outer arch reveal (on the block front, just outside the opening):
+## the jambs from the canopy's top to the springing, the half ring over the crown.
+func _arch_rim(l4: float) -> void:
+	var r0: Array = Plan.arch_reveal(0)
+	var half: float = r0[0]
+	var crown: float = r0[1]
+	var ys := crown - half
+	var z := -Plan.BLOCK_D0 + 0.06
+	var ya := l4 + Plan.CANOPY_Y + Plan.CANOPY_T + Plan.CANOPY_FASCIA
+	var ri := half + 0.25
+	var ro := half + 0.95
+	var lo := Plan.LIT.lerp(Plan.LIT_HOT, 0.35)
+	var hi := Plan.LIT.lerp(Plan.DEEP, 0.35)
+	var rsh := Callable(self, "_ramp_col").bind(ya, crown - ya, lo, hi)
+	b.view_origin = Vector3(0, ys, z + 1000.0)
+	for s in [-1.0, 1.0]:
+		var xa: float = s * ri
+		var xb: float = s * ro
+		var x0 := minf(xa, xb)
+		var x1 := maxf(xa, xb)
+		b.quad(Vector3(x0, ya, z), Vector3(x1, ya, z), Vector3(x1, ys, z), Vector3(x0, ys, z), rsh, Kit.N_SOUTH)
+	var segs := 28
+	for k in segs:
+		var a0 := PI * float(k) / segs
+		var a1 := PI * float(k + 1) / segs
+		b.quad(Vector3(ro * cos(a0), ys + ro * sin(a0), z), Vector3(ri * cos(a0), ys + ri * sin(a0), z),
+			Vector3(ri * cos(a1), ys + ri * sin(a1), z), Vector3(ro * cos(a1), ys + ro * sin(a1), z), rsh, Kit.N_SOUTH)
+	# a soft warm falloff on the stone just outside the rim (two metres, fading out)
+	var warm := Color(Plan.LIT.r, Plan.LIT.g, Plan.LIT.b, 0.35)
+	var clear := Color(Plan.LIT.r, Plan.LIT.g, Plan.LIT.b, 0.0)
+	for s in [-1.0, 1.0]:
+		var xa: float = s * ro
+		var xb: float = s * (ro + 2.5)
+		b.view_origin = Vector3(xa, (ya + ys) * 0.5, z + 1000.0)
+		b.overlay_poly(PackedVector3Array([Vector3(xa, ya, z), Vector3(xb, ya, z), Vector3(xb, ys - 20.0, z), Vector3(xa, ys - 20.0, z)]),
+			[warm, clear, clear, Color(warm.r, warm.g, warm.b, 0.0)], 1.0, 0.0)
 
 
 # -------------------------------------------------------------------------------------------
@@ -353,6 +462,64 @@ func halo(pos: Vector3, radius: float, col: Color, inten: float) -> void:
 
 
 # -------------------------------------------------------------------------------------------
+# pass 5: the figures' painted floor shadows and the lore at the door
+
+## A dark tapering strip on the floor from each figure's feet away from the door's light (the
+## figures stand at actors/entry_people.gd FIGURES), as club/regions/gate.gd.
+func _figure_shadows() -> void:
+	var g := Plan.door_y() + 0.07
+	var sh := Plan.DEEP.darkened(0.3)
+	for f in EntryPeople.FIGURES:
+		var x: float = f[0]
+		var d: float = f[1]
+		var src := Vector2(clampf(x, -Plan.DOOR_HALF, Plan.DOOR_HALF), Plan.door_d())
+		var dv := (Vector2(x, d) - src).normalized()
+		var pv := Vector2(-dv.y, dv.x)
+		var a := Vector2(x, d) + pv * 0.3
+		var bb := Vector2(x, d) - pv * 0.3
+		var c := Vector2(x, d) + dv * 3.4 - pv * 0.1
+		var e := Vector2(x, d) + dv * 3.4 + pv * 0.1
+		b.view_origin = Vector3(x, g + 1000.0, -d)
+		b.quad(Vector3(a.x, g, -a.y), Vector3(bb.x, g, -bb.y), Vector3(c.x, g, -c.y), Vector3(e.x, g, -e.y), sh, Vector3.UP)
+
+
+## LORE (pass 5), two small things that say what the place is:
+##   THE CAB RANK: a bronze post with a small lit plate TAXIS (0.5 m letters) at the deck's east
+##     side, beside the car rectangle: visiting money arrives and leaves by car, at any hour.
+##   THE LUGGAGE CART: a brass porter's cart with three dark trunks by the open door leaf: guests
+##     who come to stay, with their trunks (the hotel of shipping heirs, envoys and film people).
+func _lore() -> void:
+	var l4 := Plan.door_y()
+	var bsh := Callable(self, "bronze_col")
+	# the cab-rank post (x 12.6, d -65.5), plate facing the axis (local -x) and the court
+	var px := 12.6
+	var pd := -65.5
+	box(px - 0.3, px + 0.3, l4, l4 + 0.25, pd - 0.3, pd + 0.3, bsh)
+	box(px - 0.08, px + 0.08, l4 + 0.25, l4 + 2.6, pd - 0.08, pd + 0.08, bsh)
+	box(px - 0.12, px + 0.12, l4 + 2.0, l4 + 2.9, pd - 1.05, pd + 1.05, bsh)
+	var plate := Plan.LIT.lerp(Plan.LIT_HOT, 0.25)
+	b.view_origin = Vector3(px - 1000.0, l4 + 2.45, -pd)
+	b.quad(Vector3(px - 0.13, l4 + 2.08, -(pd - 0.95)), Vector3(px - 0.13, l4 + 2.08, -(pd + 0.95)),
+		Vector3(px - 0.13, l4 + 2.82, -(pd + 0.95)), Vector3(px - 0.13, l4 + 2.82, -(pd - 0.95)), plate, Kit.N_WEST)
+	Letters.emit(b, "TAXIS", Vector3(px - 0.15, l4 + 2.2, -pd), Kit.N_WEST, 0.5, Plan.DEEP, {"depth": 0.0})
+	halo(Vector3(px - 0.4, l4 + 2.45, -pd), 1.1, Plan.LIT, 0.35)
+	# the luggage cart (x 10.6, d -40.5): a brass frame on four small wheels, three trunks, a bar
+	var cx := 10.6
+	var cd := -40.6
+	box(cx - 0.9, cx + 0.9, l4 + 0.3, l4 + 0.42, cd - 0.55, cd + 0.55, bsh)
+	for wx in [-0.7, 0.7]:
+		for wd in [-0.42, 0.42]:
+			box(cx + wx - 0.1, cx + wx + 0.1, l4, l4 + 0.3, cd + wd - 0.1, cd + wd + 0.1, BRONZE)
+	for sx in [-0.85, 0.85]:
+		box(cx + sx - 0.05, cx + sx + 0.05, l4 + 0.42, l4 + 2.0, cd - 0.05, cd + 0.05, bsh)
+	box(cx - 0.9, cx + 0.9, l4 + 1.95, l4 + 2.08, cd - 0.06, cd + 0.06, bsh)
+	var trunk := Callable(self, "frame_col")
+	box(cx - 0.75, cx + 0.35, l4 + 0.42, l4 + 1.05, cd - 0.45, cd + 0.4, trunk)
+	box(cx - 0.6, cx + 0.2, l4 + 1.05, l4 + 1.5, cd - 0.35, cd + 0.3, trunk)
+	box(cx + 0.4, cx + 0.8, l4 + 0.42, l4 + 1.25, cd - 0.3, cd + 0.3, trunk)
+
+
+# -------------------------------------------------------------------------------------------
 # the lit floor and the spill on the stone round the door
 
 ## The paving of deck, court and arch floor: a fine grid lifted 4 cm, lit by the door's sources.
@@ -392,13 +559,18 @@ func _spills() -> void:
 			if i > 0:
 				var xo: float = s * (half + Plan.ARCH_STEP)
 				Paint.spill(b, Vector3(minf(x, xo), l4, -Plan.BLOCK_D0 - o0), Vector3(absf(xo - x), 0, 0), Vector3(0, top - l4, 0), 3, 26, Vector3(0, 0, 1), srcs, 0.05, SPILL_FOG)
-	# the block front beside the arch and the wings' court faces
+	# the block front beside the arch and the wings' court faces; pass 5: a low WASH along the court's
+	# back wall and the wings' court faces (the court's floor light thrown up the stone), hottest at
+	# the foot and gone ~5 m up: the warmth the canyon sees under the canopy
 	var ax := Plan.ARCH_W * 0.5
+	var wash: Array = srcs + [Paint.segment(Vector3(-Plan.WING_X0, l4 + 0.4, -Plan.BLOCK_D0 + 0.8), Vector3(Plan.WING_X0, l4 + 0.4, -Plan.BLOCK_D0 + 0.8), 7.0, 0.9, Plan.LIT)]
+	for s in [-1.0, 1.0]:
+		wash.append(Paint.segment(Vector3(s * (Plan.WING_X0 - 0.8), l4 + 0.4, -Plan.WING_D0), Vector3(s * (Plan.WING_X0 - 0.8), l4 + 0.4, -Plan.BLOCK_D0), 7.0, 0.7, Plan.LIT))
 	for s in [-1.0, 1.0]:
 		var xa: float = s * ax
 		var xb: float = s * Plan.WING_X0
-		Paint.spill(b, Vector3(minf(xa, xb), l4, -Plan.BLOCK_D0), Vector3(absf(xb - xa), 0, 0), Vector3(0, 30.0, 0), 6, 16, Vector3(0, 0, 1), srcs, 0.05, SPILL_FOG, 1.5)
-		Paint.spill(b, Vector3(s * Plan.WING_X0, l4, -Plan.BLOCK_D0), Vector3(0, 0, Plan.BLOCK_D0 - Plan.WING_D0), Vector3(0, 30.0, 0), 8, 16, Vector3(-s, 0, 0), srcs, 0.05, SPILL_FOG, 1.5)
+		Paint.spill(b, Vector3(minf(xa, xb), l4, -Plan.BLOCK_D0), Vector3(absf(xb - xa), 0, 0), Vector3(0, 30.0, 0), 6, 20, Vector3(0, 0, 1), wash, 0.05, SPILL_FOG, 1.5)
+		Paint.spill(b, Vector3(s * Plan.WING_X0, l4, -Plan.BLOCK_D0), Vector3(0, 0, Plan.BLOCK_D0 - Plan.WING_D0), Vector3(0, 30.0, 0), 8, 20, Vector3(-s, 0, 0), wash, 0.05, SPILL_FOG, 1.5)
 	# the canopy's soffit, lit from below
 	var cy := l4 + Plan.CANOPY_Y
 	var ch := Plan.CANOPY_HALF
@@ -416,6 +588,26 @@ func _lift_door() -> void:
 	_lift_surround(Plan.door_y(), Rect2(gx0, s.x - 8.0, Plan.lift_face_x() - Plan.LIFT_JAMB_OUT - gx0, Plan.GALLERY_D1 - s.x + 8.0))
 	var bal: Rect2 = Plan.lift_stop_rect(3)
 	_lift_surround(float(Plan.lift_stops()[3]), Rect2(bal.position.x, bal.position.y, bal.size.x - Plan.LIFT_JAMB_OUT, bal.size.y))
+	_balcony_rails(float(Plan.lift_stops()[3]))
+
+
+## Pass 5: the sky balcony's rails (Plan.balcony_rails()), as the L4 rails in front.gd: posts every
+## 2.2 m, a top and a middle rail, dark bronze; nav.gd blocks the same lines.
+func _balcony_rails(y: float) -> void:
+	var rh := Plan.RAIL_H
+	var rsh := Callable(self, "bronze_col")
+	for seg in Plan.balcony_rails():
+		var a: Vector2 = seg[0]
+		var c: Vector2 = seg[1]
+		var ln := a.distance_to(c)
+		if ln < 0.2:
+			continue
+		var n := maxi(1, int(ceil(ln / 2.2)))
+		for i in n + 1:
+			var p := a.lerp(c, float(i) / n)
+			box(p.x - 0.06, p.x + 0.06, y, y + rh, p.y - 0.06, p.y + 0.06, rsh, true, false)
+		for yy in [[rh - 0.1, rh], [0.5, 0.6]]:
+			box(minf(a.x, c.x) - 0.04, maxf(a.x, c.x) + 0.04, y + float(yy[0]), y + float(yy[1]), minf(a.y, c.y) - 0.04, maxf(a.y, c.y) + 0.04, rsh)
 
 
 ## One lit surround at stop height y: two proud jambs with a lit strip each, a hood over the gates

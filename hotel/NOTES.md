@@ -369,3 +369,54 @@ the owner) is `C:/code/darkdeco/screenshots/citypass/_data/street/hotel.md`, the
 ## REQUESTS (shared files)
 - tools/holes.py: add `"hotel": "hotel/scene.gd"` (and the other street buildings) to CONFIGS, or
   let `--scene` take a folder name; today it cannot run for any of the six (not changed by me).
+
+## Pass 5 (the public face brought to the casino's level), 2026-12-10
+### What changed
+- DOOR SCALE: the outer bays' door leaves are 4.2 m (`Plan.LEAF_H`; were 5.0 m), each with a lighter
+  bronze push bar at 1.05 m (`PUSH_Y`); the revolving drums 3.6 m (`DRUM_H`, were 4.5); a heavy bronze
+  head beam over leaves and drums at 4.2 m, so the walked door ends there and the glass above it
+  (to the seven-light transom at 7.5 m) belongs to the portal. The local-east bay's outer leaf stands
+  OPEN beside the doorman (figure at x 7.2).
+- THE PORTAL (`door.gd _portal()`, `Plan.PORTAL_STEPS`): the court between the wings is now ONE giant
+  portal from L4 to the cornice (96 m): two nested stepped frames above the canopy (|x| 21.5 / 19.5,
+  front d -55 / -52, heads at 332 / 324) with light edge strips on their corners and head edges; the
+  glass column rises through a notch in both heads. A thin lit bronze RIM round the outer arch (hot
+  low, dimming toward the crown) with a 2.5 m warm falloff on the stone outside it. A soft warm air
+  glow under the canopy over the court.
+- LIGHT AT EYE HEIGHT: every door source's reach cut (door 38 -> 14 m, lamps 13 -> 8, canopy edge
+  13 -> 8, pylon lanterns 16 -> 9, lobby 22 -> 10); the two 70 m "coffer" sources that washed the
+  whole floor one even orange are removed; the floor takes a short axis wedge (9 m) and a pool at
+  each lamp (7 m). A low WASH on the court's back wall and the wings' court faces (hottest at the foot,
+  gone ~5 m up).
+- COFFERS: only a warm path along the axis glows; the rest fall to dark bronze within ~8 m of the
+  axis (from 40 m the whole grid read as rows of lit dots).
+- CANYON: the corbels' OUTER faces and the canopy's ends take the wing arcade's warm spill and the
+  canopy end's light (`front.gd _corbel_spill`); the fascia is STEPPED (a set-back second course with
+  a lighter top edge, a lighter drip course under it), painted by the pylon lanterns near the pylons
+  only (no lamp row).
+- VESPER (cap): hotter (LIT_HOT toward LIT 0.12, was 0.42), its fall onto the cap stronger (1.3,
+  reach 10, a finer grid) and one low wide glow behind the word. Still 11 m.
+- FIGURES: painted floor shadows (a dark tapering strip away from the door) under all six; their key
+  light was already turned into world space after install (`entry_people.gd _apply_keys`), checked in
+  the city door frame: dark silhouettes, the rim on the door side.
+- STONE: the sky-side lift stronger (`Plan.SKY_K` 0.30, was 0.22) and a steeper height ramp (cap
+  +0.9, ground -0.4): planes that face different ways step in value, high stone lighter.
+- SKY BALCONY (628): rails from `Plan.balcony_rails()` (derived from `lift_stop_rect(3)`: front end,
+  outer edge, back end, ending in the lift surround's jambs / the face), drawn in `door.gd`, blocked in
+  `nav.gd` (floor, rails, blade face, jambs).
+- LIFT SLOT EDGES: the blade's 0.45 m edge strips now stop under the sky balcony's stop and resume
+  above its surround (`blade.gd`), so the lift module's call lamp (0.44 .. 0.66 m beyond the slot edge,
+  1.45 m above a stop: openworld/lift/lift.gd line 279) sits on plain stone. At L4 the block's strips
+  already start at the surround's top (L4 + 9). The lift module is not installed for the hotel yet.
+
+### Lore at the door (letters <= 1.2 m; nothing large)
+- THE CAB RANK: a bronze post with a small lit plate TAXIS (0.5 m letters) at the deck's east side
+  beside the car rectangle: visiting money arrives and leaves by car, at any hour.
+- THE LUGGAGE CART: a brass porter's cart with three dark trunks by the open leaf and the doorman:
+  guests who come to stay, with trunks (shipping heirs, envoys, film people).
+
+### Letters (all, pass 5)
+- VESPER, cap front (world north): 11 m (the one large name).
+- HOTEL VESPER, canopy fascia front (world north): 1.5 m.
+- TAXIS, cab-rank plate on the deck (faces the axis, world east): 0.5 m.
+- Nothing else; the end dials carry no letters.

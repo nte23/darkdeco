@@ -119,9 +119,12 @@ func _cap() -> void:
 	var lh := Plan.CAP_LETTER
 	var ly := ry1 + (Plan.CAP_H - lh) * 0.5
 	var lw := Letters.width(Plan.NAME, lh, {})
-	cap_src = [Light.area(Vector3(0, ly + lh * 0.5, -(d0 - co) - 0.5), Kit.N_SOUTH, Vector3(lw * 0.5, 0, 0), Vector3(0, lh * 0.5, 0), 0.95, 8.0, Vector2(1, 1))]
-	quad_grid(Vector3(-hb, ry1, -(d0 - co) + 0.03), Vector3(2.0 * hb, 0, 0), Vector3(0, Plan.CAP_H, 0), 24, 4, Callable(self, "cap_col"), Kit.N_SOUTH)
-	Letters.emit(b, Plan.NAME, Vector3(0, ly, -(d0 - co) + 0.1), Kit.N_SOUTH, lh, Plan.LIT_HOT.lerp(Plan.LIT, 0.42), {"depth": 0.5, "side": Plan.LIT})
+	cap_src = [Light.area(Vector3(0, ly + lh * 0.5, -(d0 - co) - 0.5), Kit.N_SOUTH, Vector3(lw * 0.5, 0, 0), Vector3(0, lh * 0.5, 0), 1.3, 10.0, Vector2(1, 1))]
+	quad_grid(Vector3(-hb, ry1, -(d0 - co) + 0.03), Vector3(2.0 * hb, 0, 0), Vector3(0, Plan.CAP_H, 0), 40, 6, Callable(self, "cap_col"), Kit.N_SOUTH)
+	Letters.emit(b, Plan.NAME, Vector3(0, ly, -(d0 - co) + 0.1), Kit.N_SOUTH, lh, Plan.LIT_HOT.lerp(Plan.LIT, 0.12), {"depth": 0.5, "side": Plan.LIT})
+	# pass 5: VESPER read pale in the fog: hotter letters, a stronger painted fall onto the cap, and a
+	# low wide glow behind the word that the fog dims less (one glow, not a halo per letter)
+	b.glow(Vector3(0, ly + lh * 0.5, -(d0 - co) + 0.8), lw * 0.62, Plan.LIT, 0.32, 2.4, 0.35, 1.0, 0.42)
 
 
 func _roof() -> void:

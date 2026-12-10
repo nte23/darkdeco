@@ -82,10 +82,53 @@ func build(p_b) -> void:
 			else:
 				box(minf(xa, xb), maxf(xa, xb), y0, y1, dout, face + 0.5, psh)
 			_corner(xb, dout, s, -1.0, y0, y1, true)
+	_corbel_spill(l4, cy, ch, face, steps, pd, ph)
+	_fascia_step(cy1, ch, c0)
 	_coffers(cy, ch, c0)
 	_pylons(l4, cy1)
 	_rails(l4)
 	_name(cy1, c0)
+
+
+## Pass 5: warm spill on the corbels' OUTER faces (the face the canyon sees), thrown by the wing's
+## nearest lit arcade opening beside it and by the canopy's lit end edge above; strongest at the
+## top step under the canopy, gone two steps down. The west corbel's passage is left open.
+func _corbel_spill(l4: float, cy: float, ch: float, face: float, steps: Array, pd: float, ph: float) -> void:
+	for s in [-1.0, 1.0]:
+		var ax: float = s * 31.0
+		var srcs: Array = [
+			Paint.segment(Vector3(ax, l4 + 2.0, -(Plan.WING_D0 - 0.6)), Vector3(ax, l4 + 16.0, -(Plan.WING_D0 - 0.6)), 18.0, 2.4, Plan.LIT, 0.6),
+			Paint.segment(Vector3(s * (ch + 0.6), cy - 0.6, -(Plan.CANOPY_D0 + 0.5)), Vector3(s * (ch + 0.6), cy - 0.6, -(face - 0.5)), 9.0, 1.1, Plan.LIT, 0.6),
+		]
+		var x: float = s * ch
+		var nrm := Vector3(s, 0, 0)
+		Paint.spill(b, Vector3(x, cy, -Plan.CANOPY_D0), Vector3(0, 0, -(face - Plan.CANOPY_D0)), Vector3(0, Plan.CANOPY_T + Plan.CANOPY_FASCIA, 0), 6, 2, nrm, srcs, 0.05, 0.55, 1.0)
+		for st in steps:
+			var y0: float = st[0]
+			var y1: float = st[1]
+			var dout: float = st[2]
+			if s < 0.0 and y0 <= l4 + 0.01 and y1 > l4:
+				Paint.spill(b, Vector3(x, y0, -dout), Vector3(0, 0, -(pd - dout)), Vector3(0, y1 - y0, 0), 3, 10, nrm, srcs, 0.05, 0.55, 1.2)
+				Paint.spill(b, Vector3(x, ph, -pd), Vector3(0, 0, -(face - pd)), Vector3(0, y1 - ph, 0), 3, 6, nrm, srcs, 0.05, 0.55, 1.2)
+			else:
+				Paint.spill(b, Vector3(x, y0, -dout), Vector3(0, 0, -(face - dout)), Vector3(0, y1 - y0, 0), 4, 10, nrm, srcs, 0.05, 0.55, 1.2)
+
+
+## Pass 5: THE STEPPED FASCIA: a second, set-back course on the canopy's front fascia (the canyon
+## reads two steps, not one band), its top edge a lighter stone line; the pylon lanterns' light
+## paints both courses near the pylons (spill), none in the middle.
+func _fascia_step(cy1: float, ch: float, c0: float) -> void:
+	var psh := Callable(self, "pier_col").bind(Kit.N_SOUTH)
+	var y0 := cy1 + Plan.CANOPY_FASCIA
+	box(-ch + 1.2, ch - 1.2, y0, y0 + 1.4, c0 + 0.6, c0 + 2.2, psh)
+	box(-ch + 1.2, ch - 1.2, y0 + 1.4, y0 + 1.6, c0 + 0.5, c0 + 2.2, Callable(self, "edge_col"))
+	box(-ch, ch, cy1 - 0.4, cy1, c0 - 0.35, c0 + 0.6, Callable(self, "edge_col"))
+	var lan: Array = []
+	for s in [-1.0, 1.0]:
+		var px: float = s * (float(Plan.PYLON_X[0]) + float(Plan.PYLON_X[1])) * 0.5
+		lan.append(Paint.point(Vector3(px, Plan.door_y() + Plan.PYLON_TOP - 3.3, -(Plan.DECK_D0 - 0.2)), 10.0, 1.0, Plan.LIT))
+	Paint.spill(b, Vector3(-ch, cy1 - Plan.CANOPY_T, -c0), Vector3(2.0 * ch, 0, 0), Vector3(0, Plan.CANOPY_T + Plan.CANOPY_FASCIA, 0), 28, 3, Kit.N_SOUTH, lan, 0.06, 0.55, 1.1)
+	Paint.spill(b, Vector3(-ch + 1.2, y0, -(c0 + 0.6)), Vector3(2.0 * ch - 2.4, 0, 0), Vector3(0, 1.4, 0), 26, 1, Kit.N_SOUTH, lan, 0.06, 0.55, 1.1)
 
 
 ## The canopy's lit soffit edge: a warm strip under its front edge and its two end edges, and the
@@ -157,10 +200,11 @@ func _coffers(cy: float, ch: float, c0: float) -> void:
 			var x := x0 + COFFER_PITCH * i
 			if d < Plan.DECK_D0 + Plan.PYLON_D + 0.8 and absf(x) > float(Plan.PYLON_X[0]) - 0.8 and absf(x) < float(Plan.PYLON_X[1]) + 0.8:
 				continue
-			var u := absf(x) / hx
 			var v := (d - c0) / (d1 - c0)
-			var k := clampf(1.0 - u * u * 0.8 - absf(v - 0.55) * 0.5, 0.0, 1.0)
-			var col := Plan.LIT.lerp(Plan.LIT_HOT, k).lerp(Plan.DEEP, (1.0 - k) * 0.35)
+			# pass 5: only a warm path of coffers along the axis glows; the rest fall to dark bronze
+			# within ~8 m of the axis (from 40 m the full grid read as rows of lit dots)
+			var k := exp(-pow(absf(x) / 6.5, 2.0)) * clampf(1.0 - absf(v - 0.6) * 0.6, 0.0, 1.0)
+			var col := Plan.LIT.lerp(Plan.LIT_HOT, k * 0.6).lerp(Plan.DEEP, clampf((1.0 - k) * 1.05, 0.0, 0.92))
 			var q := COFFER_SQ
 			b.quad(Vector3(x - q, y, -(d - q)), Vector3(x + q, y, -(d - q)), Vector3(x + q, y, -(d + q)), Vector3(x - q, y, -(d + q)), col, Vector3.DOWN)
 		d += COFFER_PITCH
