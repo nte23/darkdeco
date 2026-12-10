@@ -64,7 +64,16 @@ LIGHT SAMPLES (sRGB):
 Wall before (before_eye, 2 m from the door): #3c312b. Casino positions are estimated by eye in
 tower_door.png (no pose known); its floor stays a warm brown to the frame's foot.
 
-Checks: see the report of this pass (design views, inside check, lit share, build time, walk).
+Checks (2026-12-10, pass 5): design views (25, run p5f) 0 log errors / warnings; inside check 0
+magenta pixels over all 25 views; LIT SHARE mid_front 3.19 %, front_full 0.77 % (casino 2.70 / 1.26);
+open-world build 1086 / 1092 / 1115 ms in the last three city renders (median 1092 ms; budget 1.2 s;
+was 929 .. 1060); city renders 0 error lines. WALK (opera/routes/p5_walk.txt, the other five off):
+car bay -> door -> lift door -> east arm -> terrace -> promenade to world d -31.5 and back -> west
+arm -> box office -> past the moved bench -> door: WALK PASS, 25 waypoints, falls 0. PUSH TESTS
+(opera/routes/p5_push_*.txt, each ends beyond a rail; stuck = held): lift slot mouth, both arms'
+south rails, both arms' ends on the pylons, the terrace's south rail east and west, both terrace
+ends, the promenade's east and west rails: all 11 held (stuck 0.4 .. 0.6 m inside the rail line).
+Frames: screenshots/opera_work/p5/ (before_eye, c1_*, c2_*), views p5a_* / p5f_*.
 
 Still weak / not done in pass 5:
 - mid_front lit share 3.19 % is above the casino's 2.70 (the warm depth over the marquee); the far
