@@ -210,9 +210,15 @@ func _portal(y: float, plate: String, up: bool) -> void:
 	b.view_origin = Vector3(x, y, face + 1000.0)
 
 
-## THE WAYMARK (S.WAYMARK) on the plaza at L4: plinth, a slim dark pylon with the lit strip on both
-## broad faces, a cap, the STATION / WEST plate with a down chevron at eye height on both faces,
-## and a small warm pool painted on the paving round its foot.
+## THE WAYMARK (S.WAYMARK) on the plaza at L4, by the front rail, in the right-middle third of
+## the open world's start frame: ONE broad stone pylon on a plinth with a stepped blunt crown. On
+## the two faces one sees first (west: the start frame, nearly square on; north: from the bridge
+## and the forecourt) one broad lit strip and, at eye height under it, one large lit CHEVRON (a
+## shape, no letters) pointing along the face toward the lift's door; a small STATION / WEST
+## dot plate under the chevron. Each lit face lights its own stone and the plinth (painted
+## sources), and a warm footprint stretched toward the rail is painted on the paving.
+## The start camera only shows ~7 m above the floor at this distance: the strip runs out of the
+## frame's top there, the crown reads from further off.
 func _waymark() -> void:
 	var wm: Array = S.WAYMARK
 	var x: float = wm[0]
@@ -221,48 +227,71 @@ func _waymark() -> void:
 	var hd: float = wm[3]
 	var h: float = wm[4]
 	var y := S.store_y()
+	var pm := float(S.WAYMARK_PLINTH)
+	# the lift door's direction from here (local x, o): the chevrons point along it
+	var to_lift := Vector2(S.LIFT_X - x, S.lift_face_o() - o)
+	# the lit faces: [normal, centre on the face plane, along-face unit (toward the lift)]
+	var faces := [
+		[Vector3(1, 0, 0), Vector3(x + hw + 0.02, 0, o), Vector3(0, 0, signf(to_lift.y))],
+		[Vector3(0, 0, 1), Vector3(x, 0, o + hd + 0.02), Vector3(signf(to_lift.x), 0, 0)]]
+	var sa: float = S.WAYMARK_STRIP[0]
+	var ya := y + float(S.WAYMARK_STRIP[1])
+	var yb := y + h - float(S.WAYMARK_STRIP[2])
+	var ch: Array = S.WAYMARK_CHEVRON   # [centre y above the floor, half height, half depth, thickness]
+	var cy := y + float(ch[0])
 	_wsrcs = []
-	for sd in [-1.0, 1.0]:
-		_wsrcs.append(Light.area(Vector3(x, y + 5.0, o + sd * (hd + 0.05)), Vector3(0, 0, sd), Vector3(0.15, 0, 0),
-			Vector3(0, 2.6, 0), 0.5, 3.5, Vector2(0.5, 0.8), 0.5))
+	for f in faces:
+		var n: Vector3 = f[0]
+		var fc: Vector3 = f[1]
+		var u := Vector3(0, 0, 1) if absf(n.x) > 0.5 else Vector3(1, 0, 0)
+		_wsrcs.append(Light.area(Vector3(fc.x, (ya + yb) * 0.5, fc.z) + n * 0.03, n, u * sa * 0.5,
+			Vector3(0, (yb - ya) * 0.5, 0), 0.6, 3.2, Vector2(0.5, 0.85), 0.5))
+		_wsrcs.append(Light.area(Vector3(fc.x, cy, fc.z) + n * 0.03, n, u * float(ch[2]),
+			Vector3(0, float(ch[1]), 0), 0.5, 2.6, Vector2(0.3, 0.3), 0.5))
 	var sh := Callable(self, "waymark_col")
-	obox(x - hw - 0.25, x + hw + 0.25, y - 0.05, y + 0.6, o - hd - 0.25, o + hd + 0.25, sh, 0.6)
-	obox(x - hw, x + hw, y + 0.6, y + h, o - hd, o + hd, sh, 0.6)
-	obox(x - hw - 0.12, x + hw + 0.12, y + h, y + h + 0.45, o - hd - 0.12, o + hd + 0.12, sh, 1.0)
+	# plinth, shaft, the crown in two blunt steps
+	obox(x - hw - pm, x + hw + pm, y - 0.05, y + 0.7, o - hd - pm, o + hd + pm, sh, 0.6)
+	obox(x - hw, x + hw, y + 0.7, y + h, o - hd, o + hd, sh, 0.7)
+	obox(x - hw - 0.2, x + hw + 0.2, y + h, y + h + 0.55, o - hd - 0.2, o + hd + 0.2, sh, 1.2)
+	obox(x - hw * 0.62, x + hw * 0.62, y + h + 0.55, y + h + 1.5, o - hd * 0.62, o + hd * 0.62, sh, 1.2)
 	var pitch := 0.034
-	for sd in [-1.0, 1.0]:
-		var zf: float = o + sd * (hd + 0.02)
-		var n := Vector3(0, 0, sd)
+	for f in faces:
+		var n: Vector3 = f[0]
+		var fc: Vector3 = f[1]
+		var dirv: Vector3 = f[2]
+		var u := Vector3(0, 0, 1) if absf(n.x) > 0.5 else Vector3(1, 0, 0)
+		var at := Vector3(fc.x, 0, fc.z)
 		# the strip
-		var ya := y + 2.6
-		var yb := y + h - 0.6
-		b.view_origin = Vector3(x, (ya + yb) * 0.5, zf + sd * 1000.0)
-		b.window(Vector3(x - 0.13, ya, zf), Vector3(x + 0.13, ya, zf), Vector3(x + 0.13, yb, zf), Vector3(x - 0.13, yb, zf),
+		b.view_origin = at + Vector3(0, (ya + yb) * 0.5, 0) + n * 1000.0
+		b.window(at + Vector3(0, ya, 0) - u * sa * 0.5, at + Vector3(0, ya, 0) + u * sa * 0.5,
+			at + Vector3(0, yb, 0) + u * sa * 0.5, at + Vector3(0, yb, 0) - u * sa * 0.5,
 			{"color": Plan.LIT, "cols": 1, "rows": 1, "bar": 0.0, "intensity": 1.0, "bottom_boost": 0.5,
 			"top_dim": 0.3, "mullion": 0.0, "fog": 0.0})
-		# the plate: STATION over WEST, a chevron under them
-		var y2 := y + 1.62
+		# the chevron: tip toward the lift, wings back and up / down
+		var t: float = ch[3]
+		var tip := at + Vector3(0, cy, 0) + dirv * float(ch[2])
+		for sv in [-1.0, 1.0]:
+			var wing := at + Vector3(0, cy + sv * float(ch[1]), 0) - dirv * float(ch[2])
+			var dv := (wing - tip).normalized()
+			var nv := n.cross(dv).normalized() * t * 0.5
+			b.quad(tip - nv, wing - nv, wing + nv, tip + nv, Plan.LIT_HOT, n)
+		# the plate under it: STATION over WEST
+		var y2 := y + 1.12
 		var y1 := y2 + pitch * 9.5
 		for ln in [["STATION", y1], ["WEST", y2]]:
-			Letters.dots(b, String(ln[0]), Vector3(x, float(ln[1]), zf), n, pitch, Plan.LIT_HOT, {"align": "center"})
-		var cy := y2 - pitch * 3.0
-		var cw := pitch * 6.0
-		var t := pitch * 0.9
-		for sx in [-1.0, 1.0]:
-			var p0 := Vector3(x, cy - cw * 0.5, zf)
-			var p1 := Vector3(x + sx * cw * 0.5, cy, zf)
-			var dv := (p1 - p0).normalized()
-			var nv := Vector3(-dv.y, dv.x, 0.0) * t * 0.5
-			b.quad(p0 - nv, p1 - nv, p1 + nv, p0 + nv, Plan.LIT_HOT, n)
-	# the warm pool on the paving round the foot
-	var warm := Color(Plan.LIT.r, Plan.LIT.g, Plan.LIT.b, 0.22)
+			Letters.dots(b, String(ln[0]), at + Vector3(0, float(ln[1]), 0), n, pitch, Plan.LIT_HOT, {"align": "center"})
+	# the warm footprint on the paving, stretched out from the lit faces toward the rail
+	var warm := Color(Plan.LIT.r, Plan.LIT.g, Plan.LIT.b, 0.26)
 	var clear := Color(Plan.LIT.r, Plan.LIT.g, Plan.LIT.b, 0.0)
 	var yf := y + 0.025
-	var ri := [Vector3(x - hw - 0.25, yf, o - hd - 0.25), Vector3(x + hw + 0.25, yf, o - hd - 0.25),
-		Vector3(x + hw + 0.25, yf, o + hd + 0.25), Vector3(x - hw - 0.25, yf, o + hd + 0.25)]
-	var m := 3.2
-	var ro := [Vector3(x - hw - m, yf, o - hd - m), Vector3(x + hw + m, yf, o - hd - m),
-		Vector3(x + hw + m, yf, o + hd + m), Vector3(x - hw - m, yf, o + hd + m)]
+	var ox0 := x - hw - pm
+	var ox1 := x + hw + pm
+	var oo0 := o - hd - pm
+	var oo1 := o + hd + pm
+	var m_n := maxf(0.5, S.PLAZA_OUT - 0.1 - oo1)   # north: up to the rail's foot
+	var ri := [Vector3(ox0, yf, oo0), Vector3(ox1, yf, oo0), Vector3(ox1, yf, oo1), Vector3(ox0, yf, oo1)]
+	var ro := [Vector3(ox0 - 1.6, yf, oo0 - 1.6), Vector3(ox1 + 3.8, yf, oo0 - 1.6),
+		Vector3(ox1 + 3.8, yf, oo1 + m_n), Vector3(ox0 - 1.6, yf, oo1 + m_n)]
 	b.view_origin = Vector3(x, y + 1000.0, o)
 	for i in 4:
 		var j := (i + 1) % 4

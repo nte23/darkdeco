@@ -10,10 +10,12 @@ extends "res://station/kit.gd"
 ##   kiosk     the ticket booth: a dark block with a stepped deco top, a warm window band on its
 ##             north (track) and west (gate) faces, a soft wash on the platform in front, TICKETS
 ##             small over the north window;
-##   clock     a dark drum hung on a long thin rod just over the board, a lit dial on both faces;
-##   board     the departure board STANDING on two posts on the gate's axis, facing SOUTH toward
-##             the gate (the focal group, low enough for the walking camera), dot-matrix lines in
-##             lit amber; its moving bottom line is the actor station/actors/board.gd;
+##   clock     a dark drum hung on a long thin rod, about 1 m clear over the board (a slim rod
+##             between them), a lit dial on both faces;
+##   board     the departure board STANDING on two posts on the gate's axis, TWO-FACED: dot-matrix
+##             lines in lit amber on the south face (toward the gate; its moving bottom line is the
+##             actor station/actors/board.gd) and on the north face (toward the track, still);
+##             the casing flat dark slate outside the hall light, lit only on thin rims;
 ##   floor     thin lighter joints over the platform's top every 6 m and a lighter strip along the
 ##             track edge, just inside the edge railing (regions/station.gd).
 ## Not ported (and why): station_hall's shell, sky, mirror floor, hall faces, colonnade, glass
@@ -34,6 +36,8 @@ const LINE := 10
 const CLOCK_TIME := [9, 41]
 const LIGHT_FOG := 0.45
 const SEAT_Y := 0.46
+const RIM := Color("#34474f")          ## the board's and the clock's lit rims (slate, a step lighter)
+const NORTH_LINE := "PLEASE STAND BACK"   ## the north face's still bottom line
 
 var y0 := 0.0
 var _hsrcs: Array = []
@@ -239,8 +243,11 @@ func _clock() -> void:
 	var cy: float = y0 + float(S.HALL_CLOCK[1])
 	var cd: float = S.HALL_CLOCK[2]
 	var r := S.HALL_CLOCK_R
-	var dark := Callable(self, "bench_col")
+	var dark := Callable(self, "case_col")
 	b.beam(Vector3(cx, cy + r + 0.4, -cd), Vector3(cx, S.hall_top(), -cd), 0.12, 0.12, _flat(Color("#0d141a")))
+	# lifted clear of the board's lid: about 1 m of slim rod shows between them
+	var lid: float = y0 + float(S.HALL_BOARD[1]) + S.HALL_BOARD_H + 0.25
+	b.beam(Vector3(cx, lid, -cd), Vector3(cx, cy - r - 0.2, -cd), 0.09, 0.09, _flat(Color("#0d141a")))
 	sbox(cx - 0.25, cx + 0.25, cy + r - 0.1, cy + r + 0.5, cd - 0.25, cd + 0.25, dark, 1.0)
 	var ring := PackedVector2Array()
 	var dial := PackedVector2Array()
@@ -270,7 +277,7 @@ func _clock() -> void:
 		var mm: float = float(CLOCK_TIME[1]) / 60.0 * TAU
 		_hand(zm + sz * 0.01, cx, cy, Vector2(-sin(hh) * 0.25, -cos(hh) * 0.25), Vector2(sin(hh) * r * 0.55, cos(hh) * r * 0.55), 0.14, sz)
 		_hand(zm + sz * 0.02, cx, cy, Vector2(-sin(mm) * 0.3, -cos(mm) * 0.3), Vector2(sin(mm) * r * 0.85, cos(mm) * r * 0.85), 0.09, sz)
-	_halo(Vector3(cx, cy, -cd), r * 2.3, 0.24)
+	_halo(Vector3(cx, cy, -cd), r * 2.0, 0.2)
 
 
 ## A hand / tick on a dial facing sz (+1 south, -1 north) at plane z: dial coordinates (u right as
@@ -304,32 +311,56 @@ static func board_cols() -> int:
 	return int(floor((S.HALL_BOARD_W - 0.9) / PITCH))
 
 
+## The board's and the clock's casing: flat dark slate (#151c20), outside the hall light and the
+## lanterns' (a warm wash on it read as a brown cabinet); light only on its painted rims.
+func case_col(_p: Vector3, _n: Vector3) -> Color:
+	return BENCH_COL
+
+
+## A thin lighter rim round a rectangle on a face plane z (normal sz): the casing's lit edges.
+func _rim(x0: float, x1: float, ya: float, yb: float, z: float, sz: float, t: float) -> void:
+	var col := _flat(RIM)
+	var n := Vector3(0, 0, sz)
+	for r in [[x0, x1, yb - t, yb], [x0, x1, ya, ya + t], [x0, x0 + t, ya, yb], [x1 - t, x1, ya, yb]]:
+		b.poly(PackedVector3Array([Vector3(r[0], r[2], z), Vector3(r[1], r[2], z), Vector3(r[1], r[3], z),
+			Vector3(r[0], r[3], z)]), col, n)
+
+
 func _board() -> void:
 	var x: float = S.HALL_BOARD[0]
 	var by: float = y0 + float(S.HALL_BOARD[1])
 	var d: float = S.HALL_BOARD[2]
 	var w := S.HALL_BOARD_W
 	var h := S.HALL_BOARD_H
-	var dark := Callable(self, "bench_col")
-	sbox(x - w * 0.5, x + w * 0.5, by, by + h, d - 0.3, d + 0.3, dark, 1.2)
-	sbox(x - w * 0.5 - 0.15, x + w * 0.5 + 0.15, by + h, by + h + 0.25, d - 0.4, d + 0.4, dark, 1.2)
-	sbox(x - w * 0.5 - 0.05, x + w * 0.5 + 0.05, by - 0.12, by, d - 0.35, d + 0.35, dark, 1.2)
+	var dark := Callable(self, "case_col")
+	sbox(x - w * 0.5, x + w * 0.5, by, by + h, d - 0.3, d + 0.3, dark, 50.0)
+	sbox(x - w * 0.5 - 0.15, x + w * 0.5 + 0.15, by + h, by + h + 0.25, d - 0.4, d + 0.4, dark, 50.0)
+	sbox(x - w * 0.5 - 0.05, x + w * 0.5 + 0.05, by - 0.12, by, d - 0.35, d + 0.35, dark, 50.0)
 	# two dark posts down to the platform
 	for e in [-1.0, 1.0]:
 		var xl: float = x + e * (w * 0.5 - 0.6)
-		sbox(xl - 0.12, xl + 0.12, y0, by - 0.12, d - 0.12, d + 0.12, dark, 1.0)
-		sbox(xl - 0.3, xl + 0.3, y0, y0 + 0.15, d - 0.3, d + 0.3, dark, 1.0)
-	var zf := board_face_z()
-	var face := [Vector3(x - w * 0.5 + 0.15, by + 0.15, zf), Vector3(x + w * 0.5 - 0.15, by + 0.15, zf),
-		Vector3(x + w * 0.5 - 0.15, by + h - 0.15, zf), Vector3(x - w * 0.5 + 0.15, by + h - 0.15, zf)]
-	b.poly(PackedVector3Array(face), _flat(Color("#0b1115")), Vector3(0, 0, 1))
-	var n := Vector3(0, 0, 1)
-	for i in S.HALL_LINES.size():
-		var txt: String = S.HALL_LINES[i]
-		var anchor := Vector3(board_left_x(), board_line_y(i), zf + 0.01)
-		var opts := {"off": DOT_OFF, "align": "left"}
-		if i == 0:
-			anchor = Vector3(x, board_line_y(i), zf + 0.01)
-			opts["align"] = "center"
-		Letters.dots(b, txt, anchor, n, PITCH, _flat(DOT_ON if i > 0 else DOT_ON.darkened(0.15)), opts)
-	_halo(Vector3(x, by + h * 0.55, zf + 0.3), w * 0.55, 0.08)
+		sbox(xl - 0.12, xl + 0.12, y0, by - 0.12, d - 0.12, d + 0.12, dark, 50.0)
+		sbox(xl - 0.3, xl + 0.3, y0, y0 + 0.15, d - 0.3, d + 0.3, dark, 50.0)
+	# TWO FACES: south toward the gate (the moving bottom line: station/actors/board.gd), north
+	# toward the track (the same lines, its bottom line still)
+	for sz in [1.0, -1.0]:
+		var zf: float = -d + sz * 0.31
+		var face := [Vector3(x - w * 0.5 + 0.15, by + 0.15, zf), Vector3(x + w * 0.5 - 0.15, by + 0.15, zf),
+			Vector3(x + w * 0.5 - 0.15, by + h - 0.15, zf), Vector3(x - w * 0.5 + 0.15, by + h - 0.15, zf)]
+		b.poly(PackedVector3Array(face), _flat(Color("#0b1115")), Vector3(0, 0, sz))
+		_rim(x - w * 0.5, x + w * 0.5, by, by + h, zf - sz * 0.005, sz, 0.05)
+		_rim(x - w * 0.5 - 0.15, x + w * 0.5 + 0.15, by + h, by + h + 0.25, -d + sz * 0.405, sz, 0.04)
+		var n := Vector3(0, 0, sz)
+		var left: float = board_left_x() if sz > 0.0 else x + w * 0.5 - 0.45
+		var lines: Array = S.HALL_LINES.duplicate()
+		if sz < 0.0:
+			lines.append(NORTH_LINE)
+		for i in lines.size():
+			var txt: String = lines[i]
+			var anchor := Vector3(left, board_line_y(i), zf + sz * 0.01)
+			var opts := {"off": DOT_OFF, "align": "left"}
+			if i == 0:
+				anchor = Vector3(x, board_line_y(i), zf + sz * 0.01)
+				opts["align"] = "center"
+			Letters.dots(b, txt, anchor, n, PITCH, _flat(DOT_ON if i > 0 else DOT_ON.darkened(0.15)), opts)
+		_halo(Vector3(x, by + h * 0.55, zf + sz * 0.3), w * 0.5, 0.05)

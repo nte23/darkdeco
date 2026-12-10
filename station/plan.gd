@@ -322,12 +322,16 @@ const LIFT_CROWN := [3.0, 2.2, 0.25]   ## the crown block over the head band: |d
 const LIFT_STRIP := [0.75, 8.6, 19.6]  ## the lit strip on the axis: width, foot, head above the stop
 const LIFT_PLATE_PITCH := 0.062        ## the plate's dot pitch (7 dots: 0.43 m letters)
 const LIFT_PLATES := ["MERIDIAN", "STATION WEST"]   ## per stop: where the lift goes from here
-## THE WAYMARK on the plaza (regions/liftway.gd, blocker nav_l2.gd): a slim stone pylon near the
-## plaza's west front, 23 m out from the lift's door, in the first frame of the open world's start (the berth looks out
-## over the plaza's front, the lift door is behind the camera). It carries the portal's lit strip
-## and, on both broad faces, a small dot-matrix STATION / WEST plate with a down chevron.
-## [x, o, half width (x), half depth (o), height]
-const WAYMARK := [-44.5, 81.5, 0.85, 0.35, 8.5]
+## THE WAYMARK on the plaza (regions/liftway.gd, blocker nav_l2.gd): one broad stone pylon by
+## the plaza's front rail, east of the west lantern, in the right-middle third of the open world's
+## start frame (the berth looks out over the plaza's front, the lift door is behind the camera);
+## its west and north faces carry one broad lit strip and one large lit chevron pointing toward
+## the lift's door, a small dot-matrix STATION / WEST plate under it.
+## [x, o, half width (x), half depth (o), height to the crown]
+const WAYMARK := [-39.5, 83.0, 1.0, 1.5, 9.5]
+const WAYMARK_PLINTH := 0.3            ## the plinth's margin round the shaft (its blocker too)
+const WAYMARK_STRIP := [0.5, 4.4, 0.8] ## the lit strip: width, foot above the floor, gap under the crown
+const WAYMARK_CHEVRON := [2.9, 1.0, 0.55, 0.32]   ## centre y above the floor, half height, half depth, thickness
 ## THE TERRACE at L2 (regions/terrace.gd, colliders regions/nav_l2.gd): a narrow stone ledge at the
 ## platform's height along the west tower's foot, the pylon and colonnade opening GATE, from the
 ## lift's lower door to the gate. Pieces [x0, x1, back o] (front at TERRACE_OUT).
@@ -351,13 +355,14 @@ const HALL_BENCHES := [[24.0, -40.0], [0.0, -40.0], [-18.0, -40.0]]
 const HALL_BENCH_L := 4.2
 const HALL_KIOSK := [14.0, -42.0]               ## the ticket booth's centre (x, d)
 const HALL_KIOSK_SIZE := [6.0, 3.6, 3.6]        ## x, height, d
-## THE FOCAL GROUP (as station_hall): the departure board STANDING on two posts with the clock
-## hung just over it, ON THE GATE's AXIS (x = the centre of opening GATE), facing south toward the
-## gate: the first thing one sees walking in. Low enough for the walking camera (its lens shows
-## little above ~4 m at 20-30 m). Blocker: regions/nav_l2.gd _fittings().
-const HALL_CLOCK := [-31.2, 5.65, -30.0]        ## clock centre (x, y above the platform, d)
-const HALL_CLOCK_R := 0.95
-const HALL_BOARD := [-31.2, 1.0, -30.0]         ## the departure board's bottom edge centre (x, y above the platform, d)
+## THE FOCAL GROUP (as station_hall): the departure board STANDING on two posts, two-faced (south
+## toward the gate, north toward the track), with the clock hung about 1 m clear over its lid, ON
+## THE GATE's AXIS (x = the centre of opening GATE): the first thing one sees walking in. Low
+## enough for the walking camera (its lens shows up to ~6.5-7.5 m at 25-30 m).
+## Blocker: regions/nav_l2.gd _fittings().
+const HALL_CLOCK := [-31.2, 6.3, -30.0]         ## clock centre (x, y above the platform, d)
+const HALL_CLOCK_R := 0.9
+const HALL_BOARD := [-31.2, 0.6, -30.0]         ## the departure board's bottom edge centre (x, y above the platform, d)
 const HALL_BOARD_W := 8.0
 const HALL_BOARD_H := 3.3
 const HALL_LINES := ["STATION WEST", "21:40  CENTRAL     2", "21:55  HARBOUR     1", "22:10  NORTH HILL  2"]

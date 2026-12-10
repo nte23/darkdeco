@@ -138,5 +138,6 @@ func _l4_frame() -> void:
 	var wm: Array = S.WAYMARK
 	var wx: float = wm[0]
 	var wo: float = wm[1]
-	_wall_box(wx - float(wm[2]) - 0.25, wx + float(wm[2]) + 0.25, wo - float(wm[3]) - 0.25, wo + float(wm[3]) + 0.25, WALL_H)
+	var pm := float(S.WAYMARK_PLINTH)
+	_wall_box(wx - float(wm[2]) - pm, wx + float(wm[2]) + pm, wo - float(wm[3]) - pm, wo + float(wm[3]) + pm, WALL_H)
 	ys = y_keep
