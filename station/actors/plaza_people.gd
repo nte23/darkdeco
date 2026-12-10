@@ -23,11 +23,18 @@ const MAN_BARE := {"coat": "#191e21", "hat": "#121416", "skin": "#4a382c", "hand
 ## rim strengths: [lit_mul, lit_add]
 const RIM_WARM := [Vector3(2.3, 1.7, 1.15), Vector3(0.26, 0.14, 0.04)]
 const RIM_FAINT := [Vector3(1.5, 1.25, 1.0), Vector3(0.1, 0.05, 0.01)]
-## the walk-in's people (S.walkin_figures()): all dark coats and a thin rim only, so they read as
-## near-black silhouettes against the lit doors, the hall's glass and the lanterns (a lit_add of
-## 0.1 already turned a dark coat tan)
-const RIM_WALKIN := [Vector3(1.9, 1.5, 1.1), Vector3(0.035, 0.018, 0.005)]
-const RIM_WALKIN_FAINT := [Vector3(1.35, 1.15, 1.0), Vector3(0.012, 0.006, 0.002)]
+## the walk-in's people (S.walkin_figures()): near-black coats (WALKIN, darker than MAN) and a
+## thin rim only, so they read as silhouettes against the lit doors, the hall's glass and the
+## lanterns, also right beside a lantern (round 6: a lit_mul of 1.9 on the lit side turned the coat
+## at the edge rail olive, 1.35 left the terrace figure a mid-grey). The rim is thin: the key's
+## terminator sits far round (RIM_EDGE_WALKIN), so only the faces turned to the light take it.
+const WALKIN := {"coat": "#101417", "hat": "#0c0e10", "skin": "#3e3028", "hand": "#3e3028", "hair": "#0e0c0b",
+	"trousers": "#0e1113", "shoes": "#0a0909", "hat_on": true, "detail": 1}
+const WALKIN_BARE := {"coat": "#0f1316", "hat": "#0c0e10", "skin": "#3e3028", "hand": "#3e3028", "hair": "#0e0c0b",
+	"trousers": "#0e1113", "shoes": "#0a0909", "hat_on": false, "detail": 1}
+const RIM_WALKIN := [Vector3(1.5, 1.25, 1.05), Vector3(0.012, 0.006, 0.0)]
+const RIM_WALKIN_FAINT := [Vector3(1.25, 1.1, 1.0), Vector3(0.004, 0.002, 0.0)]
+const RIM_EDGE_WALKIN := 0.45
 const SHADOW_MUL := Vector3(0.8, 0.82, 0.86)
 const RIM_EDGE := 0.25
 
@@ -70,13 +77,13 @@ func setup(world, opts: Dictionary) -> void:
 		var rig: Node3D = PersonRig.new()
 		rig.name = "walkin_figure_%d" % i
 		var at_door := k < 2
-		rig.setup(world, (MAN_BARE if k % 4 == 3 else MAN).duplicate())
+		rig.setup(world, (WALKIN_BARE if k % 4 == 3 else WALKIN).duplicate())
 		rig.position = feet
 		rig.rotation.y = float(f[3])
 		if float(f[4]) >= 0.0:
 			rig.pose_walk(float(f[4]), 1.0, 0.45)
 		add_child(rig)
-		_own_material(rig, key, RIM_WALKIN if bool(src[1]) and not at_door else RIM_WALKIN_FAINT)
+		_own_material(rig, key, RIM_WALKIN if bool(src[1]) and not at_door else RIM_WALKIN_FAINT, RIM_EDGE_WALKIN)
 		_rigs.append([rig, key])
 		i += 1
 		k += 1
@@ -115,7 +122,7 @@ func _light_for(feet: Vector3) -> Array:
 func _light_l2(feet: Vector3) -> Array:
 	var y := S.plat_y()
 	if feet.z > -S.FRONT_IN:
-		var tl := Vector3(float(S.TERRACE_LANTERN[0]), y + S.LANTERN_H - 0.9, float(S.TERRACE_LANTERN[1]))
+		var tl := Vector3(float(S.TERRACE_LANTERN[0]), y + S.TERRACE_LANTERN_H - 0.9, float(S.TERRACE_LANTERN[1]))
 		return [tl, false]
 	var best := Vector3(feet.x, y + 6.0, -S.HALL_N)
 	var strong := true
@@ -153,11 +160,11 @@ func _mat_of(rig: Node) -> ShaderMaterial:
 	return null
 
 
-func _own_material(rig: Node, key: Vector3, rim: Array) -> void:
+func _own_material(rig: Node, key: Vector3, rim: Array, edge := RIM_EDGE) -> void:
 	var shared = PersonRig.person_material(rig.world)
 	var mine: ShaderMaterial = shared.duplicate()
 	mine.set_shader_parameter("key_dir", key)
-	mine.set_shader_parameter("key_edge", RIM_EDGE)
+	mine.set_shader_parameter("key_edge", edge)
 	mine.set_shader_parameter("lit_mul", rim[0])
 	mine.set_shader_parameter("lit_add", rim[1])
 	mine.set_shader_parameter("shadow_mul", SHADOW_MUL)
