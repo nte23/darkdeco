@@ -123,6 +123,10 @@ extends RefCounted
 ##                                            lamps, jambs, court walls, door; the L4 lift landing
 ##   actors actors/gate_people.gd             four rig figures (Plan.FIGURES): doorman, member, chauffeur,
 ##                                            a man on the apron
+## PASS 5 (the public face): painted light ends near its source (stone.gd _k, TCUT 1.2 .. 2.3
+## reaches), slate walked floors, a push bar at 1.05 m, LORE at the door (CAR: a member's car with
+## its chauffeur in the court; CARD_PLATE: the bronze card slot), a steeper stone ramp, FACE_STEP
+## 1.3, darker recesses, wider edge strips, apron coves; build time ~1.06 s (Solid scan + memo).
 ## Paint: every new source lives in stone.gd _sources() (lit through stone.gd _lit, which skips the
 ## sources out of reach). block.gd and top.gd emit their cell solids as slabs along d
 ## (Solid.clipped_d) for build time.
@@ -146,7 +150,7 @@ const LIT := Color("#d08e4d")         ## warm strips and windows (amber only as 
 const LIT_HOT := Color("#f6c27a")     ## the brightest light
 const EDGE := Color("#6f8b93")        ## the light the thin edge strips lean toward
 const TEAL := Color("#3c5764")        ## the city's haze teal: the stone's light end
-const FACE_STEP := 1.16              ## east / west faces this much lighter, after the teal lerp
+const FACE_STEP := 1.3               ## east / west faces this much lighter, after the teal lerp (pass 5: 1.16 -> 1.3)
 
 ## Layers (indices into OpenPlan.layer_y).
 const DOCK_LAYER := 0          ## L1: the coal dock, the foot | block seam
@@ -190,7 +194,7 @@ const LOGGIA_PIER_D := 2.5     ## the piers' depth from the face (shallow: the g
 const LOGGIA_FRONT_N := 5      ## openings on the front, corner pier to corner pier
 const LOGGIA_WEST_N := 5       ## openings on the local-west face, the same span
 const LOGGIA_WEST_LIT := 3     ## of which only the three nearest the corner glow (the brief's three)
-const LOGGIA_GLOW_H := 8.0     ## the back wall glows warm over this height above the floor (a soft rise, gone by 2 x) ...
+const LOGGIA_GLOW_H := 11.0    ## the back wall glows warm over this height above the floor (a soft rise, gone by 2 x) ...
 const GLOW_DARK := Color("#2d2a24")  ## ... and falls to this dark warm brown by 1.9 x it
 const LOGGIA_COL_W := 1.8      ## one dark square column in each opening ...
 const LOGGIA_COL_BACK := 2.2   ## ... this far back from the face
@@ -250,7 +254,13 @@ const Q_H := 5.6               ## the Q's letter height (the building's only let
 const LIFT_FRAME := Vector3(2.0, 0.8, 9.2)  ## the lift door's surround at L4: jamb width, proud, height
 ## The figures at the door and on the landing (actors/gate_people.gd): [x, d, yaw] (yaw 0 = facing
 ## out of the front, world +z in the design frame), all at gate_y().
-const FIGURES := [[-5.6, -19.4, 0.25], [1.2, -22.2, PI], [10.6, -31.0, -1.35], [-9.0, -54.6, 0.5]]
+const FIGURES := [[-5.6, -19.4, 0.25], [1.2, -22.2, PI], [8.3, -24.4, -0.45], [-9.0, -54.6, 0.5]]
+## pass 5, LORE at the door: a member's car parked in the court beside the landing lane (plaza/car.gd,
+## the game's one car; nose to the door; its chauffeur waits by it) [x, d, yaw rad] ...
+const CAR := Vector3(11.0, -24.5, 0.0)
+## ... and the members' CARD SLOT: a small bronze plate on the door frame's right inner step with a
+## lit slit (members only: the detective needs a member's card), centre [x, y over gate_y()].
+const CARD_PLATE := Vector2(4.65, 1.25)
 
 ## THE TOBACCONIST (front, L2), west of the gate, clear of the pylons (which start at L3).
 const SHOP_X := Vector2(-38.0, -26.0)  ## the shop recess (x range)
@@ -514,7 +524,9 @@ static func keepouts() -> Dictionary:
 ## the row (the monolith's only ornament), dark into the haze, light under the cornice.
 static func stone_lift() -> Array:
 	# gate fix round: the upper ramp halved (it read as the palest block in the city's fog at 600 m)
-	return [[ground_y(), -0.35], [foot_y1(), -0.18], [gate_y(), -0.1], [cornice_y0(), 0.08], [cornice_y1(), 0.14]]
+	# pass 5: a steeper ramp over the seen part (L4 .. the loggia: darker low, fog-lighter high) at
+	# about the same mean, so the dark house still has the row's clearest gradient
+	return [[ground_y(), -0.4], [foot_y1(), -0.3], [gate_y(), -0.22], [band_y0(), 0.0], [cornice_y0(), 0.24], [cornice_y1(), 0.3]]
 
 
 ## The unlit stone at point p with outward normal n, for a base colour (WALL / WALL_X / PIER).
@@ -580,8 +592,8 @@ static func flue_grooves() -> Array:
 ## widened 1.5 m). Gate fix round: NOT equal (ten equal patches read as a row of lit dots): the
 ## front's middle opening full, its neighbours 0.6, the ends 0.25; on the west face the corner
 ## opening 0.6, then 0.3, then 0.15: one warm depth round the corner, fading away.
-const LOGGIA_FRONT_K := [0.25, 0.6, 1.0, 0.6, 0.25]
-const LOGGIA_WEST_K := [0.6, 0.3, 0.15]
+const LOGGIA_FRONT_K := [0.4, 0.7, 1.0, 0.7, 0.4]   ## pass 5: ends 0.25 -> 0.4, 0.6 -> 0.7
+const LOGGIA_WEST_K := [0.85, 0.45, 0.2]          ## pass 5: a little more warm depth round the corner
 
 
 static func loggia_lit_spans() -> Array:

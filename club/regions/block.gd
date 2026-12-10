@@ -46,9 +46,14 @@ func build(p_b) -> void:
 	_west(s, h)
 	_east(s, h, y0, y1)
 	_back(s, h, y0, y1)
+	# pass 5: the band course again over everything on the faces (the pilaster and portal edge
+	# strips ran through it), the lift slot cut through it again
+	s.add(-nb, nb, Plan.band_y0(), Plan.band_y1(), -nb, nb, PIER)
+	s.add(h - Plan.LIFT_DEPTH, h + 2.0, Plan.band_y0(), Plan.band_y1(), Plan.LIFT_D.x, Plan.LIFT_D.y, 0)
+	s.add(h - Plan.LIFT_DEPTH - 0.3, h - Plan.LIFT_DEPTH, Plan.band_y0(), Plan.band_y1(), Plan.LIFT_D.x, Plan.LIFT_D.y, DARK)
 	# light: subdivide only round the sources
 	var cd1 := Plan.court_d1()
-	s.light_zone(Vector3(-32, g - 2.0, -h - Plan.APRON_OUT - 3.0), Vector3(32, g + 22.0, cd1 + 1.0), 2.0)
+	s.light_zone(Vector3(-32, g - 2.0, -h - Plan.APRON_OUT - 3.0), Vector3(32, g + 22.0, cd1 + 1.0), 2.5)
 	s.light_zone(Vector3(-24, g + 22.0, -h - Plan.APRON_OUT - 1.0), Vector3(24, Plan.band_y1() + 1.0, cd1 + 1.0), 4.0)
 	var dc := (Plan.LIFT_D.x + Plan.LIFT_D.y) * 0.5
 	s.light_zone(Vector3(h - 1.0, g - 3.0, dc - 9.0), Vector3(h + Plan.LIFT_LANDING.y + 1.0, g + 12.0, dc + 9.0), 1.5)
@@ -97,6 +102,9 @@ func _front(s, h: float, g: float, y1: float) -> void:
 	var ao := -h - Plan.APRON_OUT
 	var at := Plan.APRON_T
 	s.add(-aw, aw, g - at, g, ao, -h, STONE)
+	# pass 5: the apron's underside steps back in two coves (seen from below when flying the avenue)
+	s.add(-aw + 1.5, aw - 1.5, g - at - 1.5, g - at, ao + 1.5, -h, STONE)
+	s.add(-aw + 3.0, aw - 3.0, g - at - 3.0, g - at - 1.5, ao + 3.0, -h, STONE)
 	for sx in [-1.0, 1.0]:
 		var xa: float = sx * (aw - 2.0)
 		var xb: float = sx * (aw - 8.0)

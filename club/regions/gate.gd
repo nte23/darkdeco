@@ -23,6 +23,7 @@ extends "res://club/stone.gd"
 ## Axes: x east, d north (world z = -d), y up; the front is the south face (d -50).
 
 const Letters = preload("res://press/letters.gd")
+const Car = preload("res://plaza/car.gd")   ## the game's one car (read only; the plaza's file)
 
 const POST_W := 0.16
 const POST_GAP := 2.4
@@ -47,6 +48,7 @@ func build(p_b) -> void:
 	_torcheres()
 	_medallion()
 	_lift_door()
+	_lore()
 
 
 # =====================================================================================
@@ -81,6 +83,9 @@ func _face(a: Vector3, bb: Vector3, c: Vector3, d: Vector3, sh, n: Vector3, tile
 	if tile > 0.0:
 		nu = maxi(1, int(ceil(a.distance_to(bb) / tile)))
 		nv = maxi(1, int(ceil(a.distance_to(d) / tile)))
+	# pass 5 (build time): a tiled face's shared corners are shaded once
+	if sh is Callable and nu * nv > 1:
+		sh = Callable(self, "_memo_g").bind({}, sh)
 	for i in nu:
 		var u0 := float(i) / nu
 		var u1 := float(i + 1) / nu
@@ -167,7 +172,8 @@ func _reveal_edges() -> void:
 		var d: float = rk[1]
 		var yt := Plan.reveal_head_y(k)
 		for sx in [-1.0, 1.0]:
-			_box(minf(sx * hw, sx * (hw + ew)), maxf(sx * hw, sx * (hw + ew)), g, yt + ew, d - EDGE_O, d, _m(EDGE), 4.0)
+			# pass 5: reveal 0's strips stop UNDER the L5 band course (they ran through it)
+			_box(minf(sx * hw, sx * (hw + ew)), maxf(sx * hw, sx * (hw + ew)), g, yt + (ew if k > 0 else 0.0), d - EDGE_O, d, _m(EDGE), 4.0)
 		if k > 0:
 			_box(-hw - ew, hw + ew, yt, yt + ew, d - EDGE_O, d, _m(EDGE), 4.0)
 
@@ -216,8 +222,13 @@ func _door() -> void:
 		var x0: float = 0.04 * sx
 		var x1: float = hx * sx
 		_box(minf(x0, x1), maxf(x0, x1), g, g + lh, w - 0.18, w, bronze, 1.2)
-		var xm: float = sx * 0.55
-		_box(minf(xm, xm + 0.12 * sx), maxf(xm, xm + 0.12 * sx), g + 1.0, g + 3.2, w - 0.36, w - 0.18, bronze)
+		# pass 5: a horizontal PUSH BAR at 1.05 m across each leaf on two short standoffs
+		var xa: float = sx * 0.45
+		var xb: float = sx * (hx - 0.45)
+		_box(minf(xa, xb), maxf(xa, xb), g + 0.98, g + 1.12, w - 0.36, w - 0.28, bronze)
+		for xs in [xa, xb]:
+			var xq: float = xs
+			_box(xq - 0.05, xq + 0.05, g + 1.0, g + 1.1, w - 0.28, w - 0.18, bronze)
 		_box(minf(x0, x1), maxf(x0, x1), g + 0.3, g + 0.9, w - 0.24, w - 0.18, bronze)
 	# the lit glass: the fan's dim glass, the sidelights (the lobby's light), the column
 	var n := Vector3(0, 0, 1)
@@ -415,7 +426,8 @@ func _wash_k(x: float, d: float) -> float:
 	var spread := 2.8 + o * 0.3
 	var lat := absf(x) / spread
 	var a := smoothstep(1.0, 0.7, lat)
-	var r := pow(clampf(1.0 - o / 21.0, 0.0, 1.0), 1.8)
+	# pass 5: the fan is gone by 12 m (was 21: the floor read warm edge to edge at eye height)
+	var r := pow(clampf(1.0 - o / 12.0, 0.0, 1.0), 1.6)
 	# under the canopy: its soffit adds a soft band at the threshold
 	var cp := Plan.CANOPY
 	var can := 0.35 * smoothstep(cp.x + 1.5, cp.x - 1.0, absf(x)) * smoothstep(cp.y + 2.0, cp.y - 1.0, o)
@@ -655,3 +667,31 @@ func _lift_door() -> void:
 	var da := dc - ll.x * 0.5 + ri
 	var db := dc + ll.x * 0.5 - ri
 	_rail([W(h, g, da), W(xo, g, da), W(xo, g, db), W(h, g, db)], g, false, false)
+
+
+## PASS 5, LORE AT THE DOOR (Plan.CAR, Plan.CARD_PLATE): a member's car parked in the court, nose to
+## the door, its chauffeur waiting by it (actors/gate_people.gd): "cars drive in through the gate so
+## nobody sees who arrives"; and the card slot on the door frame: a small dark bronze plate with a
+## thin lit slit (members only; the detective will need a member's card). No letters.
+func _lore() -> void:
+	var g := Plan.gate_y()
+	var w := Plan.court_d1()
+	var c := Plan.CAR
+	Car.build(b, W(c.x, g, c.y), c.z, 0, 0.0, Vector3(-0.3, 0.45, -0.85), 0.12)
+	var cp := Plan.CARD_PLATE
+	var fo := Plan.FRAME_OUT
+	var fd := w - fo.x                                      # the inner step's front plane
+	var bronze := _m(BRONZE)
+	_box(cp.x - 0.2, cp.x + 0.2, g + cp.y - 0.3, g + cp.y + 0.3, fd - 0.06, fd, bronze)
+	_box(cp.x - 0.11, cp.x + 0.11, g + cp.y + 0.08, g + cp.y + 0.12, fd - 0.08, fd - 0.06, Plan.LIT_HOT)
+	_halo(W(cp.x, g + cp.y + 0.1, fd - 0.15), 0.35, 0.25)
+
+
+## The shade of a point of one tiled face, computed once (corners shared by tiles).
+func _memo_g(p: Vector3, n: Vector3, cache: Dictionary, sh: Callable) -> Color:
+	var c = cache.get(p)
+	if c == null:
+		c = sh.call(p, n)
+		cache[p] = c
+	return c
+

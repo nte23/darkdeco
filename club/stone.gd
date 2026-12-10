@@ -31,10 +31,11 @@ const LIP := 16        ## the cornice's top lip: the thin light line that draws 
 const BRONZE := 17     ## pass 3: dark bronze (door leaves, grilles, rails, lamp standards, the medallion)
 const FLOOR := 18      ## pass 3: the court's and the apron's floor (faces looking up)
 const BRONZE_COL := Color("#1a1815")
+const FLOOR_COL := Color("#1b262c")   ## pass 5: the walked L4 floors' unlit slate (between DEEP and WALL)
 
-const EDGE_W := 0.9
+const EDGE_W := 1.3          ## pass 5: 0.9 -> 1.3 (the corners' light line reads at 400 m)
 const EDGE_O := 0.08
-const EDGE_MIX := 0.45
+const EDGE_MIX := 0.55
 const SHADOW_H := 24.0   ## the cornice's painted shadow on the wall under it
 
 var b
@@ -67,11 +68,11 @@ func _sources() -> void:
 	var cd1 := Plan.court_d1()
 	var tr := Plan.TRANSOM
 	srcs.append(Light.area(Vector3(0, g + (tr.x + tr.y) * 0.5, -(cd1 - 0.1)), Vector3(0, 0, 1),
-		Vector3(Plan.DOOR.x * 0.5, 0, 0), Vector3(0, (tr.y - tr.x) * 0.5, 0), 0.45, 6.0, Vector2.ZERO, 1.6))
+		Vector3(Plan.DOOR.x * 0.5, 0, 0), Vector3(0, (tr.y - tr.x) * 0.5, 0), 0.45, 4.5, Vector2.ZERO, 1.6))
 	for sx in [-1.0, 1.0]:
 		var sl := Plan.SIDELIGHT
 		srcs.append(Light.area(Vector3(sx * (sl.x + sl.y) * 0.5, g + Plan.LEAF_H * 0.5, -(cd1 - 0.1)), Vector3(0, 0, 1),
-			Vector3((sl.y - sl.x) * 0.5, 0, 0), Vector3(0, Plan.LEAF_H * 0.5, 0), 0.8, 6.0, Vector2(0, 0.7), 2.0))
+			Vector3((sl.y - sl.x) * 0.5, 0, 0), Vector3(0, Plan.LEAF_H * 0.5, 0), 0.8, 4.5, Vector2(0, 0.7), 2.0))
 		srcs.append(Light.area(Vector3(sx * Plan.DOOR_LAMP.x, g + Plan.DOOR_LAMP.z + 0.8, -(cd1 - Plan.DOOR_LAMP.y)), Vector3(0, 0, 1),
 			Vector3(0.45, 0, 0), Vector3(0, 0.8, 0), 0.7, 2.8, Vector2.ZERO, 0.15))
 		# the grille's glow behind the bars on the court's side wall (it shines across the court)
@@ -111,7 +112,7 @@ func _sources() -> void:
 	for sd: Dictionary in srcs:
 		var hu: Vector3 = sd["u"]
 		var hv: Vector3 = sd["v"]
-		var r: float = Light.CUT_B * float(sd["r"]) + hu.length() + hv.length()
+		var r: float = TCUT_B * float(sd["r"]) + hu.length() + hv.length()
 		_sc.append(sd["c"])
 		_sr2.append(r * r)
 
@@ -128,7 +129,52 @@ func _lit(base: Color, p: Vector3, n: Vector3, gain := 1.0) -> Color:
 			near.append(srcs[i])
 	if near.is_empty():
 		return base
-	return Light.lit(base, p, n, near, gain)
+	return Light.add(base, _k(near, p, n) * gain)
+
+
+## pass 5: painted light that really ENDS near its source (Light.k_at's shape, but cut between
+## TCUT_A and TCUT_B reaches instead of 2.5 .. 4.5): hottest at the threshold and inside the lamps'
+## halos, gone within ~8-12 m on a floor and a few metres on a wall; stone beyond stays slate.
+const TCUT_A := 1.2
+const TCUT_B := 2.3
+
+
+static func _k(near: Array, p: Vector3, n: Vector3) -> float:
+	var k := 0.0
+	for s: Dictionary in near:
+		var c: Vector3 = s["c"]
+		var sn: Vector3 = s["n"]
+		var d := p - c
+		if d.dot(sn) <= 0.0:
+			continue
+		var hu: Vector3 = s["u"]
+		var hv: Vector3 = s["v"]
+		var lu := hu.length()
+		var lv := hv.length()
+		var au := Vector3.ZERO if lu < 1e-6 else hu / lu
+		var av := Vector3.ZERO if lv < 1e-6 else hv / lv
+		var a := clampf(d.dot(au), -lu, lu)
+		var bb := clampf(d.dot(av), -lv, lv)
+		var q := c + au * a + av * bb
+		var core: Vector2 = s["core"]
+		var qd := c + au * (a * core.x) + av * (bb * core.y)
+		var dist := maxf((q - p).length(), 0.05)
+		var l := qd - p
+		var ll := l.length()
+		if ll < 1e-4:
+			continue
+		l /= ll
+		var em := clampf(-l.dot(sn), 0.0, 1.0)
+		if em <= 0.0:
+			continue
+		var facing := clampf((n.dot(l) + Light.WRAP) / (1.0 + Light.WRAP), 0.0, 1.0)
+		if facing <= 0.0:
+			continue
+		var r: float = s["r"]
+		var att := 1.0 / (1.0 + (dist / r) * (dist / r))
+		att *= att * (1.0 - smoothstep(TCUT_A * r, TCUT_B * r, dist))
+		k += float(s["i"]) * facing * pow(em, float(s["ep"])) * att
+	return k
 
 
 ## Edge strips on the four corners of a square of half width h.
@@ -215,6 +261,10 @@ func col(p: Vector3, n: Vector3, mat: int) -> Color:
 		PIER:
 			return _lit(_shadow(Plan.stone_col(Plan.PIER, p, n), p, n, 0.9), p, n)
 		_:
+			# pass 5: the walked floors at L4 (court, reveals, apron) are dark SLATE, not DEEP: where no
+			# source reaches they read as stone at eye height, not as a black hole
+			if n.y > 0.8 and absf(p.y - Plan.gate_y()) < 0.05 and -p.z < Plan.court_d1() + 0.1 and absf(p.x) < Plan.APRON_W * 0.5 + 0.1:
+				return _lit(FLOOR_COL, p, n, 1.1)
 			return _lit(_shadow(_recess(Plan.stone_col(Plan.wall_base(n), p, n), p, n), p, n, 0.95), p, n)
 
 
@@ -264,4 +314,5 @@ func _recess(c: Color, p: Vector3, n: Vector3) -> Color:
 		back = minf(dz, dx) if absf(n.z) > 0.5 and dx < 30.0 and back <= 0.3 else back
 		if back <= 0.3:
 			return c
-	return c.lerp(Plan.DEEP, clampf(0.18 + back * 0.025, 0.0, 0.45))
+	# pass 5: deep reveals stay dark (they read as cuts at 400 m in the fog): 3 m in ~0.4, 9 m ~0.6
+	return c.lerp(Plan.DEEP, clampf(0.3 + back * 0.035, 0.0, 0.68))
