@@ -49,6 +49,11 @@ What changed (frames `screenshots/apartments_work/p5/`, city frames with the oth
 - Build time in the open world (`[buildings] apartments`, six renders of this state): 659, 484, 410, 437,
   413, 433 ms, median 435 ms (budget 1.2 s; no subdivision work needed).
 
+- Checks (2026-12-10): design views 22/22 ok, log errors 0; full inside check 3 magenta px in door_close
+  (the lectern's top was open), fixed, re-run on door_close, landing, pad_walk, entry_l4, lift_door: 0
+  (the other 16 views were 0 in the full run); lit share 0.10 % mid_front / 0.05 % front_full (casino
+  2.70 / 1.26; was 0.36 / 0.10): far under the casino by design (one lit window); build 435 ms median.
+
 Still weak after pass 5:
 - Stone and side faces (item 9) not reworked: next to the casino and THE COURIER the tower's faces lack the
   broad lit verticals and the fluted planes; the east face reads as one flat slate plane with the spine.

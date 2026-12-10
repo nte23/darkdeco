@@ -300,7 +300,7 @@ func _lore() -> void:
 	var ld: float = Plan.LECTERN.y
 	k.box(lx - 0.35, lx + 0.35, l4, l4 + 0.12, ld - 0.3, ld + 0.3, br, true, false)
 	k.box(lx - 0.08, lx + 0.08, l4 + 0.12, l4 + 1.05, ld - 0.08, ld + 0.08, br, false, false)
-	k.box(lx - 0.42, lx + 0.42, l4 + 1.05, l4 + 1.16, ld - 0.3, ld + 0.3, br, false, true)
+	k.box(lx - 0.42, lx + 0.42, l4 + 1.05, l4 + 1.16, ld - 0.3, ld + 0.3, br, true, true)
 	# the open book: a warm page on the top, a hint of light under it
 	b.quad(Vector3(lx - 0.32, l4 + 1.17, -(ld - 0.22)), Vector3(lx + 0.32, l4 + 1.17, -(ld - 0.22)),
 		Vector3(lx + 0.32, l4 + 1.17, -(ld + 0.22)), Vector3(lx - 0.32, l4 + 1.17, -(ld + 0.22)), Plan.LIT.lerp(Plan.LIT_HOT, 0.4), Kit.N_UP)
@@ -311,8 +311,8 @@ func _lore() -> void:
 	var dark := Callable(self, "rail_col")
 	for sx in [-1.1, 1.1]:
 		var xl: float = bx + sx
-		k.box(xl - 0.07, xl + 0.07, l4, l4 + 1.0, bd - 0.35, bd - 0.2, dark, false, false)
-		k.box(xl - 0.07, xl + 0.07, l4, l4 + 1.0, bd + 0.2, bd + 0.35, dark, false, false)
+		k.box(xl - 0.07, xl + 0.07, l4, l4 + 1.0, bd - 0.35, bd - 0.2, dark, true, false)
+		k.box(xl - 0.07, xl + 0.07, l4, l4 + 1.0, bd + 0.2, bd + 0.35, dark, true, false)
 	k.box(bx - 1.3, bx + 1.3, l4 + 0.7, l4 + 1.15, bd - 0.06, bd + 0.06, dark)
 	Letters.emit(b, "POLICE", Vector3(bx, l4 + 0.73, -(bd - 0.07)), Vector3(0, 0, 1), 0.4, Plan.LIT.lerp(Plan.DEEP, 0.35), {"depth": 0.02})
 
