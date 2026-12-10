@@ -257,6 +257,7 @@ static func _dress(b, specs: Array, base_top: Dictionary) -> void:
 		if String(hs["kind"]) == "clock":
 			clock_lots[String(hs["lot"])] = true
 	Signs.bands_of = {}
+	Signs.zones_of = {}
 	for i in specs.size():
 		var spec: Dictionary = specs[i]
 		var solids: Array = spec["solids"]
@@ -272,7 +273,7 @@ static func _dress(b, specs: Array, base_top: Dictionary) -> void:
 		var crng := _rng(c, r, 0x5EC0A7E1)
 		var motif := String(Tops.pick(crng, MOTIFS, []))
 		if clock_lots.has(String(spec["name"])):
-			motif = "order"   # the dial sits in the giant order's broad centre bay
+			motif = "order_wide"   # the dial sits in the giant order's centre bay, made broad enough for it
 		Signs.bands_of[String(spec["name"])] = obst
 		var fronts := _fronts(c, r)
 		# 1. plan every solid's faces: pieces [face, plane, t0, t1, o0, o1, y0, y1, kind],
@@ -303,6 +304,7 @@ static func _dress(b, specs: Array, base_top: Dictionary) -> void:
 					_ring_face(frng, face, f, ya, yb, obst, pieces, runs)
 				else:
 					_calm(frng, face, f, ya, yb, obst, runs, big, pieces)
+		Signs.zones_of[String(spec["name"])] = zones
 		# 2. the lit group (it lights the pieces round it)
 		var g := _lit_group(spec, zones, obst)
 		var srcs: Array = []
@@ -383,18 +385,24 @@ static func _compose(rng: RandomNumberGenerator, motif: String, face: int, f: Ar
 		_calm(rng, face, f, ya, yb, obst, runs, true, pieces)
 		return
 	match motif:
-		"order":
+		"order", "order_wide":
 			var m := rng.randf_range(2.0, 4.0)
 			var wp := clampf(L * rng.randf_range(0.065, 0.085), 4.5, 8.0)
 			var pr := rng.randf_range(1.8, 2.6)
-			var bw := (L - 2.0 * m - 4.0 * wp) / 3.8
+			var cwk := 1.8
+			var bw := (L - 2.0 * m - 4.0 * wp) / (2.0 + cwk)
+			if motif == "order_wide" and yp - ya > 80.0:
+				# a clock house: the order stops under a plain attic that carries the dial
+				# (gen/signs.gd looks for the "clock" zone first)
+				zones.append([face, plane, lo + m, hi - m, yp - 30.0, yb, si, "clock"])
+				yp -= 32.0
 			var t := lo + m
 			var bays: Array = []
 			for k in 4:
 				_piece(pieces, obst, face, plane, t, t + wp, pr, ya, yp)
 				t += wp
 				if k < 3:
-					var w := bw * (1.8 if k == 1 else 1.0)
+					var w := bw * (cwk if k == 1 else 1.0)
 					bays.append([t, t + w])
 					t += w
 			var pan := pr * 0.45
@@ -645,7 +653,7 @@ static func _place(rng: RandomNumberGenerator, sh: Dictionary, shi: int, face: i
 	var placed := false
 	if not corner:
 		for z in zones:
-			if int(z[0]) == face and int(z[6]) == shi and float(z[4]) <= y0 - Paint.SILL_H and float(z[5]) >= y1 + 1.2:
+			if int(z[0]) == face and int(z[6]) == shi and (z as Array).size() == 7 and float(z[4]) <= y0 - Paint.SILL_H and float(z[5]) >= y1 + 1.2:
 				var zw: float = float(z[3]) - float(z[2])
 				if zw < tot + 2.0 * fw:
 					n = maxi(2, n - 1)

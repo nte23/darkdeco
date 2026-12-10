@@ -99,6 +99,7 @@ static func _clear(_sp: Dictionary, face: int, plane: float, t0: float, t1: floa
 
 
 static var bands_of := {}   # lot name -> the bands on its faces (backdrop_depth.gd sets it)
+static var zones_of := {}   # lot name -> its composed faces' open bays [face, plane, t0, t1, y0, y1, solid] (backdrop_depth.gd)
 
 
 static func _blade(b, sp: Dictionary, name: String, lit_face: int) -> bool:
@@ -220,6 +221,7 @@ static func _clock(b, sp: Dictionary) -> bool:
 	# the highest solid face that holds the dial with room above and below
 	var best := {}
 	var by1 := -INF
+	var bsi := -1
 	var si := -1
 	for s in sp["solids"]:
 		si += 1
@@ -232,23 +234,39 @@ static func _clock(b, sp: Dictionary) -> bool:
 		if y1 > by1:
 			by1 = y1
 			best = s
+			bsi = si
 	if best.is_empty():
 		return false
 	var f := [float(best["x0"]), float(best["x1"]), float(best["d0"]), float(best["d1"])]
 	var fo := DK.face_of(f, face)
 	var plane: float = fo[0]
 	var tc := (float(fo[1]) + float(fo[2])) * 0.5
-	var yc := by1 - CLOCK_R - 9.0
-	if not _clear(sp, face, plane, tc - CLOCK_R - 2.0, tc + CLOCK_R + 2.0, yc - CLOCK_R - 2.0, yc + CLOCK_R + 2.0, bands):
+	var R := CLOCK_R
+	# the dial sits in the face composition's open bay (fix round 1: the giant order's piers cut it),
+	# sized to fit between the piers
+	var zs: Array = []
+	for z in zones_of.get(String(sp["name"]), []):
+		if int(z[0]) == face and int(z[6]) == bsi:
+			if (z as Array).size() > 7:
+				zs.push_front(z)
+			else:
+				zs.append(z)
+	if not zs.is_empty():
+		var z: Array = zs[0]
+		tc = (float(z[2]) + float(z[3])) * 0.5
+		R = minf(CLOCK_R, (float(z[3]) - float(z[2])) * 0.5 - 3.4 - 0.4)
+	if R < 4.0:
 		return false
-	_draw_clock(b, face, plane, tc, yc)
+	var yc := by1 - R - 9.0
+	if not _clear(sp, face, plane, tc - R - 2.0, tc + R + 2.0, yc - R - 2.0, yc + R + 2.0, bands):
+		return false
+	_draw_clock(b, face, plane, tc, yc, R)
 	return true
 
 
-static func _draw_clock(b, face: int, plane: float, tc: float, yc: float) -> void:
+static func _draw_clock(b, face: int, plane: float, tc: float, yc: float, R := CLOCK_R) -> void:
 	var os := 1.0 if (face == 0 or face == 2) else -1.0
 	var n := DK.face_normal(face)
-	var R := CLOCK_R
 	var segs := 28
 	var P := func(t: float, y: float, o: float) -> Vector3:
 		var pl := plane + os * o
