@@ -63,6 +63,8 @@ extends Node3D
 ##                          width (m, default 0.45); "col" (default EDGE_COL); "low" its brightness at the
 ##                          slot's foot (0..1, default 0.3) rising to full at "full" (a fraction of the
 ##                          slot's height, default 0.33), so the lines do not glare by the lowest door;
+##                          "door" their brightness beside every higher door (default 0.45, eased over
+##                          4 m), so they do not glare by the jambs there either;
 ##                          "fall" how far the fall reaches over the face (m, default 2.0), "fall_s" its
 ##                          strength (default 0.65); "fall_w" Vector2 (optional) the face's width left and
 ##                          right that may take the fall (clamp it where the face ends). The call lamps
@@ -142,6 +144,7 @@ const GUARD_OUT := 1.0        ## the drop guard's reach out of the face (m; the 
 const GUARD_SIDE := 0.6       ## ... and beside the slot's cheeks
 const EDGE_W := 0.45         ## the far mark's lines: default width (spec "edge")
 const EDGE_COL := Color("#e3a663")  ## ... and colour (between LIT and LIT_HOT)
+const DOOR_BAND := 3.5        ## ... dimmed from 1 m under each upper door's floor to this far over it
 
 var spec: Dictionary = {}
 var lift_id := ""
@@ -278,41 +281,65 @@ static func _draw_edges(b, p_spec: Dictionary, m: Vector3, n: Vector3, r: Vector
 	var fall_s := float(e.get("fall_s", 0.65))
 	var fw: Vector2 = e.get("fall_w", Vector2(fall, fall))
 	var y_full := lerpf(y0, y1, full)
+	# beside every door above the foot the line dims to "door" (the doorway's own light takes over,
+	# and close up a full-bright line by the jamb glares)
+	var door_k := clampf(float(e.get("door", 0.45)), 0.0, 1.0)
+	var doors: Array = []
+	for st in p_spec.get("stops", []):
+		var sy := float(st["y"])
+		if sy > y_full:
+			doors.append(sy)
+	var kf := func(y: float) -> float:
+		var k := lerpf(low, 1.0, smoothstep(y0, y_full, y))
+		for sy: float in doors:
+			var off := maxf(sy - 1.0 - y, y - (sy + DOOR_BAND))
+			k *= lerpf(door_k, 1.0, smoothstep(0.0, 4.0, off))
+		return k
 	var shade := func(p: Vector3, _n: Vector3) -> Color:
-		var k := lerpf(low, 1.0, smoothstep(y0, y_full, p.y))
-		return DEEP.lerp(col, k)
+		return DEEP.lerp(col, kf.call(p.y))
 	var fog0: float = b.fog
 	var light0: float = b.light
 	b.fog = LIGHT_FOG
 	b.light = 0.0
-	# the line: pieces through the ramp (so its gradient shows), one piece above
+	# the line: pieces through the ramp and round each door (so the gradients show)
 	var ys: Array = []
 	var pieces := 8
 	for i in pieces + 1:
 		ys.append(lerpf(y0, y_full, float(i) / pieces))
-	if y1 > y_full + 0.01:
-		ys.append(y1)
+	for sy: float in doors:
+		for dy in [-5.0, -3.0, -1.0, DOOR_BAND, DOOR_BAND + 2.0, DOOR_BAND + 4.0]:
+			if sy + dy > y_full + 0.01 and sy + dy < y1 - 0.01:
+				ys.append(sy + dy)
+	ys.append(y1)
+	ys.sort()
 	for s in [-1.0, 1.0]:
 		var ea: Vector3 = m + r * (s * hw) + n * 0.02
 		var eb: Vector3 = ea + r * (s * w)
 		for i in ys.size() - 1:
 			var ya: float = ys[i]
 			var yb: float = ys[i + 1]
+			if yb - ya < 0.01:
+				continue
 			var q := [Vector3(ea.x, ya, ea.z), Vector3(eb.x, ya, eb.z), Vector3(eb.x, yb, eb.z), Vector3(ea.x, yb, ea.z)]
 			b.quad(q[0], q[1], q[2], q[3], shade, n)
-		# its fall on the face beside it: a segment along the line's middle, weaker by the foot
+		# its fall on the face beside it: segments along the line's middle, as strong as the line
 		var wide: float = minf(fall, fw.x if s < 0.0 else fw.y)
 		if wide < 0.05 or fall_s <= 0.0:
 			continue
 		var c: Vector3 = m + r * (s * (hw + w * 0.5)) + n * 0.05
-		var lo_src = Paint.segment(Vector3(c.x, y0, c.z), Vector3(c.x, y_full, c.z), fall, fall_s * 2.0, Light.WARM, 1.0)
-		lo_src.sb = fall_s * 2.0
-		lo_src.s = fall_s * 2.0 * low
-		var hi_src = Paint.segment(Vector3(c.x, y_full, c.z), Vector3(c.x, y1, c.z), fall, fall_s * 2.0, Light.WARM, 1.0)
+		var srcs: Array = []
+		for i in ys.size() - 1:
+			var ya: float = ys[i]
+			var yb: float = ys[i + 1]
+			if yb - ya < 0.01:
+				continue
+			var src = Paint.segment(Vector3(c.x, ya, c.z), Vector3(c.x, yb, c.z), fall, fall_s * 2.0 * float(kf.call(ya)), Light.WARM, 1.0)
+			src.sb = fall_s * 2.0 * float(kf.call(yb))
+			srcs.append(src)
 		var o: Vector3 = m + r * (s * (hw + w))
 		o.y = y0
-		Paint.spill(b, o, r * (s * wide), Vector3(0, y1 - y0, 0), 4, maxi(2, int(ceil((y1 - y0) / 3.0))), n,
-			[lo_src, hi_src], 0.04, LIGHT_FOG)
+		Paint.spill(b, o, r * (s * wide), Vector3(0, y1 - y0, 0), 4, maxi(2, int(ceil((y1 - y0) / 2.0))), n,
+			srcs, 0.04, LIGHT_FOG)
 	b.fog = fog0
 	b.light = light0
 
