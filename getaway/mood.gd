@@ -12,19 +12,69 @@ extends RefCounted
 ##      a shot that ends leaves the filter neutral.
 ##   3. ONE title, THE GETAWAY (decision 5: no bars, no caption boxes): small deco capitals from
 ##      press/letters.gd shapes(), in the sky of the wide painting S18, faded by t.
+##   4. the dive S19..S25 (t 32.0-43.3, city set, scripted phase): the thinned fog of the shots
+##      that look down (S20, S22, S24; the city's own fog in every other frame, put back on
+##      leaving, at release and restart) and the near-black proscenium polygons of each shot
+##      (_dive_polys, a second Control on layer 90). The haze veils and lip lamps: getaway/ext/.
 ## Not in the director's module list yet: render with --gw-mods=...,res://getaway/mood.gd.
+
+## setup needs no city (stage.fx_hall, d.look and a canvas layer only): set up before the city is
+## built, so S01's surround is in the opening's painting (DESIGN.md section 5, EARLY)
+const EARLY := true
 
 const Rail = preload("res://casino/camera_rail.gd")
 const K = preload("res://casino/regions/kit.gd")
 const Cam = preload("res://getaway/cam.gd")
 const Letters = preload("res://press/letters.gd")
+const Haze = preload("res://openworld/gen/haze.gd")
 
 ## shot -> {post key: value}; "ease": seconds to ease in / out (0: hard, on the cut)
 const GRADE := {
 	"S16": {"gain": Vector3(0.9, 0.9, 0.9), "ease": 0.0},                    # the one hot frame: the impact
 	"S18": {"gain": Vector3(0.92, 0.92, 0.92), "vignette": 0.35, "ease": 0.25},   # the held painting, the title
+	"S16B": {"gain": Vector3(0.88, 0.88, 0.88), "vignette": 0.3, "ease": 0.0},  # the close in the shards: the lit window behind held down
+	"S13": {"gain": Vector3(0.9, 0.9, 0.9), "contrast": 1.08, "vignette": 0.3, "ease": 0.0},   # the far zone's grey haze pressed down
+	# the dive (the lab's final cut, LOOK): hard on the cut
+	"S19": {"contrast": 1.06, "vignette": 0.32, "gain": Vector3(1.0, 1.0, 1.0), "ease": 0.0},     # BRINK
+	"S20": {"contrast": 1.10, "vignette": 0.40, "gain": Vector3(0.96, 0.96, 0.96), "ease": 0.0},  # DROP
+	"S21": {"contrast": 1.12, "vignette": 0.42, "gain": Vector3(0.95, 0.95, 0.95), "ease": 0.0},  # NOSE1
+	"S22": {"contrast": 1.12, "vignette": 0.42, "gain": Vector3(0.84, 0.84, 0.84), "ease": 0.0},  # FALL1
+	"S23": {"contrast": 1.06, "vignette": 0.35, "gain": Vector3(1.0, 1.0, 1.0), "ease": 0.0},     # LEDGE
+	"S24": {"contrast": 1.12, "vignette": 0.42, "gain": Vector3(0.84, 0.84, 0.84), "ease": 0.0},  # FALL2
+	"S25": {"contrast": 1.12, "vignette": 0.42, "gain": Vector3(0.95, 0.95, 0.95), "ease": 0.0},  # NOSE2
 }
+
+## the dive's haze (t DIVE_T0..DIVE_T1 on the city set, scripted phase only): in the shots that
+## look down the fall the city's own fog is thinned (getaway/ext/ext.gd's flat veils step the depth
+## instead); in every other frame of the stretch, and the moment it ends, the city's own fog
+## (Haze._set_fog(Haze._out_t)) is put back
+const DIVE_T0 := 32.0
+const DIVE_T1 := 43.55   ## camout: S25 now runs 42.62-43.55
+const DOWN_SHOTS := ["S20", "S22", "S24"]
+const DOWN_FOG_DENSITY := 0.0010
+const DOWN_FOG_BELOW := Vector4(0.0020, 30.0, 260.0, 0.0)
+const DOWN_FOG_MAX := 0.55
+## the near-black proscenium of the dive's shots, frame px of 1672 x 941 (never in the prompt
+## band u 466-1206, v 740-800)
+const DIVE_INK := Color("#0d141a")
 const KEYS := ["gain", "vignette", "lift", "contrast", "saturation"]
+
+## camin: soft haze veils in screen space, per shot (a fixed camera only): [centre px, radius px,
+## colour, alpha at the centre]; S18: VALMONT's lit door (far behind the casino) sinks into the
+## haze so the casino's window stays the one warm point
+const VEILS := {
+	"S18": [Vector2(1018.0, 752.0), Vector2(105.0, 175.0), Color("#3c5764"), 0.62],
+}
+const SH_VEIL := """
+shader_type canvas_item;
+uniform vec2 center = vec2(0.5, 0.5);
+uniform vec2 radius = vec2(0.1, 0.1);
+uniform vec4 col = vec4(0.235, 0.341, 0.392, 0.6);
+void fragment() {
+	float d = length((UV - center) / radius);
+	COLOR = vec4(col.rgb, col.a * (1.0 - smoothstep(0.55, 1.0, d)));
+}
+"""
 
 const TITLE := "THE GETAWAY"
 const TITLE_SHOT := "S18"
@@ -40,10 +90,15 @@ var wash_mat: ShaderMaterial
 var layer: CanvasLayer
 var frame_rect: ColorRect
 var frame_mat: ShaderMaterial
+var veil_rect: ColorRect       ## camin: the per-shot haze veil (VEILS)
+var veil_mat: ShaderMaterial
 var title: Control
 var _title_polys: Array = []
 var _title_a := 0.0
 var _released := false
+var dive_frame: Control        ## the dive's proscenium (second Control on layer 90)
+var _dive_shot := ""           ## the shot whose polygons dive_frame draws (redraw on a change only)
+var _fog_touched := false      ## the dive's haze wrote the fog globals: put the city's back once
 
 
 func setup(p_d) -> void:
@@ -66,6 +121,17 @@ func setup(p_d) -> void:
 	frame_rect.material = frame_mat
 	frame_rect.visible = false
 	layer.add_child(frame_rect)
+	veil_rect = ColorRect.new()
+	veil_rect.name = "Veil"
+	veil_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	veil_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var shv := Shader.new()
+	shv.code = SH_VEIL
+	veil_mat = ShaderMaterial.new()
+	veil_mat.shader = shv
+	veil_rect.material = veil_mat
+	veil_rect.visible = false
+	layer.add_child(veil_rect)
 	title = Control.new()
 	title.name = "Title"
 	title.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -74,6 +140,13 @@ func setup(p_d) -> void:
 	title.draw.connect(_draw_title)
 	layer.add_child(title)
 	_title_polys = _make_title()
+	dive_frame = Control.new()
+	dive_frame.name = "DiveFrame"
+	dive_frame.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dive_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dive_frame.visible = false
+	dive_frame.draw.connect(_draw_dive_frame)
+	layer.add_child(dive_frame)
 
 
 ## the wash on the dais and the floor around it (camera_rail.gd _make_mood, part 1), hall-local
@@ -172,8 +245,21 @@ func update(c) -> void:
 	if m > 0.0:
 		frame_mat.set_shader_parameter("strength", m)
 		_frame_on_table(c)
+	# 1b. the per-shot haze veil (camin)
+	var vl: Array = VEILS.get(shot, [])
+	var von: bool = not vl.is_empty() and String(c.set_id) != "studio"
+	if veil_rect != null:
+		veil_rect.visible = von
+		if von:
+			var size := Vector2(Cam.W, Cam.H)
+			var vc: Color = vl[2]
+			veil_mat.set_shader_parameter("center", (vl[0] as Vector2) / size)
+			veil_mat.set_shader_parameter("radius", (vl[1] as Vector2) / size)
+			veil_mat.set_shader_parameter("col", Vector4(vc.r, vc.g, vc.b, float(vl[3])))
 	# 2. the grade
 	_grade(c)
+	# 4. the dive's haze and proscenium
+	_dive(c)
 	# 3. the title
 	var a := 0.0
 	if shot == TITLE_SHOT:
@@ -232,14 +318,77 @@ func _all_off() -> void:
 		wash.visible = false
 	if frame_rect != null:
 		frame_rect.visible = false
+	if veil_rect != null:
+		veil_rect.visible = false
 	if title != null and title.visible:
 		title.visible = false
 	_title_a = 0.0
+	if dive_frame != null:
+		dive_frame.visible = false
+	_dive_shot = ""
+	_dive_fog_back()
+
+
+## 4. the dive (S19..S25, t DIVE_T0..DIVE_T1 on the city set, scripted phase): the thinned fog of
+## the shots that look down and the proscenium polygons (the lab's _haze and _frame_polys)
+func _dive(c) -> void:
+	var shot := String(c.shot)
+	var on: bool = not c.free_flight and String(c.set_id) == "city" and c.t >= DIVE_T0 and c.t < DIVE_T1
+	if on:
+		if shot in DOWN_SHOTS:
+			RenderingServer.global_shader_parameter_set("fog_density", DOWN_FOG_DENSITY)
+			RenderingServer.global_shader_parameter_set("fog_below", DOWN_FOG_BELOW)
+			RenderingServer.global_shader_parameter_set("fog_max", DOWN_FOG_MAX)
+		else:
+			Haze._set_fog(Haze._out_t)
+		_fog_touched = true
+	else:
+		_dive_fog_back()
+	var polys: Array = _dive_polys(shot) if on else []
+	if dive_frame != null:
+		dive_frame.visible = not polys.is_empty()
+		var want: String = shot if not polys.is_empty() else ""
+		if want != _dive_shot:
+			_dive_shot = want
+			dive_frame.queue_redraw()
+
+
+## the city's own fog back, once, after the dive touched it
+func _dive_fog_back() -> void:
+	if _fog_touched:
+		_fog_touched = false
+		Haze._set_fog(Haze._out_t)
+
+
+## the near-black proscenium of each dive shot, frame px
+static func _dive_polys(shot: String) -> Array:
+	match shot:
+		"S20":   # DROP: a corner wedge bottom left
+			return [PackedVector2Array([Vector2(0, 941), Vector2(0, 640), Vector2(300, 941)])]
+		"S22", "S24":   # FALL1 / FALL2: the wall's edge left; a near canyon tower's corner right
+			return [PackedVector2Array([Vector2(0, 0), Vector2(150, 0), Vector2(90, 941), Vector2(0, 941)]),
+				PackedVector2Array([Vector2(1672, 0), Vector2(1530, 0), Vector2(1600, 941), Vector2(1672, 941)])]
+		"S23":   # LEDGE: a band down the left
+			return [PackedVector2Array([Vector2(0, 0), Vector2(140, 0), Vector2(70, 941), Vector2(0, 941)])]
+		"S21", "S25":   # NOSE1 / NOSE2: a band down the right
+			return [PackedVector2Array([Vector2(1672, 0), Vector2(1550, 0), Vector2(1600, 941), Vector2(1672, 941)])]
+	return []
+
+
+func _draw_dive_frame() -> void:
+	var sz := dive_frame.get_viewport_rect().size
+	var k := Vector2(sz.x / Cam.W, sz.y / Cam.H)
+	for poly: PackedVector2Array in _dive_polys(_dive_shot):
+		var q := PackedVector2Array()
+		for v in poly:
+			q.append(v * k)
+		dive_frame.draw_colored_polygon(q, DIVE_INK)
 
 
 func release(_d) -> void:
 	_released = true
 	_all_off()
+	_dive_fog_back()
 	if d.look != null and d.look.post_mat != null and d.look.get("post") != null:
 		for k in KEYS:
 			if d.look.post.has(k):
@@ -248,3 +397,7 @@ func release(_d) -> void:
 
 func restart(_d) -> void:
 	_released = false
+	_dive_fog_back()
+	if dive_frame != null:
+		dive_frame.visible = false
+	_dive_shot = ""

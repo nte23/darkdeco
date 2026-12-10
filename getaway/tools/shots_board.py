@@ -53,20 +53,22 @@ LINE = {
     "S16": "MATCH B: outside, the same window on the same pixels",
     "S17": "low beside the rail: it comes over the terrace",
     "S18": "the wide painting: the tower, a speck at the window; the title",
-    "S19": "over his shoulder: tipping over the edge",
-    "S20": "straight down, east up: the wall left, it falls away",
-    "S21": "the dive chase: wall left, canyon right; D · Ausweichen",
-    "S22": "the side painting: it drops past the pier head y 400",
-    "S23": "the dive chase, the second tooth; D · Ausweichen",
-    "S24": "from below: the lamps come down at us; E · Abfangen",
-    "S25": "the chase through the pull-up: the world swings round",
-    "S26": "SCENE 1: the car under the arcade below the train (a speck with a beam)",
-    "S27": "under the arches through opening 2, into the speeder's chase camera",
+    "S19": "BRINK: side-on from the west, over the rail, it tips",
+    "S20": "DROP: held over the terrace edge, it falls away down the face",
+    "S21": "NOSE1: from ahead of the nose back up at him, the red sky",
+    "S22": "FALL1: over his shoulder down the fall, tooth 1; D · Ausweichen",
+    "S23": "LEDGE: the stepped pier heads in profile, the clock tower",
+    "S24": "FALL2: down the fall again, tooth 2; D · Ausweichen",
+    "S25": "NOSE2: from the nose, dodge 2; E · Abfangen, the pull-out begins",
+    "S26": "the pull-up chase: the world swings round the car",
+    "S27": "SCENE 1: the car through opening 2 under the train",
+    "S28": "the hand-over: into the speeder's own chase camera",
 }
 ## --gw-city per city shot
 CITY = {
-    "S16": "tower", "S17": "tower", "S18": "full", "S19": "tower", "S20": "tower", "S21": "tower",
-    "S22": "full", "S23": "tower", "S24": "full", "S25": "full", "S26": "full", "S27": "full",
+    "S16": "tower", "S17": "tower", "S18": "full", "S19": "full", "S20": "tower", "S21": "full",
+    "S22": "tower", "S23": "full", "S24": "tower", "S25": "full", "S26": "full", "S27": "full",
+    "S28": "full",
 }
 LONG = 2.3
 MODS = "car,cast,fx,ext,ui,res://getaway/mood.gd"

@@ -35,27 +35,30 @@ const SHOTS := [
 	["S04", 6.2, "hall"],        # the high crane: he runs for the car
 	["S05", 8.6, "hall"],        # low behind the slots: he runs past, the gambler turns
 	["S06", 10.4, "hall"],       # low hero at the car: he vaults in
-	["S07", 12.2, "hall"],       # along the flank, close: G1 (F) waits here; turbines, lamps
-	["S08", 13.4, "hall"],       # @lamps: THE concept frame: beams up the hall; G2 (W) waits here
+	["S07", 11.9, "hall"],       # seated, close from the right rear, the house men behind: G1 (F) waits here
+	["S07B", 13.0, "hall"],      # @ignite: the answer to F, low ahead of the nose: lamps flare, it lifts at us
+	["S08", 14.5, "hall"],       # THE concept frame: the lift ends, beams up the hall; G2 (W) waits here
 	["S09", 17.0, "hall"],       # @launch: the charge from behind the plinth; T1 (E)
 	["S10", 18.613, "hall"],     # @takeoff: low by the slots, the car leaps into the picture
 	["S11", 19.7, "hall"],       # profile across the table, slow: the apex under the chandelier
 	["S12", 21.2, "hall"],       # high behind the chandelier: down and away through the arch
 	["S13", 22.7, "hall"],       # chase across the far zone (car heading only), the window ahead
-	["S14", 24.6, "hall"],       # the keyhole reverse: the lamps come at us
+	["S14", 24.5, "hall"],       # the keyhole reverse: the lamps come at us
 	["S15", 25.4, "hall"],       # MATCH A: behind the car, the window; cut on the glass
 	["S16", 26.5035, "city"],    # @glass (T_GLASS): MATCH B outside, the glass bursts at us
-	["S17", 28.4, "city"],       # low beside the rail: it comes over the terrace
+	["S16B", 27.75, "city"],     # inside the cloud: close beside the nose, the shards, the lamps, his hat
+	["S17", 28.85, "city"],      # low beside the rail: it comes over the terrace
 	["S18", 30.2, "city"],       # the wide painting: the tower, a speck in a cloud of glass; the title
-	["S19", 32.0, "city"],       # over his shoulder: tipping over the edge (rail 32.53, tip 33.24)
-	["S20", 33.9, "city"],       # straight down from above the terrace: it falls away
-	["S21", 35.2, "city"],       # the dive chase: the first tooth comes up; T2 (D)
-	["S22", 37.9, "city"],       # the side painting: wall left, it drops past the pier head y 400
-	["S23", 39.3, "city"],       # the dive chase again: the second tooth; T3 (D)
-	["S24", 40.95, "city"],      # from below: the lamps come down at us, he pulls out; T4 (E)
-	["S25", 43.3, "city"],       # the chase through the pull-up: the world swings round
-	["S26", 45.6, "city"],       # SCENE 1: under the arcade below the train; cut as it goes behind the near tower
-	["S27", 47.1, "city"],       # into the chase camera: from behind through opening 2 to the hand-over
+	["S19", 32.0, "city"],       # BRINK: side-on from the west, over the rail, it tips (rail 32.53, tip 33.24)
+	["S20", 33.3, "city"],       # DROP: held over the terrace edge, it falls away down the face
+	["S21", 34.25, "city"],      # NOSE1: from ahead of the nose back up at him: the lamps, the red sky
+	["S22", 35.2, "city"],       # FALL1: over his shoulder down the fall, tooth 1 under the nose; T2 (D)
+	["S23", 38.15, "city"],      # LEDGE: the stepped pier heads in profile, it slides past y 400 (38.66; a T2 miss scrapes there)
+	["S24", 39.3, "city"],       # FALL2: from the open side, tooth 2 beside the car; T3 (D), dodge 2 (40.902) jinks right past it, T4 (E)
+	["S25", 42.62, "city"],      # NOSE2: from the nose: the pull-out begins (42.656), the world turns
+	["S26", 43.55, "city"],      # the chase through the pull-up: the world swings round
+	["S27", 45.6, "city"],       # SCENE 1: under the arcade below the train; cut as it goes behind the near tower
+	["S28", 47.1, "city"],       # into the chase camera: from behind through opening 2 to the hand-over
 ]
 
 ## [t, rate]: the story clock's speed, piecewise linear (getaway/clock.gd). 1 = real time.
@@ -80,8 +83,8 @@ const QTES := [
 	["G1", "gate", "F", 12.9, 12.9, 0.0, "F · Motor starten"],    # S07: seated; ignite s 13.0 = t 13.0 follows the key
 	["G2", "gate", "W", 16.9, 16.9, 0.0, "W · Gas geben"],        # S08: idling; launch s 17.0 = t 17.0 follows the key
 	["T1", "tap", "E", 17.4, 18.55, 0.0, "E · Hochziehen"],       # S09: closes before takeoff t 18.613
-	["T2", "tap", "D", 35.6, 36.75, 0.0, "D · Ausweichen"],       # S21: closes before dodge1 t 36.770
-	["T3", "tap", "D", 39.7, 40.85, 0.0, "D · Ausweichen"],       # S23: closes before dodge2 t 40.902
+	["T2", "tap", "D", 35.6, 36.75, 0.0, "D · Ausweichen"],       # S22: closes before dodge1 t 36.770
+	["T3", "tap", "D", 39.7, 40.85, 0.0, "D · Ausweichen"],       # S24: closes before dodge2 t 40.902
 	["T4", "tap", "E", 41.4, 42.6, 0.0, "E · Abfangen"],          # S24: closes before pullout t 42.656
 ]
 

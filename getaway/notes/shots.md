@@ -852,3 +852,85 @@ What I saw on the sheets (my own review, before any judge):
 - S21 / S23 are rendered with a free camera aimed at the car and the sheet rotates them 180 deg;
   the real chase frame has its optical axis straight down the car's nose with the principal
   point at (836, 183): the same picture within a few pixels at the centre.
+
+---------------------------------------------------------------------------------------------
+
+# R3. Round 3, t 32.0 to the hand-over (owner: camout; the older text above stays)
+
+RATE, the tap windows T2..T4, T_GLASS, T_HANDOVER and SIM_T0 are UNCHANGED (shots_events.py: 0
+flags). Only cuts moved: S23 37.85 -> 38.15, S25 40.92 -> 42.62, S26 43.30 -> 43.55. mood.gd
+DIVE_T1 43.3 -> 43.55 (the dive's proscenium lasts to S25's end).
+
+| id | t | space / lens | what | changed this round |
+|---|---|---|---|---|
+| S19 BRINK | 32.00-33.30 | world look, f 1300 -> 1400 | side-on from the west: rail, tip | - |
+| S20 DROP | 33.30-34.25 | world look, f 950 | it falls away down the face | - |
+| S21 NOSE1 | 34.25-35.20 | world from car frame (_carlook), f 1250 | back up at him: lamps, red sky | - |
+| S22 FALL1 | 35.20-38.15 | world down (_fall), f 760, car pinned (560, 380) | T2; tooth 1's lip under the nose; dodge 1 jinks right past it (37.0-38.1) | pinned 50 px higher (band clear); 0.3 s longer so the jink plays out |
+| S23 LEDGE | 38.15-39.30 | world look, f 1500 | head 400 passes at 38.66; a T2 miss scrapes there: shake 0.35 deg, 0.22 story s | cut later; miss shake |
+| S24 FALL2 | 39.30-42.62 | world down (_fall_out), f 760, eye 3.2 m out on the open (south) side, follows 0.6 of the slide, car pinned (600, 330) | T3, dodge 2 jinking right past tooth 2 (the tooth beside the car, not under it), T4; a T3 miss scrapes at 42.44: shake 0.5 | new camera; now carries T3 + dodge 2 + T4 (no cut 40.92) |
+| S25 NOSE2 | 42.62-43.55 | _carlook f 1150, head at (880, 250) | the pull-out from the nose, the world turns | short (0.93 s); head moved right to match S24's last car position and push the slit panels off the right edge |
+| S26 | 43.55-45.60 | car, f 950 -> 1000 | the chase through the bottom of the pull-out | starts later |
+| S27 scene 1 | 45.60-47.10 | Cam.style(0, 249.2, 137) sliding 2 m, f 1000 -> 1700 (smoothstep) zoomed about frame (620, 440) | the car under the arcade below the train | the push-in (S27_F, S27_ZOOM) |
+| S28 | 47.10-51.997 | _climb: level (yaw only) camera 15 -> 12 m behind, 2.2 left, 3 up, on a bearing half way between the car's and a slow reference (108 -> 78 -> 88); trails the car's height by up to 5 m in the climb; the car held at (836, 560..600); smootherstep from 49.85 to 50.80 into Cam.chase(carh_xf(car)) (the speeder's chase of the LEVEL car) | opening 2 (47.70), the climb banked left, the roll right over N2, the run east; a T4 miss: the eye keeps the hit line's height (the car rises into the soffit in frame), shake 0.5 | new |
+
+Facts the cameras rest on:
+- Opening 2 (36.7, 251, d 2.1) is NOT visible from scene 1's pose: it projects at u ~794, behind
+  the near tower with the stairs. S27 therefore shows the car under the visible arcade below the
+  train and cuts at 47.10 as it reaches that tower; S28 carries the passage from behind. Moving the
+  painting's camera ~16 m west would reveal it; the brief forbids another place.
+- The director eases S28 into Cam.chase(c.car) from 50.80; S28 already IS the chase of the level
+  car there, so the ease only adds the car's own pitch and roll (roll +12 at 50.8, 0 at 52.0).
+- Misses (`_scrape`): a bump on c.s from Path.EVENTS scrape_T2 / scrape_T3 / scrape_T4, zero on a
+  hit: pure.
+- Prompt band (u 466..1206, v 740..800): probe and frames: the car is clear of it in S22 (pinned
+  380) and S24 (pinned 330). In S24 the tower's ring-2 lit slit runs under the band (asked the
+  outside owner on the board to dim it).
+
+---------------------------------------------------------------------------------------------
+
+## R3-IN. Round 3, the hall and the glass beat (owner camin, 2026-12-10)
+Story time is unchanged before t 32 (RATE untouched): every event keeps its t; `shots_events.py`
+ends with 0 flags. New shot ids: S07B and S16B. MATCH_PP is now (836, 556) (the window centred
+in S15 and S16; the match stays exact because both use it).
+
+| id | t | camera (shots.gd) | why |
+|---|---|---|---|
+| S07 | 11.90-13.00 (+G1 wait) | Cam.look from (8.0, 1.9, -21.5) -> (7.6, 1.85, -22.0) at the house men (-8.5, 1, -42), f 1500 -> 1560, men at u 1060 | seated close from the right rear, his hat mid-frame, the house men on the stair foot behind him; the car's dark tail fills the prompt band (calm). Starts 11.9: he is seated from s 11.6 |
+| S07B | 13.00-14.50 | Cam.look from (5.6, 0.95, -34) -> (5.45, 1.25, -34.3) at the lamps' middle (3.45, 1.22, -29.7) (+0.3 m as it lifts), f 1400 -> 1520 on the flare, lamps at (836, 450); shake 0.12 deg for 0.35 s at 13.42 | THE ANSWER TO F: cut on ignite (0.1 s after the key), low ahead of the nose; the lamps flare in the middle third (peak 13.82), the lift glows, it rises at us. Behind it the hall's black south end wall (south_wall.gd): a natural dark surround |
+| S08 | 14.50-17.00 (+G2 wait) | the concept frame, unchanged | the lift ends, beams up the hall; G2 |
+| S09 | 17.00-18.613 | unchanged | the launch; the house men dive at s 18.1 / 18.25 on the stair foot, left (small) |
+| S10 | 18.613-19.70 | Cam.look from (-1.4, 0.7, -36.0) at (0.6, 2.6, -47.0), f 1100, at (836, 430); shake as before | low left of the line looking north: it leaps in over our right shoulder and climbs INTO the picture toward the table and the chandelier; the slot machines are behind the camera (the warm 14 % is gone) |
+| S11 | 19.70-21.20 | hall (9.2, 2.7, z -47.6 -> -50.4), yaw -94.7, f 1850, pp v 596 | slides with the car so the cards' arc (from s 18.996) is in the right half |
+| S12 | 21.20-22.70 | hall (-3.2, 4.3, -40.5) -> (-2.8, 4.1, -43.0), yaw 6, f 1100, pp v 520 | lower: the space under and behind the chandelier (y 2..4) is in the frame |
+| S13 | 22.70-24.50 | carh (0.4, 1.0, 18) -> (0.3, 1.1, 15), f 1900, pp v 500; mood GRADE gain 0.9, contrast 1.08, vignette 0.3 | long lens: the window large behind the car; starts in the great arch's opening |
+| S14 | 24.50-25.40 | as before, pp v 620 | less floor; now 0.9 s (rule: no shot under 0.9) |
+| S15 | 25.40-26.5035 | as before with MATCH_PP (836, 556) | centred, ends on the match pose |
+| S16 | 26.5035-27.75 | win (0, 4.4, -14) -> (0, 4.8, -10.5), yaw 180, f 1000 -> 1150; shake as before | first frame = the match; then a push IN on the burst |
+| S16B | 27.75-28.85 | Cam.look in "win" from (3.3, 6.5, -6.6) -> (3.7, 6.7, -7.6) at (-0.1, 5.6, -2.0) -> (-0.1, 5.5, -3.2), f 1150, at (800, 470); GRADE gain 0.88, vignette 0.3 | the close panel inside the shard cloud: the nose, both lamps, the shards with their rims, his hat, the broken window lit behind |
+| S17 | 28.85-30.20 | unchanged | over the rail |
+| S18 | 30.20-32.00 | unchanged; mood VEILS: a soft haze ellipse (#3c5764, 0.62) over VALMONT's lit door at (1018, 752) r (105, 175) | the casino's window stays the warm point; the title as before |
+
+Checks: hole test (gap colour, backstop hidden) of S07, S07B, S08, S10, S11, S12, S13, S14, S15:
+0.00 % magenta (`screenshots/getaway_work/camin/hole_*.png`, `hole15_*.png`). Still against live
+at t 13.85: 0 px differ. Strips: `ign_strip.png`, `hophit_sheet.png`, `hopmiss2_sheet.png`,
+`glass2_sheet.png`, `board_final.png` (posted camin_01..06).
+Still weak: S16 / S16B are hot (the lit pane is a large warm area); S12's cards are specks; the
+house men's dive is small and far left in S09; the T1 miss's clipped tier shows only at the top
+edge of S11; S13's floor is still a grey band.
+
+Checked (frames in screenshots/getaway_work/camout/): probe_t008.00 (hall, shots_probe), hit1 / hit2
+(live, all hit, t 32-52.5, lite city), miss1 / miss2 (live, all miss), pure_t047.55 / pure_t051.90
+(stills = live: 0.000 % over 8). No SCRIPT ERROR from getaway files in any of them; selftest PASS
+(25/0); shots_events 0 flags. Posted: camout_01 (first S28 strip), camout_02 (all hit), camout_03
+(the hand-over strip), camout_04 (all missed).
+
+Still weak:
+- S27: the car under the arcade is a dark 50 px shape; its lamps do not carry at 150 m (car owner).
+- S24 / S25: the tower's ring-2 lit slit runs under the prompt band in S24 and fills about a quarter
+  of S25 (asked the outside owner to dim it, board). Tooth 2 reads as a small dark block with two
+  lamp dots near the vanishing point, not yet as a deco form.
+- S23 LEDGE: the car is still small at 50 m (f 1800 now), so a T2 miss is a small spark.
+- The ground never rushes up; no frame holds tower, car and street together (judges' (b)).
+- RATE untouched (no dip at the LEDGE, no earlier dodge 1): every cut that needed room was moved
+  instead, so nobody else's times changed.
