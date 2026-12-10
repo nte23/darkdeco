@@ -591,7 +591,7 @@ static func frame(_b, s: Dictionary, _with_spill := false) -> void:
 ## A lit group in its channel: strips [[t0, t1], ...] on the source's face over the source's
 ## height. col: the panes' colour (alpha = fog weight). with_frame false: the panes only, each
 ## column still in its own dark glass.
-static func group(b, s: Dictionary, strips: Array, col: Color, with_frame := true) -> void:
+static func group(b, s: Dictionary, strips: Array, col: Color, with_frame := true, with_wash := true) -> void:
 	var face := int(s["face"])
 	var plane: float = s["plane"]
 	var y0: float = s["y0"]
@@ -603,7 +603,8 @@ static func group(b, s: Dictionary, strips: Array, col: Color, with_frame := tru
 	var ta := float(s["t0"]) - CH_PAD
 	var tb := float(s["t1"]) + CH_PAD
 	# the warm wash on the wall round the channel (behind the jambs and the glass)
-	spill(b, wash_src(s), WASH_OFF, WASH_FOG)
+	if with_wash:
+		spill(b, wash_src(s), WASH_OFF, WASH_FOG)
 	# the glass under the sill and over the lit stretch, the full channel width
 	if y0 - SILL_H - cy0 > 1.0:
 		DK.dark_run(b, face, plane, ta, tb, cy0, y0 - SILL_H)
@@ -621,9 +622,16 @@ static func group(b, s: Dictionary, strips: Array, col: Color, with_frame := tru
 	# the lit stretch (fix round 2: the staggered stacked panes read as an 'H' or a 2 x 2 glyph):
 	# each strip ONE unbroken tall pane, one thin transom when it is tall, bright at the bottom and
 	# dim at the top (the window shader's bottom boost and top dim, as b.window)
-	var H := y1 - y0
+	# (pass 3, item 11) "short": [strip index, rise]: that strip's foot stands higher (dark glass under it)
+	var short: Array = s.get("short", [-1, 0.0])
+	var si := -1
 	for sp in strips:
-		DK.pane(b, face, plane, sp[0], sp[1], y0, y1, col, 2 if H >= 30.0 else 1, 1, 0.012, 1.0)
+		si += 1
+		var ya := y0
+		if si == int(short[0]) and float(short[1]) > 1.0:
+			ya = y0 + float(short[1])
+			DK.dark_run(b, face, plane, sp[0], sp[1], y0, ya)
+		DK.pane(b, face, plane, sp[0], sp[1], ya, y1, col, 2 if y1 - ya >= 30.0 else 1, 1, 0.012, 1.0)
 
 
 ## The wash of a group on its wall: the channel's width and the lit stretch (fix round 2).
