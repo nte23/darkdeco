@@ -6,7 +6,7 @@ extends RefCounted
 ## that extends Node is added as a child of the director (fx_<name>).
 ## Owners: "glass" is the glass owner's; the fx owner adds "cards", "sparks", "streaks", ...
 
-const EFFECTS := ["glass"]
+const EFFECTS := ["glass", "cards", "sparks", "streaks", "spill"]
 const DIR := "res://getaway/fx/"
 
 var fx: Array = []   ## [{"id", "inst"}]
