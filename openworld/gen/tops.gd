@@ -576,6 +576,11 @@ static func dk_top(b, form: String, p: Array, trng: RandomNumberGenerator, table
 	return func(f: Array, y0: float, y_roof: float, y_lim: float, tip: bool, steps := 0) -> bool:
 		var fm := fit(trng, form, table if not table.is_empty() else {"attic": 1.0, "sealed": 1.0}, avoid, f, steps, wide, true)
 		var pr := plan(fm, f, y0, y_roof, y_lim, trng, steps, wide)
+		if blunt and steps >= 1 and not pr.is_empty():
+			# BLUNT (pass 3, item 5): over the stack's setback the top is ONE more real step, a
+			# plain attic set in BLUNT_ATTIC of the width per side (its own generator; the planned
+			# form's draws are made as before and it stays the form noted for the neighbours)
+			pr = _blunt_attic(f, y0, top_of(pr), rng_of(int(f[0] * 131.0) ^ int(f[2] * 977.0) ^ 0x5B1D7A11))
 		got["form"] = fm
 		# the head of the top's base box when it carries on the shaft's footprint (pass 3: the outer
 		# city composes the shaft's faces on up to there), else the shaft top
@@ -590,6 +595,20 @@ static func dk_top(b, form: String, p: Array, trng: RandomNumberGenerator, table
 			return false
 		emit_dk(b, pr, p, tip)
 		return true
+
+
+## BLUNT tops (pass 3, item 5): set by the outer city and the far skyline around their DK.tower
+## calls (with o.blunt): a top over a setback is one plain attic step (_blunt_attic).
+static var blunt := false
+const BLUNT_ATTIC := Vector2(0.16, 0.22)
+
+
+static func _blunt_attic(f: Array, y0: float, y1: float, rng: RandomNumberGenerator) -> Array:
+	var w := minf(f[1] - f[0], f[3] - f[2])
+	var H := y1 - y0
+	var a := clampf(0.2 * w, 5.0, 0.4 * H)
+	var k := rng.randf_range(BLUNT_ATTIC.x, BLUNT_ATTIC.y)
+	return [_box(f, y0, y1 - a), _box(_inset(f, k, k * rng.randf_range(0.9, 1.1)), y1 - a, y1)]
 
 
 ## Top statistics of the build (forms and visible step counts), for the log.

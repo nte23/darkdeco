@@ -82,8 +82,12 @@ static func _tower(b, rng: RandomNumberGenerator, pos: Vector2, w: float, wd: fl
 	# never the same form as either of the last two along the ring (no row of like caps)
 	var form := Tops.pick(_trng, Tops.WEIGHTS["far"], [_last, _last2])
 	var got := {}
-	var parts := DK.tower(b, rng, f, gy, top, {"pal": p, "tip": tip, "spire_p": 0.7, "setback_p": 0.85, "tiers_min": 2,
-		"top": Tops.dk_top(b, form, p, _trng, Tops.WEIGHTS["far"], [_last, _last2], false, got)})
+	# (pass 3, item 5) blunt: one real setback at most, one attic step over it (DK.tower o.blunt, Tops.blunt)
+	Tops.blunt = true
+	var raw_top: Array = []
+	var parts := DK.tower(b, rng, f, gy, top, {"pal": p, "tip": tip, "spire_p": 0.7, "setback_p": 0.85, "tiers_min": 2, "blunt": true,
+		"raw_top": raw_top, "top": Tops.dk_top(b, form, p, _trng, Tops.WEIGHTS["far"], [_last, _last2], false, got)})
+	Tops.blunt = false
 	_last2 = _last
 	_last = String(got.get("form", form))
 	stats["towers"] += 1
@@ -92,4 +96,25 @@ static func _tower(b, rng: RandomNumberGenerator, pos: Vector2, w: float, wd: fl
 	if rng.randf() > (0.55 if top > H * 1.6 else 0.12):
 		return
 	# (no spill round them: the painting's far windows are clean slits with no glow; fix round 1)
+	# (pass 3, item 5) the ring's generator must run on as before the blunt stacks (it places the
+	# next towers): the strips' draws are first made on the top part as it would have been, into
+	# nothing, then the strips are drawn on the real top part, and the generator is set to where
+	# the first run left it
+	var st0 := rng.state
+	DK.flush(b)
+	var nlog := DK.strip_log.size()
+	DK.lit_strips(b, rng, [raw_top] if not raw_top.is_empty() else [], STRIP_FW, 60.0, 140.0, 1, true)
+	DK.strip_log.resize(nlog)
+	DK._v = PackedVector3Array()
+	DK._n = PackedVector3Array()
+	DK._c = PackedColorArray()
+	DK._wv = PackedVector3Array()
+	DK._wn = PackedVector3Array()
+	DK._wc = PackedColorArray()
+	DK._wu = PackedVector2Array()
+	DK._w0 = PackedFloat32Array()
+	DK._w1 = PackedFloat32Array()
+	var st1 := rng.state
+	rng.state = st0
 	stats["strips"] += DK.lit_strips(b, rng, parts, STRIP_FW, 60.0, 140.0, 1, true)
+	rng.state = st1

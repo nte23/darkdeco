@@ -762,13 +762,31 @@ static func tower(bld, rng: RandomNumberGenerator, f: Array, y0: float, top: flo
 	var cur: Array = f.duplicate()
 	var y := y0
 	# mid-shaft setbacks on tall shafts
+	# BLUNT (o.blunt, pass 3 item 5; the outer city and the far skyline): at most ONE setback, and a
+	# real one (BLUNT_IN of the width per side, from the same draws), never a ladder of 5-13 %
+	# nibbles that read as the rejected stepped pyramid. Every draw and every decision that feeds a
+	# later draw (the crown tiers' fit, the spire, the steps the top is told) follows the stack as it
+	# would have been (cur_raw, y_raw, raw_steps), so the caller's generator runs on unchanged.
+	var blunt: bool = o.get("blunt", false)
+	var cur_raw: Array = cur
+	var y_raw := y
+	var raw_steps := 0
 	if h > 3.0 * w and rng.randf() < float(o.get("setback_p", 0.55)):
 		var ns := 1 + int(rng.randf() < 0.4)
 		for i in ns:
-			var ys := lerpf(y, shaft_top, rng.randf_range(0.45, 0.8))
-			var nf := _inset(rng, cur, 0.05, 0.13)
-			if nf[1] - nf[0] < 6.0 or nf[3] - nf[2] < 6.0 or ys - y < 10.0:
+			var ys := lerpf(y_raw, shaft_top, rng.randf_range(0.45, 0.8))
+			var two := _inset_k(rng, cur_raw, 0.05, 0.13, BLUNT_IN.x, BLUNT_IN.y)
+			var nf: Array = two[1]
+			if nf[1] - nf[0] < 6.0 or nf[3] - nf[2] < 6.0 or ys - y_raw < 10.0:
 				break
+			raw_steps += 1
+			cur_raw = nf
+			y_raw = ys
+			if blunt:
+				var bf: Array = _inset_k_apply(cur, two[2])
+				if i > 0 or bf[1] - bf[0] < 6.0 or bf[3] - bf[2] < 6.0:
+					continue
+				nf = bf
 			box_f(bld, cur, y, ys, p)
 			parts.append([cur, y, ys])
 			cur = nf
@@ -778,6 +796,10 @@ static func tower(bld, rng: RandomNumberGenerator, f: Array, y0: float, top: flo
 	y = shaft_top
 	var top_cb = o.get("top", null)
 	var cur_shaft: Array = cur
+	cur = cur_raw
+	if o.has("raw_top"):
+		# the top part as the stack would have been (callers whose later draws depend on it)
+		(o["raw_top"] as Array).append_array([cur_raw, y_raw, shaft_top])
 	# TIP (o.tip): the maroon-violet tip (TIP, almost unfogged) on the top TIP_LEN of the highest
 	# piece only: the spire if there is one, else the last crown tier (split so the ramp covers
 	# only its top). The crown tiers are collected first and emitted once that is known.
@@ -804,7 +826,7 @@ static func tower(bld, rng: RandomNumberGenerator, f: Array, y0: float, top: flo
 			elif k2 < 0.8:
 				rng.randf_range(0.11, 0.17)
 			apex = y + sh2
-		if not bool((top_cb as Callable).call(cur_shaft, shaft_top, y, minf(maxf(apex, y), max_y), tip, parts.size() - 1)):
+		if not bool((top_cb as Callable).call(cur_shaft, shaft_top, y, minf(maxf(apex, y), max_y), tip, raw_steps)) and not blunt:
 			for tr in tiers:
 				box_f(bld, tr[0], tr[1], tr[2], p)
 		if log_on:
@@ -910,6 +932,29 @@ static func _crown_sum(n: int) -> float:
 	for i in n:
 		s += 0.45 * pow(0.8, i)
 	return s
+
+
+## A blunt tower's one setback steps in this share of the width per side (min, max).
+const BLUNT_IN := Vector2(0.15, 0.21)
+
+
+## _inset() with the same random draws: [the shares drawn, _inset()'s footprint, the shares mapped
+## from lo..hi onto k_lo..k_hi] (apply those with _inset_k_apply()).
+static func _inset_k(rng: RandomNumberGenerator, f: Array, lo: float, hi: float, k_lo: float, k_hi: float) -> Array:
+	var a := rng.randf_range(lo, hi)
+	var sym := rng.randf() < 0.55
+	var b := rng.randf_range(lo, hi)
+	var a2 := a if sym else rng.randf_range(lo, hi)
+	var b2 := b if sym else rng.randf_range(lo, hi)
+	var ks := [a, a2, b, b2]
+	var km: Array = ks.map(func(v): return k_lo + (float(v) - lo) / (hi - lo) * (k_hi - k_lo))
+	return [ks, _inset_k_apply(f, ks), km]
+
+
+static func _inset_k_apply(f: Array, k: Array) -> Array:
+	var w: float = f[1] - f[0]
+	var dd: float = f[3] - f[2]
+	return [f[0] + w * float(k[0]), f[1] - w * float(k[1]), f[2] + dd * float(k[2]), f[3] - dd * float(k[3])]
 
 
 static func _inset(rng: RandomNumberGenerator, f: Array, lo: float, hi: float) -> Array:

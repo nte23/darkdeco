@@ -153,9 +153,12 @@ static func _lot(b, rng: RandomNumberGenerator, rc: Rect2, ring: int, H: float, 
 		# (pass 3, item 7) no slot of the top's own (Tops.slot_pal stays empty): the faces' composition
 		# runs on up through the top's base box instead (base_top below)
 		got.erase("base_top")
-		var parts := DK.tower(b, rng, ft[0], y0, top, {"pal": gpal, "tip": giant,
+		# (pass 3, item 5) blunt: one real setback at most, one attic step over it
+		Tops.blunt = true
+		var parts := DK.tower(b, rng, ft[0], y0, top, {"pal": gpal, "tip": giant, "blunt": true,
 			"spire_p": 0.6 if giant else (0.45 if top > 0.0 else 0.6), "setback_p": 0.75 if giant else 0.55, "tiers_min": 2 if giant else 1,
 			"top": Tops.dk_top(b, form, gpal, trng if trng != null else Tops.rng_of(0), table, av, top < H, got)})
+		Tops.blunt = false
 		var base_top := float(got.get("base_top", -INF))
 		if got.has("all") and got.has("form"):
 			(got["all"] as Array).append(String(got["form"]))
