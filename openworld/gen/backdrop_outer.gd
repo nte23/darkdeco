@@ -143,9 +143,11 @@ static func _lot(b, rng: RandomNumberGenerator, rc: Rect2, ring: int, H: float, 
 		# with the maroon tip on their highest piece and sometimes tall lit strips
 		var giant := top > H * 1.1
 		var av: Array = avoid + (got.get("all", []) as Array)
+		Tops.slot_pal = _slot_pal()
 		var parts := DK.tower(b, rng, ft[0], y0, top, {"pal": gpal, "tip": giant,
 			"spire_p": 0.6 if giant else (0.45 if top > 0.0 else 0.6), "setback_p": 0.75 if giant else 0.55, "tiers_min": 2 if giant else 1,
 			"top": Tops.dk_top(b, form, gpal, trng if trng != null else Tops.rng_of(0), table, av, top < H, got)})
+		Tops.slot_pal = []
 		if got.has("all") and got.has("form"):
 			(got["all"] as Array).append(String(got["form"]))
 		stats["towers"] += 1
@@ -156,16 +158,26 @@ static func _lot(b, rng: RandomNumberGenerator, rc: Rect2, ring: int, H: float, 
 			if rng.randf() < 0.4:
 				# (no spill: far slits stay clean, fix round 1)
 				stats["strips"] += DK.lit_strips(b, rng, parts, 0.3, 40.0, 100.0, 1, true)
-		var cn := 0
+		# THE FACES (fix round 2): one plan per tower (own generator: the layout's draws stay as they
+		# were), its bays and channels at the same place on every stacked part, so the setbacks read
+		# as telescoping tiers of one composition
+		var crng := Tops.rng_of(Plan.lot_seed(int(rc.position.x), int(rc.position.y)) ^ 0x2C0B5E11 ^ stats["towers"])
+		var fplan := _face_plan(crng, parts, ring)
 		for pp in parts:
-			_dress(b, rng, pp[0], pp[1], pp[2], gst)
+			var composed := ring <= COMPOSE_RINGS and float(pp[2]) - maxf(float(pp[1]), DK._floor) >= COMPOSE_H
+			if composed:
+				# the rib field and slits of the old dressing give way to the composition; the
+				# dressing still makes its random draws (the layout generator), into nothing
+				_dress_discard(b, rng, pp[0], pp[1], pp[2], gst)
+			else:
+				_dress(b, rng, pp[0], pp[1], pp[2], gst)
 			if ring <= EDGE_RINGS:
 				Paint.edges_dk(pp[0], maxf(float(pp[1]), DK._floor), minf(float(pp[2]), H * 0.75))
-				# the near rings' faces get their composition (own generator: the layout's draws stay as they were)
-				_compose_part(b, Tops.rng_of(Plan.lot_seed(int(rc.position.x) + cn * 7, int(rc.position.y)) ^ 0x2C0B5E11 ^ stats["towers"]), pp[0], pp[1], pp[2], gst)
-			cn += 1
+			_compose_part(b, pp[0], pp[1], pp[2], fplan, composed)
+			if composed and ring <= RING_LIT_RINGS:
+				_ring_group(b, crng, pp, fplan)
 		if canyon != 0 and not parts.is_empty():
-			_canyon_group(b, Tops.rng_of(Plan.lot_seed(int(rc.position.x), int(rc.position.y)) ^ 0x3A7C11F5 ^ stats["towers"]), parts, canyon)
+			_canyon_group(b, Tops.rng_of(Plan.lot_seed(int(rc.position.x), int(rc.position.y)) ^ 0x3A7C11F5 ^ stats["towers"]), parts, canyon, fplan, ring)
 
 
 ## The outer canyon flank's lit group (canyon: +-1 east / west of the grid, x2 on the south row):
@@ -175,7 +187,7 @@ const CANYON_LIT_P := 0.7
 const LIT_COL := Color("#d08e4d")
 
 
-static func _canyon_group(b, rng: RandomNumberGenerator, parts: Array, canyon: int) -> void:
+static func _canyon_group(b, rng: RandomNumberGenerator, parts: Array, canyon: int, fplan := [], ring := 9) -> void:
 	if rng.randf() > CANYON_LIT_P:
 		return
 	var face := 3 if canyon > 0 else 2
@@ -195,6 +207,18 @@ static func _canyon_group(b, rng: RandomNumberGenerator, parts: Array, canyon: i
 			return
 		var inset := rng.randf_range(1.2, 2.0) + Paint.CH_PAD + Paint.FRAME_W + 0.3
 		var t0: float = float(fo[1]) + inset if north_row else float(fo[2]) - inset - tot
+		# (fix round 2) the face's composition may cover the corner with a pier or a mass: the group
+		# then stands on that stone's front, kept inside it
+		var cov := _corner_cover(fplan, face, f, north_row, ring <= COMPOSE_RINGS and float(pt[2]) - maxf(float(pt[1]), DK._floor) >= COMPOSE_H)
+		if not cov.is_empty():
+			var fw := Paint.CH_PAD + Paint.FRAME_W + 0.3
+			if float(cov[2]) - float(cov[1]) < tot + 2.0 * fw + 0.6:
+				n = 1
+				tot = sw
+			if float(cov[2]) - float(cov[1]) < tot + 2.0 * fw + 0.6:
+				return
+			t0 = clampf(t0, float(cov[1]) + fw + 0.3, float(cov[2]) - fw - 0.3 - tot)
+			fo[0] = float(fo[0]) + (1.0 if face == 2 else -1.0) * float(cov[0])
 		var strips: Array = []
 		for k in n:
 			var a := t0 + k * (sw + gap)
@@ -202,9 +226,83 @@ static func _canyon_group(b, rng: RandomNumberGenerator, parts: Array, canyon: i
 		var gs := Paint.group_src(face, float(fo[0]), t0, t0 + tot, yc - hh * 0.5, yc + hh * 0.5)
 		gs["cy0"] = maxf(yc - hh * 0.5 - Paint.CH_BELOW, float(pt[1]) + 2.0)
 		gs["cy1"] = minf(yc + hh * 0.5 + Paint.CH_ABOVE, float(pt[2]) - 2.0)
-		Paint.group(b, gs, strips, DK.c_fw(LIT_COL, 0.8))
+		Paint.group(b, gs, strips, DK.c_fw(LIT_COL, Paint.LIT_FW))
 		stats["canyon_groups"] = int(stats.get("canyon_groups", 0)) + 1
 		return
+
+
+## THE NEAR RINGS' FEW WARM MARKS (fix round 2: "the near ring towers have no warm light at all";
+## the painting keeps a few warm windows at every depth): a composed part of rings 1..RING_LIT_RINGS
+## takes, at RING_LIT_P, one group of one or two tall strips in the bay or channel of one of its
+## fronts, somewhere between layers 2 and 5, standing on the bay's DEEP panel (own generator).
+const RING_LIT_RINGS := 2
+const RING_LIT_P := 0.3
+
+
+static func _ring_group(b, rng: RandomNumberGenerator, pp: Array, fplan: Array) -> void:
+	if rng.randf() > RING_LIT_P:
+		return
+	var f: Array = pp[0]
+	var fronts: Array = []
+	for face in 4:
+		var m := String(fplan[face]["motif"])
+		if m == "order" or m == "channel":
+			fronts.append(face)
+	if fronts.is_empty():
+		return
+	var face: int = fronts[rng.randi_range(0, fronts.size() - 1)]
+	var fp: Dictionary = fplan[face]
+	var fo := DK.face_of(f, face)
+	var lo: float = fo[1]
+	var hi: float = fo[2]
+	var L := hi - lo
+	if L < 30.0:
+		return
+	var tc := clampf(float(fp["tc"]), lo + 4.0, hi - 4.0)
+	var n := rng.randi_range(1, 2)
+	var sw := rng.randf_range(1.2, 1.6)
+	var gap := sw * rng.randf_range(0.8, 1.1)
+	var tot := n * sw + (n - 1) * gap
+	var hh := rng.randf_range(20.0, 34.0)
+	var yc := rng.randf_range(Plan.layer_y(2), Plan.layer_y(5))
+	var ya := maxf(float(pp[1]), DK._floor) + 1.0
+	var yb := float(pp[2]) - 4.5
+	if yc - hh * 0.5 - Paint.CH_BELOW < ya or yc + hh * 0.5 + Paint.CH_ABOVE > yb:
+		return
+	var t0 := tc - tot * 0.5
+	var strips: Array = []
+	for k in n:
+		strips.append([t0 + k * (sw + gap), t0 + k * (sw + gap) + sw])
+	var plane: float = float(fo[0]) + (1.0 if (face == 0 or face == 2) else -1.0) * 0.3
+	var gs := Paint.group_src(face, plane, t0, t0 + tot, yc - hh * 0.5, yc + hh * 0.5)
+	Paint.group(b, gs, strips, DK.c_fw(LIT_COL, Paint.LIT_FW))
+	stats["ring_groups"] = int(stats.get("ring_groups", 0)) + 1
+
+
+## What stands on the corner of face `face` of footprint f (at its low end when at_lo): [proud, t0,
+## t1] of the pier or mass of the face plan there, or [] when the wall is bare at the corner.
+static func _corner_cover(fplan: Array, face: int, f: Array, at_lo: bool, composed: bool) -> Array:
+	if fplan.is_empty() or not composed:
+		return []
+	var fp: Dictionary = fplan[face]
+	var fo := DK.face_of(f, face)
+	var lo: float = fo[1]
+	var hi: float = fo[2]
+	var L := hi - lo
+	if L < 30.0:
+		return []
+	var tc := clampf(float(fp["tc"]), lo + 4.0, hi - 4.0)
+	var wp: float = minf(float(fp["wp"]), L * 0.14)
+	match String(fp["motif"]):
+		"order":
+			return [float(fp["pr"]), lo, lo + wp] if at_lo else [float(fp["pr"]), hi - wp, hi]
+		"channel":
+			var cw: float = minf(float(fp["cw"]), L * 0.3)
+			return [float(fp["pr"]), lo, tc - cw * 0.5] if at_lo else [float(fp["pr"]), tc + cw * 0.5, hi]
+		"fin":
+			return []
+	var wc := clampf(L * 0.08, 3.5, 5.5)
+	return [1.4, lo, lo + wc] if at_lo else [1.4, hi - wc, hi]
 
 
 ## SKY RAMP of the outer city: a flat palette p (walls, piers) as it is up to 0.75 of the top
@@ -221,10 +319,23 @@ const EDGE_RINGS := 2
 const SKY_TOP := Color("#1b2129")
 const SKY_TOP_X := Color("#1e242c")
 const SKY_FW := 0.15
+const SKY_DEEP := -0.45
+const SKY_PIER := 0.1
 
 
-static func sky_pal(p: Array, H: float) -> Array:
-	return [p[0], DK.c_fw(SKY_TOP, SKY_FW), p[2], DK.c_fw(SKY_TOP_X, SKY_FW), p[4], H * 0.75, H * 1.15, true]
+static func sky_pal(p: Array, H: float, step := 0.0) -> Array:
+	# step (fix round 2): the composition's slots and bays (< 0: darker) and piers (> 0: lighter)
+	# keep their value step against the sky, where every face ramps to SKY_TOP (else a slot up a
+	# giant's tiers vanished and the tiers read as bare boxes)
+	var top := SKY_TOP
+	var top_x := SKY_TOP_X
+	if step < 0.0:
+		top = top.darkened(-step)
+		top_x = top_x.darkened(-step)
+	elif step > 0.0:
+		top = top.lightened(step)
+		top_x = top_x.lightened(step)
+	return [p[0], DK.c_fw(top, SKY_FW), p[2], DK.c_fw(top_x, SKY_FW), p[4], H * 0.75, H * 1.15, true]
 
 
 static func _dress(b, rng: RandomNumberGenerator, f: Array, y0: float, y1: float, st: Dictionary) -> void:
@@ -238,55 +349,135 @@ static func _dress(b, rng: RandomNumberGenerator, f: Array, y0: float, y1: float
 ## hairline slits): light pier / dark bay / light pier, as the concept painting's background
 ## towers. On every face COMPOSE_MIN wide: three broad pier fronts (the light PIER stone, proud),
 ## a DEEP recess channel in one bay and a tall dark glass channel in the other.
-const COMPOSE_MIN := 36.0
-const COMPOSE_NARROW := 20.0   # 20..36 m: two corner piers and a DEEP recess between
+## (fix round 2: "fewer, bigger moves with a real value step in the paint": piers on PIER, the bay
+## on DEEP, three to four piers a face, the recessed bay at least a third of the face wide, one
+## face in four a blank wall with a single fin; the thin repeated rib field is gone from these
+## faces.) The two faces of one axis (north / south or east / west, by the tower's generator)
+## are the FRONTS and carry a motif; the other two are calm: two corner piers and one DEEP slot.
+## Every stacked part draws the same plan at the same place (the slot and the bay run up through
+## the setbacks): a stack of tiers reads as one telescoping tower, not as boxes set on boxes.
+## Rings beyond COMPOSE_RINGS (and parts lower than COMPOSE_H) keep their old dressing and get
+## only the plan's slot / bay, so the far towers stay quiet.
+const COMPOSE_RINGS := 3
+const COMPOSE_H := 40.0
+const FACE_MOTIFS := {"order": 0.45, "channel": 0.3, "fin": 0.25}
 
 
-static func _compose_part(b, rng: RandomNumberGenerator, f: Array, y0: float, y1: float, _st: Dictionary) -> void:
+static func _face_plan(rng: RandomNumberGenerator, parts: Array, ring: int) -> Array:
+	var out: Array = []
+	if parts.is_empty():
+		return out
+	var f0: Array = parts[0][0]
+	var ft: Array = parts[parts.size() - 1][0]
+	var front_ns := rng.randf() < 0.5
+	for face in 4:
+		var fo := DK.face_of(f0, face)
+		var lo: float = fo[1]
+		var hi: float = fo[2]
+		var L := hi - lo
+		var fot := DK.face_of(ft, face)
+		var front := (face < 2) == front_ns
+		var motif := String(Tops.pick(rng, FACE_MOTIFS, [])) if front else "calm"
+		var side := 1.0 if rng.randf() < 0.5 else -1.0
+		# the centre line of the top part's face: the slot a tiers top carries on (gen/tops.gd) runs on
+		var tc := (float(fot[1]) + float(fot[2])) * 0.5
+		if motif == "fin":
+			tc = lo + L * (0.5 + side * rng.randf_range(0.12, 0.2))
+		out.append({"motif": motif, "tc": tc, "L": L,
+			"cb": clampf(L * rng.randf_range(0.34, 0.4), 8.0, 40.0),
+			"cw": clampf(L * rng.randf_range(0.16, 0.22), 4.0, 14.0),
+			"slot": Tops.slot_width(float(fot[2]) - float(fot[1])),
+			"wp": clampf(L * rng.randf_range(0.08, 0.11), 4.0, 9.0),
+			"pr": rng.randf_range(1.8, 2.6), "fp": rng.randf_range(3.8, 5.2)})
+	return out
+
+
+static func _compose_part(b, f: Array, y0: float, y1: float, fplan: Array, composed: bool) -> void:
+	if fplan.is_empty():
+		return
 	var ya := maxf(y0, DK._floor) + 1.0
 	var yb := y1 - 1.5
-	if yb - ya < 50.0:
+	if yb - ya < 12.0:
 		return
-	var deep := sky_pal(Paint.dk_flat("deep", "deep", PAINT_Y, Paint.FW_DEEP), Plan.top_y())
-	var pn := sky_pal(Paint.dk_flat("pier", "flank", PAINT_Y, Paint.FW_PIER), Plan.top_y())
-	var pe := sky_pal(Paint.dk_flat("flank", "pier", PAINT_Y, Paint.FW_PIER), Plan.top_y())
+	var deep := _slot_pal()
+	var pn := sky_pal(Paint.dk_flat("pier", "flank", PAINT_Y, Paint.FW_PIER), Plan.top_y(), SKY_PIER)
+	var pe := sky_pal(Paint.dk_flat("flank", "pier", PAINT_Y, Paint.FW_PIER), Plan.top_y(), SKY_PIER)
 	for face in 4:
+		var fp: Dictionary = fplan[face]
+		if fp.get("skip", false):
+			continue
 		var fo := DK.face_of(f, face)
 		var plane: float = fo[0]
 		var lo: float = fo[1]
 		var hi: float = fo[2]
 		var L := hi - lo
-		if L < COMPOSE_NARROW:
+		if L < 12.0:
 			continue
-		if L < COMPOSE_MIN:
-			var wn := clampf(L * 0.17, 3.5, 5.5)
-			DK.pilaster(b, face, plane, lo, lo + wn, ya, yb, 1.6, pn, pe, true, true)
-			DK.pilaster(b, face, plane, hi - wn, hi, ya, yb, 1.6, pn, pe, true, true)
-			var dn := clampf(L * 0.14, 2.4, 4.0)
-			var mn := (lo + hi) * 0.5
-			DK.pilaster(b, face, plane, mn - dn * 0.5, mn + dn * 0.5, ya, yb - 3.0, 0.25, deep, deep, true, true)
-			stats["ribs"] += 2
+		var tc := clampf(float(fp["tc"]), lo + 4.0, hi - 4.0)
+		var motif := String(fp["motif"])
+		var wp: float = minf(float(fp["wp"]), L * 0.14)
+		var pr: float = fp["pr"]
+		if not composed or L < 30.0:
+			# quiet: the plan's slot (or bay) alone, running up through the tiers
+			var sw: float = minf(float(fp["slot"]) if motif == "calm" or motif == "fin" else float(fp["cw"]), L * 0.3)
+			DK.pilaster(b, face, plane, tc - sw * 0.5, tc + sw * 0.5, ya, yb - 2.0, 0.3, deep, deep, true, true)
 			continue
-		var wp := clampf(L * rng.randf_range(0.1, 0.13), 5.0, 9.0)
-		var pr := rng.randf_range(1.8, 2.6)
-		var cm := lo + L * rng.randf_range(0.44, 0.56)
-		for x0: float in [lo, cm - wp * 0.5, hi - wp]:
-			DK.pilaster(b, face, plane, x0, x0 + wp, ya, yb, pr, pn, pe, true, true)
-			stats["ribs"] += 1
-		var bays := [[lo + wp, cm - wp * 0.5], [cm + wp * 0.5, hi - wp]]
-		var dk := 0 if rng.randf() < 0.5 else 1
-		for k in 2:
-			var bb: Array = bays[k]
-			var bw: float = float(bb[1]) - float(bb[0])
-			if bw < 7.0:
-				continue
-			var mid := (float(bb[0]) + float(bb[1])) * 0.5
-			if k == dk:
-				var dw := clampf(bw * 0.3, 2.4, 5.0)
-				DK.pilaster(b, face, plane, mid - dw * 0.5, mid + dw * 0.5, ya, yb - 3.0, 0.25, deep, deep, true, true)
-			else:
-				var gw := clampf(bw * 0.18, 2.0, 3.2)
-				DK.dark_run(b, face, plane, mid - gw * 0.5, mid + gw * 0.5, ya + 2.0, yb - 4.0)
+		match motif:
+			"order":
+				var cb := minf(float(fp["cb"]), L - 4.0 * wp - 4.0)
+				if cb < 6.0:
+					cb = minf(float(fp["cw"]), L * 0.3)
+				var xs := [lo, tc - cb * 0.5 - wp, tc + cb * 0.5, hi - wp]
+				for x0: float in xs:
+					DK.pilaster(b, face, plane, x0, x0 + wp, ya, yb, pr, pn, pe, true, true)
+					stats["ribs"] += 1
+				DK.pilaster(b, face, plane, tc - cb * 0.5, tc + cb * 0.5, ya, yb - 3.0, 0.3, deep, deep, true, true)
+				for bb: Array in [[lo + wp, tc - cb * 0.5 - wp], [tc + cb * 0.5 + wp, hi - wp]]:
+					var bw: float = float(bb[1]) - float(bb[0])
+					if bw >= 6.0:
+						var mid := (float(bb[0]) + float(bb[1])) * 0.5
+						var gw := clampf(bw * 0.2, 1.6, 2.6)
+						DK.dark_run(b, face, plane, mid - gw * 0.5, mid + gw * 0.5, ya + 2.0, yb - 4.0)
+			"channel":
+				var cw: float = minf(float(fp["cw"]), L * 0.3)
+				DK.pilaster(b, face, plane, lo, tc - cw * 0.5, ya, yb, pr, pn, pe, true, true)
+				DK.pilaster(b, face, plane, tc + cw * 0.5, hi, ya, yb, pr, pn, pe, true, true)
+				DK.pilaster(b, face, plane, tc - cw * 0.5, tc + cw * 0.5, ya, yb - 3.0, 0.3, deep, deep, true, true)
+				stats["ribs"] += 2
+			"fin":
+				var fw := 3.0
+				DK.pilaster(b, face, plane, tc - fw * 0.5, tc + fw * 0.5, ya, yb, float(fp["fp"]), pn, pe, true, true)
+				stats["ribs"] += 1
+			_:
+				# calm: two corner piers and the slot
+				var wc := clampf(L * 0.08, 3.5, 5.5)
+				DK.pilaster(b, face, plane, lo, lo + wc, ya, yb, 1.4, pn, pe, true, true)
+				DK.pilaster(b, face, plane, hi - wc, hi, ya, yb, 1.4, pn, pe, true, true)
+				var sw: float = minf(float(fp["slot"]), L * 0.25)
+				DK.pilaster(b, face, plane, tc - sw * 0.5, tc + sw * 0.5, ya, yb - 2.0, 0.3, deep, deep, true, true)
+				stats["ribs"] += 2
+
+
+## The DEEP palette of the slots and bays (as the outer city's paint).
+static func _slot_pal() -> Array:
+	return sky_pal(Paint.dk_flat("deep", "deep", PAINT_Y, Paint.FW_DEEP), Plan.top_y(), SKY_DEEP)
+
+
+## _dress() into nothing: the same random draws from the layout generator, the geometry cut back
+## (deco_kit batches into its pending arrays until flush()).
+static func _dress_discard(b, rng: RandomNumberGenerator, f: Array, y0: float, y1: float, st: Dictionary) -> void:
+	# (flush first: the pending arrays then hold only this dressing, dropped whole, no copying)
+	DK.flush(b)
+	_dress(b, rng, f, y0, y1, st)
+	DK._v = PackedVector3Array()
+	DK._n = PackedVector3Array()
+	DK._c = PackedColorArray()
+	DK._wv = PackedVector3Array()
+	DK._wn = PackedVector3Array()
+	DK._wc = PackedColorArray()
+	DK._wu = PackedVector2Array()
+	DK._w0 = PackedFloat32Array()
+	DK._w1 = PackedFloat32Array()
 
 
 ## f shrunk about a random point so its width becomes k of the original (both axes).
@@ -323,9 +514,14 @@ static func _canyon_ends(b, H: float, dep: float, gy: float) -> void:
 			var top := H * rng.randf_range(0.2, 1.3)
 			var form := Tops.pick(trng, Tops.WEIGHTS["canyon"], [last])
 			var got := {}
+			Tops.slot_pal = _slot_pal()
 			var parts := DK.tower(b, rng, f, gy, top, {"pal": p, "spire_p": 0.6, "top": Tops.dk_top(b, form, p, trng, Tops.WEIGHTS["canyon"], [last], false, got)})
+			Tops.slot_pal = []
 			last = String(got.get("form", form))
 			var st := _style(rng, ring)
+			# (fix round 2) the plan's slot runs up through the tiers (own generator)
+			var fplan := _face_plan(Tops.rng_of(Plan.lot_seed(side * 100, ring) ^ 0x2C0B5E11), parts, ring)
 			for pp in parts:
 				_dress(b, rng, pp[0], pp[1], pp[2], st)
+				_compose_part(b, pp[0], pp[1], pp[2], fplan, false)
 			stats["towers"] += 1
