@@ -836,7 +836,9 @@ static func _viaducts(b, by: Dictionary) -> Array:
 		# one that would land on a hand-built lot (Plan.DEPTH_AS_GENERATED) is rolled, not built
 		var hb := Plan.is_handbuilt(c, Plan.MAIN_AFTER_ROW - 1) or Plan.is_handbuilt(c, Plan.MAIN_AFTER_ROW)
 		_viaduct(b, rng, xc - T * 0.5, xc + T * 0.5, ds, dn, yt, fh, yc, not hb)
-		out.append([xc - T * 0.5, xc + T * 0.5, yt])
+		# (a rolled-but-not-built one stays in the list, so the free towers and crossings keep clear of
+		# it as before, flagged for the layout dump)
+		out.append([xc - T * 0.5, xc + T * 0.5, yt, "rolled"] if hb else [xc - T * 0.5, xc + T * 0.5, yt])
 		stats["viaducts"] += 0 if hb else 1
 	return out
 
@@ -1017,7 +1019,7 @@ static func _free_towers(b, vias: Array, by := {}) -> Array:
 			DK._wu = DK._wu.slice(0, nw)
 			DK._w0 = DK._w0.slice(0, nw * 4)
 			DK._w1 = DK._w1.slice(0, nw * 4)
-			out.append([f[0], f[1], minf(top + wx * 1.3, cap), row])
+			out.append([f[0], f[1], minf(top + wx * 1.3, cap), row, "kept_clear"])   # (flag: the layout dump)
 			stats["kept_clear"] = int(stats.get("kept_clear", 0)) + 1
 			continue
 		var trng := Tops.rng_of(Plan.lot_seed(-91, out.size()) ^ 0x70B5EED1)
