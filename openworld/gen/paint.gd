@@ -48,6 +48,10 @@ const SKY_K := 0.06
 const EDGE_W := 1.0
 const EDGE_O := 0.05
 const EDGE_LIFT := 0.3
+## (fix round 2: the arris strips of edges_dk() read as neon tubes at grazing angles: a soft step
+## instead, EDGE_SOFT lighter on the outer half metre, half that on the inner half, faded out
+## toward the head of the face where the sky-lit haze is lightest anyway)
+const EDGE_SOFT := 0.12
 ## pier fronts stand a clear step lighter than the wall (light pier / dark bay / light pier, as the
 ## concept painting's background towers read at 300 m through the fog)
 const PIER_LIFT := 0.3
@@ -69,6 +73,9 @@ const DOWN := 0.55
 const UP := 1.35
 ## fog attenuation of the additive spill (as the lit panes: they fade into the haze together)
 const SPILL_FOG := 0.85
+## fog weight of the lit groups' panes (fix round 2: 0.8 -> 0.6; at 0.8 the deep canyon's few warm
+## marks drowned in the haze and the canyon went dead; the painting keeps warm windows at every depth)
+const LIT_FW := 0.6
 
 static var stats := {}
 
@@ -126,7 +133,9 @@ static func base_of(kind: String, n: Vector3) -> Color:
 ## The unlit stone at height y on a face with normal n (sRGB, alpha = fog weight).
 static func stone(kind: String, y: float, n: Vector3, lift := 0.0) -> Color:
 	var base := base_of(kind, n)
-	var m := amb(y) + lift + (EDGE_LIFT if kind == "edge" else 0.0) + (PIER_LIFT if kind == "pier" or kind == "edge" else 0.0)
+	# (fix round 2: the "edge" kind is a soft step over the pier, EDGE_SOFT, not EDGE_LIFT: at grazing
+	# angles the brighter strip read as a neon tube)
+	var m := amb(y) + lift + (EDGE_SOFT if kind == "edge" else 0.0) + (PIER_LIFT if kind == "pier" or kind == "edge" else 0.0)
 	if absf(n.y) <= 0.5:
 		m += SKY_K * maxf(0.0, n.dot(SKY))
 	var f := TONE * QUIET * m
@@ -174,11 +183,23 @@ static func src(face: int, plane: float, t0: float, t1: float, y0: float, y1: fl
 
 ## A lit group's source (fix round 1): the light falls down onto the sill and the reveals below,
 ## barely to the sides (under about 1 m) and not above: no feathered halo round the group.
-const GROUP_S := 0.5
-const GROUP_R := 1.3
-const GROUP_DN := 0.2
+## (fix round 2: at 150-300 m that light could not be seen; stronger and wider, so the reveals and
+## the sill carry a warm value and it falls a few metres down the jambs)
+const GROUP_S := 0.85
+const GROUP_R := 1.9
+const GROUP_DN := 0.32
 const GROUP_UP := 3.0
-const GROUP_SD := 1.6
+const GROUP_SD := 1.1
+## THE WASH on the wall round a group's channel (fix round 2): an additive grid laid on the wall
+## behind the jambs, reaching about 2-4 m to the sides and 10 m down, nothing much above; the stone
+## next to a group is visibly warmer than the stone 10 m away. Its own fog weight (WASH_FOG), as
+## the panes', so the warmth survives the canyon's haze as the painting's deep windows do.
+const WASH_S := 0.36
+const WASH_R := 2.3
+const WASH_DN := 0.42
+const WASH_UP := 2.6
+const WASH_OFF := 0.03
+const WASH_FOG := 0.62
 
 static func group_src(face: int, plane: float, t0: float, t1: float, y0: float, y1: float) -> Dictionary:
 	return src(face, plane, t0, t1, y0, y1, GROUP_S, GROUP_R, GROUP_DN, GROUP_UP, GROUP_SD)
@@ -308,29 +329,41 @@ static func box_b(b, x0: float, x1: float, y0: float, y1: float, d0: float, d1: 
 static func edges_dk(f: Array, y0: float, y1: float, kind := "wall", faces := 15) -> void:
 	if y1 - y0 < 2.0:
 		return
-	var w := minf(EDGE_W, 0.2 * minf(f[1] - f[0], f[3] - f[2]))
-	var ys := cuts(y0, y1)
+	var w := minf(EDGE_W, 0.2 * minf(f[1] - f[0], f[3] - f[2])) * 0.5
+	var ys := cuts(y0, y1, [y1 - 40.0])
 	var x0: float = f[0]
 	var x1: float = f[1]
 	var z0: float = -float(f[2])
 	var z1: float = -float(f[3])
 	var q := EDGE_O
-	var cf := func(p: Vector3, n: Vector3) -> Color: return stone(kind, p.y, n, EDGE_LIFT)
+	# a soft step (fix round 2): the outer half strip EDGE_SOFT lighter, the inner half strip half
+	# that, both fading out over the top 40 m of the face (no lit tube at grazing angles)
+	var fade := func(y: float) -> float: return clampf((y1 - y) / 40.0, 0.25, 1.0)
+	var cfo := func(p: Vector3, n: Vector3) -> Color: return stone(kind, p.y, n, EDGE_SOFT * fade.call(p.y))
+	var cfi := func(p: Vector3, n: Vector3) -> Color: return stone(kind, p.y, n, 0.5 * EDGE_SOFT * fade.call(p.y))
+	var xo := [[x0, x0 + w], [x1 - w, x1]]
+	var xi := [[x0 + w, x0 + 2.0 * w], [x1 - 2.0 * w, x1 - w]]
+	var zo := [[z0, z0 - w], [z1 + w, z1]]
+	var zi := [[z0 - w, z0 - 2.0 * w], [z1 + 2.0 * w, z1 + w]]
 	for i in ys.size() - 1:
 		var ya: float = ys[i]
 		var yb: float = ys[i + 1]
-		if faces & 1:
-			for xs in [[x0, x0 + w], [x1 - w, x1]]:
-				_q(Vector3(xs[0], ya, z1 - q), Vector3(xs[1], ya, z1 - q), Vector3(xs[1], yb, z1 - q), Vector3(xs[0], yb, z1 - q), DK.N_NORTH, cf)
-		if faces & 2:
-			for xs in [[x0, x0 + w], [x1 - w, x1]]:
-				_q(Vector3(xs[0], ya, z0 + q), Vector3(xs[1], ya, z0 + q), Vector3(xs[1], yb, z0 + q), Vector3(xs[0], yb, z0 + q), DK.N_SOUTH, cf)
-		if faces & 4:
-			for zs in [[z0, z0 - w], [z1 + w, z1]]:
-				_q(Vector3(x1 + q, ya, zs[0]), Vector3(x1 + q, ya, zs[1]), Vector3(x1 + q, yb, zs[1]), Vector3(x1 + q, yb, zs[0]), DK.N_EAST, cf)
-		if faces & 8:
-			for zs in [[z0, z0 - w], [z1 + w, z1]]:
-				_q(Vector3(x0 - q, ya, zs[0]), Vector3(x0 - q, ya, zs[1]), Vector3(x0 - q, yb, zs[1]), Vector3(x0 - q, yb, zs[0]), DK.N_WEST, cf)
+		for pass_i in 2:
+			var cf: Callable = cfo if pass_i == 0 else cfi
+			var xr: Array = xo if pass_i == 0 else xi
+			var zr: Array = zo if pass_i == 0 else zi
+			if faces & 1:
+				for xs in xr:
+					_q(Vector3(xs[0], ya, z1 - q), Vector3(xs[1], ya, z1 - q), Vector3(xs[1], yb, z1 - q), Vector3(xs[0], yb, z1 - q), DK.N_NORTH, cf)
+			if faces & 2:
+				for xs in xr:
+					_q(Vector3(xs[0], ya, z0 + q), Vector3(xs[1], ya, z0 + q), Vector3(xs[1], yb, z0 + q), Vector3(xs[0], yb, z0 + q), DK.N_SOUTH, cf)
+			if faces & 4:
+				for zs in zr:
+					_q(Vector3(x1 + q, ya, zs[0]), Vector3(x1 + q, ya, zs[1]), Vector3(x1 + q, yb, zs[1]), Vector3(x1 + q, yb, zs[0]), DK.N_EAST, cf)
+			if faces & 8:
+				for zs in zr:
+					_q(Vector3(x0 - q, ya, zs[0]), Vector3(x0 - q, ya, zs[1]), Vector3(x0 - q, yb, zs[1]), Vector3(x0 - q, yb, zs[0]), DK.N_WEST, cf)
 
 
 ## A 2-point palette for deco_kit's own boxes (DK.tower, DK.dress_face): the stone at y_lo and
@@ -350,7 +383,7 @@ static func dk_pal(kind_ns: String, kind_ew: String, y_lo: float, y_hi: float, f
 
 ## The additive spill on the face round source s, laid `off` m in front of its plane (behind the
 ## panes, which stand DK.PROUD off it). Into b.glowbuf.
-static func spill(b, s: Dictionary, off := 0.025) -> void:
+static func spill(b, s: Dictionary, off := 0.025, fog := SPILL_FOG) -> void:
 	var face := int(s["face"])
 	var r: float = s["r"]
 	var t0: float = s["t0"]
@@ -379,7 +412,7 @@ static func spill(b, s: Dictionary, off := 0.025) -> void:
 	if not any:
 		return
 	var hue := WARM
-	var cu0 := Color(1.0, 0.0, 1.0, SPILL_FOG)
+	var cu0 := Color(1.0, 0.0, 1.0, fog)
 	for j in ys.size() - 1:
 		for i in ts.size() - 1:
 			var q00: Array = grid[j][i]
@@ -468,6 +501,8 @@ static func group(b, s: Dictionary, strips: Array, col: Color, with_frame := tru
 		frame(b, s)
 	var ta := float(s["t0"]) - CH_PAD
 	var tb := float(s["t1"]) + CH_PAD
+	# the warm wash on the wall round the channel (behind the jambs and the glass)
+	spill(b, wash_src(s), WASH_OFF, WASH_FOG)
 	# the glass under the sill and over the lit stretch, the full channel width
 	if y0 - SILL_H - cy0 > 1.0:
 		DK.dark_run(b, face, plane, ta, tb, cy0, y0 - SILL_H)
@@ -482,26 +517,19 @@ static func group(b, s: Dictionary, strips: Array, col: Color, with_frame := tru
 	for i in range(0, edges.size(), 2):
 		if float(edges[i + 1]) - float(edges[i]) > 0.05:
 			DK.dark_run(b, face, plane, edges[i], edges[i + 1], y0, y1)
+	# the lit stretch (fix round 2: the staggered stacked panes read as an 'H' or a 2 x 2 glyph):
+	# each strip ONE unbroken tall pane, one thin transom when it is tall, bright at the bottom and
+	# dim at the top (the window shader's bottom boost and top dim, as b.window)
 	var H := y1 - y0
-	var ci := 0
 	for sp in strips:
-		var np := 3 if H >= 30.0 else 2
-		# a loose stack: pane heights uneven, the columns offset (no random draw: from the index)
-		var ws: Array = []
-		var tot := 0.0
-		for k in np:
-			var wv := 1.0 + 0.35 * sin(float(k * 2 + ci) * 2.1 + plane * 0.37)
-			ws.append(wv)
-			tot += wv
-		var avail := H - float(np - 1) * PANE_GAP
-		var y := y0
-		for k in np:
-			var ph: float = avail * float(ws[k]) / tot
-			DK.pane(b, face, plane, sp[0], sp[1], y, y + ph, col, 1, 1, 0.0, 1.0)
-			if k < np - 1:
-				DK.dark_run(b, face, plane, sp[0], sp[1], y + ph, y + ph + PANE_GAP)
-			y += ph + PANE_GAP
-		ci += 1
+		DK.pane(b, face, plane, sp[0], sp[1], y0, y1, col, 2 if H >= 30.0 else 1, 1, 0.012, 1.0)
+
+
+## The wash of a group on its wall: the channel's width and the lit stretch (fix round 2).
+static func wash_src(s: Dictionary) -> Dictionary:
+	var w := CH_PAD + FRAME_W
+	return src(int(s["face"]), float(s["plane"]), float(s["t0"]) - w, float(s["t1"]) + w, float(s["y0"]) - SILL_H, float(s["y1"]),
+		WASH_S, WASH_R, WASH_DN, WASH_UP, 1.0)
 
 ## A flat palette for deco_kit's own boxes: the stone at height y (no ramp).
 static func dk_flat(kind_ns: String, kind_ew: String, y: float, fw := FW) -> Array:
