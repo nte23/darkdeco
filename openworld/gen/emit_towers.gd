@@ -44,13 +44,17 @@ static func emit(ctx: Dictionary) -> void:
 			si += 1
 			if skip.has(si):
 				continue
+			# (pass 3, item 3) the near stone, with the head band under each face's head
+			Paint.near_on(Paint.face_heads(spec["solids"], si))
 			Paint.box_b(b, s["x0"], s["x1"], s["y0"], s["y1"], s["d0"], s["d1"])
 			# (fix round 2) a kept crown tier carries the slot up the middle of its faces, as the top
 			# over it (gen/tops.gd slot_b): the tiers read as one telescoping tower, not stacked boxes
 			if String(s.get("role", "")) == "crown":
 				Tops.slot_b(b, [float(s["x0"]), float(s["x1"]), float(s["d0"]), float(s["d1"])], float(s["y0"]), float(s["y1"]))
+		Paint.near_on([NAN, NAN, NAN, NAN])
 		for k in plans:
 			Tops.emit_kit(b, plans[k])
+		Paint.near_off()
 	b.fog = fw0
 
 

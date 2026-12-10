@@ -77,11 +77,108 @@ const SPILL_FOG := 0.85
 ## marks drowned in the haze and the canyon went dead; the painting keeps warm windows at every depth)
 const LIT_FW := 0.6
 
+## THE NEAR STONE (pass 3, item 3: "the faces a player stands or flies closest to are one flat
+## near-black value"). The lot towers' own faces (gen/emit_towers.gd) and their facade dressing
+## (gen/backdrop_depth.gd) are painted with a CONTEXT set by the caller (near_on() / near_off()):
+##  * NEAR_Q instead of QUIET: a step under the heroes' stone (the installer's TONE x 1 + lift),
+##    no longer two steps; far off the fog decides the value anyway;
+##  * THE HEAD: the sky catches the last HEAD_LEN m under the head of a face, HEAD_LIFT lighter at
+##    the cornice (tower/regions/shaft.gd: the lighter band under each pier head). The head of a
+##    face is where its plane ends: a solid's own roof or setback, never a joint where the solid
+##    above carries the same plane on (face_heads()); crown tiers and tops have none;
+##  * EDGE_NEAR: the arris strips of edges_dk() a clear step lighter.
+## Cool only (the stone's own hue x a factor): no warm tint on unlit stone. Faces looking up or
+## down stay DEEP. Outside the context (outer city, far skyline, bases) nothing changes.
+const NEAR_Q := 0.9
+const HEAD_LEN := 45.0
+const HEAD_LIFT := 0.7
+const EDGE_NEAR := 0.3
+static var _near := false
+## heads of the faces looking north, south, east, west (NAN: no head band)
+static var _heads: Array = [NAN, NAN, NAN, NAN]
+
+
+static func near_on(heads: Array) -> void:
+	_near = true
+	_heads = heads
+
+
+static func near_off() -> void:
+	_near = false
+	_heads = [NAN, NAN, NAN, NAN]
+
+
+## The heads of solid i's four faces (north, south, east, west): follow the solids standing on it
+## while they carry the face's plane on; NAN for a crown tier or a roof piece.
+static func face_heads(solids: Array, i: int) -> Array:
+	var out: Array = []
+	var s0: Dictionary = solids[i]
+	var role := String(s0.get("role", "shaft"))
+	for k in 4:
+		if role == "crown" or role == "roof":
+			out.append(NAN)
+			continue
+		var cur := i
+		var guard := 0
+		while guard < 16:
+			guard += 1
+			var nxt := -1
+			var s: Dictionary = solids[cur]
+			for j in solids.size():
+				var o: Dictionary = solids[j]
+				if j == cur or absf(float(o["y0"]) - float(s["y1"])) > 0.01:
+					continue
+				if String(o.get("role", "shaft")) in ["crown", "roof"]:
+					continue
+				var same := false
+				match k:
+					0: same = absf(float(o["d1"]) - float(s["d1"])) < 0.05 and float(o["x0"]) < float(s["x1"]) and float(o["x1"]) > float(s["x0"])
+					1: same = absf(float(o["d0"]) - float(s["d0"])) < 0.05 and float(o["x0"]) < float(s["x1"]) and float(o["x1"]) > float(s["x0"])
+					2: same = absf(float(o["x1"]) - float(s["x1"])) < 0.05 and float(o["d0"]) < float(s["d1"]) and float(o["d1"]) > float(s["d0"])
+					_: same = absf(float(o["x0"]) - float(s["x0"])) < 0.05 and float(o["d0"]) < float(s["d1"]) and float(o["d1"]) > float(s["d0"])
+				if same:
+					nxt = j
+					break
+			if nxt < 0:
+				break
+			cur = nxt
+		out.append(float(solids[cur]["y1"]))
+	return out
+
+
+static func _face_ix(n: Vector3) -> int:
+	if absf(n.z) >= absf(n.x):
+		return 0 if n.z < 0.0 else 1
+	return 2 if n.x > 0.0 else 3
+
+
+## The near context's extra lift at height y on a face with normal n (0 outside the context).
+static func near_lift(y: float, n: Vector3) -> float:
+	if not _near:
+		return 0.0
+	var h: float = _heads[_face_ix(n)]
+	if is_nan(h):
+		return 0.0
+	return HEAD_LIFT * clampf(1.0 - (h - y) / HEAD_LEN, 0.0, 1.0)
+
+
+## The heights where a near face must be cut so that near_lift() is exact in vertex colours.
+static func near_knots() -> Array:
+	var out: Array = []
+	if not _near:
+		return out
+	for h in _heads:
+		if not is_nan(float(h)):
+			out.append(float(h) - HEAD_LEN)
+	return out
+
+
 static var stats := {}
 
 
 static func begin() -> void:
 	stats = {"spill_quads": 0, "frames": 0}
+	near_off()
 
 
 # ---------------------------------------------------------------------------------------------
@@ -106,6 +203,7 @@ static func cuts(y0: float, y1: float, extra := []) -> Array:
 		ks.append(float(k[0]))
 	for e in extra:
 		ks.append(float(e))
+	ks.append_array(near_knots())
 	ks.sort()
 	for y in ks:
 		if y > out[out.size() - 1] + 0.5 and y < y1 - 0.5:
@@ -137,8 +235,8 @@ static func stone(kind: String, y: float, n: Vector3, lift := 0.0) -> Color:
 	# angles the brighter strip read as a neon tube)
 	var m := amb(y) + lift + (EDGE_SOFT if kind == "edge" else 0.0) + (PIER_LIFT if kind == "pier" or kind == "edge" else 0.0)
 	if absf(n.y) <= 0.5:
-		m += SKY_K * maxf(0.0, n.dot(SKY))
-	var f := TONE * QUIET * m
+		m += SKY_K * maxf(0.0, n.dot(SKY)) + near_lift(y, n)
+	var f := TONE * (NEAR_Q if _near else QUIET) * m
 	var l := base.srgb_to_linear()
 	var o := Color(l.r * f, l.g * f, l.b * f).linear_to_srgb()
 	match kind:
@@ -339,8 +437,11 @@ static func edges_dk(f: Array, y0: float, y1: float, kind := "wall", faces := 15
 	# a soft step (fix round 2): the outer half strip EDGE_SOFT lighter, the inner half strip half
 	# that, both fading out over the top 40 m of the face (no lit tube at grazing angles)
 	var fade := func(y: float) -> float: return clampf((y1 - y) / 40.0, 0.25, 1.0)
-	var cfo := func(p: Vector3, n: Vector3) -> Color: return stone(kind, p.y, n, EDGE_SOFT * fade.call(p.y))
-	var cfi := func(p: Vector3, n: Vector3) -> Color: return stone(kind, p.y, n, 0.5 * EDGE_SOFT * fade.call(p.y))
+	# (pass 3, item 3) on the near stone the edge is EDGE_NEAR lighter: the hand-built corners' light
+	# arris, seen at 50-250 m (it stays a soft two-step strip, fading toward the head)
+	var es := EDGE_NEAR if _near else EDGE_SOFT
+	var cfo := func(p: Vector3, n: Vector3) -> Color: return stone(kind, p.y, n, es * fade.call(p.y))
+	var cfi := func(p: Vector3, n: Vector3) -> Color: return stone(kind, p.y, n, 0.5 * es * fade.call(p.y))
 	var xo := [[x0, x0 + w], [x1 - w, x1]]
 	var xi := [[x0 + w, x0 + 2.0 * w], [x1 - 2.0 * w, x1 - w]]
 	var zo := [[z0, z0 - w], [z1 + w, z1]]

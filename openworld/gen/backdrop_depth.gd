@@ -283,10 +283,12 @@ static func _dress(b, specs: Array, base_top: Dictionary) -> void:
 		var pieces: Array = []
 		var runs: Array = []
 		var zones: Array = []
-		var walls: Array = []   # [f, ya, yb] for the edge strips
+		var walls: Array = []   # [f, ya, yb, head] for the edge strips
+		var heads: Array = []   # (pass 3, item 3) the near stone: the head of each piece's face
 		var si := -1
 		for s in solids:
 			si += 1
+			var hd := Paint.face_heads(solids, si)
 			var f := [float(s["x0"]), float(s["x1"]), float(s["d0"]), float(s["d1"])]
 			var ya := maxf(maxf(float(s["y0"]), bt), DK._floor)
 			var yb := float(s["y1"])
@@ -295,7 +297,7 @@ static func _dress(b, specs: Array, base_top: Dictionary) -> void:
 				yb = minf(yb, float(cut[si]))
 			if yb - ya < 10.0:
 				continue
-			walls.append([f, ya, yb])
+			walls.append([f, ya, yb, hd])
 			var role := String(s.get("role", "shaft"))
 			var big := not (role == "crown" or role == "roof") and yb - ya >= 30.0
 			for face in 4:
@@ -306,6 +308,9 @@ static func _dress(b, specs: Array, base_top: Dictionary) -> void:
 					_ring_face(frng, face, f, ya, yb, obst, pieces, runs)
 				else:
 					_calm(frng, face, f, ya, yb, obst, runs, big, pieces)
+			while heads.size() < pieces.size():
+				var hh: float = hd[int(pieces[heads.size()][0])]
+				heads.append([hh, hh, hh, hh])
 		Signs.zones_of[String(spec["name"])] = zones
 		# 2. the lit group (it lights the pieces round it)
 		var g := _lit_group(spec, zones, obst)
@@ -332,8 +337,11 @@ static func _dress(b, specs: Array, base_top: Dictionary) -> void:
 				used.append(g2["gap"])
 		# the signs (gen/signs.gd) keep off the groups' channels too
 		obst.append_array(_group_bands(groups))
-		# 3. draw
+		# 3. draw (the near stone of the lot tower: gen/paint.gd near_on)
+		var pi := -1
 		for pc in pieces:
+			pi += 1
+			Paint.near_on(heads[pi])
 			var ex: Array = []
 			var sl: Array = []
 			for s2 in srcs:
@@ -349,9 +357,13 @@ static func _dress(b, specs: Array, base_top: Dictionary) -> void:
 		for rn in runs:
 			DK.dark_run(b, int(rn[0]), float(rn[1]), float(rn[2]), float(rn[3]), float(rn[4]), float(rn[5]))
 		for w in walls:
+			Paint.near_on(w[3])
 			Paint.edges_dk(w[0], w[1], w[2])
 		for gg in groups:
+			var gh: float = gg.get("head", NAN)
+			Paint.near_on([gh, gh, gh, gh])
 			_draw_group(b, gg)
+		Paint.near_off()
 	Signs.emit(b, specs, lit_faces)
 	stats["signs"] = Signs.stats
 
@@ -694,6 +706,7 @@ static func _lit_group(spec: Dictionary, zones: Array, bands: Array, mode := "",
 		var g := _place(rng, sh, shi, face, y0, y1, n, corner, r == Plan.MAIN_AFTER_ROW - 1, zones, bands,
 			maxf(Plan.layer_y(k) + 19.0, float(sh["y0"]) + 2.0), minf(Plan.layer_y(k + 1) - 4.0, float(sh["y1"]) - 3.0), mode == "low" or (mode != "" and not canyon_row))
 		if not g.is_empty():
+			g["head"] = Paint.face_heads(spec["solids"], shi)[face]
 			stats["lit_groups"] += 1
 			stats["lit_strips"] += (g["strips"] as Array).size()
 			if not stats.has("lit_at"):
