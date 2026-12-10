@@ -128,6 +128,15 @@ The views are in `tools/views.py` (full views, mid_front, top, foot, down, up, a
   fascia, LIFT 0.9 m. Tallest letter: 10 m. Board dot lines 4 m (dots, not letters).
 - views.py: new views `door` (eye height on the dock) and `lift_door`; `landing` moved back to 110 m.
 - City door pose re-aimed (VIEWS_exchange.md): 381,245.7,-37,335,-22.
+- Checks: 16 design views (p3c), log errors/warnings 0; inside check 0 magenta on all 16 (p3i). Open-world
+  build 534-597 ms (7 renders; door.gd 240-285 ms of it). Lit share mid_front 2.02 %, front_full 0.79 %
+  (casino 2.71 / 1.27; pass 2 had 0.19 / 0.37). Tallest letter 10 m. City frames c_*/d_*.png; sheet
+  screenshots/citypass/street_exchange_03_door.png (main checkout).
+- Still weak (judge it): the door composition (x +-19, 70 m) is small in the 64 x 156 m recess, with plain
+  dark back wall either side; the door shows in the canyon and door views only (not far, sky, side); the
+  floor wash reads as a uniform brown; the board's static dots carry much of the lit share, so pass 5's
+  thinner board will lower it (more door light, the dock kiosk, may be needed then). The dock's kiosk,
+  call boxes and bench from the brief are not built.
 
 ## What pass 4 must know
 - The L2 door, the L1 service face and the lift are yours. The lift's L4 surround is door.gd
