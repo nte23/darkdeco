@@ -97,6 +97,10 @@ def views(gap, depth):
         ("cutters_n", pose_for((0, (l4 + 160) * 0.5 + 40, HALF_A), 180, 260), "the cutters' panel, local north (world east)"),
         ("vault_w", pose_for((-HALF_A, (l4 + 160) * 0.5 + 40, 0), 90, 260), "the vault face, local west (world north)"),
         ("crown", (60.0, l5 + 60.0, -150.0, 200, 14), "the lead roofs and the pavilion from above, as from a flying car"),
+        # pass 3: the rich door, the landing, the lift's L4 surround
+        ("door", pose_for((0, l4 + 14, BODY_D0), 0, 60), "THE RICH DOOR, ~60 m out over the canyon"),
+        ("landing_walk", (9.0, l4 + EYE, 56.5, -14, -8), "on the landing, eye height, toward the door"),
+        ("lift_l4", pose_for((HALF_A, l4 + 4, 0), -90, 45), "the lift's L4 surround on local east"),
     ]
 
 

@@ -50,6 +50,14 @@ extends RefCounted
 ##                              with bronze doors at the back of a FRAME_W x FRAME_H stepped frame
 ##                              (three 2 m reveals) that also holds the salon window; ESTREL & CIE small on it;
 ##                              a bronze canopy and two lamp standards (pass 3).
+##                            PASS 3 BUILT (regions/door.gd): the doorway DOOR_W x DOOR_H lit by
+##                              the lobby, two dark bronze leaves standing open (65 deg), a bronze
+##                              sill; over it the NAME PLATE (ESTREL NAME_H 2.2 m, "& CIE" NAME_H2
+##                              1.0 m: the building's only letters); the bronze CANOPY (CANOPY_*,
+##                              lit soffit, lit line under the fascia) carried by two tie rods to
+##                              anchor plates at L4 + ROD_TOP beside the salon; two bars in the
+##                              salon (SALON_BAR_*); two lamp standards (LAMP_*); figures (FIGURES,
+##                              actors/door_people.gd).
 ##                            * THE WEST TERRACE, L4: the box's top in front of the set-back face,
 ##                              d -HALF_BOX .. BODY_D0, x +-(HALF_BOX - CHAMF_BOX) plus the two
 ##                              chamfer bands; terrace_rect(). Two VITRINES (12 x 12 x 16 lit glass
@@ -106,8 +114,13 @@ extends RefCounted
 ##                                                               corner piers, barred glass), lid +
 ##                                                               a smaller flat step, halo
 ##                            front   add-ons                    parapets, vitrines (dark glass, low
-##                                                               glow), warm floor, shop ledge, dock
-##                                                               deck + hood
+##                                                               glow), shop ledge, dock deck + hood
+##                            door    L4 add-ons (pass 3)        leaves, name plate, canopy + rods,
+##                                                               salon bars, lamps, paving (lit),
+##                                                               newels, planters, lift L4 surround
+##                            nav     colliders (pass 3)         terrace + threshold floors; parapet,
+##                                                               body, jamb, leaf, pylon, vitrine,
+##                                                               planter, lamp blockers
 ##                            Seams: box_y0(), L4 (entry_y()), L5 (top_y()). Fields that cross L4
 ##                            (north, west) are cut there (kit.gd clip_hole: no floor / head at the
 ##                            seam). Each part closes its own top and bottom.
@@ -122,7 +135,9 @@ extends RefCounted
 ##                            local W (world N)         THE VAULT FACE: the same field blind, a
 ##                                                      deeper field (VAULT_IN_*) nested in it
 ##                            local E (world S)         the lift's lighter cheeks and the slot
-##   keep-outs .............. entry_clear() (door composition, pass 3); landing_rect(); the
+##   keep-outs .............. entry_clear() (door composition, built in pass 3); landing_rect()
+##                            (x +-8, d -58..-48: clear; the newels stand outside it, the
+##                            figures stand on it until a car is placed: pass 5 decides); the
 ##                            footbridge door the rail plan reserves (front face, local x -20..-24,
 ##                            L4 + 19.5..23, only if the high line goes north) stays plain stone;
 ##                            roof_walk_rect(); the slot; bridge_socket_rect().

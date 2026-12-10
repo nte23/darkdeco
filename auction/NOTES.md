@@ -130,5 +130,78 @@ faces, 3 entrance and signs, 4 lower levels, 5 light and figures, 6 polish.
   the low view is weak (mostly THE COURIER's lit flank). The east (world south) face is unchanged
   from the massing (cheeks + slot): pass 4 gives it the lit stop surrounds.
 
+## State after pass 3 (the rich door, the landing, the name) -- 2026-12-10
+- NEW PART `regions/door.gd` (extends kit.gd) and `regions/nav.gd`; actor `actors/door_people.gd`.
+  scene.gd: REGIONS + "door", "nav"; ACTORS = ["door_people"].
+- THE DOOR: the doorway is now DOOR_W 8 x DOOR_H 12 (was 18), lit by the lobby (body.gd pane,
+  brighter low, darker high); two dark bronze leaves stand open outward at 65 deg (rail at hand
+  height, bead on the free edge) and a bronze sill. Bronze shades with a light gain of 0.4
+  (kit._col "bronze"): a warm sheen, not a lit wall. First try at full gain washed the leaves orange.
+- THE NAME (letters rule): one bronze plate over the doorway, at the back of the frame, under the
+  canopy: ESTREL 2.2 m (the building's TALLEST LETTER, 2.2 m) over "& CIE" 1.0 m, LIT_HOT, a thin lit
+  line at the plate's foot. press/letters.gd has no "&": door.gd draws its own ampersand on the
+  same stroke grid (AMP). It reads weakly at 21 m; a better glyph is a polish item.
+- THE CANOPY: bronze slab 15.2 wide at L4 + 17.4, from the door plane 6 m out of the front face
+  (12 m deep), a fascia 1.8 m, a lit soffit (3 x 2 bays), a lit line under the fascia; CARRIED by two
+  bronze tie rods from the fascia's top corners to anchor plates at L4 + 31 beside the salon window.
+- THE SALON: two thin bronze bars (x +-2) over its whole height. Its light is unchanged (lowest 5 m
+  glow); seen from the canyon the lit low band reads a little like a lit box above the canopy.
+- LIGHT SOURCES ADDED in kit._lights(): door 0.6 / reach 5.5 (was 0.75 / 7), canopy soffit facing down
+  (0.35 / 6), three small faces per lamp (pylon side, floor/front, frame side), one per lift-cheek
+  lamp. The paving (door.gd _floor: inside the three reveals and x +-11 from the front face to the
+  canyon parapet) is a kit.rect() floor, so it takes the light (model A); plus one soft overlay pool
+  out of the doorway. The old pass-2 floor overlay in front.gd is removed.
+- THE LANDING: landing_rect() x +-8, d -58..-48 stays clear of solids (16 x 10 >= 12 x 8). The car's
+  opening in the canyon parapet (x +-8) now ends in two NEWELS (1.4 m square, 1.9 m, marker lamps
+  with small halos) that the parapet runs into: no floating ends. TWO PLANTERS (x +-11..23,
+  d -55..-47; stone kerb 1 m, a dark clipped mass to 2.1 m) fill the deck between the landing and
+  the vitrines; 3 m lanes stay beside them and a 2.4 m lane along the parapet.
+- RAILS / ROUTES: every open edge of the terrace keeps its parapet (front with the car opening, both
+  box chamfers, both short side edges; the east one across the bridge socket because no bridge is
+  built). The parapets are joined at every corner (they meet at the edges' vertices). The door is the
+  only walk route off the terrace; it has no rail across it.
+- NAV (`regions/nav.gd`, as plaza/station): floors = terrace (x +-58, d -58..-42 plus both chamfer
+  bands to d -24) and the threshold inside the three reveals; blockers = parapets (1.3 m, oriented
+  segments on the chamfers), newels, body front and chamfer faces, the frame's stepped jambs, the
+  door plane (no interior), both open leaves, pylons, vitrines, planters, lamp plinths. The floor
+  boxes reach into the air outside the box chamfers; the chamfer parapet blockers close that.
+  NOT WALK-TESTED: no walk_check run (the walker does not spawn here); `--nav-show` draws them.
+- FIGURES (Plan.FIGURES, the rig as press/actors/entry_people.gd): the doorman beside the doorway,
+  two clients talking on the landing, one walking in. The rim key is turned with the building
+  (global basis) so it comes from the door in the open world too. They stand on landing_rect():
+  if a parked car is placed there (pass 5), move the two clients to the threshold.
+- THE LIFT'S L4 STOP: on the two lighter cheeks beside the slot, a bronze head plate at L4 +
+  LIFT_DOOR_H (3.6) with a lit line under it, and a small lamp on each cheek's front at L4 + 1.85..2.95.
+  The slot stays clear for the module's cab (LIFT_CAB 3.2 x 3.2 x 3 noted in plan.gd).
+  FOR PASS 4: openworld/lift/lift.gd's cab is OPEN TO THE FACE'S NORMAL and the rider walks out onto an
+  authored floor IN FRONT of the slot ("stand"), but pass 1 made the L4 stop an interior stop. With the
+  module as it is, the L4 stop needs an outside floor on local east (world south) in front of the slot,
+  e.g. a gallery along the east face from the terrace's east short edge (x 58, d -24) to d +6. That
+  collides with two things: the bridge socket on the same short edge, and the street contract (the
+  cheeks stand to 59.5, a gallery in front of them goes past LIMIT 60). Decide in pass 4.
+- RAIL PLAN: the high line's deck (y 262.4, world x 147..152, 15 m out) passes level with the
+  canopy (y 261..263) but 25 m in front of it; nothing of pass 3 is in the footbridge patch (local
+  x -20..-24, L4 + 19.5..23; the nearest new thing, the west planter, is on the floor below it). The
+  car-opening move of way out 1 would put the newels on the south-west chamfer edge instead.
+
+## Pass 3 numbers
+- City views (VIEWS_auction.md poses, other five off): p3_far, p3_sky, p3_canyon, p3_door, p3_low,
+  p3_side, plus p3_door2 (146, 256, -255, yaw 90, pitch -10: hovering 40 m out on the axis, the best
+  frame of the door) and p3_landing in screenshots/auction_work/city/. 0 ERROR lines in each log.
+- Build time in the open world ("[buildings] auction built in"): 1794-1995 ms over 8 renders
+  (door part ~110 ms, nav ~1 ms; stem still the biggest at ~0.6 s).
+- Design views p3 (20 views incl. new door, landing_walk, lift_l4): 0 log errors/warnings; inside
+  check 0 magenta pixels in all 20.
+- Lit share: mid_front 3.04 % (7597 px), front_full 0.63 % (casino 2.70 / 1.26; pass 2: 2.93 / 0.60).
+- Tallest letter: 2.2 m (ESTREL on the door plate); "& CIE" 1.0 m.
+- Weak / for later passes: the door is hardly seen from the far and sky views (a small lit notch
+  beside the SW slit) and is hidden behind the south vitrine in the canyon view; the vitrines read
+  as big dark boxes (pass 5: give them a lit inner case or a lower lid); the stone round the door is
+  still warm at 21 m; the ampersand glyph; the lift surround is small and has no floor (pass 4); the
+  salon's low lit band reads a little as a lit box; lit share 0.3 points over the casino (dim the salon
+  glow if it must come down).
+
 ## REQUESTS (shared files)
 - None in pass 2.
+- None in pass 3 (press/letters.gd has no "&": drawn locally in door.gd rather than asking for it; an "&"
+  in letters.gd would be the cleaner fix if the owner of press/ wants it).
