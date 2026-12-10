@@ -16,7 +16,10 @@ extends "res://backdrop/base.gd"
 const S = preload("res://station/plan.gd")
 const Light = preload("res://tower/light.gd")
 
-const FILL := 0.008          ## warm fill everywhere inside the hall (tiny: slate stays slate, dark fittings do not turn brown)
+## the gate's sides (hall_k): [k at the inner edge, falloff scale outward (m), height over the
+## platform up to which it holds, falloff scale upward (m)]
+const GATE_FALL := [0.55, 1.3, 1.4, 2.6]
+const FILL := 0.008         ## warm fill everywhere inside the hall (tiny: slate stays slate, dark fittings do not turn brown)
 
 static var _srcs: Array = []
 static var _lsrcs: Array = []
@@ -137,6 +140,18 @@ static func hall_k(p: Vector3, n: Vector3) -> float:
 	var in_hall := absf(p.x) <= S.HALL_HX + 0.05 and d >= S.FRONT_IN - 0.05
 	if in_hall:
 		k += FILL if n.y <= 0.5 else FILL * 0.3   # floors take almost no fill: no lit decks
+	# THE GATE's two sides (the walk-in's way into the hall, seen close): the hall's light graded
+	# from the inner edge, half gone ~1 m out and ~2 m up, stone again at the outer edge (round 6:
+	# the even term below read as two flat warm slabs left and right of the gate)
+	if absf(n.x) > 0.5 and d <= S.FRONT_IN + 0.1 and d >= S.FRONT_OUT - 0.1 \
+			and p.y >= S.plat_y() - 0.05 and p.y <= S.head_y() + 0.1:
+		var g: Vector2 = S.openings()[S.GATE]
+		if (absf(p.x - g.x) < 0.1 and n.x > 0.0) or (absf(p.x - g.y) < 0.1 and n.x < 0.0):
+			var din := maxf(S.FRONT_IN - d, 0.0) / float(GATE_FALL[1])
+			var fa := 1.0 / (1.0 + din * din)
+			var hh := maxf(p.y - S.plat_y() - float(GATE_FALL[2]), 0.0) / float(GATE_FALL[3])
+			var fh := 1.0 / (1.0 + hh * hh)
+			return k + float(GATE_FALL[0]) * fa * fa * fh * fh
 	# the colonnade's reveals, sills and heads: warmer toward the inside
 	if absf(p.x) <= S.HALL_HX + 0.1 and d <= S.FRONT_IN + 0.1 and d >= S.FRONT_OUT - 0.1 \
 			and p.y >= S.sill_y() - 0.1 and p.y <= S.head_y() + 0.1:
