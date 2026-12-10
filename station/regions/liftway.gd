@@ -14,8 +14,11 @@ extends "res://station/kit.gd"
 ##   is seen sliding in it between the stops); above the upper portal the tower's slim slot does.
 ## LIGHT (painted): a tall narrow lit strip on the shaft line between the middle layer's jambs
 ##   (S.LIFT_STRIP) - the lift's mark from afar, a warm accent beside the store's arches - lights
-##   the middle layer's reveals and the inner lintel; a warm area source in the doorway lights the
-##   inner reveals and the floor's edge (brighter at L4, where the cab waits); a small dot-matrix
+##   the middle layer's reveals and the inner lintel; the doorway's light (S.LIFT_DOOR_LIGHT,
+##   S.LIFT_SPILL) lights the inner reveals and spills a little onto the inner layer's front,
+##   graded: strongest right beside the door, stone again ~4 m up and ~2-3 m to the side; the
+##   outer layers stay stone (brighter at L4, where the cab waits; round 6: no broad wash, the
+##   portal leads as a compact bright doorway); a small dot-matrix
 ##   plate on the inner lintel says where the lift goes (S.LIFT_PLATES), with a chevron. Both stay
 ##   lit when the cab is away, so the way back up is found from the terrace.
 ## Axes: x east, d north (world z = -d), o = -d out of the front, y up.
@@ -42,29 +45,28 @@ func build(p_b) -> void:
 	for st in spec["stops"]:
 		var y: float = st["y"]
 		var upper := y > S.deck_y() + 100.0
-		# the doorway (the cab's glow and the gates' slit behind it)
-		_dsrcs.append(Light.area(Vector3(S.LIFT_X, y + 1.8, face + 0.05), Vector3(0, 0, 1),
-			Vector3(1.3, 0, 0), Vector3(0, 1.7, 0), 0.95 if upper else 0.6, 5.5 if upper else 4.0, Vector2(0.5, 0.5), 0.5))
-		# the strip on the shaft line; at L4 (the forecourt: the brightest vertical there, LIFT_STRIP_L4)
-		# it is hotter and wider and throws its light out onto the reveals of the two outer layers
+		var si := 1 if upper else 0
+		# the doorway (the cab's glow and the gates' slit behind it): on the inner reveals right
+		# beside the door, falling off within ~2 m (S.LIFT_DOOR_LIGHT)
+		var dl: Array = S.LIFT_DOOR_LIGHT[si]
+		_dsrcs.append(Light.area(Vector3(S.LIFT_X, y + float(dl[2]), face + 0.05), Vector3(0, 0, 1),
+			Vector3(float(dl[4]), 0, 0), Vector3(0, float(dl[3]), 0), float(dl[0]), float(dl[1]), Vector2(0.9, 0.3), 0.5))
+		# the strip on the shaft line (at L4 a little wider and hotter, LIFT_STRIP_L4): its light
+		# stays on the reveals next to it
 		var ya: float = y + float(S.LIFT_STRIP[1])
 		var yb: float = y + float(S.LIFT_STRIP[2])
 		var sw: float = float(S.LIFT_STRIP_L4[0]) if upper else st_w
 		_dsrcs.append(Light.area(Vector3(S.LIFT_X, (ya + yb) * 0.5, face + 0.08), Vector3(0, 0, 1),
 			Vector3(sw * 0.5, 0, 0), Vector3(0, (yb - ya) * 0.5, 0), float(S.LIFT_STRIP_L4[1]) if upper else 0.85,
 			float(S.LIFT_STRIP_L4[2]) if upper else 4.5, Vector2(0.5, 0.85), 0.5))
-		if upper:
-			# L4: the door's glow washed out onto the fronts of the two outer layers, low and warm
-			# (strongest at the door's height, gone by ~10 m): from the forecourt the portal is the
-			# brightest vertical in the walking camera's frame, which shows ~7 m up at 30 m
-			# one source over each side's two outer layers (|dx| LIFT_FRAME[1][0]..[2][1]); the inner
-			# lintel and its plate stay as they were
-			var wl: Array = S.LIFT_WASH_L4
-			var wa: float = S.LIFT_FRAME[1][0]
-			var we: float = S.LIFT_FRAME[2][1]
-			for sx in [-1.0, 1.0]:
-				_dsrcs.append(Light.area(Vector3(S.LIFT_X + sx * (wa + we) * 0.5, y + float(wl[0]), face + float(wl[1])), Vector3(0, 0, -1),
-					Vector3((we - wa) * 0.5, 0, 0), Vector3(0, float(wl[2]), 0), float(wl[3]), float(wl[4]), Vector2(0.3, 0.4), 0.5))
+		# the door's light spilling out sideways onto the inner layer's front: one small source per
+		# side in front of the door's edge, facing the wall (S.LIFT_SPILL); the middle layer takes a
+		# little, the outer layer stays stone. The portal leads as a compact bright doorway whose
+		# light comes out of the door, not as lit area (round 6: the broad wash read as giant panels)
+		var sp: Array = S.LIFT_SPILL[si]
+		for sx in [-1.0, 1.0]:
+			_dsrcs.append(Light.area(Vector3(S.LIFT_X + sx * float(sp[0]), y + float(sp[1]), face + float(sp[2])), Vector3(0, 0, -1),
+				Vector3(float(sp[3]), 0, 0), Vector3(0, float(sp[4]), 0), float(sp[5]), float(sp[6]), Vector2(0.5, 0.5), 0.5))
 	_dlow = []
 	_dhigh = []
 	for src in _dsrcs:
@@ -167,7 +169,7 @@ func _portal(y: float, plate: String, up: bool) -> void:
 		var e: float = fr[1]
 		var proud: float = fr[2]
 		var top: float = y + float(fr[3])
-		var step := 1.0 if i == 0 else (1.6 if i == 1 else 2.5)
+		var step := 0.5 if i == 0 else (0.7 if i == 1 else 1.2)   # fine: the graded door light lives on the vertices
 		for sx in [-1.0, 1.0]:
 			var xa: float = x + sx * a
 			var xe: float = x + sx * e

@@ -320,14 +320,21 @@ const LIFT_FRAME := [[2.6, 3.4, 0.9, 7.6], [3.4, 4.4, 0.6, 22.0], [4.4, 5.6, 0.3
 const LIFT_HEADS := [[0.0, 7.6], [20.4, 22.0], [26.2, 28.0]]   ## per layer: [lintel foot (0: the slot head), top]
 const LIFT_CROWN := [3.0, 2.2, 0.25]   ## the crown block over the head band: |dx|, height, proud
 const LIFT_STRIP := [0.75, 8.6, 19.6]  ## the lit strip on the axis: width, foot, head above the stop
-## at L4 the strip is the forecourt's brightest vertical: width, its source's intensity and reach
-## (the light on the reveals of the two outer portal layers)
-const LIFT_STRIP_L4 := [1.05, 1.35, 7.5]
-## at L4 a warm wash on the portal's outer layers (painted, facing the portal from in front of it):
-## centre y over the floor, m out from the face, half height, intensity, reach. Low (0..6 m: what
-## the walking camera shows of the portal from 30 m out) and strong, so the portal outshines the
-## store's lit arcade piers from the forecourt
-const LIFT_WASH_L4 := [3.0, 2.0, 3.0, 1.6, 4.5]
+## at L4 the strip is a little wider and hotter: width, its source's intensity and reach (the
+## light on the middle layer's reveals round it; short, so it stays on the stone next to it)
+const LIFT_STRIP_L4 := [1.05, 1.1, 4.0]
+## THE DOOR's LIGHT (round 6, the portal leads as a compact bright doorway, not by lit area): per
+## stop [L2, L4] the doorway's source, the slot's full width, on the inner reveals [intensity,
+## reach, centre y over the floor, half height, half width]: strongest on the reveals right beside
+## the door, half gone ~1.5 m higher, plain stone again ~4 m up
+const LIFT_DOOR_LIGHT := [[1.8, 1.1, 1.3, 1.0, 1.7], [2.4, 1.1, 1.3, 1.0, 1.7]]
+## and the light spilling out of the door sideways onto the inner layer's front, one small source
+## per side in front of the door's edge, facing the wall: [|dx| centre, centre y, m out from the
+## face, half width, half height, intensity, reach] per stop [L2, L4]. Falls off within ~1.5 m:
+## the middle layer takes a trace, the outer layer is stone
+const LIFT_SPILL := [[2.4, 1.3, 1.4, 0.4, 0.9, 0.8, 0.9], [2.4, 1.3, 1.4, 0.4, 0.9, 1.1, 0.9]]
+## the terrace lantern is a shorter standard than the plaza's (its lit head inside the step-out view)
+const TERRACE_LANTERN_H := 4.0
 const LIFT_PLATE_PITCH := 0.062        ## the plate's dot pitch (7 dots: 0.43 m letters)
 const LIFT_PLATES := ["MERIDIAN", "STATION WEST"]   ## per stop: where the lift goes from here
 ## THE WAYMARK on the plaza (regions/liftway.gd, blocker nav_l2.gd): one broad stone pylon by
@@ -374,6 +381,9 @@ const TERRACE_LANTERN := [-49.0, 63.6]
 const TERRACE_BENCH := [-46.8, -43.2, 63.75]
 const TERRACE_BENCH_D := 0.7       ## the bench's depth (its back almost at the parapet's inner face)
 const TERRACE_COPING := [0.24, 0.12]   ## the parapet's coping band: height, proud of the outer face
+## the slab's canyon face: ONE recessed band (regions/terrace.gd _slab): [its top below the floor,
+## its foot below the floor, depth, length of the full-depth end blocks at the terrace's two ends]
+const TERRACE_RECESS := [0.75, 2.3, 0.45, 0.8]
 ## THE HALL's fittings on the south platform, ported from station_hall/ (plan.gd, regions/
 ## fittings.gd, signs.gd) at this hall's heights (theirs + plat_y()): (x, d).
 ## The lanterns: three along the track edge, one in front of the pier east of the gate (its light
