@@ -18,7 +18,10 @@ extends SceneTree
 ##    trains on one piece of track or one single-track block or one platform edge at once;
 ##    crossings of the high line only in its loops; the turnbacks as planned; no run late;
 ## e) a JSON dump (--dump=<path>): geometry, stations, zones, piers, the numbers of STEP1.md and
-##    one game hour (22:00 - 23:00) of train positions at 1 s.
+##    one game hour (22:00 - 23:00) of train positions at 1 s;
+## f) (build step 4) the world train's data agrees with the timetable: the sets' lengths and
+##    heights (H from its mesh), the built windows, and 200 samples across the night of
+##    openworld/rail/consist.gd place() (the actor's own placement) against Timetable.trains(t).
 
 const Plan = preload("res://openworld/rail/plan.gd")
 const Clock = preload("res://openworld/rail/clock.gd")
@@ -29,6 +32,9 @@ const Tubes = preload("res://mailyard/regions/tubes.gd")
 const MailPlan = preload("res://mailyard/plan.gd")
 const Station = preload("res://station/plan.gd")
 const Train = preload("res://scripts/actors/train.gd")
+const Consist = preload("res://openworld/rail/consist.gd")
+const Built = preload("res://openworld/rail/built.gd")
+const Sets = preload("res://openworld/rail/train_sets.gd")
 
 const ALL_PHASES := ["U_CORE", "H_CORE", "U_WEST", "H_NORTH", "PLATFORM_CHANGE", "GARDENS_SPUR"]
 
@@ -51,6 +57,7 @@ func _init() -> void:
 	_check_lots(pieces)
 	_check_zones(pieces)
 	_check_timetable()
+	_check_world_train()
 	if dump_path != "":
 		_write_dump(dump_path, pieces)
 	print("==== %s: %d FAIL, %d WARN (%.1f s) ====" % ["ALL PASS" if fails == 0 else "FAILED", fails, warns, (Time.get_ticks_msec() - t0) / 1000.0])
@@ -1076,3 +1083,183 @@ func _write_dump(path: String, pieces: Array) -> void:
 	f.store_string(JSON.stringify(dump))
 	f.close()
 	_info("dump written: %s (%d hour rows)" % [path, hour.size()])
+
+
+# =========================================================================== f) the world train (step 4)
+
+func _check_world_train() -> void:
+	print("\n---- f) the world train (build step 4): openworld/rail/consist.gd, built.gd, train_sets.gd against the timetable")
+	var g := Consist.geo()
+	_info("the streamliner's measures (scripts/actors/train.gd): power car %.3f m, its coach %.3f m, gangway %.3f m; window %.3f m every %.3f m" % [
+		g["loco"], g["orig_coach"], g["orig_gap"], g["win_w"], g["pitch"]])
+	for k in [["U", Plan.U_SET_LEN], ["MAIL", Plan.MAIL_LEN], ["H", Plan.H_SET_LEN]]:
+		var kd := Consist.kind(k[0])
+		var parts: Array = []
+		for c in kd["cars"]:
+			parts.append("%s %.2f" % [c["type"], c["len"]])
+		_res(absf(float(kd["len"]) - float(k[1])) < 1e-6 and float(kd["mid_len"]) > 8.0,
+			"set %s is %.3f m (plan %.1f): %s, gangways %.2f" % [k[0], kd["len"], k[1], ", ".join(PackedStringArray(parts)), Consist.GAP])
+	# the built windows: derived from the lot and station/plan.gd STUB_X, the store in that lot
+	var ws := Built.windows()
+	var hb = load("res://openworld/lots/handbuilt.gd")
+	var store_lot := ""
+	for b in hb.BUILDINGS:
+		if String(b.get("name", "")) == "store":
+			store_lot = String(b.get("lot", ""))
+	var xc := Built.lot_centre_x("F4")
+	var ok_w := ws.size() == 2 and store_lot == "F4" and absf(xc - float(Plan.station("WEST")["at"].x)) < 1e-6
+	for w in ws:
+		var a := Consist.p3(String(w["track"]), float(w["c0"]))
+		var b := Consist.p3(String(w["track"]), float(w["c1"]))
+		ok_w = ok_w and absf(a.x - (xc - Station.STUB_X)) < 1e-6 and absf(b.x - (xc + Station.STUB_X)) < 1e-6
+		_info("built window %s %s: c %.3f .. %.3f = world x %.2f .. %.2f, d %.1f (lot F4 centre %.1f +- station STUB_X %.1f)" % [w["id"], w["track"],
+			w["c0"], w["c1"], a.x, b.x, -a.z, xc, Station.STUB_X])
+	_res(ok_w, "the built windows: STATION WEST on U_N and U_S, from lot %s (handbuilt.gd's store) and STUB_X, = Plan.station(WEST) x %.1f" % [store_lot, xc])
+	# the H set's height and the U set's length, from the meshes
+	var sets = Sets.new({})
+	var h_top := -INF
+	var h_glow := -INF
+	var hk := Consist.kind("H")
+	for i in (hk["cars"] as Array).size():
+		var c: Dictionary = hk["cars"][i]
+		var car: Node3D = sets.build_car(String(c["type"]), float(c["len"]), "H", i == 0, i == hk["cars"].size() - 1, i == 0)
+		var bb := _mesh_top(car, Transform3D.IDENTITY)
+		h_top = maxf(h_top, bb[0])
+		h_glow = maxf(h_glow, bb[1])
+		car.free()
+	_res(h_top <= Plan.H_TRAIN_H_MAX + 1e-6, "the H set's mesh is %.3f m above the rail top (limit %.2f; today's loco %.2f); its painted halos reach %.3f (transparent quads, no solid)" % [h_top, Plan.H_TRAIN_H_MAX, Plan.TRAIN_H_TODAY, h_glow])
+	var uk := Consist.kind("U")
+	var x_hi := -INF
+	var x_lo := INF
+	for i in (uk["cars"] as Array).size():
+		var c: Dictionary = uk["cars"][i]
+		var car: Node3D = sets.build_car(String(c["type"]), float(c["len"]), "U", i == 0, i == uk["cars"].size() - 1, i == 0)
+		var xf := Transform3D(Basis.IDENTITY, Vector3(-float(c["off"]), 0, 0))
+		var ext := _mesh_x(car, xf, i == 0)
+		x_hi = maxf(x_hi, ext[1])
+		x_lo = minf(x_lo, ext[0])
+		car.free()
+	sets.free()
+	_res(absf((x_hi - x_lo) - Plan.U_SET_LEN) < 0.15, "the U set's mesh is %.3f m long nose to tail (x %.3f .. %.3f; plan %.1f, the lamps not counted)" % [x_hi - x_lo, x_lo, x_hi, Plan.U_SET_LEN])
+	# 200 samples across the night: the actor's placement (Consist.place) against trains(t)
+	var n_samp := 200
+	var night := Clock.night_len()
+	var slots: Array = []
+	var max_nose := 0.0
+	var max_on := 0.0
+	var max_gap := 0.0
+	var n_trains := 0
+	var n_cars := 0
+	var bad_vis := 0
+	var bad_body := 0
+	var stands: Array = []
+	for i in n_samp:
+		var t := (float(i) + 0.37) * night / float(n_samp)
+		for tr in TT.trains(t):
+			if not Consist.is_set(String(tr["id"]), String(tr["line"])):
+				continue
+			Consist.place(tr, slots)
+			var kd := Consist.kind(Consist.kind_of(tr))
+			var on_built := false
+			var prev_r := Vector3.INF
+			for ci in (kd["cars"] as Array).size():
+				var o: Dictionary = slots[ci]
+				# independent visibility: both points (from the body, by world x) inside a window
+				var car: Dictionary = kd["cars"][ci]
+				var pa := TT.route_point(tr["route"], float(tr["d"]) - float(car["off"]))
+				var pb := TT.route_point(tr["route"], float(tr["d"]) - float(car["off"]) - float(car["len"]))
+				var fa := Plan.pos3(String(pa[0]), float(pa[1]))
+				var ra := Plan.pos3(String(pb[0]), float(pb[1]))
+				var want := _in_window_x(String(pa[0]), fa, ws) and _in_window_x(String(pb[0]), ra, ws) and String(pa[0]) == String(pb[0])
+				if want != bool(o["vis"]):
+					bad_vis += 1
+				if not o["vis"]:
+					prev_r = Vector3.INF
+					continue
+				on_built = true
+				n_cars += 1
+				if ci == 0:
+					max_nose = maxf(max_nose, (o["f"] as Vector3).distance_to(Plan.pos3(String(tr["track"]), float(tr["c"]))))
+				for pt in [[o["ft"], o["f"]], [o["rt"], o["r"]]]:
+					var p: Vector3 = pt[1]
+					var nr: Array = Plan.nearest(String(pt[0]), Vector2(p.x, -p.z))
+					max_on = maxf(max_on, maxf(float(nr[1]), absf(p.y - float(Plan.track(String(pt[0]))["y"]))))
+				# both points inside the timetable's own body intervals
+				if not (_in_body(tr["body"], String(o["ft"]), float(o["fc"])) and _in_body(tr["body"], String(o["rt"]), float(o["rc"]))):
+					bad_body += 1
+				if prev_r != Vector3.INF:
+					max_gap = maxf(max_gap, absf(prev_r.distance_to(o["f"]) - Consist.GAP))
+				prev_r = o["r"]
+			if on_built:
+				n_trains += 1
+			if String(tr["state"]) == "standing" and String(tr["station"]) == "WEST":
+				var cars: Array = kd["cars"]
+				var xs := [Plan.pos3(String(tr["track"]), float(tr["c"])).x]
+				var tail := Consist.route_tc(tr["route"], float(tr["d"]) - float(kd["len"]))
+				xs.append(Plan.pos3(String(tail[0]), float(tail[1])).x)
+				stands.append([tr["id"], tr["track"], minf(xs[0], xs[1]), maxf(xs[0], xs[1]), (slots[cars.size() - 1] as Dictionary)["vis"] and (slots[0] as Dictionary)["vis"]])
+	_info("samples: %d across the night; %d trains on built track, %d cars shown" % [n_samp, n_trains, n_cars])
+	_res(n_trains > 20 and max_nose <= 0.01, "the shown nose is Plan.pos3(track, c) of the timetable (worst %.5f m over %d trains)" % [max_nose, n_trains])
+	_res(max_on <= 0.01, "every shown car's two bogie points lie on their track (worst %.5f m, %d cars)" % [max_on, n_cars])
+	_res(max_gap <= 0.01, "cars follow at the gangway %.2f m on built track (worst deviation %.5f m)" % [Consist.GAP, max_gap])
+	_res(bad_vis == 0, "a car is shown exactly while both its points are inside a built window, by world x (%d disagreements)" % bad_vis)
+	_res(bad_body == 0, "nothing is shown outside the timetable's own body of that train (%d cars)" % bad_body)
+	var hall_x0 := Built.lot_centre_x("F4") - Station.HALL_HX
+	var hall_x1 := Built.lot_centre_x("F4") + Station.HALL_HX
+	var min_w := INF
+	var min_e := INF
+	var all_vis := true
+	for s in stands:
+		min_w = minf(min_w, float(s[2]) - hall_x0)
+		min_e = minf(min_e, hall_x1 - float(s[3]))
+		all_vis = all_vis and bool(s[4])
+	_res(not stands.is_empty() and min_w >= 0.0 and min_e >= 0.0 and all_vis,
+		"a U set standing at STATION WEST lies inside the hall's 72 m platforms (%d stands sampled; clearance west end %.2f m, east end %.2f m; all cars shown: %s)" % [stands.size(), min_w, min_e, str(all_vis)])
+
+
+func _in_window_x(track: String, p: Vector3, ws: Array) -> bool:
+	for w in ws:
+		if String(w["track"]) == track and p.x >= float(w["x0"]) - 1e-4 and p.x <= float(w["x1"]) + 1e-4:
+			return true
+	return false
+
+
+func _in_body(body: Array, track: String, c: float) -> bool:
+	for b in body:
+		if String(b[0]) == track and c >= float(b[1]) - 1e-4 and c <= float(b[2]) + 1e-4:
+			return true
+	return false
+
+
+## [top of the solid meshes, top of the halos] of a car (metres above the rail top).
+func _mesh_top(n: Node, xf: Transform3D) -> Array:
+	var top := -INF
+	var glow := -INF
+	if n is MeshInstance3D and (n as MeshInstance3D).mesh != null:
+		var bb: AABB = xf * (n as MeshInstance3D).mesh.get_aabb()
+		if String(n.name) == "glows":
+			glow = bb.end.y
+		else:
+			top = bb.end.y
+	for c in n.get_children():
+		if c is Node3D:
+			var r := _mesh_top(c, xf * (c as Node3D).transform)
+			top = maxf(top, r[0])
+			glow = maxf(glow, r[1])
+	return [top, glow]
+
+
+## [x min, x max] of a car's solid meshes (no lamps), in the set's frame.
+func _mesh_x(n: Node, xf: Transform3D, _lead: bool) -> Array:
+	var lo := INF
+	var hi := -INF
+	if n is MeshInstance3D and (n as MeshInstance3D).mesh != null and String(n.name) == "surfaces" and not String(n.get_parent().name) in ["Headlight", "Marker"]:
+		var bb: AABB = xf * (n as MeshInstance3D).mesh.get_aabb()
+		lo = bb.position.x
+		hi = bb.end.x
+	for c in n.get_children():
+		if c is Node3D:
+			var r := _mesh_x(c, xf * (c as Node3D).transform, _lead)
+			lo = minf(lo, r[0])
+			hi = maxf(hi, r[1])
+	return [lo, hi]

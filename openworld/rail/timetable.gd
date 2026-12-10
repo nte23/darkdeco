@@ -28,7 +28,8 @@ extends RefCounted
 ##     (m/s), state ("running", "standing", "turning", "stabled"), station (id or ""), loop ("",
 ##     "D4", "COURIER"), doors (world side of the open doors, "" while closed), len (m), extra
 ##     ("PRISON CAR" when coupled), dest (the service's destination), body (the occupied
-##     [track, c0, c1] intervals).
+##     [track, c0, c1] intervals), route (the leg's route: [[track, c_from, c_to], ...], the tail
+##     at route distance 0; shared, do not change it) and d (the nose's route distance).
 ##   departures(station_id, t, n, phases) -> the next n departures (and announced passes) from t:
 ##     {t (clock value), clock ("HH:MM"), dest, platform, line, label, kind ("dep" / "pass")}.
 ##   night_legs(phases) -> the canonical night: every run and stand of every set (start times in
@@ -685,7 +686,10 @@ static func leg_state(l: Dictionary, m: float) -> Dictionary:
 		doors = l["doors"]
 	return {"id": l["set"], "line": l["line"], "label": l["label"], "dir": l["dir"], "track": tr, "c": c, "pos": p[0],
 		"heading": hd, "speed": v, "state": l["state"], "station": l["station"], "loop": loop, "doors": doors,
-		"len": l["len"], "extra": l["extra"], "dest": l["dest"], "body": body, "kind": l["kind"]}
+		"len": l["len"], "extra": l["extra"], "dest": l["dest"], "body": body, "kind": l["kind"],
+		# step 4 (the world train): the leg's route (tail at route distance 0) and the nose's route
+		# distance, so a set can be laid car by car along the track it really occupies
+		"route": route, "d": dn}
 
 
 ## Every train in service at clock value t (see the header).
