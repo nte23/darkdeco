@@ -126,15 +126,28 @@ extends RefCounted
 ##                                       named add-on of the lift; pass 4 adds the stops' surrounds)
 ##   front  add-ons                     regions/front.gd: canopy, THE MONTFORT (small, on the canopy
 ##                                       edge), later terrace furniture, ledge, apron, rails
-##   nav    (pass 3/4, regions/nav.gd)  walkable floors and colliders that MATCH the rails: the
-##                                       terrace (d -56..-42 at L4) with the door hole's floor, the
-##                                       L2 ledge, the garage apron and mouth floor at L1, the court
-##                                       floor at L1, each lift gallery (gallery_rects()), the roof
-##                                       garden at L8. Rails and colliders from the same rects.
+##   front  (pass 3)                    also: the door at the hole's back (bronze leaves, surround,
+##                                       transom, side lights, the two glass strips GLASS_COL over it),
+##                                       the canopy's four columns, the lamp pair, the pad's marks, the
+##                                       doorman's box, the car, the planters, the terrace PARAPET
+##                                       (terrace_parapets()), the L4 gallery's RAIL (gallery_rails())
+##   nav    (pass 3: L4; pass 4: rest)  regions/nav.gd: walk floors and blockers from the SAME Plan
+##                                       numbers as the drawn rails: done at L4 (terrace, hole,
+##                                       passage, L4 gallery); pass 4 adds the L2 ledge, the garage
+##                                       apron and mouth, the court floor, the other galleries, the
+##                                       roof garden.
+## PASS 3: THE LIFT PASSAGE (PASS, x 33..39, d -42..-34, PASS_H 9 high) is cut through the east
+## wing's foot (block.gd _cut_box) from the terrace, just north of the pad, to the L4 lift gallery;
+## the court's shadow sheet opens there (spine.gd). The lift door's lit SURROUND at L4 (spine.gd
+## _surround(): bronze jambs and head 0.6 proud of the spine's face round the slot's mouth, lit
+## edges, a dial plate, spill on the gallery): pass 4 calls it at every stop. Nothing enters the
+## slot (openworld/lift/lift.gd draws the gates and cab there).
 ## Seams: L4 (base | block), L5 (block | tower: the tower's foot stands inside the block and its
 ## attic up to attic_top()), L8 (tower | crown). Each part closes its own top and bottom.
-## KEEP-OUTS (pass 3): door_rect() (x +-15, L4..L4+66) on the block front is the door's; the block
-## front's wing reveals stay outside x +-20. pad_rect() stays clear. Build time target under 3 s.
+## KEEP-OUTS: door_rect() (x +-15, L4..L4+66) on the block front is the door's; the block
+## front's wing reveals stay outside x +-20. pad_rect() stays clear (only its painted line and four
+## flush corner lamps). The route band d -50..-44 from the door east to the pad, and PASS, stay
+## clear. Build time target under 3 s.
 
 const OpenPlan = preload("res://openworld/plan.gd")
 const Light = preload("res://tower/light.gd")

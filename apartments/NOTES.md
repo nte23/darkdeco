@@ -4,6 +4,55 @@ Read `apartments/plan.gd` (DESIGN block and every shared number) first, then thi
 Brief: `C:/code/darkdeco/screenshots/citypass/_data/street/apartments.md` (a proposal to the owner),
 the row: `BIBLE.md` beside it. Style: `.agents/skills/darkdeco-style/SKILL.md`, `docs/BUILDING_GUIDE.md`.
 
+## State after pass 3 (the rich door, the landing, the name), 2026-12-10
+
+- THE DOOR (front.gd `_door`): at the back of the 30 x 66 hole (d -33): a doorway 6 x 14 full of
+  the lobby's light, two dark bronze LEAVES just parted (0.6 m lit gap, a lit glass slit in each), a
+  bronze surround (jambs 1.2, head 1.2) with a lit transom (3.2 m) and a top bar, two dim side
+  lights (1.6 wide), a stone threshold step 0.3. Over it the stair hall: TWO tall dim glass strips
+  (Plan.GLASS_COL 2.4 x 34, at x +-2.8, 6 transoms, intensity 0.38) on a bronze sill band. (First
+  try was one 14 x 34 three-light window: it read as a giant lit grid, replaced.) The door, the
+  surround and the glass moved from block.gd to front.gd.
+- THE CANOPY: carried on FOUR bronze columns (x -22, -9, 9, 22 at d -51.2; plinths, capitals), a
+  bronze lip under the fascia, the underside dark-warm with two long lit strips (d -49, -45).
+  THE MONTFORT 1.6 m on its front fascia: the only letters (tallest letter 1.6 m).
+- THE LANDING: lamp pair at the hole's mouth (x +-13, d -44.6: plinth, post, lantern 1.2 x 1.9 at
+  L4 + 6.6, cap, small halo, Paint point sources lighting floor, stone, figures); the pad marked by
+  a thin line and four flush amber corner lamps (the pad stays clear); the doorman's box (x -20,
+  one dim pane); the parked car (plaza/car.gd, variant 1, crooked, lamps off) at x -36; two square
+  planters with blunt clipped masses (x -50.5 and 51). Stone PARAPET 1.2 m on the south edge and
+  both ends, just outside the floor (x +-56..56.8, d -56.8), joined at the corners, each end running
+  into the block's corner pylon. No opening: the pad is reached from the air.
+- THE WAY TO THE LIFT (new): a LIFT PASSAGE (Plan.PASS, 6 x 8, 9 high) cut through the east wing's
+  foot (block.gd `_cut_box`) from the terrace just north of the pad into the lift court's L4
+  gallery; dim lit strip on its ceiling and its spill (spine.gd `_passage_light`). The L4 gallery's
+  bronze RAIL on its two open edges (east over the court, north), joined at the corner, ends on the
+  court's south wall and on the spine's face (Plan.gallery_rails()).
+- THE LIFT'S DOOR at L4 (spine.gd `_surround(y)`): bronze jambs and head 0.6-0.7 proud of the
+  spine's east face round the slot's mouth (d -24..-16), lit inner edges, a lit dial plate on the
+  head, small halo, spill on the gallery floor and the spine's face either side. Nothing inside the
+  slot: openworld/lift/lift.gd draws the gates, call lamp and cab there in pass 4.
+- NAV (regions/nav.gd, new, listed in scene.gd): floors (terrace, hole, passage, L4 gallery front
+  slab and arm) and blockers (parapet, block front and pylons, hole sides, reveals, door, passage
+  sides, court wall, arm's lobby door, spine face incl. the slot's mouth, gallery rails, columns,
+  lamps, box, car, planters). The building has no other colliders. `--nav-show` draws them.
+  Note: `Plan.gallery_rects()[0]` is the L2 gallery, not L4: use `Plan.gallery_at(y)`.
+- FIGURES (actors/door_people.gd, new, listed in scene.gd ACTORS): four from the rig (doorman by his
+  box, one leaving, one going in at the threshold, the chauffeur by the car), each rim-lit from the
+  nearest of the doorway and the lanterns. None behind glass.
+- New design views: `door_close`, `pad_walk`, `lift_door`. A better city door pose (from the cross
+  street, 32 m, sees the canopy and the name): `-375,249,-181,0,-4` ("door2").
+
+### Still weak after pass 3
+- In the city the door can be seen only from the cross street and the terrace; B3 still hides it
+  from everywhere else (REQUESTS 1). From the far, sky and side poses pass 3 does not show at all.
+- The floor under the canopy is a broad warm pool (canopy + strips + lobby); toned down once, still
+  the brightest floor of the row near the door.
+- The planters' clipped masses read as plain dark boxes; the car is small at canopy scale.
+- The colliders were not walked (no walk test with the detective); the passage + gallery route,
+  the 0.3 m threshold step (no collider of its own) and the speeder landing on the pad are untried.
+- Lift: the L4 surround only; the slot is open and blocked by a collider until pass 4 installs the lift.
+
 ## State after pass 2 (body, side faces, top), 2026-12-10
 
 - PARTS (one file each, listed in `scene.gd` REGIONS; shared helpers, colours and light sources in
@@ -157,7 +206,7 @@ tall stack of deep slots, dim; east: the spine's lit surrounds at each stop), th
 Block and base: calm stone; one composition per face (no relief repeated on every pier). Keep the
 lit share well under the casino's (`tools/lit_share.py`).
 
-**Pass 3: the entrance and signs.** (Pass 2 already: the name is THE MONTFORT 1.6 m on the canopy's
+**Pass 3: the entrance and signs (done, see the top of this file).** (Pass 2 already: the name is THE MONTFORT 1.6 m on the canopy's
 fascia (`front.gd`), the stair column dim and short in `tower.gd` `_oriels()`: retune both with the
 door.) The door frame's reveals as real stepped stone (bronze edges),
 the door with a few bars, the glass over the door with mullions, the canopy on four thin columns
