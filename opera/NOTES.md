@@ -5,6 +5,71 @@ constant or function there. The brief this follows is `screenshots/citypass/_dat
 (outside the repo, in the main checkout) and the row bible `BIBLE.md` next to it. Read
 `.agents/skills/darkdeco-style/SKILL.md` and `docs/BUILDING_GUIDE.md` before any pass.
 
+## Fix round after the public-face gate (passes 2 + 3 judged in the city), 2026-12-10
+
+Fixed at the cause:
+- THE DOOR (major): the black patches on the porch floor were Z-FIGHTING, not the grid: the
+  podium's top faces (foot.gd) lie exactly at L4 under the porch. The porch floor now lies
+  Plan.PORCH_LIFT (4 cm) above them, as a fine grid (92 x 14) with a painted POOL fanning out of each
+  open door (part.gd porch_col); the runner and the figures' shadows sit above it. The pale slab at
+  the west lamp was the lamp's 1.4 m STONE base (unlit teal on a warm floor): the lamps are now all
+  dark bronze (stepped foot, slim shaft, collar, slim lantern, an overhanging cap, a finial; also
+  the promenade's). Each open door: a slim bronze frame, a centre mullion (two leaves), a push rail,
+  a transom at L4 + 9.5 and over it THE DOOR'S ONE MOTIF, a lit SUNBURST FAN (9 dark rays from a
+  hot half hub) up to L4 + 15.2 (front.gd _open_door). The marquee soffit is a dark ceiling with
+  lit COFFERS (1.7 m squares on its 3 m grid, hottest over the open doors). Figure shadows are soft
+  wedges (dark only along the middle).
+- THE NAV (major): nav.gd now blocks both portals' back walls (d -52 .. -50: the lift slot from the
+  porch pocket behind the east portal; the box office niche's stone at both ends of the counter),
+  and the floor behind the lift portal starts at d -50, not under the wall.
+- THE DRUM LID (major): ten lean-to segments fanned from the fly tower's face, every other one a
+  step lighter, broad standing seams between them, and the auditorium's VENT HOUSE (a blunt half
+  drum r 16, 8 m, louvred, slate top) against the fly tower, from which the fly slit now rises
+  (slit 465 .. 508). The flat screen top (the black band from the air) has a proud PARAPET with a
+  coping and behind it a low pitched slate roof rising 5.5 m to d -40.
+- APOLLO (major, PARTLY): the raised right arm is long (shoulder to hand ~17 m), 17 deg off
+  vertical, with a broad flat palm as its continuation; head 4.8 x 6 m; shoulders 14.4 m; the LYRE
+  a broad low U (9 x 9 m, 3 m horns flaring out to 14 m across, a yoke) held LOW at the hip; the rim
+  strip 10 m (was 24) and dimmer (source 1.0, was 1.6), the robe's gain 0.22 (was 1.0), the
+  plinth's 0.3: no lit goblet any more. From the south (design 'apollo') he reads as a robed figure
+  with a raised arm and a lyre. NOT SOLVED: from the east (city 'head' and 'apollo') the raised arm
+  and the lyre's near horn still read as two fingers of a raised hand. Next try: turn the lyre's
+  plane to face south-east, add a cloak fall from the left shoulder so the body is the big mass,
+  or hold the lyre against the body (then its gap only shows from the south).
+- THE HEAD POSE (major): see VIEWS_opera.md "head" (from the main canyon in front of the casino,
+  looking west-north-west up at the fly tower: the only pose found where the head and APOLLO stand
+  against open sky; from the west every high pose ends inside or behind the towers of B3 / B4).
+- Minors done now: the marquee has a stepped top fascia and one thin lit rim (on that step over the
+  name and down both ends of its front); the tie rods are 0.32 m and DEEP; the arch glass's bars
+  fade to dark on dark above L4 + 46 .. 66 (bar_col); the drum's heights come from the screen's top
+  (Plan.drum_upper_y(), drum_slit_y(); no more 392 - 244).
+
+Checks (2026-12-10, fix round): design views 0 log errors; inside check 0 magenta pixels (corner_full,
+corner_mid, entry, landing, lift, porch, lid, apollo; runs f4 / f5); city renders 0 error lines;
+open-world build of the opera 948 .. 1060 ms (house 320 .. 387); LIT SHARE mid_front 2.36 %,
+front_full 0.52 % (casino 2.70 / 1.26); tallest letter 9 m (ORPHEON). WALK CHECKS (openworld/tools/
+walk_check.py, other five street buildings off): terrace -> porch -> the pocket behind the lift
+portal -> toward the slot: stuck at the back wall (local d -49.7), on the floor, no fall (as meant);
+terrace -> promenade to world d -29 and back -> porch: all reached, falls 0; porch -> west arm ->
+box office niche: PASS. City frames: screenshots/opera_work/city/f3_*.png (head, apollo, far, sky,
+canyon, door, side, low).
+
+Minors written down for the polish pass (not done):
+- The stone BENCH (x -22.6 .. -21.4, d -63.4 .. -59.2) closes the terrace's west end toward the west
+  arm (walk check: stuck there); the arm and the box office are reached only over the porch. Move
+  the bench off the line terrace -> arm (e.g. against the terrace's south rail).
+- The screen's new parapet and pitched slate roof are not yet seen in a frame from above the front.
+- The arch glass's warm band above the marquee reads as a row of tall warm panes between the
+  mullions (judge: let it die within ~15 m over the marquee, warm-edged mullions in the warm zone).
+  It pulls against the other minor (the far read is weak: front_full 0.59 % vs the casino's 1.26 %).
+  Pass 5 has to settle both together: a softer, lower glow behind the letters, plus a brighter
+  but smaller focal point.
+- The promenade's meeting with the hotel's deck is still unseen in a frame (hotel switched off in
+  every city view). Render canyon and side with the hotel on once its deck exists; rails at world
+  x -231.85 / -218.15 must join without a gap.
+- Apollo from a 40 deg oblique still reads more as a raised arm on a column than a robed figure;
+  a cloak fall from the left shoulder would help (pass 6).
+
 ## State after pass 3 (the rich door, the landing and the name), 2026-12-10
 
 New regions: `promenade` and `nav` (scene.gd REGIONS); actor `entry_people` (scene.gd ACTORS). The

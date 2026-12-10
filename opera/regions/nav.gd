@@ -45,7 +45,9 @@ func build(p_b) -> void:
 	_floor(th, ax, -h - Plan.ARM_OUT, -h)
 	_floor(-ax, lx0, -h, screen)
 	_floor(lx1, ax, -h, screen)
-	_floor(lx0, lx1, slot_back, screen)
+	# the pocket behind the lift portal's back wall (d -50 .. the screen); the back wall itself
+	# (d -52 .. -50) is stone and blocked below, so no floor runs under it toward the open slot
+	_floor(lx0, lx1, slot_back + Plan.PORTAL_BACK, screen)
 	var hw := Plan.PROMENADE_HALF
 	_floor(-hw, hw, Plan.PROM_D1 - 0.5, -h - Plan.TERRACE_OUT)
 	# ---- rails
@@ -68,6 +70,10 @@ func build(p_b) -> void:
 			var xa: float = sx * float(xr[0])
 			var xb: float = sx * float(xr[1])
 			_wall(minf(xa, xb), maxf(xa, xb), -h, slot_back + Plan.PORTAL_BACK, WALL_H)
+		# the portals' BACK walls (front.gd draws them d -52 .. -50 across the slot / the niche):
+		# the east one closes the lift slot from the porch pocket behind it, the west one the box
+		# office niche (the counter alone left 1 m of stone open at each end)
+		_wall(minf(sx * lx0, sx * lx1), maxf(sx * lx0, sx * lx1), slot_back, slot_back + Plan.PORTAL_BACK, WALL_H)
 	# the lift slot's mouth at L4 (the module's gate; the ride moves him itself)
 	_wall(lx0, lx1, -h, -h + 0.5, WALL_H)
 	# the box office counter in the west niche

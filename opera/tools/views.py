@@ -41,7 +41,7 @@ W, F, U0 = 1672.0, 1000.0, 530.0                     # = scripts/builder.gd
 HALF = 58.0                 # face plane
 TERRACE_OUT = 12.0          # the carriage terrace d -70 .. -58
 FLY_D0, FLY_D1 = 14.0, 58.0
-TOP = 563.0                 # the statue's raised hand (fly top 520 + 6 + 32 + arm)
+TOP = 570.0                 # the statue's raised hand (fly top 520 + 6 + 44)
 LIFT_X = 39.0               # the lift slot's centre on the FRONT (south) face, east bay
 DOCK_D = 32.0               # the scenery dock's centre on the west face
 
@@ -91,6 +91,10 @@ def views(gap, depth):
         ("stage_door", pose_for((0, l2 + 10, -HALF), 0, 110, 2), "the stage door at L2 on the front"),
         ("dock", pose_for((-HALF, l1 + 18, DOCK_D), 90, 120, 4), "the scenery dock at L1, west face"),
         ("lift", pose_for((LIFT_X - 10, 0.5 * (l2 + l4), -HALF), -32, 300, 0), "the lift slot (front, east bay): L1 landing, L2 walk, L4 arm and portal"),
+        ("apollo", pose_for((0, TOP - 25, FLY_D0 + 7), 0, 180, 0), "APOLLO from the south, ~180 m, level with his chest"),
+        ("apollo_sw", pose_for((0, TOP - 25, FLY_D0 + 7), 40, 180, 0), "APOLLO from the south-west, ~180 m"),
+        ("porch", (-15.0, l4 + EYE + 1.3, HALF + 11.0, 15, -8), "THE RICH DOOR from the terrace (the city's door pose)"),
+        ("lid", (-80.0, 640.0, 190.0, 24, 40), "the drum's lid and the screen roof from the air"),
         ("street_600", (0.0, l4 + EYE, HALF + 600.0, 0, -8), "from the street at L4, 600 m south (the far read)"),
     ]
 

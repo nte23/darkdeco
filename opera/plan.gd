@@ -127,7 +127,7 @@ extends RefCounted
 ## corridor (x +-7, d -70 .. -138, L4 - 36 .. L4 + 8) is the bridge's alone.
 ## Seams: L4 (foot | house, fly, front). The drum meets the fly tower on the plane d = FLY_D0 (the
 ## upper drum's chord there is the tower's width), the screen's top from inside (its foot
-## DRUM_UPPER_FROM is inside the solid screen). Build time target: under 3 s.
+## drum_upper_y() is inside the solid screen). Build time target: under 3 s.
 ## KEEP-OUTS added in pass 2: nothing new in the arch, the portals or the terrace; the screen's
 ## side faces carry only their one run (no more windows there); the drum's flanks only the slits.
 
@@ -195,6 +195,9 @@ const BAR_W := 0.9
 const RING_DARKEN := 0.14        ## each reveal's face is this much darker (toward DEEP) than the one before
 const SCREEN_PITCH := 22.0       ## the screen's back falls 22 m (412 -> 390, over the arch's crown 388) ...
 const SCREEN_PITCH_D := 12.0     ## ... over its last 12 m (d -40 .. -28): a 61 deg stone slope, not a lid
+const SCREEN_PARAPET_H := 2.6    ## fix round: a proud parapet on the screen's front edge (x +-48, 1.5 m
+const SCREEN_PARAPET_T := 1.5    ## thick, a coping on it) and behind it a low pitched slate roof rising
+const SCREEN_ROOF_RISE := 5.5    ## to top + 5.5 at d -40 (the flat top read as a black band from the air)
 
 ## The drum (auditorium): a circle in plan, clipped by the screen and the fly tower.
 const DRUM_C_D := -7.0
@@ -202,14 +205,18 @@ const DRUM_R := 40.0             ## meets the fly tower's +-34 exactly at d FLY_
 const DRUM_ABOVE_SCREEN := 28.0  ## pass 2: the drum's wall rises CLEAR of the screen: its top 28 m
                                  ## over L6 (440), so the curve shows over the screen from the front
                                  ## and between screen and fly tower from the corners and sides
-const DRUM_LID_RISE := 14.0      ## the lid (DEEP) rises toward the fly tower: 454 at d FLY_D0
-const DRUM_UPPER_FROM := 392.0 - 244.0   ## the upper drum (the full circle, clipped only by the fly
-                                 ## tower) starts this far above L4, inside the solid screen top;
-                                 ## below it the lower drum stays clipped at SCREEN_D1 (behind the glass)
+const DRUM_LID_RISE := 14.0      ## the lid (slate) rises toward the fly tower: 454 at d FLY_D0 ...
+const LID_SEGS := 10             ## ... cut into ten lean-to segments with broad standing seams (fix round
+                                 ## after the public-face gate: the plain oval read as an empty deck)
+const VENT_R := 16.0             ## the auditorium's vent house: a blunt half drum r 16 against the fly
+const VENT_H := 8.0              ## tower's face, 8 m over the lid there, louvred; the fly slit rises from it
+const DRUM_UPPER_BELOW := 20.0  ## the upper drum (the full circle, clipped only by the fly tower)
+                                 ## starts this far under the screen's top (drum_upper_y()), inside the
+                                 ## solid screen top; below it the lower drum stays clipped at SCREEN_D1
 const DRUM_SLITS := [-21.0, 0.0, 21.0]   ## the box-corridor slits on each flank: angles (deg) from
                                  ## due east / west; the middle one of each side lit
 const DRUM_SLIT_W := 3.0
-const DRUM_SLIT_Y := [338.0 - 244.0, 418.0 - 244.0]   ## above L4: 338 .. 418 (80 m)
+const DRUM_SLIT_FROM_TOP := [-74.0, 6.0]   ## relative to the screen's top: 338 .. 418 (80 m); drum_slit_y()
 const DRUM_SLIT_PIER := 1.6      ## the slit's two flanking piers: 1.6 m wide, 1.2 m proud
 const DRUM_SLIT_PIER_OUT := 1.2
 const DRUM_CORNICE_OUT := 1.6    ## the drum's crowning band: proud of the wall ...
@@ -243,7 +250,12 @@ const FLY_HEAD_OUT := 1.0
 ## The statue (fly).
 const PLINTH_H := 6.0
 const PLINTH_HALF := 10.0        ## pass 2: a plinth 20 m wide (the gate: the figure was spindly)
-const STATUE_H := 32.0
+const STATUE_H := 44.0           ## to the raised hand's top (the head's top is at 29)
+const APOLLO_HAND_X := 10.5      ## fix round: the raised right hand (x = -10.5, 38 m over the plinth),
+const APOLLO_HAND_Y := 38.0      ## the arm raised high (18 deg off vertical) from the shoulder (-5.4, 21.5)
+const APOLLO_LYRE := [9.5, 18.5, 4.0, 13.0]   ## the lyre: x0, x1, y0, y1 over the plinth (a broad low U, horns flaring to
+                                 ## 14 m across, 9 m tall), held low at the
+                                 ## hip: at shoulder height its horns read as fingers of a giant hand (city h2)
 const STATUE_D := 21.0           ## the figure's centre line (front parapet zone d 14 .. 26)
 
 ## The screen's two side faces (x +-HALF, d -48 .. -28, behind the front pylons): one tall window
@@ -283,6 +295,11 @@ const PROM_LAMPS := [-92.0, -116.0]   ## lamp standards on both rails (d)
 const SCREEN_T := 1.1            ## the door screen's depth (d GLASS_D - 1.1 .. GLASS_D)
 const DOOR_POST := 2.25
 const DOORS_OPEN := [-1, 0, 1]   ## door indices (-3 .. 3) that stand open
+const PORCH_LIFT := 0.04         ## the porch floor lies this far over L4 (the podium's tops lie AT L4: z-fighting)
+const FAN_FROM := 9.5            ## fix round: each open door is two leaves under a transom at L4 + 9.5 ...
+const FAN_TOP := 15.2            ## ... and over it a lit SUNBURST FAN up to L4 + 15.2 (into the head band)
+const FAN_RAYS := 9              ## the fan's dark rays
+const COFFER := 1.7              ## the marquee soffit's lit coffers: squares 1.7 m on its 3 m grid
 const DOOR_LAMP_X := 10.0        ## the pair of door lamps either side of the walk, on the terrace's
 const DOOR_LAMP_D := -59.6       ## inner edge right under the marquee's front edge ...
 const DOOR_LAMP_H := 9.0         ## ... 9 m to the top of the lamp head
@@ -384,6 +401,16 @@ static func drum_top_y() -> float:
 	return screen_top_y() + DRUM_ABOVE_SCREEN
 
 
+## The upper drum's foot (inside the solid screen top).
+static func drum_upper_y() -> float:
+	return screen_top_y() - DRUM_UPPER_BELOW
+
+
+## The drum slits' foot and head (y).
+static func drum_slit_y() -> Vector2:
+	return Vector2(screen_top_y() + float(DRUM_SLIT_FROM_TOP[0]), screen_top_y() + float(DRUM_SLIT_FROM_TOP[1]))
+
+
 ## The drum's lid at depth d: rising from the circle's front (d DRUM_C_D - DRUM_R) to the fly tower.
 static func drum_lid_y(d: float) -> float:
 	var d0 := DRUM_C_D - DRUM_R
@@ -393,7 +420,7 @@ static func drum_lid_y(d: float) -> float:
 
 ## The lit fly slit on the fly tower's south face: from just over the drum lid to under the top.
 static func slit_y0() -> float:
-	return drum_lid_y(FLY_D0) + 4.0
+	return drum_lid_y(FLY_D0) + VENT_H + 3.0
 
 
 static func slit_y1() -> float:
