@@ -50,10 +50,10 @@ func _light() -> void:
 	# the lantern: a warm pool on the floor, the parapet and its own plinth (rule 5: the light reaches
 	# the stone round it), from its head down and out on all four sides
 	# the floor light is a band stretched along the terrace (x), not a round pool
-	_tsrcs.append(Light.area(Vector3(lx, ys + S.LANTERN_H - 0.9, lo - 0.3), Vector3(0, -1, 0), Vector3(2.2, 0, 0), Vector3(0, 0, 0.3),
+	_tsrcs.append(Light.area(Vector3(lx, ys + S.TERRACE_LANTERN_H - 0.9, lo - 0.3), Vector3(0, -1, 0), Vector3(2.2, 0, 0), Vector3(0, 0, 0.3),
 		0.34, 3.0, Vector2(1.0, 0.0), 0.5))
 	for nn in [Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0, 0, -1)]:
-		_tsrcs.append(Light.area(Vector3(lx, ys + S.LANTERN_H - 0.9, lo) + nn * 0.3, nn, Vector3(nn.z, 0, nn.x) * 0.26,
+		_tsrcs.append(Light.area(Vector3(lx, ys + S.TERRACE_LANTERN_H - 0.9, lo) + nn * 0.3, nn, Vector3(nn.z, 0, nn.x) * 0.26,
 			Vector3(0, 0.4, 0), 0.3, 2.6, Vector2.ZERO, 0.6))
 	# the hall's light falling out of the gate (low and weak)
 	var g: Vector2 = S.openings()[S.GATE]
@@ -91,6 +91,11 @@ func top_col(p: Vector3, n: Vector3) -> Color:
 	return _tlit(super.edge_col(p, n), p, n)
 
 
+## The recessed band's back and its soffit: deep stone in the coping's shadow.
+func recess_col(p: Vector3, n: Vector3) -> Color:
+	return _tlit(Plan.DEEP.lerp(Plan.WALL, 0.2), p, n)
+
+
 func bench_col(p: Vector3, n: Vector3) -> Color:
 	return _tlit(BENCH_COL, p, n)
 
@@ -110,7 +115,15 @@ func _slab() -> void:
 		var x0: float = pc[0]
 		var x1: float = pc[1]
 		var back: float = pc[2]
-		obox(x0, x1, y0, ys, back - 0.05, out, fl, 3.0)
+		# the slab's canyon face carries ONE recessed band (S.TERRACE_RECESS) between a fascia under
+		# the parapet and the first corbel: a deep shadow line the ride's arrival view shows (round 6:
+		# the broad plain slab); closed at both ends of the terrace by full-depth end blocks
+		var rc: Array = S.TERRACE_RECESS
+		var r_top: float = ys - float(rc[0])
+		var r_bot: float = ys - float(rc[1])
+		obox(x0, x1, r_top, ys, back - 0.05, out, fl, 3.0)
+		obox(x0, x1, r_bot, r_top, back - 0.05, out - float(rc[2]), Callable(self, "recess_col"), 3.0)
+		obox(x0, x1, y0, r_bot, back - 0.05, out, fl, 3.0)
 		# the corbels under the front: columns of the stepped profile, outermost first
 		var cs: Array = S.TERRACE_CORBELS
 		for i in cs.size():
@@ -123,6 +136,10 @@ func _slab() -> void:
 	# a lighter nose on each corbel step's front, along the whole terrace
 	var xa: float = S.TERRACE_PIECES[0][0]
 	var xb: float = S.TERRACE_PIECES[S.TERRACE_PIECES.size() - 1][1]
+	# the recessed band's end blocks (the band stops short of the terrace's two ends)
+	var rc2: Array = S.TERRACE_RECESS
+	for ex in [[xa, xa + float(rc2[3])], [xb - float(rc2[3]), xb]]:
+		obox(ex[0], ex[1], ys - float(rc2[1]), ys - float(rc2[0]), out - float(rc2[2]) - 0.02, out, fl, 3.0)
 	for cb in S.TERRACE_CORBELS:
 		var o1: float = cb[0]
 		var dep: float = cb[1]
@@ -174,10 +191,11 @@ func _bench() -> void:
 
 
 ## A tall lantern on a stepped plinth (as regions/plaza.gd), its head lit.
+## Shorter than the plaza's (S.TERRACE_LANTERN_H): its lit head stays inside the step-out view.
 func _lantern(x: float, o: float) -> void:
 	var psh := Callable(self, "stone_col")
 	var bsh := Callable(self, "bench_col")
-	var h := S.LANTERN_H
+	var h := S.TERRACE_LANTERN_H
 	obox(x - 0.55, x + 0.55, ys, ys + 0.8, o - 0.55, o + 0.55, psh, 0.4)
 	obox(x - 0.4, x + 0.4, ys + 0.8, ys + 1.25, o - 0.4, o + 0.4, psh, 0.4)
 	obox(x - 0.13, x + 0.13, ys + 1.25, ys + h - 1.45, o - 0.13, o + 0.13, bsh, 50.0)
