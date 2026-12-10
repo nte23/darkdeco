@@ -116,5 +116,6 @@ static func _tower(b, rng: RandomNumberGenerator, pos: Vector2, w: float, wd: fl
 	DK._w1 = PackedFloat32Array()
 	var st1 := rng.state
 	rng.state = st0
-	stats["strips"] += DK.lit_strips(b, rng, parts, STRIP_FW, 60.0, 140.0, 1, true)
+	# (pass 3, item 8) one or two tall strips of different heights, the same draws
+	stats["strips"] += Outer.tall_strips(b, rng, parts, STRIP_FW, 60.0, 140.0, 1, true)
 	rng.state = st1

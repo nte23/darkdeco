@@ -169,7 +169,8 @@ static func _lot(b, rng: RandomNumberGenerator, rc: Rect2, ring: int, H: float, 
 			gst["ribbed"] = false
 			if rng.randf() < 0.4:
 				# (no spill: far slits stay clean, fix round 1)
-				stats["strips"] += DK.lit_strips(b, rng, parts, 0.3, 40.0, 100.0, 1, true)
+				# (pass 3, item 8) one or two tall strips of different heights, the same draws
+				stats["strips"] += tall_strips(b, rng, parts, 0.3, 40.0, 100.0, 1, true)
 		# THE FACES (fix round 2): one plan per tower (own generator: the layout's draws stay as they
 		# were), its bays and channels at the same place on every stacked part, so the setbacks read
 		# as telescoping tiers of one composition
@@ -196,6 +197,87 @@ static func _lot(b, rng: RandomNumberGenerator, rc: Rect2, ring: int, H: float, 
 				_ring_group(b, crng, pp, fplan)
 		if canyon != 0 and not parts.is_empty():
 			_canyon_group(b, Tops.rng_of(Plan.lot_seed(int(rc.position.x), int(rc.position.y)) ^ 0x3A7C11F5 ^ stats["towers"]), parts, canyon, fplan, ring)
+
+
+## TALL STRIPS of the giants and the far skyline (pass 3, item 8: DK.lit_strips() drew a stamp of
+## two or three equal short bars, the same glyph on every tower, not the few tall strips the owner
+## liked). The same random draws as DK.lit_strips(), in the same order and with the same early
+## returns (the outer city's and the far ring's generators place the next towers with them), but:
+##  * ONE strip, or TWO where DK.lit_strips() would have drawn three (n_less 1: half of them);
+##  * the stretch TALL_H times as tall as drawn, up to TALL_PART of the part it stands on;
+##  * the group is at least TALL_K times as tall as it is wide: else one strip, else a narrower
+##    one (not under TALL_MIN_W m), else none;
+##  * the second strip is shorter, its foot higher by 0.2-0.45 of the lit stretch (a generator of
+##    its own, seeded from where the group stands): two tall slits of different heights;
+##  * dark glass runs on above each lit stretch to under the head (cap_dark), as before.
+const TALL_K := 3.4
+const TALL_MIN_W := 2.0
+const TALL_H := 1.8
+const TALL_PART := 0.75
+
+
+static func tall_strips(bld, rng: RandomNumberGenerator, parts: Array, fw: float, h_lo: float, h_hi: float, n_less := 0, cap_dark := false) -> int:
+	if parts.is_empty():
+		return 0
+	var sh: Array = parts[parts.size() - 1]
+	var sf: Array = sh[0]
+	var hraw := rng.randf_range(h_lo, h_hi)
+	var hh := minf(hraw, (float(sh[2]) - float(sh[1])) * 0.6)
+	if hh < 20.0:
+		return 0
+	var face := rng.randi_range(0, 3)
+	var fo := DK.face_of(sf, face)
+	var L: float = float(fo[2]) - float(fo[1])
+	var n := rng.randi_range(3, 4)
+	var sw := clampf(L * 0.05, 2.5, 6.0)
+	var sp := sw * rng.randf_range(0.6, 1.2)
+	var total := n * sw + (n - 1) * sp
+	if total > L - 8.0:
+		return 0
+	var wk := rng.randf_range(0.25, 0.35)
+	# (the draws end here, as in DK.lit_strips; everything below is drawing only)
+	# the stretch TALL_H times the drawn one (up to TALL_PART of the part): slits running a good
+	# part of a giant's height, not a short stamp near its head
+	hh = minf(hraw * TALL_H, (float(sh[2]) - maxf(float(sh[1]), DK._floor)) * TALL_PART)
+	var y1: float = float(sh[2]) - 6.0
+	var yw := y1 - hh * wk
+	var foot := y1 - hh
+	var m := 2 if n - n_less >= 3 else 1
+	# too short for its width: the stretch first runs further down the part (to 4 m over its foot),
+	# then one strip, then a narrower one
+	var y_lo := maxf(float(sh[1]), DK._floor) + 4.0
+	if yw - foot < TALL_K * (m * sw + (m - 1) * sp):
+		foot = minf(foot, maxf(y_lo, yw - TALL_K * (m * sw + (m - 1) * sp)))
+	if m == 2 and yw - foot < TALL_K * (2.0 * sw + sp):
+		m = 1
+	if m == 1 and yw - foot < TALL_K * sw:
+		sw = (yw - foot) / TALL_K
+		if sw < TALL_MIN_W:
+			return 0
+	var lit_h := yw - foot
+	hh = y1 - foot
+	var gw := m * sw + (m - 1) * sp
+	if gw > L - 8.0:
+		return 0
+	var t0: float = float(fo[1]) + (L - gw) * 0.5
+	var crng := Tops.rng_of(hash(Vector3i(face, int(float(fo[0]) * 10.0), int(t0 * 10.0))) ^ 0x51A7C0DE)
+	var lift := crng.randf_range(0.2, 0.45) * lit_h
+	var side := crng.randi_range(0, 1)
+	var cool := DK.c_fw(Color("#8a9aa3"), fw)
+	var warm := DK.c_fw(Color("#c0905e"), fw)
+	for i in m:
+		var a := t0 + i * (sw + sp)
+		var y0 := y1 - hh + (lift if (m == 2 and i == side) else 0.0)
+		if cap_dark:
+			DK.dark_run(bld, face, fo[0], a, a + sw, yw + 0.6, y1)
+		else:
+			DK.pane(bld, face, fo[0], a, a + sw, yw + 0.6, y1, cool, 1, 1, 0.0, 1.0)
+		# dark glass under a raised foot, so the strip's channel still runs down to the group's foot
+		if y0 > y1 - hh + 0.5:
+			DK.dark_run(bld, face, fo[0], a, a + sw, y1 - hh, y0 - 0.6)
+		DK.pane(bld, face, fo[0], a, a + sw, y0, yw, warm, 1, 1, 0.0, 1.0)
+	DK.strip_log.append([face, fo[0], t0, t0 + gw, y1 - hh, yw])
+	return m
 
 
 ## The outer canyon flank's lit group (canyon: +-1 east / west of the grid, x2 on the south row):
