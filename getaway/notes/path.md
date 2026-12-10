@@ -265,6 +265,22 @@ y 268 from pier 2 to the R 55 arc's chainage 40 (x 94..125) still holds: the car
 above (hull) at x 87..115 and crosses the line's centre at x 98.5 (y 275.9) and back at x 114.8;
 (3) no mast, signal, gantry or catenary over x 80..125 at all.
 
+**Told and accepted (2026-12-10, the lead, messages with session darkdeco-8c)**: the city pass
+recorded both asks as its conditions 7 and 8 (`screenshots/citypass/_data/rail/RESERVATIONS.md`
+in the main checkout). Its real numbers, across the line (0 = the R 125 line = the FRONT face,
++ = north-west): wall and deck 0..4.6, deck top y 262.4, soffit over the opening y 259.9, one
+fence at 4.45 (top y 264.06), train body 1.0..4.2 with its roof at most y 267.0. So the real
+envelope is 0 right and 4.6 left of the line, inside the check's model (2.3 right, 4.6 left).
+East of x 94.6 the R 55 arc is the TRACK CENTRE (centre moved to (94.6, d 70.3)), the deck
+there lies about 0.5 m right to 4.2 m left of PLAN.md's line: still inside the model. The
+soffit of the new spans is not designed; y 258 is the agreed floor. The line is not built and
+not approved by the user; the city pass sends final numbers before it builds there.
+
+**The lift on the tower's east face** (city pass, branch `foot-kit` c961170, 2026-12-10):
+housing world d 53.5..64.5, x -20..-12.2, y -20..258; railed ledges at L1 and L4 (y 244),
+d 53.8..67.5, x -12.5..-8.4. Nearest to the route (lowest point region, about (-15, 247.5,
+d 20)): 33.5 m. Not in the check, not needed.
+
 
 Contents:
 0. Conventions and the envelope
