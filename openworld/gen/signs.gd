@@ -29,9 +29,11 @@ extends RefCounted
 ## under its head) and D1 (high on the head of the D|E canyon, over D2, in the start view's depth).
 ## (A blade on a face looking into the D|E canyon stood behind the casino from the start view: the
 ## "middle" face is kept for later use.)
+## THE JOINED CITY (2026-12-10, branch city-join; the session lead's call, the owner not asked yet):
+## no blade and no clock on a lot that is hand-built or capped below L5. SENTINEL (B3: capped at L4
+## so THE MONTFORT on B2 stands clear behind it) and TRITON (C4: HOTEL VESPER) are taken out of the
+## table, not moved: three blades and two clocks remain.
 const HOUSES := [
-	{"lot": "B3", "kind": "blade", "face": "main", "name": "SENTINEL", "what": "an insurance (the canyon's north wall, west)"},
-	{"lot": "C4", "kind": "blade", "face": "main", "name": "TRITON", "what": "a shipping line (the canyon's south wall, west)"},
 	{"lot": "H4", "kind": "blade", "face": "main", "name": "STRATOS", "what": "an air freight line (the canyon's east end)"},
 	{"lot": "E1", "kind": "blade", "face": "main", "name": "HALCYON", "what": "an air line (behind VALMONT)"},
 	{"lot": "F5", "kind": "blade", "face": "main", "name": "VOLTA", "what": "the power utility (behind MERIDIAN)"},
