@@ -138,6 +138,69 @@ The views are in `tools/views.py` (full views, mid_front, top, foot, down, up, a
   thinner board will lower it (more door light, the dock kiosk, may be needed then). The dock's kiosk,
   call boxes and bench from the brief are not built.
 
+## Fix round after the public-face gate (passes 2 + 3 judged in the city), 2026-12-10
+Two judges compared BOURSE in the open world's fog with the casino and THE COURIER (their frames:
+`screenshots/exchange_judge/`). Four majors fixed at their cause:
+- EAST IDENTITY (sky view, 500 m: "a pale grey box with a hat"): the unlettered attic faces (east,
+  north) are no longer leaned toward TEAL (lid.gd attic_col: only the lettered south and west faces
+  are), and each carries ONE calm framed panel (lid.gd `_attic_panels`: a stone frame 1.6 m wide,
+  0.7 proud, round a darker field). The EAST panel holds TWO TALL LIT SLITS (3.2 x ~17 m at d +-8) with
+  their falloff painted in the field's plane (opaque vertex colours, as the letters' glow). No letters
+  (the rule stays: BOURSE large on south and west only). The east niche's lit stretch now runs from 326
+  up to the slit's head (390) under the head band. In the sky view the two slits are the warm mark.
+- SIDE FACES: (1) solid.gd `side_grade`: the east and north faces of the body (walls, piers, pylon
+  faces) take a stronger height ramp (DEEP 0.55 low, TEAL 0.35 in the upper part). MEASURED: in the
+  city at 220 m the fog flattens it to 1-2 levels per channel (pixels on the east wall at four heights
+  before #3c515c / #314751 / #324a54 / #344b56, after #39505c / #334955 / #334b56 / #344b56); it shows
+  in the design scene and nearer views only. Stone gradients do not carry at that distance; light does.
+  (2) the stepped niche: lighter edge strips on the panel's mouth (pier plane, d +-10) and the niche's
+  mouth (d +-5), the niche back near DEEP (`niche_back_col`). (3) the attic panels (above).
+- THE DOOR: the side doors are lit through (warm glass, bronze stiles, meeting stile, push rail, kick
+  plate, a bronze grille over each lit transom), dimmer than the open door, which stays the hottest
+  point; their area sources replace the old slit sources. A LANTERN on each canopy post (6.2 .. 8.3 m,
+  bronze cap and foot, a small halo, four-face sources) brings light down to the floor in the door view.
+  The floor washes fall off from the open door (FLOOR_FOCUS_R 16 m, edges at 0.4). The four figures
+  cast painted floor shadows away from their light (door_people.gd `_shadow`, as the casino's
+  entry_people.gd). At the door pose the figures stand 15-30 m away, so the shadows are small.
+- THE CANYON (150 m): TWO TALL LIT JAMB SLOTS, one on each jamb's inner face (x +-32, d -49.75, 2.5 m
+  wide, L4 + 23 .. + 66) in a proud stone frame (two fins, sill, head), with their falloff painted on
+  the jamb face. A first try put the slots in the recess back wall at x +-25.5 (the judges' first
+  option): from the canyon and the start place (south-west) the portal's 4 m stepped reveals hid them
+  but for their heads, so they moved to the jambs, where the east one stands full height beside the
+  door from the south-west and the west one from the south-east. The jambs' inner-face washes now run
+  up to the board's foot. Canyon pose re-aimed to pitch -20 (VIEWS_exchange.md) so the whole board is in.
+- Checks (this round): design views g5i (16), log errors/warnings 0, inside check 0 magenta on all 16.
+  Lit share mid_front 2.39 %, front_full 0.79 % (casino 2.70 / 1.26; before 2.02 / 0.79). Open-world
+  build 710-910 ms over 12 renders (door.gd 396-511 ms of it; it was 534-597 ms in total before).
+  Tallest letter 10 m (unchanged). City frames `screenshots/exchange_work/city/h_*.png`.
+
+## Minor findings of the public-face gate, for the polish pass (not done in the fix round)
+- LID reads as a pavilion hat from the east (dark 8 m shadow joint under an eave-like rim, the skirt
+  flaring like eaves). Try: joint 8 -> ~3 m or toned toward the wall, the rim's face flush with the pier
+  plane; check it against THE QUORUM in one frame.
+- No city view shows the front and the lid together: MERIDIAN's lantern covers the front in "far". A
+  second far pose was tried this round, `255,400,230,17,15` (h_far2.png): it FAILS, the towers of the
+  F|G canyon hide all but a sliver (the column, BOURSE on the canopy, half the board). Still open.
+- The canopy (fascia + three soffit strips) is plain beside THE COURIER's marquee: a thin bronze line
+  on the fascia's top and bottom, the soffit split into a few coffers by bronze ribs. No bulbs.
+- Lit share still below the casino (mid_front 2.39 / front_full 0.79 against 2.70 / 1.26). Pass 5:
+  measure again after the board becomes the moving actor (thinner), then close it with warm wash on
+  the recess floor, the dock's lit quotation kiosk and the L2 telegraph office. No front windows.
+- The back wall either side of the portal and between the board's head and the recess head is still
+  large and plain (the jamb slots help from the side; square-on it stays). Options: carry the outer
+  reveal step up the recess sides as two dark fins framing the board, or a wash from the column and
+  lanterns up the recess's side walls, or a wider canopy.
+- THE BOARD's lines (95 dot columns, 54.3 m) are wider than the field (54 m): their first and last
+  letters are cut by the frame in oblique views. Pass 5: a 3 m margin, or clip the moving text to the
+  field as the ticker actor does.
+- The lantern wash on the jamb and pier faces comes out mauve-brown (#7e695e, #836c5e), not amber
+  (#8a5834 / #a16f4d): raise the amber or lower the teal base under the falloff's peak in door.gd.
+- The dock corbel, square-on, ends in a long thin point 34 m below the deck (a dagger, not a bracket;
+  visible in g5i_inside_landing.png): CORBEL_DROP 34 -> ~20, or end the slope on a short course.
+- Housekeeping (pass 6): plan.gd LINTEL_LETTER, PANEL_LETTER, PANEL_LETTER_RAISE (and LINTEL_Y,
+  PANEL_GAP) unused; door.gd, landing.gd, nav.gd `var Y := 244.0` literal (build() overwrites it from
+  Plan.entry_y()): initialise from Plan.entry_y() or 0 with a comment.
+
 ## What pass 4 must know
 - The L2 door, the L1 service face and the lift are yours. The lift's L4 surround is door.gd
   `_lift_door()`: when the module draws the gates (lift.gd `_build_gate`: leaves 8 x 4.35 in the slot's

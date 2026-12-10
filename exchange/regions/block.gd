@@ -204,6 +204,13 @@ func _glass_x(x: float, d0: float, d1: float, y0: float, y1: float, sx: float) -
 	b.quad(Vector3(x, y0, -d0), Vector3(x, y0, -d1), Vector3(x, y1, -d1), Vector3(x, y1, -d0), _sh("glass_col"), n)
 
 
+## The east niche's back: near DEEP, so the stepped niche reads as a deep cut round the lit slit.
+func niche_back_col(p: Vector3, n: Vector3) -> Color:
+	if absf(n.y) > 0.5:
+		return Plan.DEEP
+	return slot_col(p, n).lerp(Plan.DEEP, 0.6)
+
+
 func fin_col(p: Vector3, n: Vector3) -> Color:
 	if absf(n.y) > 0.5:
 		return Plan.DEEP
@@ -239,13 +246,19 @@ func _east() -> void:
 	var ny1 := p1 - 6.0
 	box(ci, pb, p0, ny0, -NICHE_HD, NICHE_HD, _sh("recess_col"))
 	box(ci, pb, ny1, p1, -NICHE_HD, NICHE_HD, _sh("recess_col"))
-	box(ci, nb, ny0, ny1, -NICHE_HD, NICHE_HD, _sh("slot_col"))
-	# the slit, dark glass, one lit stretch high and one dim lower
+	box(ci, nb, ny0, ny1, -NICHE_HD, NICHE_HD, _sh("niche_back_col"))
+	# gate fix: the composition's two steps read from 220 m: lighter edge strips on the panel's
+	# mouth (at the pier plane, d +-10) and on the niche's mouth (at the panel's back, d +-5)
+	for s in [-1.0, 1.0]:
+		_edge_post(hp, s * phd, 1.0, -s, p0, p1, EDGE_MIX * 1.25)
+		_edge_post(pb, s * NICHE_HD, 1.0, -s, ny0, ny1, EDGE_MIX * 1.1)
+	# the slit, dark glass, one lit stretch high (up to the slit's head under the head band, so it
+	# reads as one vertical with the lid from afar) and one dim lower
 	var gx := nb + 0.05
 	_glass_x(gx, -SLIT_HD, SLIT_HD, ny0 + 4.0, ny1 - 4.0, 1.0)
 	var n := Vector3(1, 0, 0)
 	var tv := Vector3(0, 0, -1)          # along -z = north (d increasing)
-	lit_run(Vector3(gx + 0.02, 336.0, SLIT_HD), tv, n, 2.0 * SLIT_HD, 40.0, Plan.LIT, 0.95, 0.0, NICHE_HD - SLIT_HD)
+	lit_run(Vector3(gx + 0.02, 326.0, SLIT_HD), tv, n, 2.0 * SLIT_HD, ny1 - 4.0 - 326.0, Plan.LIT, 0.95, 0.0, NICHE_HD - SLIT_HD)
 	lit_run(Vector3(gx + 0.02, 262.0, SLIT_HD), tv, n, 2.0 * SLIT_HD, 14.0, Plan.LIT.lerp(Color("#b9a58a"), 0.4), 0.65, 0.0, NICHE_HD - SLIT_HD)
 
 

@@ -88,7 +88,7 @@ func wall_col(p: Vector3, n: Vector3) -> Color:
 		return Plan.DEEP
 	if _in_reveal(p, n):
 		return reveal_col(p, n)
-	return Plan.stone_col(Plan.wall_base(n), p, n).lerp(Plan.DEEP, BODY_DARK)
+	return side_grade(Plan.stone_col(Plan.wall_base(n), p, n).lerp(Plan.DEEP, BODY_DARK), p, n)
 
 
 func pier_col(p: Vector3, n: Vector3) -> Color:
@@ -97,7 +97,29 @@ func pier_col(p: Vector3, n: Vector3) -> Color:
 	if _in_reveal(p, n):
 		return reveal_col(p, n)
 	var base: Color = Plan.PIER.lightened(0.04) if absf(n.x) > absf(n.z) else Plan.PIER
-	return Plan.stone_col(base, p, n)
+	return side_grade(Plan.stone_col(base, p, n), p, n)
+
+
+## Gate fix (2026-12-10): the EAST and NORTH faces (the two the city sees from afar without letters)
+## carry a stronger height gradient than the soft stone ramp: darker toward the foot (DEEP from L3
+## down), lifting toward the haze TEAL in the upper part under the head band, as THE COURIER's faces
+## do. Measured in the city: at 220 m the fog flattens it to 1-2 levels (see NOTES.md); it shows in
+## nearer views and the design scene.
+const GRADE_DEEP := 0.55
+const GRADE_TEAL := 0.35
+
+
+func side_grade(c: Color, p: Vector3, n: Vector3) -> Color:
+	if not (n.x > 0.5 or n.z < -0.5):
+		return c
+	if p.y > Plan.block_y1() + 0.5:
+		return c
+	var t := clampf((p.y - Plan.layer_y(2)) / (Plan.block_y1() - Plan.layer_y(2)), 0.0, 1.0)
+	var lo := 1.0 - t
+	if p.y < Plan.layer_y(2):
+		lo += 0.25 * clampf((Plan.layer_y(2) - p.y) / Plan.layer_y(2), 0.0, 1.0)
+	# one ramp, not two that cancel: dark below, the teal lift in the upper part (fog eats small steps)
+	return c.lerp(Plan.DEEP, GRADE_DEEP * pow(lo, 0.7)).lerp(Plan.TEAL, GRADE_TEAL * smoothstep(0.4, 1.0, t))
 
 
 func recess_col(p: Vector3, n: Vector3) -> Color:

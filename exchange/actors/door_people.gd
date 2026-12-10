@@ -20,6 +20,9 @@ const RIM_MUL := Vector3(2.3, 1.7, 1.15)
 const RIM_ADD := Vector3(0.26, 0.14, 0.04)
 const SHADOW_MUL := Vector3(0.8, 0.82, 0.86)
 const RIM_EDGE := 0.25
+const SHADOW_COL := Color("#141a1b")
+const SHADOW_A := 0.8
+const SHADOW_MAX := 7.0
 ## the light each figure is rimmed by: [x, height above L4, d]
 const KEYS := [[0.0, 4.0, -39.5], [0.0, 9.0, -44.0], [0.0, 9.0, -44.0], [14.0, 12.5, -68.0]]
 
@@ -29,6 +32,11 @@ func setup(world, opts: Dictionary) -> void:
 		return
 	var y := Plan.entry_y()
 	var cfgs := [MAN, MAN_LIGHT, MAN, MAN]
+	# gate fix: each figure casts a painted shadow on the floor, away from the light behind it
+	var shadows := Node3D.new()
+	shadows.name = "door_shadows"
+	add_child(shadows)
+	var sb = world.new_builder(shadows, "door_shadows")
 	var i := 0
 	for f in Door.FIGURES:
 		var feet := Vector3(float(f[0]), y, -float(f[1]))
@@ -42,7 +50,9 @@ func setup(world, opts: Dictionary) -> void:
 		rig.rotation.y = float(f[2])
 		add_child(rig)
 		_own_material(rig, key)
+		_shadow(sb, feet, src, float(kk[1]))
 		i += 1
+	sb.commit()
 	print("[door_people] %d figures at the door (y %.1f)" % [i, y])
 
 
@@ -61,3 +71,25 @@ func _own_material(rig: Node, key: Vector3) -> void:
 			(n as MeshInstance3D).material_override = mine
 		for c in n.get_children():
 			stack.append(c)
+
+
+## The figure's painted shadow on the floor (as tower/actors/entry_people.gd): a tapering strip
+## straight away from its light, as long as the light's height makes it, fading out.
+func _shadow(sb, feet: Vector3, src: Vector3, lamp_h: float) -> void:
+	var away := Vector2(feet.x - src.x, feet.z - src.z)
+	var dist := away.length()
+	if dist < 0.1:
+		return
+	away /= dist
+	var side := Vector2(-away.y, away.x)
+	var ln := clampf(1.84 * dist / maxf(lamp_h - 1.84, 0.5), 1.2, SHADOW_MAX)
+	var f2 := Vector2(feet.x, feet.z)
+	var y := feet.y + 0.1
+	var pts := PackedVector3Array()
+	var cols: Array = []
+	for q in [[f2 + side * 0.22, 0.0], [f2 + away * ln + side * 0.32, 1.0], [f2 + away * ln - side * 0.32, 1.0], [f2 - side * 0.22, 0.0]]:
+		var v: Vector2 = q[0]
+		var t: float = q[1]
+		pts.append(Vector3(v.x, y, v.y))
+		cols.append(Color(SHADOW_COL.r, SHADOW_COL.g, SHADOW_COL.b, SHADOW_A * (1.0 - t) * (1.0 - 0.5 * t)))
+	sb.overlay_poly(pts, cols, 1.0, 0.45)

@@ -8,14 +8,16 @@ extends "res://exchange/solid.gd"
 ##   THE PORTAL: a square opening 22 x 42 (doors at d -40) framed by FOUR STEPPED REVEALS, each 2 m
 ##     wide and 1 m prouder than the next inner one (the outer step x +-19, head L4 + 50, d -48);
 ##   THREE BRONZE DOORS 6 x 10: the middle one stands open (its two dark leaves swung out flat
-##     against the reveal, the lobby's warm light in the opening), the two side doors shut (dark
-##     leaves, a thin lit slit where they meet, a lit transom over each);
+##     against the reveal, the lobby's warm light in the opening), the two side doors shut but lit
+##     through (warm glass in bronze stiles, push rail, kick plate; a lit transom behind a grille);
 ##   THE CANOPY over the doors, out to d -51, carried by two bronze posts at its front corners, a
 ##     warm soffit with three lit strips, BOURSE in 1.5 m letters on its fascia (the small name);
 ##   THE GLASS COLUMN: one lit pane 10 m wide on the axis, from the canopy's top up through the
 ##     portal and the stepped heads into THE BOARD's frame (L4 + 14.4 .. + 70), a few bars;
 ##   a dark bronze SCREEN in the portal either side of the column, two fins each side;
 ##   TWO LAMP PYLONS 20 m at the recess mouth (x +-29, d -57), a lit lantern and a small halo each;
+##   a LANTERN on each canopy post; ONE TALL LIT SLOT on each jamb's inner face (framed, its falloff
+##     painted on the jamb), the recess's two strong verticals beside the glass column;
 ##   THE LIFT'S DOOR at L4: a lit surround on the east jamb round the slot's mouth (pass 4 wires
 ##     the lift itself: openworld/lift/lift.gd draws the gate leaves, 8 x 4.35, and the call lamp
 ##     0.55 m right of the slot, which the surround leaves clear).
@@ -38,6 +40,28 @@ const LANTERN_LO := Color("#f6c27a")
 const LANTERN_HI := Color("#d08e4d")
 const WASH := Color("#f2a04e")
 const WASH_FOG := 0.5
+## gate fix (2026-12-10): THE JAMB SLOTS, one tall lit slot on each jamb's inner face (x +-32, facing
+## into the recess), from over the lamp pylons up to the board's foot (heights above L4), framed by
+## two stone fins, a sill and a head standing proud into the recess. Seen from the canyon and the start
+## place (south-west) the east one stands full height beside the door; from the east the west one.
+const SLOT_D := 49.75
+const SLOT_HW := 1.25
+const SLOT_Y0 := 23.0
+const SLOT_Y1 := 66.0
+const SLOT_FIN := 0.7         ## the fins' width along d ...
+const SLOT_PROUD := 0.8       ## ... and how far they stand into the recess
+const SLOT_GLOW_REACH := 3.2  ## the slot's painted falloff on the jamb face round it
+const SLOT_GLOW_K := 0.6
+## the side doors' lit glass (shut, but lit through: warm panes, bronze bars), dimmer than the open door
+const SIDE_GLASS_LO := Color("#a9703d")
+const SIDE_GLASS_HI := Color("#6a462a")
+## the canopy posts carry a lantern each (light brought down to the floor in the door view)
+const POST_LANTERN_Y := 6.2
+const POST_LANTERN_H := 2.1
+const POST_LANTERN_HALF := 0.6
+## the floor washes fall off from the open door (dist m where they are half way down), edges darker
+const FLOOR_FOCUS_R := 16.0
+const FLOOR_EDGE := 0.4
 
 ## figures at the door and on the landing: [x, d, yaw] (yaw 0 faces south, out of the door)
 const FIGURES := [[-1.2, -41.6, 0.15], [-8.2, -47.6, 1.25], [-6.9, -48.4, -1.85], [10.8, -66.4, 0.0]]
@@ -64,6 +88,7 @@ func build(p_b) -> void:
 	for s in [-1.0, 1.0]:
 		_lamp_pylon(s * Plan.LAMP_X, -Plan.LAMP_D)
 	_lift_door()
+	_jamb_slots()
 	_washes()
 
 
@@ -81,10 +106,18 @@ func _sources() -> void:
 	var s := Vector3(0, 0, 1)
 	# the open middle door: the lobby's light
 	srcs.append(Light.area(P(0.0, Y + 5.0, od - 0.1), s, Vector3(3.0, 0, 0), Vector3(0, 5.0, 0), 1.5, 9.0))
-	# the two transoms and the lit slits of the shut doors
+	# the two transoms and the lit glass of the shut side doors
 	for x in [-7.0, 7.0]:
 		srcs.append(Light.area(P(x, Y + 11.0, od - 0.1), s, Vector3(2.7, 0, 0), Vector3(0, 0.6, 0), 0.5, 5.0))
-		srcs.append(Light.area(P(x, Y + 5.0, od - 0.1), s, Vector3(0.1, 0, 0), Vector3(0, 4.7, 0), 0.25, 4.0, Vector2(0, 1)))
+		srcs.append(Light.area(P(x, Y + 5.0, od - 0.1), s, Vector3(2.5, 0, 0), Vector3(0, 4.5, 0), 0.75, 6.0))
+	# the two jamb slots (long slots: each point lights its own neighbourhood), shining into the recess
+	for sx in [-1.0, 1.0]:
+		srcs.append(Light.area(P(sx * (Plan.RECESS_HW - 0.05), Y + 0.5 * (SLOT_Y0 + SLOT_Y1), -SLOT_D), Vector3(-sx, 0, 0),
+			Vector3(0, 0, SLOT_HW), Vector3(0, 0.5 * (SLOT_Y1 - SLOT_Y0), 0), 0.85, 5.0, Vector2(0, 1), 0.35))
+	# the lanterns on the canopy posts
+	for sx in [-1.0, 1.0]:
+		_lantern_srcs(P(sx * Plan.CANOPY_POST_X, Y + POST_LANTERN_Y + POST_LANTERN_H * 0.5, -Plan.CANOPY_POST_D),
+			POST_LANTERN_HALF, POST_LANTERN_H * 0.5, 0.85, 4.5)
 	# the glass column (a long slot: each point lights its own neighbourhood)
 	var gy0 := Y + Plan.GLASS_Y0
 	var gy1 := Plan.board_y0()
@@ -137,14 +170,20 @@ func fascia_col(p: Vector3, n: Vector3) -> Color:
 
 ## Additive wash of the sources on a flat face: origin + u * [0..1] + v * [0..1], nu x nv cells,
 ## 6 cm in front of the face (normal n).
-func _wash(origin: Vector3, u: Vector3, v: Vector3, nu: int, nv: int, n: Vector3, gain := 1.0) -> void:
+func _wash(origin: Vector3, u: Vector3, v: Vector3, nu: int, nv: int, n: Vector3, gain := 1.0, focus := false) -> void:
 	var lift := 0.06
 	var grid: Array = []
+	var foot := P(0.0, Y, -Plan.RECESS_BACK + Plan.PORTAL_DEPTH)
 	for j in nv + 1:
 		var row: Array = []
 		for i in nu + 1:
 			var p := origin + u * (float(i) / nu) + v * (float(j) / nv)
-			var k := clampf(Light.k_at(srcs, p, n) * gain, 0.0, 1.0)
+			var g := gain
+			if focus:
+				# the floor's light falls off from the open door; the edges stay darker
+				var fd := (p - foot).length() / FLOOR_FOCUS_R
+				g *= FLOOR_EDGE + (1.15 - FLOOR_EDGE) / (1.0 + fd * fd)
+			var k := clampf(Light.k_at(srcs, p, n) * g, 0.0, 1.0)
 			row.append([p + n * lift, k])
 		grid.append(row)
 	for j in nv:
@@ -170,10 +209,10 @@ func _washes() -> void:
 	var hp := Plan.HALF_PIER
 	var by := Plan.board_y0()
 	# the floor: recess and portal (fine), the apron and the dock
-	_wash(P(-rhw, ey, -rb), Vector3(2.0 * rhw, 0, 0), Vector3(0, 0, Plan.HALF_CORE - rb), 64, 10, Vector3.UP)
-	_wash(P(-Plan.PORTAL_HW, ey, -rb + Plan.PORTAL_DEPTH), Vector3(2.0 * Plan.PORTAL_HW, 0, 0), Vector3(0, 0, Plan.PORTAL_DEPTH), 22, 4, Vector3.UP)
-	_wash(P(-Plan.APRON_HW, ey, -Plan.HALF_CORE), Vector3(2.0 * Plan.APRON_HW, 0, 0), Vector3(0, 0, Plan.APRON_D - Plan.HALF_CORE), 72, 7, Vector3.UP)
-	_wash(P(-Plan.DOCK_HW, ey, -Plan.APRON_D), Vector3(2.0 * Plan.DOCK_HW, 0, 0), Vector3(0, 0, Plan.DOCK_D - Plan.APRON_D), 26, 7, Vector3.UP)
+	_wash(P(-rhw, ey, -rb), Vector3(2.0 * rhw, 0, 0), Vector3(0, 0, Plan.HALF_CORE - rb), 64, 10, Vector3.UP, 1.0, true)
+	_wash(P(-Plan.PORTAL_HW, ey, -rb + Plan.PORTAL_DEPTH), Vector3(2.0 * Plan.PORTAL_HW, 0, 0), Vector3(0, 0, Plan.PORTAL_DEPTH), 22, 4, Vector3.UP, 1.0, true)
+	_wash(P(-Plan.APRON_HW, ey, -Plan.HALF_CORE), Vector3(2.0 * Plan.APRON_HW, 0, 0), Vector3(0, 0, Plan.APRON_D - Plan.HALF_CORE), 72, 7, Vector3.UP, 1.0, true)
+	_wash(P(-Plan.DOCK_HW, ey, -Plan.APRON_D), Vector3(2.0 * Plan.DOCK_HW, 0, 0), Vector3(0, 0, Plan.DOCK_D - Plan.APRON_D), 26, 7, Vector3.UP, 1.0, true)
 	# the back wall either side of the steps, up to the board
 	var wo: float = Plan.portal_step(0)[1]
 	for s in [-1.0, 1.0]:
@@ -186,7 +225,8 @@ func _washes() -> void:
 		_wash(P(x0, ey + ho, -rb), Vector3(wo - Plan.GLASS_HW, 0, 0), Vector3(0, by - ey - ho, 0), 14, 10, Vector3(0, 0, 1))
 	# the jambs' inner faces (x +-32) and their fronts (d -55.5)
 	for s in [-1.0, 1.0]:
-		_wash(P(s * rhw, ey, -hp), Vector3(0, 0, -(hp - rb)), Vector3(0, 30.0, 0), 12, 15, Vector3(-s, 0, 0))
+		# (gate fix: up to the board's foot, so the recess slots' light reaches the jambs' inner faces)
+		_wash(P(s * rhw, ey, -hp), Vector3(0, 0, -(hp - rb)), Vector3(0, by - ey, 0), 12, 35, Vector3(-s, 0, 0))
 		var jx0: float = minf(s * Plan.JAMB_X0, s * Plan.JAMB_X1)
 		_wash(P(jx0, ey, -hp), Vector3(Plan.JAMB_X1 - Plan.JAMB_X0, 0, 0), Vector3(0, 24.0, 0), 13, 12, Vector3(0, 0, 1))
 
@@ -234,6 +274,79 @@ func _steps() -> void:
 
 
 # ===========================================================================================
+# the jamb slots (gate fix)
+
+func _jamb_slots() -> void:
+	var rhw := Plan.RECESS_HW
+	var y0 := Y + SLOT_Y0
+	var y1 := Y + SLOT_Y1
+	var d0 := SLOT_D - SLOT_HW
+	var d1 := SLOT_D + SLOT_HW
+	var fsh := _lit("pier_col")
+	for s in [-1.0, 1.0]:
+		var xf: float = s * rhw
+		var xo: float = s * (rhw - SLOT_PROUD)
+		var xa := minf(xf, xo) - (0.2 if s < 0.0 else 0.0)
+		var xb := maxf(xf, xo) + (0.2 if s > 0.0 else 0.0)
+		# the two fins, the sill and the head (each runs 0.2 m into the jamb, closed)
+		box(xa, xb, y0 - 1.0, y1 + 1.0, -d1 - SLOT_FIN, -d1, fsh)
+		box(xa, xb, y0 - 1.0, y1 + 1.0, -d0, -d0 + SLOT_FIN, fsh)
+		box(xa, xb, y0 - 1.0, y0, -d1, -d0, fsh)
+		box(xa, xb, y1, y1 + 1.0, -d1, -d0, fsh)
+		# the glass on the jamb face, a few bars
+		var gx: float = xf - s * 0.06
+		var bl := Vector3(gx, y0, SLOT_D + SLOT_HW * s)
+		var br := Vector3(gx, y0, SLOT_D - SLOT_HW * s)
+		var up := Vector3(0, y1 - y0, 0)
+		b.view_origin = bl + Vector3(-s * 1000.0, 0, 0)
+		b.window(bl, br, br + up, bl + up, {
+			"color": Plan.LIT, "cols": 1, "rows": 6, "bar": 0.008, "intensity": 0.9,
+			"bottom_boost": 0.35, "top_dim": 0.3, "mullion": 0.25, "fog": 0.0})
+		# the slot's falloff on the jamb face round it (in the face's plane; additive, as _wash)
+		_slot_glow(s)
+
+
+## The jamb slot's warm falloff on the jamb's inner face, measured in the face's plane.
+func _slot_glow(s: float) -> void:
+	var rhw := Plan.RECESS_HW
+	var hp := Plan.HALF_PIER
+	var rb := Plan.RECESS_BACK
+	var ya := Y + SLOT_Y0 - 12.0
+	var yb := Plan.board_y0()
+	var nu := 24
+	var nv := 50
+	var x: float = s * (rhw - 0.07)
+	var grid: Array = []
+	for j in nv + 1:
+		var row: Array = []
+		for i in nu + 1:
+			var d := lerpf(rb, hp, float(i) / nu)
+			var y := lerpf(ya, yb, float(j) / nv)
+			var du := maxf(absf(d - SLOT_D) - SLOT_HW - SLOT_FIN, 0.0)
+			var dv := maxf(maxf(Y + SLOT_Y0 - 1.0 - y, y - Y - SLOT_Y1 - 1.0), 0.0)
+			var dist := sqrt(du * du + dv * dv)
+			var r := SLOT_GLOW_REACH
+			var att := 1.0 / (1.0 + (dist / r) * (dist / r))
+			var k := SLOT_GLOW_K * att * att * (1.0 - smoothstep(2.5 * r, 4.5 * r, dist))
+			row.append([Vector3(x, y, d), k])
+		grid.append(row)
+	for j in nv:
+		for i in nu:
+			var q := [grid[j][i], grid[j][i + 1], grid[j + 1][i + 1], grid[j + 1][i]]
+			var mx := 0.0
+			for e in q:
+				mx = maxf(mx, float(e[1]))
+			if mx < 0.01:
+				continue
+			var pts := PackedVector3Array()
+			var cs: Array = []
+			for e in q:
+				pts.append(e[0])
+				cs.append(Color(WASH.r, WASH.g, WASH.b, float(e[1])))
+			b.glow_poly(pts, cs, 1.0, WASH_FOG)
+
+
+# ===========================================================================================
 # the doors and the screen in the portal
 
 func _doors() -> void:
@@ -256,13 +369,30 @@ func _doors() -> void:
 				var lx: float = x + s * hw
 				box(minf(lx, lx - s * 0.25), maxf(lx, lx - s * 0.25), Y, Y + dh, od - 3.0, od, _lit("door_col", 1.3))
 		else:
-			# a shut door: two dark leaves (the slab), the lit slit where they meet, a lit transom
-			var slit := Color(Plan.LIT.r, Plan.LIT.g, Plan.LIT.b).darkened(0.25)
-			b.quad(P(x - 0.1, Y + 0.3, f), P(x + 0.1, Y + 0.3, f), P(x + 0.1, Y + dh - 0.3, f), P(x - 0.1, Y + dh - 0.3, f), slit, Vector3(0, 0, 1))
+			# a shut door, lit through (gate fix): two leaves of warm glass in bronze (stiles, a meeting
+			# stile, a push rail, a kick plate), dimmer than the open door, and a lit transom behind
+			# a bronze grille
+			var gl := func(p: Vector3, _n: Vector3) -> Color:
+				var t := clampf((p.y - Y) / dh, 0.0, 1.0)
+				return SIDE_GLASS_LO.lerp(SIDE_GLASS_HI, t)
+			_quad_grid(P(x - hw, Y, f), Vector3(2.0 * hw, 0, 0), Vector3(0, dh, 0), 1, 5, gl, Vector3(0, 0, 1))
+			var bz0 := od - 0.22
+			var bz1 := od - 0.06
+			var bsh := _lit("bronze_col", 0.8)
+			box(x - 0.3, x + 0.3, Y, Y + dh, bz0, bz1, bsh)                     # meeting stile
+			for s in [-1.0, 1.0]:
+				var ex: float = x + s * (hw - 0.25)
+				box(minf(ex, ex - s * 0.5), maxf(ex, ex - s * 0.5), Y, Y + dh, bz0, bz1, bsh)   # outer stiles
+			box(x - hw, x + hw, Y, Y + 1.1, bz0, bz1, bsh)                      # kick plate
+			box(x - hw, x + hw, Y + 3.6, Y + 3.9, bz0, bz1, bsh)                # push rail
+			box(x - hw, x + hw, Y + dh - 0.35, Y + dh, bz0, bz1, bsh)           # head rail
 			var tr := func(p: Vector3, _n: Vector3) -> Color:
 				return GLASS_MID.lerp(GLASS_TOP, clampf((p.y - Y - dh) / 2.0, 0.0, 1.0))
 			b.quad(P(x - hw + 0.3, Y + dh + 0.35, f), P(x + hw - 0.3, Y + dh + 0.35, f), P(x + hw - 0.3, Y + dh + 1.65, f),
 				P(x - hw + 0.3, Y + dh + 1.65, f), tr, Vector3(0, 0, 1))
+			for gx in [-2.0, -1.0, 0.0, 1.0, 2.0]:
+				var bx: float = x + float(gx)
+				box(bx - 0.09, bx + 0.09, Y + dh + 0.35, Y + dh + 1.65, bz0, bz1, bsh)
 		# the door's bronze frame: two jamb strips and a head, 0.3 proud
 		for s in [-1.0, 1.0]:
 			var jx: float = x + s * hw
@@ -337,6 +467,13 @@ func _canopy() -> void:
 		var pd := -Plan.CANOPY_POST_D
 		box(px - 0.75, px + 0.75, Y, Y + 1.2, pd - 0.75, pd + 0.75, _lit("pier_col"))
 		box(px - 0.4, px + 0.4, Y + 1.2, y0, pd - 0.4, pd + 0.4, _lit("bronze_col", 1.2))
+		# a lantern on the post (gate fix: the door view's light down at the floor), bronze cap and foot
+		var ly := Y + POST_LANTERN_Y
+		var lh := POST_LANTERN_HALF
+		_lantern(Vector3(px, ly, Plan.CANOPY_POST_D), lh, POST_LANTERN_H)
+		box(px - lh - 0.25, px + lh + 0.25, ly + POST_LANTERN_H, ly + POST_LANTERN_H + 0.4, pd - lh - 0.25, pd + lh + 0.25, _lit("bronze_col"))
+		box(px - lh - 0.1, px + lh + 0.1, ly - 0.35, ly, pd - lh - 0.1, pd + lh + 0.1, _lit("bronze_col"))
+		_halo(Vector3(px, ly + POST_LANTERN_H * 0.5, Plan.CANOPY_POST_D), 2.6, Plan.LIT, 0.28)
 
 
 ## A flat face cut into nu x nv quads (origin + u * i / nu + v * j / nv) so a shade's gradient shows.

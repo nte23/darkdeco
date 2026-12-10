@@ -23,6 +23,21 @@ const VENT_HD := 3.0
 const VENT_H := 7.0
 const GLOW_REACH := 4.0       ## the letters' painted falloff on the attic: reach (m) ...
 const GLOW_K := 0.32          ## ... and strength at the letters' edge
+const ATTIC_BACK_DARK := 0.18 ## the unlettered attic faces (east, north): pier stone this far to DEEP
+## THE UNLETTERED ATTIC FACES (gate fix): east and north each carry ONE calm framed panel (a proud
+## stone frame round a darker field); the EAST one holds two tall lit slits, the building's warm
+## mark from the east (the sky view down the main canyon), its falloff painted on the field.
+const PANEL_INSET := 5.0      ## the frame's outer edge this far in from the attic's corners ...
+const PANEL_FRAME := 1.6      ## ... the frame band's width ...
+const PANEL_PROUD := 0.7      ## ... and how far it stands proud of the attic face
+const PANEL_Y0 := 2.5         ## the frame's foot above the skirt's top, its head below the eaves
+const PANEL_Y1 := 2.5
+const FIELD_DARK := 0.4       ## the field: the attic's back stone this far toward DEEP
+const ATTIC_SLIT_D := [-8.0, 8.0]   ## the east slits' centres (d) ...
+const ATTIC_SLIT_HW := 1.6    ## ... half width ...
+const ATTIC_SLIT_PAD := 1.6   ## ... and their margin inside the field (top and bottom)
+const SLIT_GLOW_REACH := 3.0  ## the slits' painted falloff on the field
+const SLIT_GLOW_K := 0.55
 
 
 func build(p_b) -> void:
@@ -32,6 +47,7 @@ func build(p_b) -> void:
 	_seams()
 	_roof()
 	_letters()
+	_attic_panels()
 
 
 func _lid() -> void:
@@ -49,11 +65,15 @@ func _lid() -> void:
 			_edge_post(sx * ax, sd * ad, sx, sd, Plan.skirt_y1(), Plan.attic_y1(), EDGE_MIX)
 
 
-## The attic: pier stone, a step lighter toward the top (it stands against the sky).
+## The attic: pier stone. Only the two LETTERED faces (south, west) lean toward the haze teal (they
+## stand against the sky as the name's ground); the unlettered east and north faces stay a darker
+## stone, so they read as stone with a framed panel, not as a blank sign (gate fix).
 func attic_col(p: Vector3, n: Vector3) -> Color:
 	if absf(n.y) > 0.5:
 		return Plan.DEEP
-	return pier_col(p, n).lerp(Plan.TEAL, 0.12)
+	if n.z > 0.5 or n.x < -0.5:
+		return pier_col(p, n).lerp(Plan.TEAL, 0.12)
+	return Plan.stone_col(Plan.PIER, p, n).lerp(Plan.DEEP, ATTIC_BACK_DARK)
 
 
 ## Standing seams on the skirt: ribs following the slope from the rim to the attic's foot.
@@ -173,6 +193,99 @@ func glow_col(p: Vector3, n: Vector3, c: Vector3, t: Vector3, hw: float, hh: flo
 	var att := 1.0 / (1.0 + (d / r) * (d / r))
 	att *= att * (1.0 - smoothstep(2.5 * r, 4.5 * r, d))
 	return Light.add(attic_col(p, n), GLOW_K * att)
+
+
+# ===========================================================================================
+# the unlettered attic faces: one framed panel each, two lit slits on the east one
+
+func _attic_panels() -> void:
+	var ax := Plan.ATTIC_HX
+	var ad := Plan.ATTIC_HD
+	var fy0 := Plan.skirt_y1() + PANEL_Y0
+	var fy1 := Plan.attic_y1() - PANEL_Y1
+	var fw := PANEL_FRAME
+	var fo := PANEL_PROUD
+	# [face, outer half length of the frame along the face]
+	for face in [["east", ad - PANEL_INSET], ["north", ax - PANEL_INSET]]:
+		var nm: String = face[0]
+		var hl: float = face[1]
+		var east := nm == "east"
+		var slits: Array = []
+		if east:
+			for dc: float in ATTIC_SLIT_D:
+				slits.append([dc, fy0 + fw + ATTIC_SLIT_PAD, fy1 - fw - ATTIC_SLIT_PAD])
+		var fsh := Callable(self, "attic_frame_col")
+		# the frame: two posts and a head and a sill, proud of the face
+		_face_box(east, -hl, -hl + fw, fy0, fy1, 0.0, fo, fsh)
+		_face_box(east, hl - fw, hl, fy0, fy1, 0.0, fo, fsh)
+		_face_box(east, -hl + fw, hl - fw, fy0, fy0 + fw, 0.0, fo, fsh)
+		_face_box(east, -hl + fw, hl - fw, fy1 - fw, fy1, 0.0, fo, fsh)
+		# the field: an opaque skin 6 cm off the face, cut fine so the slits' falloff shows
+		var gsh := Callable(self, "field_col").bind(east, slits)
+		var u0 := -hl + fw
+		var u1 := hl - fw
+		var v0 := fy0 + fw
+		var v1 := fy1 - fw
+		var nu := 28 if east else 8
+		var nv := 8 if east else 2
+		for i in nu:
+			for k in nv:
+				var ua := lerpf(u0, u1, float(i) / nu)
+				var ub := lerpf(u0, u1, float(i + 1) / nu)
+				var va := lerpf(v0, v1, float(k) / nv)
+				var vb := lerpf(v0, v1, float(k + 1) / nv)
+				_face_quad(east, ua, ub, va, vb, 0.06, gsh)
+		# the slits: lit glass with a few bars, in front of the field
+		for s: Array in slits:
+			var dc: float = s[0]
+			var sy0: float = s[1]
+			var sy1: float = s[2]
+			var bl := Vector3(ax + 0.14, sy0, -(dc - ATTIC_SLIT_HW))
+			var br := Vector3(ax + 0.14, sy0, -(dc + ATTIC_SLIT_HW))
+			b.view_origin = bl + Vector3(1000.0, 0, 0)
+			b.window(bl, br, br + Vector3(0, sy1 - sy0, 0), bl + Vector3(0, sy1 - sy0, 0), {
+				"color": Plan.LIT, "cols": 1, "rows": 3, "bar": 0.012, "intensity": 0.95,
+				"bottom_boost": 0.3, "top_dim": 0.15, "mullion": 0.25, "fog": 0.0})
+
+
+## A box proud of the east (x = +ATTIC_HX) or north (d = +ATTIC_HD) attic face: u along the face
+## (d on the east face, x on the north face), o0 .. o1 out from the face.
+func _face_box(east: bool, u0: float, u1: float, y0: float, y1: float, o0: float, o1: float, sh) -> void:
+	if east:
+		box(Plan.ATTIC_HX + o0 - 0.3, Plan.ATTIC_HX + o1, y0, y1, u0, u1, sh)
+	else:
+		box(u0, u1, y0, y1, Plan.ATTIC_HD + o0 - 0.3, Plan.ATTIC_HD + o1, sh)
+
+
+## A flat quad o metres off the east or north attic face, facing out.
+func _face_quad(east: bool, u0: float, u1: float, y0: float, y1: float, o: float, sh) -> void:
+	if east:
+		var x := Plan.ATTIC_HX + o
+		b.quad(Vector3(x, y0, -u0), Vector3(x, y0, -u1), Vector3(x, y1, -u1), Vector3(x, y1, -u0), sh, Vector3(1, 0, 0))
+	else:
+		var d := Plan.ATTIC_HD + o
+		b.quad(Vector3(u1, y0, -d), Vector3(u0, y0, -d), Vector3(u0, y1, -d), Vector3(u1, y1, -d), sh, Vector3(0, 0, -1))
+
+
+func attic_frame_col(p: Vector3, n: Vector3) -> Color:
+	if absf(n.y) > 0.5:
+		return Plan.DEEP
+	return attic_col(p, n).lerp(Plan.EDGE, 0.22)
+
+
+## The panel's darker field with the slits' warm falloff (in the face's plane, as glow_col).
+func field_col(p: Vector3, n: Vector3, east: bool, slits: Array) -> Color:
+	var base := attic_col(p, n).lerp(Plan.DEEP, FIELD_DARK)
+	var u := -p.z if east else p.x
+	var k := 0.0
+	for s: Array in slits:
+		var du := maxf(absf(u - float(s[0])) - ATTIC_SLIT_HW, 0.0)
+		var dv := maxf(maxf(float(s[1]) - p.y, p.y - float(s[2])), 0.0)
+		var d := sqrt(du * du + dv * dv)
+		var r := SLIT_GLOW_REACH
+		var att := 1.0 / (1.0 + (d / r) * (d / r))
+		k += SLIT_GLOW_K * att * att * (1.0 - smoothstep(2.5 * r, 4.5 * r, d))
+	return Light.add(base, k)
 
 
 # ===========================================================================================

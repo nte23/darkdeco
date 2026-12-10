@@ -43,13 +43,16 @@ extends RefCounted
 ##                              FOUR STEPPED REVEALS (2 m wide, each 1 m prouder than the next inner
 ##                              one: outer step x +-19, head L4 + 50, front d -48); THREE BRONZE DOORS
 ##                              6 x 10 (the middle one open, its lobby light falling out on the floor;
-##                              the side ones shut with a lit slit and transom); a CANOPY x +-12.5 out
-##                              to d -51 at L4 + 12 .. + 14.4 on two bronze posts, warm soffit with
+##                              the side ones shut but lit through their glass, bronze stiles, a lit
+##                              transom behind a bronze grille); a CANOPY x +-12.5 out
+##                              to d -51 at L4 + 12 .. + 14.4 on two bronze posts (a lantern on each),
+##                              warm soffit with
 ##                              three lit strips, BOURSE 1.5 m on its fascia (the small name, once);
 ##                              THE GLASS COLUMN x +-5 from the canopy's top up through the portal into
 ##                              THE BOARD's frame (L4 + 14.4 .. + 70, glass at d -45); a dark bronze
 ##                              screen with two fins each side in the portal over the canopy; TWO 20 m
-##                              LAMP PYLONS at the recess mouth (x +-29, d -57). Square on purpose: the
+##                              LAMP PYLONS at the recess mouth (x +-29, d -57); ONE TALL LIT SLOT on
+##                              each jamb's inner face (L4 + 23 .. + 66, framed). Square on purpose: the
 ##                              row's other doors are arches.
 ##                            THE BROKERS' APRON, L4, south: a walk 89 x 8 m along the front at L4
 ##                              (x +-44.5, d -62 .. -54), joining the recess floor, the dock and the
@@ -87,9 +90,12 @@ extends RefCounted
 ##                                spandrel at L5; one lit group high (west_windows_rect());
 ##                              east: THE STEPPED NICHE, the panel d +-10 sunk 2 m, a second step
 ##                                d +-5 sunk 2.5 m more, ONE tall slit of glass in its back with
-##                                one lit stretch high (east_panel_rect()); no letters;
+##                                one lit stretch high up to the head band (east_panel_rect()); no
+##                                letters; on the attic's east face a framed panel with TWO TALL
+##                                LIT SLITS (the warm mark seen from the east, lid.gd);
 ##                              north: the duct bundle over the tube works, collars every 40 m,
-##                                ending in a collector box under the head band (north_bundle_rect()).
+##                                ending in a collector box under the head band (north_bundle_rect());
+##                                on the attic's north face a framed dark panel (unlit).
 ##   what is lit ............ the board's dots, the lettered attic (south and west), the portal and
 ##                              its glass column, the dock's kiosk and lamps, the telegraph office,
 ##                              the tube-works louvre and lamp, the lift cab; one lit group in the
