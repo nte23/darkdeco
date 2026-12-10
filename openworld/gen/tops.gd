@@ -373,6 +373,13 @@ static func top_of(prims: Array) -> float:
 # Drawing: into a Builder with Kit colours (the lot towers, emit_towers.gd) ...
 
 static func emit_kit(b, prims: Array) -> void:
+	# (fix round 2) the slot up a top of stacked boxes on the lot towers too
+	var nb := 0
+	for pr in prims:
+		nb += 1 if String(pr["t"]) == "box" else 100
+	if nb >= 2 and nb < 100:
+		for pr in prims:
+			slot_b(b, pr["f"], float(pr["y0"]), float(pr["y1"]))
 	for pr in prims:
 		match String(pr["t"]):
 			"box":
@@ -392,6 +399,7 @@ static func _kit_col(n: Vector3, y := 0.0) -> Color:
 ## maroon tip sat on the top metres of a needle; on a blunt top it became a maroon lid over a
 ## roof or a drum, which reads as red stone (red belongs to the sky), so the tops carry none.
 static func emit_dk(bld, prims: Array, p: Array, _tip := false) -> void:
+	_slot_dk(bld, prims)
 	for pr in prims:
 		var pp := p
 		match String(pr["t"]):
@@ -404,6 +412,78 @@ static func emit_dk(bld, prims: Array, p: Array, _tip := false) -> void:
 			"vault":
 				_vault(pr, func(a, bb, c, d, n): DK.quad(null, a, bb, c, d, n, _dk_col(pp, n, a.y), _dk_col(pp, n, bb.y), _dk_col(pp, n, c.y), _dk_col(pp, n, d.y), 0.0),
 					func(a, bb, c, n): DK.tri(null, a, bb, c, n, _dk_col(pp, n, a.y), _dk_col(pp, n, bb.y), _dk_col(pp, n, c.y), 0.0))
+
+
+## THE SLOT THROUGH THE TIERS (fix round 2: a tiers top over a plain shaft read as three bare boxes
+## set on each other, "toy blocks or a wedding cake"): while SLOT_PAL is set (by the outer city and
+## the canyon's free towers, never by the far skyline or the lot towers), a top built of two or
+## more boxes gets a DEEP slot up the middle of every face of each box broad and tall enough, the
+## same slot the composition (gen/backdrop_outer.gd _face_plan) runs up the shaft below: the
+## setbacks read as the telescoping tiers of one tower. Draws nothing random.
+static var slot_pal: Array = []
+const SLOT_K := 0.12
+const SLOT_W := Vector2(2.4, 4.5)
+const SLOT_O := 0.3
+
+
+static func slot_width(L: float) -> float:
+	return clampf(L * SLOT_K, SLOT_W.x, SLOT_W.y)
+
+
+static func _slot_dk(bld, prims: Array) -> void:
+	if slot_pal.is_empty():
+		return
+	# boxes slot up the middle of their faces; an oct (a drum, fix round 2: a drum on its base read
+	# as a three-box cake) up its four faces square to the axes; vaults keep their curve
+	var boxes: Array = []
+	for pr in prims:
+		var t := String(pr["t"])
+		if t == "box":
+			boxes.append([pr["f"], float(pr["y0"]), float(pr["y1"]), -1.0])
+		elif t == "oct":
+			var r: float = pr["r"]
+			var a := r * cos(PI / 8.0)
+			var x: float = pr["x"]
+			var d: float = pr["d"]
+			boxes.append([[x - a, x + a, d - a, d + a], float(pr["y0"]), float(pr["y1"]), 2.0 * r * sin(PI / 8.0)])
+	if boxes.is_empty() or (boxes.size() < 2 and float(boxes[0][2]) - float(boxes[0][1]) < 14.0):
+		return
+	for bx: Array in boxes:
+		var f: Array = bx[0]
+		var ya := float(bx[1]) + 0.5
+		var yb := float(bx[2]) - 1.5
+		if yb - ya < 4.0:
+			continue
+		for face in 4:
+			var fo := DK.face_of(f, face)
+			var L: float = float(fo[2]) - float(fo[1]) if float(bx[3]) < 0.0 else float(bx[3])
+			if L < 8.0:
+				continue
+			var c: float = (float(fo[1]) + float(fo[2])) * 0.5
+			var w := minf(slot_width(L), L * 0.3)
+			DK.pilaster(bld, face, float(fo[0]), c - w * 0.5, c + w * 0.5, ya, yb, SLOT_O, slot_pal, slot_pal, true, true)
+
+
+## The same slot into a Builder (the lot towers' tops and crown tiers, gen/emit_towers.gd): a DEEP
+## box SLOT_O proud up the middle of each face of footprint f broad enough, y0..y1.
+static func slot_b(b, f: Array, y0: float, y1: float) -> void:
+	var ya := y0 + 0.5
+	var yb := y1 - 1.5
+	if yb - ya < 4.0:
+		return
+	var e := DK.EMBED
+	var cx: float = (float(f[0]) + float(f[1])) * 0.5
+	var cd: float = (float(f[2]) + float(f[3])) * 0.5
+	var wx: float = float(f[1]) - float(f[0])
+	var wd: float = float(f[3]) - float(f[2])
+	if wx >= 8.0:
+		var w := minf(slot_width(wx), wx * 0.3) * 0.5
+		Paint.box_b(b, cx - w, cx + w, ya, yb, float(f[3]) - e, float(f[3]) + SLOT_O, "deep")
+		Paint.box_b(b, cx - w, cx + w, ya, yb, float(f[2]) - SLOT_O, float(f[2]) + e, "deep")
+	if wd >= 8.0:
+		var w := minf(slot_width(wd), wd * 0.3) * 0.5
+		Paint.box_b(b, float(f[1]) - e, float(f[1]) + SLOT_O, ya, yb, cd - w, cd + w, "deep")
+		Paint.box_b(b, float(f[0]) - SLOT_O, float(f[0]) + e, ya, yb, cd - w, cd + w, "deep")
 
 
 ## The callable DK.tower's o.top wants: plans `form` with trng and draws it with palette p.
