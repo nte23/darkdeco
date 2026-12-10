@@ -47,17 +47,28 @@ extends RefCounted
 ##                            stone height ramp and wider, lighter corner strips; the bench stands
 ##                            against the south rail (off the west path); LORE: a DOORMAN at the middle
 ##                            door, a SOLD OUT / TUTTO ESAURITO easel at the box office (EASEL).
+##   pass 5 fix round 1 ..... the marquee soffit: DARK coffers and one soft wash over each open door
+##                            (front.gd soffit_wash); the posts beside the open doors warm at their
+##                            edges (jamb_k); the runner takes the middle door's pool; the arch glass
+##                            over the marquee dark by L4 + 46 (GLASS_GLOW_H); the fly slit 6 m wide and
+##                            hotter, a hot PLINTH_GLOW under APOLLO; APOLLO with a real LYRE outline
+##                            (part.gd _lyre, LYRE_*: bowed horns, yoke, a U) turned to face south-east,
+##                            a tapered octagonal head, a cloak trapezoid to the plinth, darker bronze;
+##                            each screen side face cut by one full-height CHANNEL (SIDE_CH, 5 m deep,
+##                            dark back, the tall lit stair strip in it) between two broad piers, and
+##                            east / west faces darker low (SIDE_LOW_DARK); the lift's gate (4.4 m
+##                            leaves) at the slot's mouth; the doorman keyed from the door behind him.
 ##   signature features ..... 1 the GREAT ARCH: clear 72 m wide, L4 .. 384, round head, three nested
 ##                              4 m reveals (outer frame 96 m), filled with clean glass, only the
 ##                              LOWER THIRD lit (brightest at the bottom); the reveals take the light.
 ##                            2 the MARQUEE across the arch's foot: 64 m, ORPHEON in 10 m lit capitals,
 ##                              a dot-matrix line of tonight's work under it (pass 3).
 ##                            3 the FLY TOWER: 68 x 44 m, blind, corner piers and a head band, one
-##                              lit slit 4 x 50 m on its south face right under the statue (axis:
+##                              lit slit 6 x 37 m on its south face right under the statue (axis:
 ##                              arch, marquee, drum, slit, statue); on its roof the winch house and
 ##                              two smoke hatches.
-##                            4 APOLLO (pass 5: the arm lowered) holding a kithara upright at his left
-##                              side, a cloak to the plinth: 35 m on a 6 m plinth on the fly tower's
+##                            4 APOLLO (pass 5: the arm lowered) holding a lyre at his left side (its
+##                              plane facing south-east), a cloak to the plinth: 35 m on a 6 m plinth on the fly tower's
 ##                              front parapet, bronze-dark, rim-lit.
 ##   human-scale places ..... THE RICH DOOR, south, L4: seven glass doors 6 x 12 m in the arch's foot
 ##                              under the marquee (pass 3), inside the giant arch.
@@ -204,6 +215,7 @@ const REVEALS := 3
 const SPRING_ABOVE := 104.0      ## the arch springs this far above L4 (348), crown 384
 const GLASS_D := -45.0           ## the glass plane (1 m behind the last reveal)
 const GLASS_LIT_H := 56.0        ## the lit lower third: L4 .. L4 + 56 (fading from ~40)
+const GLASS_GLOW_H := 16.0       ## pass 5 fix round 1: over the marquee the glow is dark this far above its top (L4 + 46; was 26)
 const MULLIONS := 6              ## the glass's stout bars: 6 mullions, 3 transoms (heights above L4)
 const TRANSOMS := [60.0, 82.0, 104.0]
 const BAR_W := 0.9
@@ -248,7 +260,8 @@ const FLY_BELOW_L8 := 48.0       ## top 520
 const PARAPET_H := 2.0
 const CHANNEL_HALF := 4.0        ## the one deep vertical channel on the fly tower's north face
 const CHANNEL_DEEP := 3.0
-const SLIT_HALF := 2.0           ## the lit fly slit on the south face: 4 m wide ...
+const SLIT_HALF := 3.0           ## the lit fly slit on the south face: 6 m wide (pass 5 fix round 1: 4 m; the
+                                 ## far read wanted one compact hot point high on the axis) ...
 const SLIT_TOP_BELOW := 18.0     ## (pass 5: 18, under the heavier head) ... from 4 m over the drum lid's back edge to 4 m under the head band
                                  ## (pass 2: 458 .. 508, the drum now rises in front of its old foot) ...
 const SLIT_DEEP := 1.5           ## ... a real recess; its lit panel on the back plane lights the face round it
@@ -271,18 +284,30 @@ const FLY_PIERS_EW := [[22.0, 33.5], [36.5, 50.0]]         ## d, both sides
 const PLINTH_H := 6.0
 const PLINTH_HALF := 10.0        ## pass 2: a plinth 20 m wide (the gate: the figure was spindly)
 const STATUE_H := 35.0           ## pass 5: to the head's top (the arm is lowered: no raised hand any more)
-const APOLLO_LYRE := [6.0, 17.0, 8.0, 27.0]   ## pass 5: the KITHARA upright against his left side: x0, x1,
-                                 ## y0, y1 over the plinth; its plane faces south (its U shows from the
-                                 ## south beside the body, edge-on inside the body's outline from the east)
+const APOLLO_LYRE := [16.5, -1.5, 3.5, PI * 0.25]   ## pass 5 fix round 1: the LYRE at his left side: centre
+                                 ## x, d offset from STATUE_D, foot y over the plinth, the angle of its
+                                 ## plane's long axis from east toward north (45 deg: the plane faces
+                                 ## SOUTH-EAST, toward the city's views; its U clears the body there and
+                                 ## from the south). Outline: part.gd LYRE_* (about 15 x 19.6 m).
+const PLINTH_GLOW := [5.0, 2.4, 3.8]   ## pass 5 fix round 1, the far focal: a hot panel in the plinth's face
+                                 ## over the parapet: half width, y0, y1 over the fly tower's top
 const STATUE_D := 21.0           ## the figure's centre line (front parapet zone d 14 .. 26)
 
 ## The screen's two side faces (x +-HALF, d -48 .. -28, behind the front pylons): one tall window
 ## run each (the foyer stair), between two flanking piers; one stretch of it lit.
-const SIDE_RUN_D := -38.0
+const SIDE_RUN_D := -36.6          ## fix round 1: in the channel's north half (from the south-west the channel's near wall hides its south half)
 const SIDE_RUN_W := 2.4
-const SIDE_PIERS := [[-46.5, -42.0], [-34.0, -29.5]]   ## the flanking piers (d), 1.2 m proud
-const SIDE_RUN_Y := [30.0, 150.0]        ## above L4
-const SIDE_LIT := {1: [56.0, 92.0], -1: [40.0, 70.0]}  ## the lit stretch above L4, east (1) / west (-1)
+const SIDE_PIERS := [[-47.5, -41.5], [-34.5, -28.5]]   ## the flanking piers (d), 1.2 m proud (fix round 1:
+                                 ## broad, full height L4 .. the screen top, edge strips on their corners)
+const SIDE_RUN_Y := [30.0, 140.0]        ## above L4
+## Pass 5 fix round 1, THE SIDE FACE'S ONE BIG FORM (judges: one calm plane, nothing composed): a
+## full-height CHANNEL cut 5 m into the screen's side face, d -41.5 .. -34.5, from a 10 m sill over
+## L4 up to the screen's back roof (390), its back DEEP-dark (the stair run in it), its walls dark.
+const SIDE_CH := [-41.5, -34.5]
+const SIDE_CH_DEEP := 5.0
+const SIDE_CH_SILL := 10.0
+const SIDE_LOW_DARK := 0.5       ## east / west faces lean this far toward DEEP at L4 and below, none at L6
+const SIDE_LIT := {1: [50.0, 104.0], -1: [36.0, 98.0]}  ## the lit stretch above L4, east (1) / west (-1) (fix round 1: taller, the channel's one tall strip)
 ## The stage-house wings' side walls (x +-HALF, d 14 .. 58): two tall runs each, one stretch lit.
 const WING_RUNS := [24.0, 44.0]
 const WING_RUN_Y := [20.0, 80.0]         ## above L4 (the wall's eave is L5 + 16 = 332, L4 + 88)
@@ -597,6 +622,9 @@ static func stone_col(base: Color, p: Vector3, n: Vector3) -> Color:
 	if absf(n.y) > 0.5:
 		return DEEP
 	var c := base.lerp(TEAL, Light._ramp(teal_ramp(), p.y))
+	# pass 5 fix round 1: the side faces (east / west) visibly darker low, fog-lighter high
+	if absf(n.x) > 0.5:
+		c = c.lerp(DEEP, SIDE_LOW_DARK * (1.0 - smoothstep(door_y(), screen_top_y(), p.y)))
 	return Light.stone(c, n, p.y, [], 1.0)
 
 
@@ -610,16 +638,19 @@ static func glass_col(y: float, x := 0.0) -> Color:
 	var t := y - door_y()
 	# pass 5: over the marquee (L4 + 30) ONE WARM DEPTH: hot right over the marquee on the axis,
 	# dying out by L4 + 54 and toward the jambs (the old band read as a row of tall lit panes)
+	# pass 5 fix round 1 (judges: over the marquee it read as two tiers of lit panes, mid_front 3.2 %
+	# over the casino's 2.7): the glow ends GLASS_GLOW_H over the marquee's top (L4 + 46): hot only
+	# in the first 4 m, the first transom (L4 + 60) and all above it dark on dark
 	if t >= MARQUEE_Y1 and t <= GLASS_LIT_H:
-		var w := 1.0 - 0.55 * smoothstep(8.0, 34.0, absf(x))
+		var w := 1.0 - 0.6 * smoothstep(6.0, 30.0, absf(x))
 		var u := t - MARQUEE_Y1
 		var c: Color
-		if u <= 8.0:
-			c = LIT_HOT.lerp(LIT, u / 8.0)
-		elif u <= 16.0:
-			c = LIT.lerp(LIT_LOW, (u - 8.0) / 8.0)
+		if u <= 4.0:
+			c = LIT_HOT.lerp(LIT, u / 4.0)
+		elif u <= 10.0:
+			c = LIT.lerp(LIT_LOW, (u - 4.0) / 6.0)
 		else:
-			c = LIT_LOW.lerp(GLASS_DARK, smoothstep(0.0, 1.0, (u - 16.0) / (GLASS_LIT_H - MARQUEE_Y1 - 16.0)))
+			c = LIT_LOW.lerp(GLASS_DARK, smoothstep(0.0, 1.0, clampf((u - 10.0) / (GLASS_GLOW_H - 10.0), 0.0, 1.0)))
 		return GLASS_DARK.lerp(c, w)
 	# pass 2: the warm part fades sooner (lit share at mid_front was 6.2 %, the casino's 2.7 %)
 	if t <= 10.0:

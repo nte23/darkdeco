@@ -28,8 +28,10 @@ const FIGURES := [
 	[4.6, -50.5, 1.9],          # two talking on the porch, east of the runner
 	[6.2, -51.6, -1.25],
 	[-11.6, -61.6, 0.35],       # at the west door lamp, looking out over the canyon
-	[4.15, -46.9, 0.0],         # pass 5, lore: the DOORMAN on the post beside the middle door (scale: 1.8 m
-]                               # against the 4.4 m leaves)
+	[3.75, -47.0, -0.45, 3.2],    # pass 5, lore: the DOORMAN on the post beside the middle door (scale: 1.8 m
+]                               # against the 4.4 m leaves); fix round 1: turned three-quarters toward the
+                                # middle door, his key from that door (4th value: the key's x), so its
+                                # light draws a rim down his west shoulder and coat
 
 
 func _part() -> void:
@@ -138,18 +140,31 @@ func _marquee() -> void:
 	# the soffit: a dark ceiling (lit a little by the open doors below it) with COFFERS (fix round
 	# after the public-face gate, as press/: it read as a plain flat ceiling): lit squares between
 	# dark ribs, hottest over the open doors, fading toward the marquee's ends
+	# pass 5 fix round 1 (judge: from the door the soffit read as a lit GRID of ~28 warm squares):
+	# the coffers are DARK sunken squares, a step darker than the ribs; the only light on the
+	# soffit is one soft warm WASH straight over each open door, gone within ~3-4 m (soffit_col).
+	# The ribs' grid is fine (1.5 x 1.5 m) only where a wash reaches, coarse elsewhere.
 	var sc := Callable(self, "soffit_col")
 	var nx := 22
 	var nd := 5
+	var reach_x := Plan.door_x(1) + Plan.DOOR_W * 0.5 + SOFFIT_WASH_X + 0.5
+	var d_scr := Plan.GLASS_D - 0.2
 	for i in nx:
 		for j in nd:
 			var xa := lerpf(-mh, mh, float(i) / nx)
 			var xb := lerpf(-mh, mh, float(i + 1) / nx)
-			var za := -lerpf(md, Plan.GLASS_D - 0.2, float(j) / nd)
-			var zb := -lerpf(md, Plan.GLASS_D - 0.2, float(j + 1) / nd)
-			b.quad(Vector3(xa, m0, za), Vector3(xb, m0, za), Vector3(xb, m0, zb), Vector3(xa, m0, zb), sc, Vector3.DOWN)
+			var da := lerpf(md, d_scr, float(j) / nd)
+			var db := lerpf(md, d_scr, float(j + 1) / nd)
+			var sub := 2 if (minf(absf(xa), absf(xb)) < reach_x and db > d_scr - SOFFIT_WASH_D - 3.0) else 1
+			for si in sub:
+				for sj in sub:
+					var xa2 := lerpf(xa, xb, float(si) / sub)
+					var xb2 := lerpf(xa, xb, float(si + 1) / sub)
+					var za := -lerpf(da, db, float(sj) / sub)
+					var zb := -lerpf(da, db, float(sj + 1) / sub)
+					b.quad(Vector3(xa2, m0, za), Vector3(xb2, m0, za), Vector3(xb2, m0, zb), Vector3(xa2, m0, zb), sc, Vector3.DOWN)
 			var cx := (xa + xb) * 0.5
-			var cz := (za + zb) * 0.5
+			var cz := -(da + db) * 0.5
 			var hs := Plan.COFFER * 0.5
 			b.quad(Vector3(cx - hs, m0 - 0.04, cz - hs), Vector3(cx + hs, m0 - 0.04, cz - hs), Vector3(cx + hs, m0 - 0.04, cz + hs),
 				Vector3(cx - hs, m0 - 0.04, cz + hs), Callable(self, "coffer_col"), Vector3.DOWN)
@@ -206,8 +221,31 @@ func _door_screen() -> void:
 		edges.append(Plan.door_x(k) - hw)
 		edges.append(Plan.door_x(k) + hw)
 	edges.append(sh)
+	# pass 5 fix round 1: the posts beside the open doors take the doors' light on their FRONT
+	# face (screen_col: JAMB_REACH across, gone ~5 m over the leaves): those posts are cut finer
+	# (columns across, rows at the leaves' height) so the falloff shows; the rest stay coarse
+	var keep_cuts: Array = cuts.duplicate()
+	var fine: Array = cuts.duplicate()
+	for t in [2.4, Plan.LEAF_H, Plan.LEAF_H + 2.5, Plan.FAN_FROM]:
+		fine.append(y4 + t)
+	fine.sort()
+	var open_edges: Array = []
+	for k in Plan.DOORS_OPEN:
+		open_edges.append(Plan.door_x(k) - hw)
+		open_edges.append(Plan.door_x(k) + hw)
 	for i in range(0, edges.size(), 2):
-		box(float(edges[i]), float(edges[i + 1]), y4, top, d0, d1, bc)
+		var xa: float = edges[i]
+		var xb: float = edges[i + 1]
+		var near := false
+		for e in open_edges:
+			if absf(float(e) - xa) < 0.01 or absf(float(e) - xb) < 0.01:
+				near = true
+		if near:
+			cuts = fine
+			box(xa, xb, y4, top, d0, d1, bc, true, true, 4)
+			cuts = keep_cuts
+		else:
+			box(xa, xb, y4, top, d0, d1, bc)
 	# the head band over the doors (over the three open doors it starts higher: their fan
 	# transoms rise into it)
 	var ft := y4 + Plan.FAN_TOP
@@ -345,6 +383,22 @@ func _portals() -> void:
 			[warm, clear, clear, warm], 1.0, 0.0)
 	b.overlay_poly(PackedVector3Array([Vector3(lx0 - fw, lin, oz), Vector3(lx1 + fw, lin, oz), Vector3(lx1 + pj, pt, oz), Vector3(lx0 - pj, pt, oz)]),
 		[warm, warm, clear, clear], 1.0, 0.0)
+	# pass 5 fix round 1 (door scale): the lift's GATE at L4, two shut bronze leaves 4.4 m tall with
+	# a lit seam and push rails, a transom bar over them, just inside the slot's mouth: the giant
+	# part is the lit portal round it (the shared lift module's cab and gates replace it later)
+	var gd0 := -h + 0.55          # the gate's front face (d)
+	var gd1 := -h + 0.75
+	var lh := y4 + Plan.LEAF_H
+	var bc := Callable(self, "screen_col")
+	box(lx0, lx1, y4, lh, gd0, gd1, bc)
+	box(lx0, lx1, lh, lh + Plan.LEAF_TRANSOM, gd0 - 0.1, gd1 + 0.1, bc)
+	var gz := -gd0 + 0.02
+	b.quad(Vector3(Plan.LIFT_X - 0.08, y4 + 0.15, gz), Vector3(Plan.LIFT_X + 0.08, y4 + 0.15, gz),
+		Vector3(Plan.LIFT_X + 0.08, lh - 0.1, gz), Vector3(Plan.LIFT_X - 0.08, lh - 0.1, gz), Plan.LIT_LOW, Vector3(0, 0, 1))
+	for sx in [-1.0, 1.0]:
+		var pa: float = Plan.LIFT_X + sx * 0.5
+		var pb: float = Plan.LIFT_X + sx * (Plan.LIFT_HW - 0.6)
+		box(minf(pa, pb), maxf(pa, pb), y4 + Plan.PUSH_Y - 0.05, y4 + Plan.PUSH_Y + 0.05, gd0 - 0.12, gd0, bc)
 	# the call lamp on the east jamb
 	var cx := lx1 + pj * 0.5
 	b.quad(Vector3(cx - 0.3, y4 + 1.3, z + 0.03), Vector3(cx + 0.3, y4 + 1.3, z + 0.03), Vector3(cx + 0.3, y4 + 1.9, z + 0.03),
@@ -440,29 +494,51 @@ func _shadows() -> void:
 
 # ---- colours of this part -----------------------------------------------------------------
 
+## The runner: a deep red-brown carpet; the middle door's pool lies on it too (pass 5 fix round 1:
+## it read as a black wedge cut into the lit floor), warm at the threshold (~#6a3a28), dark within
+## ~10 m, the same falloff as the porch's pools (part.gd porch_col).
+const RUNNER_WARM := Color("#ff8b5d")
 func runner_col(p: Vector3, n: Vector3) -> Color:
-	return Light.lit(Color("#0a1014"), p, n, _s(p), 0.75)
+	var base := Light.lit(Color("#0d0f12"), p, n, _s(p), 0.75)
+	var out := maxf((Plan.GLASS_D - Plan.SCREEN_T) - (-p.z), 0.0)
+	var pool := pow(1.0 - smoothstep(0.0, 1.0, out / 10.0), 1.4)
+	return Light.add(base, 0.15 * pool, RUNNER_WARM)
 
 
 func mark_col(p: Vector3, n: Vector3) -> Color:
 	return Light.lit(Color("#1c272d"), p, n, _s(p), 0.9)
 
 
+const SOFFIT_WASH_X := 2.0     ## the soffit's warm wash over an open door: gone this far past its jambs ...
+const SOFFIT_WASH_D := 4.0     ## ... and this far out from the door screen
+const JAMB_REACH := 1.1        ## an open door's light on the door screen's FRONT face beside it (m across)
+const JAMB_K := 0.13           ## ... its strength at the door's edge (about #5e4430 before fog)
+
+
+## The soffit's warm wash: k (0..1) straight over the open doors, fading within ~3 m to the sides
+## and ~4 m out from the screen. Over the shut doors and the marquee's front half: none.
+func soffit_wash(p: Vector3) -> float:
+	var out := maxf((Plan.GLASS_D - Plan.SCREEN_T) - (-p.z), 0.0)
+	var wd := 1.0 - smoothstep(0.0, SOFFIT_WASH_D, out)
+	if wd <= 0.0:
+		return 0.0
+	var hw := Plan.DOOR_W * 0.5
+	var w := 0.0
+	for k in Plan.DOORS_OPEN:
+		var ax := absf(p.x - Plan.door_x(k))
+		w = maxf(w, 1.0 - smoothstep(hw - 1.0, hw + SOFFIT_WASH_X, ax))
+	return w * wd
+
+
 func soffit_col(p: Vector3, n: Vector3) -> Color:
-	return Light.lit(Color("#10171b"), p, n, _s(p), 0.45)
+	var k := Light.k_at(_s(p), p, n) * 0.45 + 0.55 * soffit_wash(p)
+	return Light.add(Color("#10171b"), k)
 
 
-## A coffer's lit square: hot over the open doors and near the screen, warm out toward the ends.
-## Pass 5 (LIGHT AT EYE HEIGHT: the whole ceiling was one lit grid): only the coffers over the open
-## doors glow, warm near the screen, dying out toward the marquee's front edge and within ~8 m to
-## the sides; beyond that a coffer is a dark sunken square, a step darker than its ribs.
+## A coffer: a DARK sunken square, a step darker than its ribs; under a door's wash it takes a
+## little of it (so the wash reads as one soft glow over the door, not as lit squares).
 func coffer_col(p: Vector3, _n: Vector3) -> Color:
-	var ax := absf(p.x) - (Plan.door_x(1) + Plan.DOOR_W * 0.5)
-	var tx := 1.0 - smoothstep(-6.0, 4.0, ax)
-	var td := clampf(((-p.z) - Plan.GLASS_D) / -(Plan.HALF + Plan.MARQUEE_OUT + Plan.GLASS_D), 0.0, 1.0)
-	var g := tx * (1.0 - 0.55 * td)
-	var lit := Plan.LIT.lerp(Plan.LIT_HOT, clampf(g * 1.3 - 0.4, 0.0, 1.0))
-	return Color("#0c1216").lerp(lit, smoothstep(0.0, 1.0, g))
+	return Light.add(Color("#0b1115"), 0.3 * soffit_wash(p))
 
 
 ## The marquee's tie rods: slim and dark against the arch glass.
@@ -471,11 +547,46 @@ func rod_col(p: Vector3, n: Vector3) -> Color:
 
 
 ## The door screen: dark bronze; its posts' sides take the open doors' light.
+## Pass 5 fix round 1 (judge: the posts beside the open doors were flat black from the floor up):
+## the FRONT face of the screen takes each open door's light within JAMB_REACH of its edge,
+## hottest at the leaves' height, gone ~5 m over them; the middle of a post stays slate. And the
+## door lamps throw a faint broad glow onto the screen behind them.
 func screen_col(p: Vector3, n: Vector3) -> Color:
 	var c := Plan.BRONZE
 	if n.y < -0.5:
 		c = Plan.DEEP
-	return Light.lit(c, p, n, _s(p))
+	var k := Light.k_at(_s(p), p, n)
+	if n.z > 0.5:
+		k += jamb_k(p) + lamp_spill(p)
+	return Light.add(c, k)
+
+
+## An open door's light on the screen's front face beside it (k).
+func jamb_k(p: Vector3) -> float:
+	var h := p.y - Plan.door_y()
+	var wy := 1.0 - smoothstep(Plan.LEAF_H - 0.5, Plan.LEAF_H + 5.0, h)
+	if wy <= 0.0:
+		return 0.0
+	var hw := Plan.DOOR_W * 0.5
+	var w := 0.0
+	for k in Plan.DOORS_OPEN:
+		var dx := absf(p.x - Plan.door_x(k)) - hw
+		if dx > -0.05:
+			w = maxf(w, 1.0 - smoothstep(0.0, JAMB_REACH, dx))
+	return JAMB_K * w * wy * (0.8 + 0.2 * smoothstep(0.0, 2.0, h))
+
+
+## The door lamps' faint glow on the door screen 13 m behind them (k): broad, weak, round the
+## lamp's x at the lantern's height, gone ~4 m to the sides.
+func lamp_spill(p: Vector3) -> float:
+	var h := p.y - Plan.door_y()
+	var ly := Plan.DOOR_LAMP_H - 1.6
+	var w := 0.0
+	for sx in [-1.0, 1.0]:
+		var dx: float = absf(p.x - sx * Plan.DOOR_LAMP_X)
+		var r := sqrt(dx * dx + (h - ly) * (h - ly) * 0.5)
+		w = maxf(w, 1.0 - smoothstep(0.0, 4.5, r))
+	return 0.07 * w
 
 
 ## The lit lobby seen through an open door: hot at the floor, warm above (painted, nothing in it).

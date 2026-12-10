@@ -31,6 +31,8 @@ var srcs_low: Array = []     ## the same without the ones at L4 (they must not l
 var srcs_porch: Array = []   ## pass 5: under the marquee and on the terrace only the near sources (the doors,
                              ## the lamps, the box office, the lift, the marquee's edge): the arch light 30 m
                              ## up is shaded by the marquee, and its far tail painted the porch one even orange
+var srcs_mid: Array = []     ## pass 5 fix round 1: above L4 + 40 (the arch light, the slit, the statue's rim)
+var srcs_high: Array = []    ## ... above L4 + 104 (the slit, the statue's rim)
 var y_cut := 0.0             ## below this the L4 sources are off
 var slit_spill: Array = []   ## the fly slit's glow on the face round it (tower/paint.gd segment, with
                              ## wrap: a source flush with a face cannot light it by Lambert alone)
@@ -66,8 +68,9 @@ func _setup() -> void:
 	srcs = [
 		# the arch glass's lit lower third ABOVE the marquee (pass 3: below it stands the dark door
 		# screen), shining south onto the reveals; dimmer than in pass 2 (lit share)
-		Light.area(Vector3(0, y4 + 42.0, gz), Vector3(0, 0, 1), Vector3(Plan.ARCH_HALF, 0, 0),
-			Vector3(0, 12.0, 0), 1.0, 13.0, Vector2(0.7, 0.4), 0.3),
+		# (pass 5 fix round 1: the glow over the marquee ends at L4 + 46, so the source sits lower)
+		Light.area(Vector3(0, y4 + 37.0, gz), Vector3(0, 0, 1), Vector3(Plan.ARCH_HALF, 0, 0),
+			Vector3(0, 7.0, 0), 0.9, 13.0, Vector2(0.7, 0.4), 0.3),
 		# the fly slit's lit back panel (1.5 m inside the face), onto its jambs and the south face
 		# round it: the source plane is behind the face plane, so the face is in front of it
 		Light.area(Vector3(0, (Plan.slit_y0() + Plan.slit_y1()) * 0.5, -(Plan.FLY_D0 + Plan.SLIT_DEEP - 0.1)),
@@ -100,6 +103,11 @@ func _setup() -> void:
 	srcs.append(Light.area(Vector3(Plan.LIFT_X, y4 + 3.0, Plan.HALF - 0.6), Vector3(0, 0, 1), Vector3(Plan.LIFT_HW - 0.4, 0, 0),
 		Vector3(0, 3.0, 0), 0.45, 3.5))
 	srcs_porch = [srcs[2]] + srcs.slice(4)
+	# pass 5 fix round 1 (build time): the near sources at L4 have reaches of 3.4 .. 4.5 m, so their
+	# light is exactly 0 beyond 4.5 x reach (Light.CUT_B): above L4 + 40 no vertex needs them; above
+	# L4 + 104 the arch light is gone too. Same values, fewer sources evaluated per vertex.
+	srcs_mid = [srcs[0], srcs[1], srcs[3]]
+	srcs_high = [srcs[1], srcs[3]]
 	var s0 := Plan.slit_y0()
 	var fz := -Plan.FLY_D0 + 0.6
 	slit_spill = [Paint.segment(Vector3(0, s0 + 2.0, fz), Vector3(0, Plan.slit_y1() - 4.0, fz), 12.0, 1.4, Plan.LIT, 0.7)]
@@ -202,9 +210,23 @@ func _house() -> void:
 			# the visible 4 m step of the jamb, then the rest of the jamb to the face
 			box(minf(sx * w, sx * (w + Plan.REVEAL)), maxf(sx * w, sx * (w + Plan.REVEAL)), y4, sp, dr.x, dr.y,
 				Callable(self, "ring_col").bind(k))
-			box(minf(sx * (w + Plan.REVEAL), sx * h), maxf(sx * (w + Plan.REVEAL), sx * h), y4, sp, dr.x, dr.y, wc)
+			if k < Plan.REVEALS:
+				box(minf(sx * (w + Plan.REVEAL), sx * h), maxf(sx * (w + Plan.REVEAL), sx * h), y4, sp, dr.x, dr.y, wc)
+			else:
+				var keep: Array = cuts
+				cuts = _side_cuts()
+				_side_channel_block(sx, w + Plan.REVEAL, y4, sp, dr)
+				cuts = keep
 		_ring(w, w + Plan.REVEAL, sp, dr.x, dr.y, Callable(self, "ring_col").bind(k))
-		_spandrel(w + Plan.REVEAL, sp, rtop, dr.x, dr.y)
+		if k < Plan.REVEALS:
+			_spandrel(w + Plan.REVEAL, sp, rtop, dr.x, dr.y)
+		else:
+			_spandrel(w + Plan.REVEAL, sp, rtop, dr.x, dr.y, h - Plan.SIDE_CH_DEEP)
+			var keep2: Array = cuts
+			cuts = _side_cuts()
+			for sx in [-1.0, 1.0]:
+				_side_channel_block(sx, h - Plan.SIDE_CH_DEEP, sp, rtop, dr, false)
+			cuts = keep2
 	# the screen's back: flat behind the parapet to d -40, then a steep (61 deg) stone slope down
 	# to 390 at the drum (stone colour: it is seen from the hotel's upper floors)
 	var d3 := Plan.ring_d(Plan.REVEALS)
@@ -242,7 +264,7 @@ func _house() -> void:
 	# L4 under the porch; the porch floor now lies PORCH_LIFT above them)
 	var pc2 := Callable(self, "porch_col")
 	var py := y4 + Plan.PORCH_LIFT
-	_floor_grid(-r0, lx0, -h, dsc, py, 92, 14, pc2)
+	_porch_grid(-r0, lx0, -h, dsc, py, pc2)
 	_floor_grid(lx1, r0, -h, dsc, py, 4, 14, pc2)
 	_floor_grid(lx0, lx1, slot_back, dsc, py, 8, 6, pc2)
 	_floor_grid(-r0, r0, dsc, Plan.GLASS_D, py, 1, 1)
@@ -266,14 +288,29 @@ func _house() -> void:
 		b.prism_z(pts, Plan.SCREEN_D1, Plan.FLY_D0, wc)
 	# ---- the screen's two side faces (behind the front pylons): one tall window run each, the
 	# foyer stair, in a channel between two proud piers; one stretch of it lit
+	# (pass 5 fix round 1: the run now stands on the back of a 6 m deep CHANNEL between two broad
+	# full-height piers: the side face's one big form)
+	# (build time: these full-height pieces take only the side faces' few gradient rows, _side_cuts():
+	# no painted source reaches them, so the light zones' cuts round L4 are not needed here)
+	var keep_cuts: Array = cuts
+	cuts = _side_cuts()
 	for sx in [-1.0, 1.0]:
+		_side_channel_back(sx, y4 + Plan.SIDE_CH_SILL, top - Plan.SCREEN_PITCH)
 		for pr in Plan.SIDE_PIERS:
 			var xa: float = minf(sx * (h - 0.5), sx * (h + 1.2))
 			var xb: float = maxf(sx * (h - 0.5), sx * (h + 1.2))
-			_pylon(xa, xb, y4 + float(Plan.SIDE_RUN_Y[0]) - 8.0, y4 + float(Plan.SIDE_RUN_Y[1]) + 8.0, float(pr[0]), float(pr[1]))
+			_pylon(xa, xb, y4, top - 2.0, float(pr[0]), float(pr[1]))
+	cuts = keep_cuts
+	for sx in [-1.0, 1.0]:
 		var sl: Array = Plan.SIDE_LIT[int(sx)]
-		_run_on(Vector3(sx * h, 0, -Plan.SIDE_RUN_D), Vector3(0, 0, -1), Vector3(sx, 0, 0), Plan.SIDE_RUN_W,
-			y4 + float(Plan.SIDE_RUN_Y[0]), y4 + float(Plan.SIDE_RUN_Y[1]), [[y4 + float(sl[0]), y4 + float(sl[1])]], 2.6)
+		_run_on(Vector3(sx * (h - Plan.SIDE_CH_DEEP), 0, -Plan.SIDE_RUN_D), Vector3(0, 0, -1), Vector3(sx, 0, 0), Plan.SIDE_RUN_W,
+			y4 + float(Plan.SIDE_RUN_Y[0]), y4 + float(Plan.SIDE_RUN_Y[1]), [[y4 + float(sl[0]), y4 + float(sl[1])]], 1.0)
+
+
+## The few y levels of the side faces' height gradient (pass 5 fix round 1, build time).
+func _side_cuts() -> Array:
+	var y4 := Plan.door_y()
+	return [y4 + Plan.SIDE_CH_SILL, y4 + 40.0, y4 + 72.0, Plan.spring_y(), y4 + 130.0, Plan.screen_top_y() - Plan.SCREEN_PITCH]
 
 
 ## One reveal ring above the springing: the annulus r0 .. r1, d0 .. d1.
@@ -288,9 +325,69 @@ func _ring(r0: float, r1: float, sp: float, d0: float, d1: float, sh: Callable) 
 	b.prism_z(pts, d0, d1, sh)
 
 
-## The stone above the springing outside radius r, to the top, x -HALF .. HALF.
-func _spandrel(r: float, sp: float, top: float, d0: float, d1: float) -> void:
+## Pass 5 fix round 1: the screen body's outer block on one side (sx), x from xi to the face,
+## y0 .. y1, d dr: the inner part to the channel's back (HALF - SIDE_CH_DEEP) full depth, the outer
+## part only either side of the channel (and under it the sill, when inner_part). The channel's
+## back and walls are painted dark (side_ch_col).
+func _side_channel_block(sx: float, xi: float, y0: float, y1: float, dr: Vector2, inner_part := true) -> void:
 	var h := Plan.HALF
+	var xb := h - Plan.SIDE_CH_DEEP
+	var wc := Callable(self, "wall_col")
+	var cc := Callable(self, "side_ch_col")
+	var c0: float = Plan.SIDE_CH[0]
+	var c1: float = Plan.SIDE_CH[1]
+	var ox0: float = minf(sx * xb, sx * h)
+	var ox1: float = maxf(sx * xb, sx * h)
+	if inner_part:
+		box(minf(sx * xi, sx * xb), maxf(sx * xi, sx * xb), y0, y1, dr.x, dr.y, wc)
+		var ys := y0 + Plan.SIDE_CH_SILL
+		box(ox0, ox1, y0, ys, c0, c1, wc)
+		box(ox0, ox1, ys, y1, dr.x, c0, cc)
+		box(ox0, ox1, ys, y1, c1, dr.y, cc)
+	else:
+		box(ox0, ox1, y0, y1, dr.x, c0, cc)
+		box(ox0, ox1, y0, y1, c1, dr.y, cc)
+
+
+## The channel's back: a dark painted skin 3 cm proud of the inner block and the spandrel (one
+## strip per side, cut at the building's y levels for the gradient), from the sill to the roof.
+func _side_channel_back(sx: float, y0: float, y1: float) -> void:
+	var x := sx * (Plan.HALF - Plan.SIDE_CH_DEEP + 0.03)
+	var za := -float(Plan.SIDE_CH[0])
+	var zb := -float(Plan.SIDE_CH[1])
+	var nn: Vector3 = Kit.N_EAST if sx > 0.0 else Kit.N_WEST
+	var bc := Callable(self, "side_back_col")
+	var ys: Array = [y0]
+	for c in cuts:
+		if c > y0 + 0.05 and c < y1 - 0.05:
+			ys.append(c)
+	ys.append(y1)
+	for i in ys.size() - 1:
+		var ya: float = ys[i]
+		var yb: float = ys[i + 1]
+		if sx > 0.0:
+			b.quad(Vector3(x, ya, za), Vector3(x, ya, zb), Vector3(x, yb, zb), Vector3(x, yb, za), bc, nn)
+		else:
+			b.quad(Vector3(x, ya, zb), Vector3(x, ya, za), Vector3(x, yb, za), Vector3(x, yb, zb), bc, nn)
+
+
+## The channel's back: the stone pulled hard toward DEEP (a deep reveal that stays dark).
+func side_back_col(p: Vector3, n: Vector3) -> Color:
+	return Plan.stone_col(Plan.WALL_X, p, n).lerp(Plan.DEEP, 0.72)
+
+
+## The channel's two walls dark; every other face of the outer blocks is the wall's stone.
+func side_ch_col(p: Vector3, n: Vector3) -> Color:
+	var d := -p.z
+	var in_ch: bool = d > float(Plan.SIDE_CH[0]) - 0.05 and d < float(Plan.SIDE_CH[1]) + 0.05
+	if absf(n.z) > 0.5 and in_ch:
+		return Plan.stone_col(Plan.WALL, p, n).lerp(Plan.DEEP, 0.5)
+	return wall_col(p, n)
+
+
+## The stone above the springing outside radius r, to the top, x -HALF .. HALF (or -xo .. xo).
+func _spandrel(r: float, sp: float, top: float, d0: float, d1: float, xo := -1.0) -> void:
+	var h := Plan.HALF if xo < 0.0 else xo
 	var pts := PackedVector2Array([Vector2(r, sp), Vector2(h, sp), Vector2(h, top), Vector2(-h, top),
 		Vector2(-h, sp), Vector2(-r, sp)])
 	for i in range(ARC_SEGS - 1, 0, -1):
@@ -313,7 +410,7 @@ func _glass(d: float) -> void:
 	var sp := Plan.spring_y()
 	var r := Plan.ARCH_HALF
 	var z := -d
-	var ys: Array = [y4, y4 + 6.0, y4 + 14.0, y4 + 24.0, y4 + 30.0, y4 + 34.0, y4 + 38.0, y4 + 44.0, y4 + 48.0,
+	var ys: Array = [y4, y4 + 6.0, y4 + 14.0, y4 + 24.0, y4 + 30.0, y4 + 34.0, y4 + 40.0, y4 + 46.0, y4 + 50.0,
 		y4 + 52.0, y4 + 58.0, y4 + 72.0, y4 + 88.0, sp]
 	var n := Vector3(0, 0, 1)
 	var gc := Callable(self, "glass_shade")
@@ -808,6 +905,14 @@ func _statue(ft: float) -> void:
 	# plinth: a broad block with a step
 	box(-ph, ph, ft, y0 - 2.0, Plan.FLY_D0 + 0.5, Plan.FLY_D0 + 14.0, plc)
 	box(-ph + 2.0, ph - 2.0, y0 - 2.0, y0, Plan.FLY_D0 + 2.0, Plan.FLY_D0 + 12.5, plc)
+	# pass 5 fix round 1, THE FAR FOCAL: one compact hot glow in the plinth's face over the parapet,
+	# on the axis over the fly slit (the slit and it make one warm line up to the statue's feet)
+	var pg := Plan.PLINTH_GLOW
+	var pz := -(Plan.FLY_D0 + 0.5) + 0.04
+	b.view_origin = Vector3(0, ft, pz + 1000.0)
+	b.quad(Vector3(-pg[0], ft + pg[1], pz), Vector3(pg[0], ft + pg[1], pz), Vector3(pg[0], ft + pg[2], pz),
+		Vector3(-pg[0], ft + pg[2], pz), Callable(self, "plinth_glow_col").bind(ft + pg[1], ft + pg[2]), Vector3(0, 0, 1))
+	_halo(Vector3(0, ft + (pg[1] + pg[2]) * 0.5, pz + 0.3), 4.5, Plan.LIT, 0.55)
 	var q := func(x0: float, x1: float, y: float, da: float, db: float) -> PackedVector3Array:
 		return PackedVector3Array([Vector3(x0, y, -(d + da)), Vector3(x1, y, -(d + da)), Vector3(x1, y, -(d + db)), Vector3(x0, y, -(d + db))])
 	# the robe: wide at the hem, tapering to the waist
@@ -817,39 +922,82 @@ func _statue(ft: float) -> void:
 	# the torso to the shoulders, 15.6 m across
 	var sh: PackedVector3Array = q.call(-7.8, 7.8, y0 + 27.0, -2.8, 2.8)
 	b.loft(sh, hi, sc, true)
-	# the CLOAK: one broad mass from the shoulders' back to the plinth, wider at the foot
-	var cl0: PackedVector3Array = q.call(-8.4, 8.4, y0, 1.0, 6.0)
+	# the CLOAK: one broad TRAPEZOID from the shoulders' back down onto the plinth's lower step
+	# (fix round 1: wider at the foot, so from any side the body is one robed mass)
+	var cl0: PackedVector3Array = q.call(-9.8, 9.8, y0 - 2.0, 0.5, 6.5)
 	var cl1: PackedVector3Array = q.call(-7.6, 7.6, y0 + 26.5, 1.2, 3.6)
 	b.loft(cl1, cl0, sc, true)
-	# the head (blunt, faceless; large so it reads at 600 m) on a short neck
-	box(-1.8, 1.8, y0 + 27.0, y0 + 28.5, d - 1.6, d + 1.6, sc)
-	box(-2.7, 2.7, y0 + 28.5, y0 + 35.0, d - 2.4, d + 2.4, sc)
-	# the KITHARA against his left side (+x), upright, its plane facing south, in front of the body
+	# the HEAD (fix round 1: it read as a cube): a short neck, then a chamfered octagon tapering
+	# to the crown and leaning a little forward; blunt and faceless, large enough for 600 m
+	box(-1.7, 1.7, y0 + 26.5, y0 + 28.6, d - 1.5, d + 1.5, sc)
+	var oct := func(cx: float, cdd: float, y: float, hx: float, hd: float, ch: float) -> PackedVector3Array:
+		var o := PackedVector3Array()
+		for pt in [Vector2(-hx + ch, -hd), Vector2(hx - ch, -hd), Vector2(hx, -hd + ch), Vector2(hx, hd - ch),
+				Vector2(hx - ch, hd), Vector2(-hx + ch, hd), Vector2(-hx, hd - ch), Vector2(-hx, -hd + ch)]:
+			o.append(Vector3(cx + pt.x, y, -(cdd + pt.y)))
+		return o
+	var h0: PackedVector3Array = oct.call(0.0, d + 0.2, y0 + 28.4, 2.3, 2.5, 0.9)
+	var h1: PackedVector3Array = oct.call(0.0, d - 0.3, y0 + 32.0, 2.4, 2.6, 1.0)
+	var h2: PackedVector3Array = oct.call(0.0, d - 0.7, y0 + 34.6, 1.7, 2.0, 0.8)
+	b.loft(h1, h0, sc, true)
+	b.loft(h2, h1, sc, true)
+	# the KITHARA (fix round 1: it read as a ladder / a rectangle, and edge-on from the east): drawn
+	# as a LYRE, a broad sound box with a dipping top, two horns bowing OUT and flaring at the tips,
+	# a yoke between them, so the sky shows through a U; its plane turned to face SOUTH-EAST (the
+	# city's views of him come from the south-east, 35 .. 55 deg off his axis), held out at his
+	# left side so the U clears the body's outline
+	_lyre(sc)
 	var ly: Array = Plan.APOLLO_LYRE
-	var lx0: float = ly[0]
-	var lx1: float = ly[1]
-	var ly0 := y0 + float(ly[2])
-	var ly1 := y0 + float(ly[3])
-	var ld0 := d - 3.6
-	var ld1 := d - 1.6
-	box(lx0 + 0.5, lx1 - 0.5, ly0, ly0 + 3.4, ld0, ld1, sc)                   # the sound box
-	for s in [-1.0, 1.0]:
-		var xi: float = lx0 if s < 0.0 else lx1
-		var root := Vector3(xi - s * 1.2, ly0 + 2.4, -(ld0 + ld1) * 0.5)
-		var tip := Vector3(xi + s * 0.8, ly1, -(ld0 + ld1) * 0.5)
-		b.beam(root, tip, 2.4, 2.0, sc)
-	box(lx0, lx1, ly1 - 3.6, ly1 - 1.8, ld0 + 0.3, ld1 - 0.3, sc)             # the yoke
-	# the left arm from the shoulder down to the kithara's outer horn (it holds it at the side)
-	b.beam(Vector3(6.6, y0 + 25.5, -d), Vector3(lx1 - 1.2, ly0 + 9.0, -(d - 2.4)), 3.0, 3.0, sc)
+	var lo3 := Vector3(float(ly[0]), y0 + float(ly[2]), -(d + float(ly[1])))
+	var lu := Vector3(cos(float(ly[3])), 0, -sin(float(ly[3])))     # along the lyre (east and north)
+	# the left arm from the shoulder down to the lyre's near horn (it holds it at his side)
+	b.beam(Vector3(6.6, y0 + 25.5, -d), lo3 + lu * -5.6 + Vector3(0, 10.0, 0), 3.0, 3.0, sc)
 	# the right arm: down the side, the forearm across the body to the strings
 	var elbow := Vector3(-6.4, y0 + 15.5, -(d - 1.0))
 	b.beam(Vector3(-6.4, y0 + 25.5, -d), elbow, 3.0, 3.0, sc)
-	b.beam(elbow, Vector3(lx0 + 1.5, ly0 + 7.0, -(d - 3.4)), 2.6, 2.6, sc)
+	b.beam(elbow, lo3 + lu * -3.0 + Vector3(0, 6.0, 0), 2.6, 2.6, sc)
 	# the parapet glow strip that rim-lights him
 	var gy := ft + Plan.PARAPET_H + 0.06
 	var gz0 := -(Plan.FLY_D0 + 0.3)
 	var gz1 := -(Plan.FLY_D0 + 1.2)
 	b.quad(Vector3(-5, gy, gz0), Vector3(5, gy, gz0), Vector3(5, gy, gz1), Vector3(-5, gy, gz1), Plan.LIT, Vector3.UP)
+
+
+## APOLLO's lyre (pass 5 fix round 1): flat pieces in the lyre's own plane (s along it, v up),
+## each a closed prism LYRE_T thick: the sound box (a dipping top: the U's round foot), two horns
+## (bands bowing out, flaring at the tips), the yoke between the horns. Placed by Plan.APOLLO_LYRE.
+const LYRE_T := 1.8
+const LYRE_BOX := [Vector2(-4.4, 0.0), Vector2(4.4, 0.0), Vector2(5.4, 0.9), Vector2(5.7, 3.7), Vector2(3.0, 3.1),
+	Vector2(0.0, 2.7), Vector2(-3.0, 3.1), Vector2(-5.7, 3.7), Vector2(-5.4, 0.9)]
+const LYRE_HORN := [Vector2(4.5, 2.6), Vector2(6.0, 7.5), Vector2(6.7, 12.0), Vector2(6.1, 15.8), Vector2(7.0, 19.6)]
+const LYRE_HORN_HW := 1.05
+const LYRE_YOKE := [-6.3, 6.3, 15.6, 17.3]
+func _lyre(sc: Callable) -> void:
+	var ly: Array = Plan.APOLLO_LYRE
+	var y0 := Plan.fly_top_y() + Plan.PLINTH_H
+	var o := Vector3(float(ly[0]), y0 + float(ly[2]), -(Plan.STATUE_D + float(ly[1])))
+	var a := float(ly[3])
+	var u := Vector3(cos(a), 0, -sin(a))
+	var n := Vector3(sin(a), 0, cos(a))
+	var put := func(pts: Array) -> void:
+		var f := PackedVector3Array()
+		var bk := PackedVector3Array()
+		for q: Vector2 in pts:
+			var p: Vector3 = o + u * q.x + Vector3(0, q.y, 0)
+			f.append(p + n * (LYRE_T * 0.5))
+			bk.append(p - n * (LYRE_T * 0.5))
+		b.loft(f, bk, sc, true)
+	put.call(LYRE_BOX)
+	for s in [-1.0, 1.0]:
+		var band: Array = []
+		for c: Vector2 in LYRE_HORN:
+			band.append(Vector2(s * c.x + LYRE_HORN_HW, c.y))
+		for i in range(LYRE_HORN.size() - 1, -1, -1):
+			var c: Vector2 = LYRE_HORN[i]
+			band.append(Vector2(s * c.x - LYRE_HORN_HW, c.y))
+		put.call(band)
+	put.call([Vector2(LYRE_YOKE[0], LYRE_YOKE[2]), Vector2(LYRE_YOKE[1], LYRE_YOKE[2]), Vector2(LYRE_YOKE[1], LYRE_YOKE[3]),
+		Vector2(LYRE_YOKE[0], LYRE_YOKE[3])])
 
 
 # =============================================================================================
@@ -968,6 +1116,23 @@ func _edges(x0: float, x1: float, d0: float, d1: float, y0: float, y1: float) ->
 			box(minf(xa, xb), maxf(xa, xb), y0, y1, minf(da, db), maxf(da, db), ec)
 
 
+## Pass 5 fix round 1 (build time, as police/regions/foot.gd): the porch floor is cut fine (~0.9 x
+## 0.85 m, the old 92 x 14 grid's cells) only where a source reaches it: the open doors' pools
+## (|x| < 17) and the box office (x -39 +- 6); elsewhere 3 m columns in 4 rows (it is dark there).
+func _porch_grid(x0: float, x1: float, d0: float, d1: float, y: float, fc: Callable) -> void:
+	var fine_cw := (x1 - x0) / 92.0
+	var spans: Array = [[x0, -45.0, false], [-45.0, -33.0, true], [-33.0, -17.0, false], [-17.0, 17.0, true], [17.0, x1, false]]
+	for s in spans:
+		var a: float = maxf(float(s[0]), x0)
+		var e: float = minf(float(s[1]), x1)
+		if e - a < 0.05:
+			continue
+		if bool(s[2]):
+			_floor_grid(a, e, d0, d1, y, maxi(1, int(round((e - a) / fine_cw))), 14, fc)
+		else:
+			_floor_grid(a, e, d0, d1, y, maxi(1, int(round((e - a) / 3.0))), 4, fc)
+
+
 ## A floor at y as a lit grid (the warm light of the sources falls on it), DEEP where unlit.
 func _floor_grid(x0: float, x1: float, d0: float, d1: float, y: float, nx: int, nd: int, fc: Callable = Callable()) -> void:
 	if not fc.is_valid():
@@ -986,6 +1151,10 @@ func _floor_grid(x0: float, x1: float, d0: float, d1: float, y: float, nx: int, 
 func _s(p: Vector3) -> Array:
 	if p.y <= y_cut + 0.01:
 		return srcs_low
+	if p.y > Plan.door_y() + 104.0:
+		return srcs_high
+	if p.y > Plan.door_y() + 40.0:
+		return srcs_mid
 	var d := -p.z
 	if p.y < Plan.marquee_y0() - 0.05 and d < Plan.GLASS_D + 0.05 and d > -Plan.HALF - Plan.TERRACE_OUT - 0.5 \
 			and absf(p.x) < Plan.ring_half(0) + 0.5:
@@ -1078,7 +1247,7 @@ func bar_col(p: Vector3, n: Vector3) -> Color:
 	c = c.lerp(Plan.GLASS_DARK.lerp(Plan.PIER, 0.25), t * 0.9)
 	# pass 5: in the warm depth over the marquee the bars take the glow (warm-edged, low contrast),
 	# so the glass reads as one warm depth, not a row of tall lit panes between dark bars
-	var w := 1.0 - smoothstep(Plan.door_y() + 36.0, Plan.door_y() + 52.0, p.y)
+	var w := 1.0 - smoothstep(Plan.door_y() + 34.0, Plan.door_y() + 46.0, p.y)
 	return c.lerp(Plan.LIT_LOW.darkened(0.3), w * 0.75)
 
 
@@ -1119,9 +1288,10 @@ func glass_shade(p: Vector3, _n: Vector3) -> Color:
 	return Plan.glass_col(p.y, p.x)
 
 
+## Pass 5 fix round 1: hotter (the far focal high on the axis): hot over its lower half, warm above.
 func slit_shade(p: Vector3, _n: Vector3) -> Color:
 	var t := clampf((p.y - Plan.slit_y0()) / (Plan.slit_y1() - Plan.slit_y0()), 0.0, 1.0)
-	return Plan.LIT_HOT.lerp(Plan.LIT, smoothstep(0.0, 0.3, t)).lerp(Plan.LIT_LOW, smoothstep(0.55, 1.0, t))
+	return Plan.LIT_HOT.lerp(Plan.LIT, smoothstep(0.35, 0.8, t)).lerp(Plan.LIT_LOW, smoothstep(0.85, 1.0, t) * 0.5)
 
 
 ## Railings, lamp shafts, the door screen: dark bronze, lit by the sources near them.
@@ -1139,12 +1309,22 @@ func lantern_col(p: Vector3, n: Vector3, lb: float, lt: float) -> Color:
 	return Plan.LIT_HOT.lerp(Plan.LIT, clampf((p.y - lb) / (lt - lb), 0.0, 1.0))
 
 
+## Pass 5 fix round 1 (head pose: the statue merged with a fog-lit tower behind it): the darkest
+## mass on the skyline, DEEP-bronze, with only a thin cool lift on the faces turned to the sky
+## light (its edges against the sky) and the warm rim from the parapet glow low on the front.
 func statue_col(p: Vector3, n: Vector3) -> Color:
-	var c := Plan.BRONZE
+	var c := Plan.BRONZE.lerp(Plan.DEEP, 0.45)
 	if n.y < -0.5:
 		c = Plan.DEEP
+	elif n.y < 0.5:
+		c = Light.stone(c, n, p.y, [], 1.0, 0.9)
 	# fix round: a rim, not a lit front (the robe's lit front read as a goblet on a pedestal)
 	return Light.lit(c, p, n, _s(p), 0.22, 0.2)
+
+
+## The plinth's glow panel: hot at the foot, warm at the top.
+func plinth_glow_col(p: Vector3, _n: Vector3, y0: float, y1: float) -> Color:
+	return Plan.LIT_HOT.lerp(Plan.LIT, clampf((p.y - y0) / (y1 - y0), 0.0, 1.0))
 
 
 ## Closed box x0..x1, y0..y1, d0..d1 with explicit outward normals; its sides are cut at the
