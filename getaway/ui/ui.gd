@@ -17,15 +17,21 @@ extends Node
 ## time inside a window (a gate: the GATE_IN s before its time and the time itself) shows the
 ## line waiting, whatever --gw-q says. On the key the line brightens for FLASH s and is gone; on
 ## a miss it fades over MISS_FADE s. After the hand-over nothing shows (the speeder's HUD).
+## While a gate holds the clock the text breathes very slightly with c.idle (BREATHE; 0 in a
+## still, so stills are unchanged). EARLY (director, section 5): setup needs no city, so the ui is
+## set up before the opening's painting.
 ## Game args: --gw-prompts=0 hides every line; --gw-prompt-bar=1 is variant B (a hairline under
 ## the text that runs out while a tap's window closes).
 
 const Prompt = preload("res://getaway/ui/prompt.gd")
+const EARLY := true      ## the director sets this module up before the city (it needs none)
 
 const GATE_IN := 0.3     ## a gate's line fades in over this before its time
-const TAP_IN := 0.1      ## a tap's line fades in over this before its window opens
-const FLASH := 0.15      ## on the key: bright for this long, then gone
-const MISS_FADE := 0.3   ## on a miss: fades over this after the window closed
+const TAP_IN := 0.12     ## a tap's line fades in over this before its window opens
+const FLASH := 0.08      ## on the key: the line goes at once (bright, fading out over this; 2 frames at 25 fps, 5 at 60)
+const MISS_FADE := 0.25  ## on a miss: fades over this after the window closed
+const BREATHE := 0.45    ## a waiting gate: the text's warmth swings this far toward HOT (pure in c.idle)
+const BREATHE_S := 1.8   ## ... over this period
 
 var d                    ## the director
 var line                 ## getaway/ui/prompt.gd
@@ -67,7 +73,7 @@ func update(c) -> void:
 		_close_windows(c.t)
 	var best := [0.0, 0.0, -1.0, ""]
 	for e in qtes:
-		var r := _look(e, c.t, c.q.get(e["id"], {}), c.still)
+		var r := _look(e, c.t, c.q.get(e["id"], {}), c.still, c.idle)
 		if r[0] > best[0]:
 			best = [r[0], r[1], r[2], e["label"]]
 	line.show_line(String(best[3]), float(best[0]), float(best[1]), float(best[2]))
@@ -80,7 +86,7 @@ func release(_d) -> void:
 
 
 ## [alpha, flash, bar] of one prompt at screen time t; e: the entry, r: its director.q record
-func _look(e: Dictionary, t: float, r: Dictionary, still: bool) -> Array:
+func _look(e: Dictionary, t: float, r: Dictionary, still: bool, idle := 0.0) -> Array:
 	var t0: float = e["t0"]
 	var t1: float = e["t1"]
 	var gate: bool = e["kind"] == "gate"
@@ -96,14 +102,18 @@ func _look(e: Dictionary, t: float, r: Dictionary, still: bool) -> Array:
 	match state:
 		"pending":
 			if gate and t >= t0 - lead:
-				return [waiting, 0.0, -1.0]
+				# the clock holds here: breathe with c.idle (0 until the hold begins)
+				var br := 0.0
+				if t >= t0 - 1e-4:
+					br = BREATHE * (0.5 - 0.5 * cos(idle * TAU / BREATHE_S))
+				return [waiting, br, -1.0]
 			if in_window:
 				return [waiting, 0.0, bar]
 		"hit":
 			var th := float(r.get("t", t0))
 			if t >= th and t < th + FLASH:
 				var u := (t - th) / FLASH
-				return [1.0 - smoothstep(0.5, 1.0, u), 1.0, -1.0]
+				return [1.0 - u, 1.0, -1.0]
 		"miss":
 			if not gate and t >= t1 and t < t1 + MISS_FADE:
 				return [1.0 - (t - t1) / MISS_FADE, 0.0, 0.0 if bar_on else -1.0]
@@ -123,13 +133,13 @@ func _close_windows(t: float) -> void:
 func _process(delta: float) -> void:
 	# runs just before the director's frame: if this frame's step closes a window, the tap is a
 	# miss now (the director's own fallback would otherwise resolve it first)
-	if d == null or d.still or _released or not enabled:
-		return
+	if d == null or d.still or _released or not enabled or d.live_step > 0.0 or d.opening != "":
+		return   # a fixed-step run closes the windows in update(c) (the process delta is scaled there)
 	_close_windows(float(d.t) + delta)
 
 
 func _input(event: InputEvent) -> void:
-	if d == null or d.still or _released or not enabled:
+	if d == null or d.still or _released or not enabled or d.opening != "":
 		return
 	var k := event as InputEventKey
 	if k == null or not k.pressed or k.echo:

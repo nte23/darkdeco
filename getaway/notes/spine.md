@@ -1,5 +1,33 @@
 # Spine notes (remarks for the lead and the next spine agent)
 
+## Round 3 (2026-12-10)
+- **The film** `python getaway/tools/movie.py` (DESIGN.md section 6): director flags `--gw-film=DIR`,
+  `--gw-film-end=T`, `--gw-film-q`, `--gw-film-veil`, and `--gw-auto=miss`. Every tick's frame is
+  saved (the clock and the speeder stand while it saves), so the clock moves exactly 1/fps per
+  frame; at a gate `idle` moves instead. Proof on the hall, t 0-20 at 25 fps: 552 frames, 116 s
+  (0.21 s a frame), film 577 frames = 23.08 s with the 1 s hold (`hall20_01.mp4` in the watch
+  folder, frames posted as spine_09). Film frame vs still at t 8 and t 19.54 (`--gw-idle=2.02`):
+  mean 0.00 once the still is put through the same JPG; the raw difference is only the JPG.
+  Times off the frame grid: the gates sit at 12.9 / 16.9, a 25 fps grid from 0 reaches them in a
+  part step, so after the gates the frames lie at x.x2 / x.x6 and idle ends at 2.02 (correct: the
+  clock still moves 0.04 per frame). ffmpeg: the JPGs' full range to video range, BT.601 tags
+  (the BT.709 conversion decoded 3 levels darker); the height padded 941 -> 942.
+- **EARLY**: ui and fx now say `const EARLY := true` (the car too, by its owner); fx forwards
+  `city_ready(d)`; glass builds its tower side in `city_ready` (and `_tube()` for GLASS_TUBE).
+  mood still goes through `EARLY_IDS` (mood.gd has no const yet). ext is not EARLY.
+- **Prompt line**: the key ends it at once (FLASH 0.08 s: bright, fading out, 2 frames at 25 fps);
+  a tap fades in over 0.12 s, a miss out over 0.25 s; at a holding gate the text breathes toward
+  HOT with c.idle (BREATHE 0.45, period 1.8 s; 0 in a still). ui `_process` / `_input` do nothing
+  in a fixed-step run's process frames / the opening. The panel is NOT offset: measured in the
+  film and in real play, panel x 466..1206 (centre 836), text 770..901 (centre 835.5); the 2 px
+  rim on its left only is what reads as a shift. Variant B (`--gw-prompt-bar=1`, the hairline)
+  stays off by default; both posted side by side for the user.
+- **Nits**: the cover picture is freed when play starts (`d.cover_img = null`; a real test run
+  keeps `d.cover_test`; realplay checks it). realplay's snap names have three decimals
+  (`NAME_t012.900.png`, first live frame `_t000.000.png`). The warm-up, shots_events.py,
+  shots_board.py (shot list) and sheet.py take the shots from timeline.gd; nothing of mine names
+  the last shot. shots_board.py's CITY map has no S28 (defaults to full; port's rows).
+
 ## Fourth shift, fix round (2026-12-10, after the checker)
 - **No pop when play starts.** `mood` is EARLY now through the director's `EARLY_IDS := ["mood"]`
   (mood.gd is the shots owner's file; the id can go once it says `const EARLY := true` itself).

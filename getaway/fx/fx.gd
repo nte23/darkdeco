@@ -5,9 +5,13 @@ extends RefCounted
 ## compile or one without update is skipped with one log line, the others still run). An effect
 ## that extends Node is added as a child of the director (fx_<name>).
 ## Owners: "glass" is the glass owner's; the fx owner adds "cards", "sparks", "streaks", ...
+## EARLY (director, DESIGN.md section 5): setup needs no city, so fx is set up before real play's
+## opening picture; an effect that needs the city does that part in its own city_ready(d), which
+## city_ready below forwards once the city set exists.
 
 const EFFECTS := ["glass", "cards", "sparks", "streaks", "spill"]
 const DIR := "res://getaway/fx/"
+const EARLY := true
 
 var fx: Array = []   ## [{"id", "inst"}]
 
@@ -40,6 +44,12 @@ func setup(d) -> void:
 func update(c) -> void:
 	for e in fx:
 		e["inst"].update(c)
+
+
+func city_ready(d) -> void:
+	for e in fx:
+		if e["inst"].has_method("city_ready"):
+			e["inst"].city_ready(d)
 
 
 func release(d) -> void:

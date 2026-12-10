@@ -255,7 +255,8 @@ python tools/shot.py OUT.png --scene getaway --time T [--extra=--gw-...]     # t
 | `--gw-cam=free:x,y,z,yaw,pitch[,vfov[,roll]]` | override as a free perspective camera in main's `--cam` format (yaw 0 = north, +90 = west, pitch positive UP, vfov default 55). Shows the city. With `--gw-set=studio` the override is in studio (= world) coordinates and the studio is shown |
 | `--gw-q=all-hit\|all-miss\|Q1:hit,Q2:miss,...` | quick-time results (a still defaults to all-hit; ids not named stay hit). Live play without this argument starts every event `pending` (events that ended before the start time count as hits) |
 | `--gw-idle=X` | a still's `c.idle` (default 0) |
-| `--gw-auto` | watch mode: a gate opens by itself after 1.0 s of waiting, a tap still pending when its window closes is a hit. The director resolves prompts by itself ONLY with this flag or when no ui module is loaded (then it also answers a fresh press of the event's key itself), so the scene never hangs; with the ui module loaded the ui alone resolves them |
+| `--gw-film=DIR` (with `--gw-live=STEP`) | the film (`tools/movie.py`): the frame of EVERY tick saved as `DIR/f_NNNNN.jpg` (the clock and the speeder stand while it saves, so the clock moves exactly STEP per frame; during a gate's hold `idle` moves instead), one log line `FILM n t s idle phase shot err` per frame; no PNG after N ticks: the run ends with the frame at `--gw-film-end=T` (screen time). `--gw-film-q=0.92` JPG quality; `--gw-film-veil` the opening's veil and title fade from the start time as in real play (no cover, no card phase) |
+| `--gw-auto` | watch mode: a gate opens by itself after 1.0 s of waiting, a tap still pending when its window closes is a hit (`--gw-auto=miss`: a miss, the rough variant; the film's `--q all-miss`). The director resolves prompts by itself ONLY with this flag or when no ui module is loaded (then it also answers a fresh press of the event's key itself), so the scene never hangs; with the ui module loaded the ui alone resolves them |
 | `--gw-mods=a,b` / `--gw-mods=` / `--gw-no-mods` | load only these modules (ids of `director.MODULES` or `res://` paths) / none / none |
 | `--gw-prop=res://path.gd@x,y,z,yaw[,look]` | build a prop script (`static func build(world, parent: Node3D, look: String) -> Node3D`) at that place in the frame of the FIRST shown set (hall-local, world, or studio = world at the origin), yaw degrees to the RIGHT; repeatable. `look` (default: that set's name) is passed through. The prop hangs under the set's node (`stage.fx_hall`, `stage.props`, `stage.studio`), so it shows and hides with the set |
 | `--gw-hall=origin\|tower` | where the hall stands (`tower`: built, NOT tested) |
@@ -335,9 +336,11 @@ missing or does not compile is skipped with one log line, the frame still render
    `city_ready(d)`. The other modules are set up after the city exists; until a module is set up
    the director calls nothing of it (a Node module joins the tree only at its setup). Stills and
    fixed-step runs set every module up in one step. `d.setups` counts the setups (once each).
-   Today EARLY: `cast` (its own const) and `mood` (the director's `EARLY_IDS`, until mood.gd says
-   so itself: it draws S01's dark surround at the start time, so it must be in the painting).
-   What the others would need: `getaway/notes/spine.md`.
+   Today EARLY: `car`, `cast`, `fx`, `ui` (their own const; fx forwards `city_ready(d)` to its
+   effects, and the glass builds its tower side there) and `mood` (the director's `EARLY_IDS`,
+   until mood.gd says so itself: it draws S01's dark surround at the start time). `ext` is not
+   EARLY (its owner decides). The cover picture (`d.cover_img`) is freed once play has started
+   (a `--gw-real` test run keeps it as `d.cover_test`).
 4. Then the camera is applied (`c.cam`, or the `--gw-cam` override, or the studio's own view).
    From `T_HANDOVER - 1.2 s` the director itself eases whatever `c.cam` is into
    `Cam.chase(c.car)` (smoothstep), so the hand-over never depends on shots.gd. The car pivot
@@ -457,6 +460,8 @@ python getaway/tools/at.py 12.5 [26.6 ...] [--owner OWNER] [--out DIR] [--name P
 python getaway/tools/sheet.py --times 0,3,6 | --from 26 --to 34 --n 12 [--cols 4] --out OUT.png [--title "..."] [--owner OWNER] [--extra=...]
 python getaway/tools/post.py IMG OWNER "what it shows; what is still missing"           # captioned copy into the watch folder
 python getaway/tools/live.py --from 50 --at 50,51,52,54 [--keys W@52.3-54] [--city flight] [--owner O] [--name N] [--extra=...]   # LIVE frames, one run
+python getaway/tools/movie.py [--from 0] [--to END] [--fps 25] [--city flight|tower|lite|full|none] [--q all-hit|all-miss] [--name preview]   # THE FILM
+python getaway/tools/film_sheet.py --name preview --list | --shots | --at T,T | --from T --to T [--every N|--n N] | --cut S16 | --frames A-B:STEP [--pair rough] [--crop u0,v0,u1,v1]   # sheets from a film's frames, no render
 python getaway/tools/selftest.py [--city flight] [--extra=...]                              # the self-test
 python getaway/tools/selftest.py --real                                                    # the second self-test: the real play path
 python getaway/tools/realplay.py [--script default|gates] [--keys ...] [--snap ...] [--end T] [--open-keys PHASE:KEY,...|none] [--name N]   # REAL play, one run, checks + hitch tables
@@ -474,6 +479,30 @@ with the caption burned in under the picture; NN counts up per owner.
 frame at each `--at` time (keys held with `--keys`), then a labelled sheet
 `screenshots/getaway_work/OWNER/NAME_sheet.png`. Use it for anything that depends on play:
 gates, the hand-over, free flight.
+`movie.py` makes a FILM of the sequence: one fixed-step live run (`--gw-live=1/fps --gw-film`)
+that saves every frame as JPG into `screenshots/getaway_work/movie/NAME/` (with `index.txt`: frame,
+t, s, idle, phase, shot), then ffmpeg (H.264, yuv420p, BT.601 tagged, the height padded to 942)
+into `C:/code/darkdeco/screenshots/getaway/NAME_NN.mp4`; it prints the path, the frame count and
+the length. The gates hold as in play and open by themselves after 1 s (`--gw-auto`; the waiting
+frames are in the film); each tap's key comes a third of a second into its window (`--tap`; keys
+and times read from `timeline.gd`); `--q all-miss` presses none (`--gw-auto=miss`); END defaults to
+T_HANDOVER + 4 with W held from 0.25 s after the hand-over; from t 0 the veil and title fade and the
+first frame stands 1 s (`--hold`). `--city` defaults to `flight`, or `none` (the hall only) when
+the film ends before T_GLASS. `--encode-only` re-encodes the frames of the last run. A film frame
+equals the still at its t (the hall's ambient time needs `--gw-idle` = the film's idle there):
+measured at t 8 and 19.54, film against the still saved as JPG: mean 0.00. Cost: it holds ONE
+render slot for the whole run; measured on the hall (t 0-20, 552 frames): 116 s, 0.21 s per
+frame. The whole sequence with `--city flight` (about 1450 frames) should take about 5-7 minutes
+once it has a slot: give the shell call a timeout of 1800000 ms.
+`--city flight` leaves out the press house (COURIER), VALMONT, the plaza and the Kreuzung, which
+S18, S27 and S28 show: a film for looking at is made with `--city lite` (everything but the police
+and the Mail Yard, both far out of sight).
+`film_sheet.py` cuts contact sheets from a film's saved frames without rendering anything: the
+shot list with frame ranges (`--list`), one tile per shot (`--shots`), frames at screen times
+(`--at`), a strip (`--from --to` with `--every` or `--n`), both sides of a cut frame by frame
+(`--cut S16`), frames by number (`--frames`; the frames a gate holds share one t), two films side
+by side at the same t (`--pair rough`: hit against miss) and a crop for looking closely. It writes
+`screenshots/getaway_work/OWNER/film_NAME_TAG.png` and prints the path.
 `realplay.py` plays the scene on the REAL path (`--gw-real`): the opening (section 5), the
 frame-delta clock, real key events. Its default script is built from
 `timeline.gd` (never hard-coded): M at t 0.3 for 1 s (a pause during the opening's fade), F and W at the gates after a wait, T1 T2 T3 hit 0.2 s into their

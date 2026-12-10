@@ -52,21 +52,34 @@ func setup(p_d) -> void:
 	_compute(d.q)
 	if d.stage.hall != null and d.stage.fx_hall != null:
 		_make_side("hall", d.stage.fx_hall, d.stage.hall_xf.affine_inverse() * d.stage.win_hall)
-	if d.stage.city != null:
-		_make_side("city", d.stage.fx_world, d.stage.win_city)
-	# a clear tube for a camera flying through the cloud (the P1 one-shot): the timeline may give
-	# GLASS_TUBE := [Vector3 a, Vector3 b, radius] in window space; pieces are pushed out of it
+	for k in sides:
+		_tube(sides[k]["mat"])
+	print("[getaway] glass: impact s %.4f (t %.3f) at window (%.2f, %.2f), car %.1f m/s, %s" % [
+		s_imp, t_imp, Vector2(imp["p"]).x, Vector2(imp["p"]).y, float(imp["v"]), _stats()])
+
+
+## the city side (the tower's card), once the city set exists (the director calls it after
+## setup in a one-step build, after the city build in real play's opening: fx is EARLY)
+func city_ready(p_d) -> void:
+	if d == null:
+		d = p_d
+	if sides.has("city") or d.stage.city == null:
+		return
+	_make_side("city", d.stage.fx_world, d.stage.win_city)
+	_tube(sides["city"]["mat"])
+	print("[getaway] glass: city side %s" % sides["city"]["stats"])
+
+
+## a clear tube for a camera flying through the cloud (the P1 one-shot): the timeline may give
+## GLASS_TUBE := [Vector3 a, Vector3 b, radius] in window space; pieces are pushed out of it
+func _tube(m: ShaderMaterial) -> void:
 	var tb = d.timeline.get("GLASS_TUBE", null)
 	if tb is Array and (tb as Array).size() >= 3:
 		var ta: Vector3 = tb[0]
 		var tdir: Vector3 = (Vector3(tb[1]) - ta).normalized()
-		for k in sides:
-			var m: ShaderMaterial = sides[k]["mat"]
-			_set_all(m, "tube_a", ta)
-			_set_all(m, "tube_d", tdir)
-			_set_all(m, "tube_r", float(tb[2]))
-	print("[getaway] glass: impact s %.4f (t %.3f) at window (%.2f, %.2f), car %.1f m/s, %s" % [
-		s_imp, t_imp, Vector2(imp["p"]).x, Vector2(imp["p"]).y, float(imp["v"]), _stats()])
+		_set_all(m, "tube_a", ta)
+		_set_all(m, "tube_d", tdir)
+		_set_all(m, "tube_r", float(tb[2]))
 
 
 func _stats() -> String:
@@ -324,14 +337,14 @@ static func _hall_pass(n: int) -> ShaderMaterial:
 	m.set_shader_parameter("crack_w", 1.0)
 	m.set_shader_parameter("crack_dim", 1.0)
 	m.set_shader_parameter("crazed_col", _lin_ok(Color("#2e434e")))
-	m.set_shader_parameter("crazed_mix", 0.45)
-	m.set_shader_parameter("crazed_a", 0.4)
+	m.set_shader_parameter("crazed_mix", 0.35)      # round 3 (inside): 0.45 / 0.4 read milky at the break
+	m.set_shader_parameter("crazed_a", 0.34)
 	m.set_shader_parameter("edge_col", _lin_ok(Color("#0c1317")))
 	m.set_shader_parameter("light_dir", Vector3(0.0, 0.3, 0.95))
 	# shards in flight: one flat tone each, from a dark silhouette to a pale cool face, so every
 	# piece reads against the night (dark head, pale haze low)
 	m.set_shader_parameter("tone_lo", _lin_ok(Color("#16222a")))
-	m.set_shader_parameter("tone_hi", _lin_ok(Color("#5a737d")))
+	m.set_shader_parameter("tone_hi", _lin_ok(Color("#4b636d")))     # round 3 (inside): #5a737d, the palest shards went milky
 	return m
 
 

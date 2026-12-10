@@ -104,7 +104,7 @@ func setup(p_d, p_shot: String) -> void:
 		if tag == "card" or tag == "cover":
 			snaps.append({"tag": tag, "t": -INF, "path": "%s_%s.png" % [base, tag], "done": false})
 		else:
-			snaps.append({"tag": tag, "t": float(tag), "path": "%s_t%06.2f.png" % [base, float(tag)], "done": false})
+			snaps.append({"tag": tag, "t": float(tag), "path": "%s_t%07.3f.png" % [base, float(tag)], "done": false})
 	for item in String(o.get("gw-open-keys", "")).split(",", false):
 		var pk := String(item).split(":")
 		var code: int = d._keycode(pk[1]) if pk.size() == 2 else KEY_NONE
@@ -507,11 +507,18 @@ func _snaps_due() -> void:
 
 ## the first live frame exactly as presented (for the cover check; a read-back: tagged snap)
 func _grab_first() -> void:
-	if d.cover_img == null:
+	if _cov() == null:
 		return
 	d.events.append("snap")
 	await RenderingServer.frame_post_draw
 	_first_img = get_viewport().get_texture().get_image()
+
+
+## the opening's cover picture: the director's while the opening runs, its test copy after play started
+func _cov() -> Image:
+	if d == null:
+		return null
+	return d.cover_img if d.cover_img != null else d.cover_test
 
 
 ## mean and largest per-channel difference (0..255) of two pictures and the share of pixels
@@ -819,7 +826,9 @@ func _check_opening() -> void:
 	if o.is_empty():
 		check(false, "the opening: the painting stands behind the title while the city builds, and play starts from it", "no opening log (not the phased start)")
 		return
-	var cov: Image = d.cover_img
+	var cov: Image = _cov()
+	check(d.cover_img == null and (d.cover_test != null or cov == null), "the opening: the cover's picture is freed once play has started",
+		"d.cover_img %s after play (kept for this test as d.cover_test: %s)" % ["null" if d.cover_img == null else "STILL HELD", d.cover_test != null])
 	var vs := get_viewport().get_visible_rect().size
 	var size_ok: bool = cov != null and cov.get_width() == int(vs.x) and cov.get_height() == int(vs.y)
 	var before_city: bool = int(o.get("cover_ms", 1 << 30)) <= int(o.get("city_start_ms", -1))
@@ -854,12 +863,12 @@ func _check_opening() -> void:
 ## that draws at the start time but is set up only after the city would make a pop here), and
 ## the keys pressed in the opening (--gw-open-keys) left the scene and the menu alone
 func _check_cover_and_keys() -> void:
-	var dd := image_diff(d.cover_img, _first_img)
+	var dd := image_diff(_cov(), _first_img)
 	check(not dd.is_empty() and float(dd["mean"]) < COVER_MEAN and float(dd["share"]) < COVER_SHARE,
 		"the opening: the first live frame is the cover (no pop when it drops)",
 		("mean %.3f (under %.1f), largest %d of 255, %.3f %% of the pixels differ by more than 8 (under %.1f %%), every 2nd pixel; EARLY modules %s" % [
 			float(dd["mean"]), COVER_MEAN, int(dd["max"]), 100.0 * float(dd["share"]), 100.0 * COVER_SHARE, d._mod_ids(true)]) if not dd.is_empty()
-			else "no picture to compare (cover %s, first live frame %s)" % [d.cover_img != null, _first_img != null])
+			else "no picture to compare (cover %s, first live frame %s)" % [_cov() != null, _first_img != null])
 	if open_keys.is_empty():
 		return
 	var ok := true

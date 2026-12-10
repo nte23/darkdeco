@@ -153,7 +153,8 @@ var _release_frame := -1     ## Engine physics frame of the release
 
 var setups: Dictionary = {}   ## module id -> how often its setup(d) ran (once)
 var opening := ""      ## real play before the first live frame: "card", "painting", "build", "warm"; "" after
-var cover_img: Image   ## real play: the opening's painting exactly as presented (the cover while the city builds)
+var cover_img: Image   ## real play: the opening's painting exactly as presented (the cover while the city builds); null once play has started
+var cover_test: Image  ## a --gw-real test run only: cover_img kept after play started, for realplay.gd's checks
 var opening_log: Dictionary = {}   ## real play: what the opening did, with Time.get_ticks_msec() stamps
 var cover_frames := 0  ## frames drawn with the cover up (the warm-up)
 var opening_keys: Array = []   ## real play: the scene keys (digits, M) the opening ate: [[key, phase]]
@@ -185,6 +186,11 @@ var _ticks := 0
 var _halt := false
 var _snaps: Array = []          ## [t, path, done]
 var _keys: Array = []           ## [keycode, t_down, t_up, state 0/1/2]
+var _film_dir := ""             ## --gw-film=DIR (with --gw-live): every tick's frame saved as DIR/f_NNNNN.jpg (getaway/tools/movie.py)
+var _film_end := INF            ## --gw-film-end=T: the film ends with its frame at screen time T
+var _film_q := 0.92             ## --gw-film-q: JPG quality 0..1
+var _film_n := 0                ## frames saved
+var _film_due := false          ## the frame of the last tick is still to be saved
 
 
 func setup(p_look, p_cfg: GDScript, p_opts: Dictionary) -> void:
@@ -224,6 +230,12 @@ func setup(p_look, p_cfg: GDScript, p_opts: Dictionary) -> void:
 	q = _initial_q()
 	if opts.has("gw-info"):
 		print_info()
+	if _film_dir != "" and opts.has("gw-film-veil"):
+		# the film from the start: the opening's veil and title fade as in real play (no cover)
+		_show_card()
+		_veil_t0 = t
+		_veil_on = true
+		_title_on = true
 	if still or live_step > 0.0:
 		_build_all()
 		return
@@ -324,6 +336,11 @@ func _opening() -> void:
 	_title_on = true
 	_hold = true   # the next drawn frame is the frame at the start time: the clock moves from the one after
 	_drop_cover()
+	# the cover's picture is not needed in play (one full frame in memory): free it; a real-play
+	# test run keeps it as cover_test for its checks
+	if real:
+		cover_test = cover_img
+	cover_img = null
 	_frame()
 	opening_log["play_ms"] = Time.get_ticks_msec() - ms0
 	opening_log["play_t"] = t
@@ -613,6 +630,17 @@ func _setup_live_run() -> void:
 			continue
 		var span := at[1].split("-")
 		_keys.append([_keycode(at[0]), float(span[0]), float(span[1]) if span.size() > 1 else float(span[0]) + 0.1, 0])
+	if opts.has("gw-film"):
+		# the film (tools/movie.py): one JPG per tick, the clock moves exactly one step per saved
+		# frame however long the saving takes; no PNG after N ticks, the run ends at --gw-film-end
+		_film_dir = String(opts["gw-film"])
+		_film_end = float(opts.get("gw-film-end", "1e9"))
+		_film_q = clampf(float(opts.get("gw-film-q", "0.92")), 0.1, 1.0)
+		_film_due = true
+		_live_frames = -1
+		_snaps.clear()
+		DirAccess.make_dir_recursive_absolute(_film_dir)
+		print("[getaway] film: every tick into %s (step %.5f s, end t %.3f, quality %.2f)" % [_film_dir, live_step, _film_end, _film_q])
 	print("[getaway] live run: step %.5f s per tick (%d ticks/s, time scale %.0f), shot after %d ticks, snaps %s, keys %s" % [
 		live_step, Engine.physics_ticks_per_second, LIVE_SCALE, _live_frames, _snaps.map(func(x): return x[0]), opts.get("gw-keys", "-")])
 
@@ -1007,6 +1035,7 @@ func _physics_process(delta: float) -> void:
 		_inject_keys(t_prev)
 		_frame()
 		_ticks += 1
+		_film_due = _film_dir != ""
 	else:
 		_grace_move()
 	if _release_pending != "":
@@ -1065,7 +1094,9 @@ func _auto_q() -> void:
 			if float(_gate_wait.get(id, 0.0)) >= GATE_AUTO - 1e-6:
 				q[id] = {"state": "hit", "grade": 1.0, "t": t}
 		elif t > float(qe[4]):
-			q[id] = {"state": "hit", "grade": 1.0, "t": float(qe[4])}
+			# --gw-auto=miss (tools/movie.py --q all-miss): a tap left alone is a miss (the rough variant)
+			var miss := String(opts.get("gw-auto", "")) == "miss"
+			q[id] = {"state": "miss" if miss else "hit", "grade": 0.0 if miss else 1.0, "t": float(qe[4])}
 
 
 ## Without the ui module the director also answers the keys (a fresh press of the event's key:
@@ -1475,6 +1506,17 @@ static func _key_event(code: int, pressed: bool) -> void:
 func _shoot_due() -> bool:
 	if _shot_path == "":
 		return false
+	if _film_dir != "":
+		if _film_due:
+			_film_due = false
+			_film_n += 1
+			_snap(_film_dir.path_join("f_%05d.jpg" % _film_n), false, true)
+			return true
+		if t >= _film_end - 1e-6:
+			print("[getaway] film: %d frames, the last at t %.4f (idle %.2f, phase %s)" % [_film_n, t, idle, phase])
+			_snap(_shot_path, true)
+			return true
+		return false
 	for sn in _snaps:
 		if not sn[2] and t >= float(sn[0]) - 1e-6:
 			sn[2] = true
@@ -1489,7 +1531,7 @@ func _shoot_due() -> bool:
 	return false
 
 
-func _snap(p: String, quit_after: bool) -> void:
+func _snap(p: String, quit_after: bool, jpg := false) -> void:
 	_halt = true
 	var vphys: bool = vehicle != null and vehicle.is_physics_processing()
 	if vphys:
@@ -1498,8 +1540,13 @@ func _snap(p: String, quit_after: bool) -> void:
 	await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	var img := get_viewport().get_texture().get_image()
-	var err := img.save_png(p)
-	print("SHOT_SAVED %s %dx%d err=%d (live t %.4f, tick %d, phase %s, idle %.2f)" % [p, img.get_width(), img.get_height(), err, t, _ticks, phase, idle])
+	if jpg:
+		var jerr := img.save_jpg(p, _film_q)
+		# one line per film frame: tools/movie.py reads the frame's t from it
+		print("FILM %05d t %.4f s %.4f idle %.3f phase %s shot %s err %d" % [_film_n, t, c.s, idle, phase, c.shot, jerr])
+	else:
+		var err := img.save_png(p)
+		print("SHOT_SAVED %s %dx%d err=%d (live t %.4f, tick %d, phase %s, idle %.2f)" % [p, img.get_width(), img.get_height(), err, t, _ticks, phase, idle])
 	if quit_after:
 		_restore_globals()
 		get_tree().quit()

@@ -226,7 +226,7 @@ def main():
         print("[realplay] PASS no SCRIPT ERROR / Parse Error in the log: 0 lines")
     rows = parse_rows(log)
     hitch_tables(rows)
-    dd = image_diff(base + "_cover.png", base + "_t000.00.png")
+    dd = image_diff(base + "_cover.png", base + "_t000.000.png")
     if dd is not None:
         print("")
         print("the opening: the cover (the painting as presented) against the first live frame (t 0, the veil and the title as in the cover):")
