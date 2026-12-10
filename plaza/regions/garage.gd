@@ -233,8 +233,18 @@ func _lift() -> void:
 	Solid.box(b, sx1, l[1], Y2, top, l[2], l[3], psh, false, false, 0.0, 0.0, "nse")
 	Solid.box(b, sx0, sx1, Y2, top, sd1, l[3], psh, false, false, 0.0, 0.0, "n")
 	Solid.box(b, sx0, sx1, st, top, l[2], sd1, psh, false, false, 0.0, 0.0, "s")
-	Lift.draw_slot(b, spec, esh)
+	# the cheeks a dark lining (the cab's amber spill on them stays amber, not grey on a light edge)
+	var cheek := func(p: Vector3, nn: Vector3) -> Color:
+		return Plan.stone_col(Plan.DEEP.lerp(Plan.PIER, 0.55), p, nn)
+	Lift.draw_slot(b, spec, cheek)
 	Solid.box(b, float(l[0]) - 0.4, float(l[1]) + 0.4, top, top + 0.8, float(l[2]) - 0.4, float(l[3]) + 0.4, esh)
+	# the small lit door word over the slot's head (read walking to the upper door on the deck); the
+	# lift is found from far by the slot's own lit lines (the module's "edge")
+	var sy: float = st + 0.5
+	b.fog = LIGHT_FOG
+	Letters.emit(b, Plan.LIFT_SIGN, Vector3(Plan.ROUTE_X, sy, -(float(l[2]) - 0.03)), Kit.N_SOUTH, Plan.LIFT_SIGN_H, Plan.LIT_HOT, {"wide": 0.85})
+	b.glow(Vector3(Plan.ROUTE_X, sy + Plan.LIFT_SIGN_H * 0.5, -(float(l[2]) - 0.4)), 3.5, Plan.LIT, 0.2, 2.0, LIGHT_FOG, 1.3, 0.5)
+	b.fog = 1.0
 	# the upper landing: a slab at deck level from the west arm's edge to the parapets (Plan.deck_parapets())
 	var lx0: float = Plan.W_ARM[1]
 	var lx1: float = Plan.LANDING[0]
