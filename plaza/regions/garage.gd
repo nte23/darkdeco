@@ -238,26 +238,12 @@ func _lift() -> void:
 		return Plan.stone_col(Plan.DEEP.lerp(Plan.PIER, 0.55), p, nn)
 	Lift.draw_slot(b, spec, cheek)
 	Solid.box(b, float(l[0]) - 0.4, float(l[1]) + 0.4, top, top + 0.8, float(l[2]) - 0.4, float(l[3]) + 0.4, esh)
-	# the lit word over the slot's head on the tower's top band (the tower says LIFT from far, and
-	# frames the upper door seen from the deck)
+	# the small lit door word over the slot's head (read walking to the upper door on the deck); the
+	# lift is found from far by the slot's own lit lines (the module's "edge")
 	var sy: float = st + 0.5
 	b.fog = LIGHT_FOG
 	Letters.emit(b, Plan.LIFT_SIGN, Vector3(Plan.ROUTE_X, sy, -(float(l[2]) - 0.03)), Kit.N_SOUTH, Plan.LIFT_SIGN_H, Plan.LIT_HOT, {"wide": 0.85})
 	b.glow(Vector3(Plan.ROUTE_X, sy + Plan.LIFT_SIGN_H * 0.5, -(float(l[2]) - 0.4)), 4.5, Plan.LIT, 0.2, 2.0, LIGHT_FOG, 1.4, 0.5)
-	# the far mark: the same word as a tall column on the face east of the slot (the strip the main
-	# canyon sees from due south and from the south-east; the west arm and the canopy hide the rest),
-	# letters as large as that strip allows
-	var bx0: float = sx1 + Plan.LIFT_BLADE[0]
-	var bx1: float = float(l[1]) - Plan.LIFT_BLADE[0]
-	var bh: float = Plan.LIFT_BLADE[1]
-	var wopt := {"wide": 0.85}
-	while bh > 1.0 and _widest(Plan.LIFT_SIGN, bh, wopt) > bx1 - bx0:
-		bh -= 0.05
-	var gap: float = bh * 0.22
-	var col_h: float = Plan.LIFT_SIGN.length() * bh + (Plan.LIFT_SIGN.length() - 1) * gap
-	var btop: float = Y4 - float(Plan.LIFT_BLADE[2])
-	Letters.emit_column(b, Plan.LIFT_SIGN, Vector3((bx0 + bx1) * 0.5, btop, -(float(l[2]) - 0.03)), Kit.N_SOUTH, bh, Plan.LIT_HOT, {"gap": gap, "wide": 0.85})
-	b.glow(Vector3((bx0 + bx1) * 0.5, btop - col_h * 0.5, -(float(l[2]) - 0.5)), 4.0, Plan.LIT, 0.2, 2.0, LIGHT_FOG, 1.0, col_h / 8.0)
 	b.fog = 1.0
 	# the upper landing: a slab at deck level from the west arm's edge to the parapets (Plan.deck_parapets())
 	var lx0: float = Plan.W_ARM[1]
@@ -266,14 +252,6 @@ func _lift() -> void:
 	Solid.box(b, lx0, lx1, Y4 - 1.2, Y4, ld0, l[2], Callable(Solid, "wall_col"), false, true, 0.0, 0.0, "nse")
 	b.quad(Vector3(float(Plan.W_ARM[1]) - 0.01, Y4 + 0.01, -ld0), Vector3(lx1, Y4 + 0.01, -ld0), Vector3(lx1, Y4 + 0.01, -float(l[2])),
 		Vector3(float(Plan.W_ARM[1]) - 0.01, Y4 + 0.01, -float(l[2])), Plan.FLOOR, Kit.N_UP)
-
-
-## The widest letter of a word at letter height h.
-static func _widest(text: String, h: float, opts: Dictionary) -> float:
-	var w := 0.0
-	for i in text.length():
-		w = maxf(w, Letters.width(text[i], h, opts))
-	return w
 
 
 # =====================================================================================

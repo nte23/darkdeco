@@ -49,6 +49,20 @@ extends Node3D
 ##             shift only, verticals stay vertical)}
 ##   "rail"    Color        (optional) the slot's faint lit rail strip (draw_slot), so the slot reads
 ##                          from far as a warm line with the cab as a bead on it; null: none
+##   "edge"    Dictionary   (optional; absent or null: none; {} takes every default) THE FAR MARK:
+##                          one unbroken thin lit line up the face at each of the slot's two cheeks
+##                          (draw_slot), so from a few hundred metres the shaft itself reads as a warm
+##                          vertical line with the cab a brighter knot travelling on it: the lift is
+##                          found without any letters (the casino's foot lift, foot/parts/lift.gd, has
+##                          the same look). Painted light: each line throws a soft narrow fall onto the
+##                          face beside it; outside the fall the stone stays slate. Keys: "w" the line's
+##                          width (m, default 0.45); "col" (default EDGE_COL); "low" its brightness at the
+##                          slot's foot (0..1, default 0.3) rising to full at "full" (a fraction of the
+##                          slot's height, default 0.33), so the lines do not glare by the lowest door;
+##                          "fall" how far the fall reaches over the face (m, default 2.0), "fall_s" its
+##                          strength (default 0.65); "fall_w" Vector2 (optional) the face's width left and
+##                          right that may take the fall (clamp it where the face ends). The call lamps
+##                          stand clear of the lines.
 ##
 ## THE NAV CONTRACT: the lift itself closes each stop's mouth to walking (a thin collider on the
 ## walk layer across the slot's mouth at every stop, door high; the walker never crosses it on foot:
@@ -117,6 +131,8 @@ const META_PROMPT := "lift_prompt"
 const META_OWNER := "lift_prompt_owner"
 const WALK_LAYER := 1         ## the walk navigation's layer (openworld/speeder/collisions.gd)
 const FAR_HALO_FROM := 60.0   ## the wide far halo shows only to a camera further than this (m)
+const EDGE_W := 0.45          ## the far mark's lines: default width (spec "edge")
+const EDGE_COL := Color("#e3a663")  ## ... and colour (between LIT and LIT_HOT)
 
 var spec: Dictionary = {}
 var lift_id := ""
@@ -236,6 +252,60 @@ static func draw_slot(b, p_spec: Dictionary, cheek_shade, back_col := DEEP, step
 		b.quad(Vector3(k2.x, y0, k2.z) - r * rw, Vector3(k2.x, y0, k2.z) + r * rw, Vector3(k2.x, y1, k2.z) + r * rw,
 			Vector3(k2.x, y1, k2.z) - r * rw, rail, n)
 		b.fog = fog0
+	_draw_edges(b, p_spec, m, n, r, hw, y0, y1)
+
+
+## The far mark (spec "edge"): a lit line on the face at each cheek, brightness rising from "low" at
+## the foot to full at "full" of the height, and its narrow painted fall on the face beside it.
+static func _draw_edges(b, p_spec: Dictionary, m: Vector3, n: Vector3, r: Vector3, hw: float, y0: float, y1: float) -> void:
+	var e = p_spec.get("edge", null)
+	if not (e is Dictionary):
+		return
+	var w := float(e.get("w", EDGE_W))
+	var col: Color = e.get("col", EDGE_COL)
+	var low := clampf(float(e.get("low", 0.3)), 0.0, 1.0)
+	var full := clampf(float(e.get("full", 0.33)), 0.01, 1.0)
+	var fall := float(e.get("fall", 2.0))
+	var fall_s := float(e.get("fall_s", 0.65))
+	var fw: Vector2 = e.get("fall_w", Vector2(fall, fall))
+	var y_full := lerpf(y0, y1, full)
+	var shade := func(p: Vector3, _n: Vector3) -> Color:
+		var k := lerpf(low, 1.0, smoothstep(y0, y_full, p.y))
+		return DEEP.lerp(col, k)
+	var fog0: float = b.fog
+	var light0: float = b.light
+	b.fog = LIGHT_FOG
+	b.light = 0.0
+	# the line: pieces through the ramp (so its gradient shows), one piece above
+	var ys: Array = []
+	var pieces := 8
+	for i in pieces + 1:
+		ys.append(lerpf(y0, y_full, float(i) / pieces))
+	if y1 > y_full + 0.01:
+		ys.append(y1)
+	for s in [-1.0, 1.0]:
+		var ea: Vector3 = m + r * (s * hw) + n * 0.02
+		var eb: Vector3 = ea + r * (s * w)
+		for i in ys.size() - 1:
+			var ya: float = ys[i]
+			var yb: float = ys[i + 1]
+			var q := [Vector3(ea.x, ya, ea.z), Vector3(eb.x, ya, eb.z), Vector3(eb.x, yb, eb.z), Vector3(ea.x, yb, ea.z)]
+			b.quad(q[0], q[1], q[2], q[3], shade, n)
+		# its fall on the face beside it: a segment along the line's middle, weaker by the foot
+		var wide: float = minf(fall, fw.x if s < 0.0 else fw.y)
+		if wide < 0.05 or fall_s <= 0.0:
+			continue
+		var c: Vector3 = m + r * (s * (hw + w * 0.5)) + n * 0.05
+		var lo_src = Paint.segment(Vector3(c.x, y0, c.z), Vector3(c.x, y_full, c.z), fall, fall_s * 2.0, Light.WARM, 1.0)
+		lo_src.sb = fall_s * 2.0
+		lo_src.s = fall_s * 2.0 * low
+		var hi_src = Paint.segment(Vector3(c.x, y_full, c.z), Vector3(c.x, y1, c.z), fall, fall_s * 2.0, Light.WARM, 1.0)
+		var o: Vector3 = m + r * (s * (hw + w))
+		o.y = y0
+		Paint.spill(b, o, r * (s * wide), Vector3(0, y1 - y0, 0), 4, maxi(2, int(ceil((y1 - y0) / 3.0))), n,
+			[lo_src, hi_src], 0.04, LIGHT_FOG)
+	b.fog = fog0
+	b.light = light0
 
 
 # =====================================================================================
@@ -368,7 +438,8 @@ func _build_gate(world, i: int) -> Dictionary:
 	bs.commit()
 	g["slit"] = slit
 	# the call lamp: a small lit square on the face right of the door (dim: waiting; hot: called)
-	var lamp_at := Vector3(sw + 0.55, 1.45, 0.03)
+	var e = spec.get("edge", null)
+	var lamp_at := Vector3(sw + (float(e.get("w", EDGE_W)) + 0.4 if e is Dictionary else 0.55), 1.45, 0.03)
 	for kind in ["dim", "hot"]:
 		var ln := Node3D.new()
 		root.add_child(ln)

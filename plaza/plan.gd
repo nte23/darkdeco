@@ -104,9 +104,8 @@ const LIFT_STAND := 1.6        ## the standing spot in front of each door (m out
 const LIFT_ARRIVE := 7.0       ## at L2 the walk-out ends this far out (the boom behind him stays outside the face and its halo)
 const LIFT_SIGN := "AUFZUG"    ## the lit word on the tower's top band over the slot
 const LIFT_SIGN_H := 1.3
-## the lift's far mark: the word as a lit column on the tower's face east of the slot: [margin from
-## the slot's cheek and from the tower's corner (m), the largest letter height, its top under the deck]
-const LIFT_BLADE := [0.3, 4.5, 3.0]
+## the lift's far mark is the shaft itself: two thin lit lines up the slot's cheeks (lift spec "edge",
+## openworld/lift/lift.gd), no letters
 
 ## The necks at L4 (contract above).
 const NECK_HALF := 8.0
@@ -238,6 +237,8 @@ static func lift_spec() -> Dictionary:
 		"face_w": Vector2(ROUTE_X - sw - float(LIFT[0]), float(LIFT[1]) - (ROUTE_X + sw)),
 		# the west arm's east face beside the slot (x W_ARM[1], looking east), up to the deck's edge
 		"side_faces": [{"x": float(W_ARM[1]) - ROUTE_X, "facing": 1.0, "reach": 8.0, "top": deck_y()}],
+		# the far mark: the module's lit lines at the cheeks with their narrow fall (defaults)
+		"edge": {},
 		"cab": Vector3(CAB[0], CAB[1], CAB[2]),
 		"speed": 10.0,
 		"ramp": 6.0,
