@@ -190,3 +190,31 @@ the owner) is `C:/code/darkdeco/screenshots/citypass/_data/street/hotel.md`, the
 - `python hotel/tools/views.py --name m3`: all 15 views ok, log errors/warnings 0.
 - `--inside-check`: 0 magenta pixels (fixed one: the trunk's top was left open under the lift slot).
 - Build: region massing 16320 surf verts, 60 window verts, 80 ms (design scene log).
+
+## Checks after pass 2
+- Design scene: `python hotel/tools/views.py --name p2c` (24 views incl. new roof, arcade, blocktop):
+  all ok, log errors/warnings 0. `--inside-check` (run p2ic, before the lit-stretch change, which
+  adds only glass and overlays): 0 magenta pixels in all 21 views then present.
+- Lit share (`hotel/tools/lit_share.py`): mid_front 0.98 % (casino 2.70 %), front_full 1.32 %
+  (casino 1.26 %). The mid view is clearly under the casino's; front_full matches.
+- Open world: `[buildings] hotel built in 204 .. 244 ms` (podium 14, front 5, block 37, blade 30,
+  top 16 ms). Log ERROR lines 0 in all city frames.
+- Largest letter: VESPER on the cap, 11 m. No other letters now.
+- City views (VIEWS_hotel.md): BEFORE frames `screenshots/hotel_work/city/before_*.png`, AFTER
+  `a2_far/sky/canyon/side`, `a1_door/low` (door and low parts unchanged by the last edit).
+
+## What is still weak (for the judges and pass 3)
+- From the places the player really stands the hotel is seen EDGE-ON: its world-east end (local
+  west, 30 m) and head. With the VESPER column gone that end is calm stone with one lit stretch and
+  the lift slot: the far / sky / side frames read weaker than the BEFORE set. Pass 3 should give
+  that end its warm accent inside the letters rule: the lit lift cab and the four lit stop
+  surrounds, the sky balcony's lit door at 628, perhaps a tall lit glass strip in the end channel
+  (d -38) running into the balcony.
+- The sky view (camera 530 m east, L6) barely finds the building between neighbours; no 500 m+ pose
+  that shows the hole face-on was found (the opera and the north row are in the way).
+- The canopy still reads slim from the front; its lit soffit edge (pass 3) should carry it.
+- The door view is a dark court (pass 3). The low view is the untouched podium (pass 4).
+- mid_front lit share below the casino's.
+
+## REQUESTS (shared files)
+- None in this pass.
