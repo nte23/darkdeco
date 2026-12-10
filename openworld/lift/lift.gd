@@ -40,17 +40,32 @@ extends Node3D
 ##             radius round "stand", default 2.0), "arrive": Vector3 (optional: where the walk-out
 ##             ends, default "stand"; further out gives the camera's boom room), "apron": Vector3
 ##             (optional: the doorway's floor spill, m left, m right of the slot's centre and m out;
-##             keep it on the floor), "next": int (the stop the key rides to, default: the other /
-##             the following stop)}
+##             keep it on the floor; a pool deeper than the floor it lies on is trimmed to the floor's
+##             edge, see FLOOR PROBE), "next": int (the stop the key rides to, default: the other /
+##             the following stop), "deck": Vector2 (optional: THIS STOP'S FLOOR IS A DECK the cab
+##             passes behind: m it reaches out from the face, m thick under the stop's "y"; see DEEP
+##             FLOORS)}
 ##   "camera"  {"out": m from the face, "side": m to the right, "rise": m above the rider's eye,
 ##             "lag": s the camera trails the cab, "out_top" / "side_top": (optional) the same at the
 ##             highest stop (the shot widens as he rises); "clear_from": (optional, default 1.2) m out
-##             from the face where the camera's own collision sweep starts: put it past every stop's
-##             own floor edge and railing, or a low parapet in front of a door collapses the shot onto
-##             the cab; "frame": (optional Vector2, default (0, 0)) where the cab sits in the frame at
-##             the lowest and at the highest stop, as a fraction of half the frame's height (+ up):
-##             (0.4, -0.4) shows the floor below him low on the ride and the sky above him high (a lens
-##             shift only, verticals stay vertical)}
+##             from the face where the camera's own collision sweep starts (the sweep runs level, at
+##             the camera's own height, out to the camera): put it past every stop's own floor edge
+##             and railing that lies short of the camera, or a low parapet in front of a door collapses
+##             the shot onto the cab; "frame": (optional Vector2, default (0, 0)) where the cab sits in
+##             the frame at the lowest and at the highest stop, as a fraction of half the frame's
+##             height (+ up): (0.4, -0.4) shows the floor below him low on the ride and the sky above
+##             him high (a lens shift only, verticals stay vertical); "deck_ease": (optional, default
+##             DECK_EASE 8 m) how far from a "deck" the camera eases from its rise and lag to the cab's
+##             eye height; "start_cut": (optional, degrees; default none) THE RIDE-START CUT: a ride
+##             that begins with the walking boom more than this far off the door-facing yaw starts
+##             from the door-facing yaw (a cut to behind him, looking at the door) instead of swinging
+##             the boom round into the face or the slot}
+##   "camera_stop" bool     (optional, default false) THE CAMERA STOP: a thin invisible box over the
+##                          slot's whole mouth (foot to head) on the flight layer (FLIGHT_LAYER, the
+##                          layer the walking camera's boom and the speeder collide with), switched off
+##                          during rides. A building whose flight copy has a hole where the slot is cut
+##                          (a boom swinging toward the face ends inside the slot) sets it. The walker
+##                          collides with the walk layer only: it never stops him.
 ##   "door_spill" float     (optional, default DOOR_SPILL 0.4) THE DOOR RULE: while the cab stands at a
 ##                          stop with its doors open, the cab's light on the stone beside the slot (the
 ##                          face's spill either side, the halo in the face's plane and the crossed
@@ -96,6 +111,24 @@ extends Node3D
 ##                          strength (default 0.55); "fall_w" Vector2 (optional) the face's width left and
 ##                          right that may take the fall (clamp it where the face ends). The call lamps
 ##                          stand clear of the lines.
+##
+## DEEP FLOORS (what a building with a deep or railed floor in front of a door must set):
+##   - camera "clear_from": past the outer edge and railing of every stop's floor that lies short of
+##     the camera (the floor's reach + its rail + 0.75 m). Left at its default 1.2 the sweep starts
+##     inside the railing and the shot collapses onto the door.
+##   - stop "deck": Vector2(reach, thickness) on every stop above the lowest whose floor the cab passes
+##     behind, above all one that reaches out to or past the camera ("out"): near that floor the camera
+##     eases from its "rise" and "lag" to the cab's eye height ("deck_ease"), so the camera stays on the
+##     cab's side of the floor and the cab never hides under it; away from it the authored rising,
+##     lagging shot is kept. (The lowest stop needs none: the cab never goes below its floor.)
+##   - stop "apron" no deeper than the floor (or the module trims the pool, below).
+##   - "camera_stop": true where the flight copy has a hole at the slot.
+## FLOOR PROBE (once, on the first physics frames after setup; printed with the lift's id): along the
+## slot's axis out of each door it finds how far that stop's floor reaches on the walk layer, then
+## WARNS (push_warning) when camera "clear_from" is left at its default while a floor or railing reaches
+## further, and when a floor above the lowest stop reaches to the camera without a "deck"; a doorway
+## pool (apron, or a subclass's own pool in gates[i]["spill"]) deeper than its floor is TRIMMED to the
+## floor's edge (one line printed). setup_lift WARNS when both "rail" and "edge" are set.
 ##
 ## THE NAV CONTRACT: the lift itself closes each stop's mouth to walking (a thin collider on the
 ## walk layer across the slot's mouth at every stop, door high; the walker never crosses it on foot:
@@ -176,6 +209,13 @@ const EDGE_COL := Color("#e3a663")  ## ... and colour (between LIT and LIT_HOT)
 const DOOR_BAND := 3.5        ## ... dimmed from 1 m under each upper door's floor to this far over it
 const DOOR_SPILL := 0.4       ## the cab's light on the stone beside the slot, at a stop with open doors: its
                               ## reach as a fraction of the travelling reach (spec "door_spill")
+const FLIGHT_LAYER := 1 << 3  ## = openworld/speeder/collisions.gd FLIGHT_LAYER (spec "camera_stop")
+const CLEAR_FROM := 1.2       ## camera "clear_from" default
+const DECK_EASE := 8.0        ## m from a stop's "deck" over which the ride camera eases to the cab's eye
+const DECK_MARGIN := 0.5      ## ... level while the cab's opening is within this of the deck's band
+const DECK_UNDER := 1.0       ## a "deck" given as a float: its thickness
+const PROBE_STEP := 0.25      ## the floor probe's step out of the door (m)
+const PROBE_MAX := 60.0       ## ... and its reach
 
 var spec: Dictionary = {}
 var lift_id := ""
@@ -206,6 +246,9 @@ var _expect := Vector3.INF
 var door_squeeze: Array = []   ## [holder, axis]: the cab's light on the stone beside the slot (the door rule)
 var _marks := false
 var _marks_last := ""
+var camera_stop: StaticBody3D  ## spec "camera_stop" (null: none)
+var floor_reach: Array = []    ## per stop: m its floor reaches out of the door (the floor probe; -1: not yet)
+var _probe_tries := 0
 
 
 func setup_lift(world, opts: Dictionary, p_spec: Dictionary) -> void:
@@ -224,9 +267,18 @@ func setup_lift(world, opts: Dictionary, p_spec: Dictionary) -> void:
 	cab_y = float(stops[cab_stop]["y"])
 	process_priority = 50
 	_check_fit()
+	if spec.get("rail", null) != null and spec.get("edge", null) is Dictionary:
+		push_warning("[lift] %s: both \"rail\" and \"edge\" are set; they are alternatives (the edge is drawn, the rail is not): drop one" % lift_id)
 	_build_carriage(world)
 	for i in stops.size():
 		gates.append(_build_gate(world, i))
+	if bool(spec.get("camera_stop", false)):
+		_build_camera_stop()
+	floor_reach.clear()
+	for i in stops.size():
+		floor_reach.append(-1.0)
+	_probe_tries = 0
+	set_physics_process(true)
 	_demo = opts.has("lift-demo")
 	_marks = opts.has("lift-marks")
 	if opts.has("lift-pos"):
@@ -256,6 +308,128 @@ func _check_fit() -> void:
 		push_warning("[lift] %s: at the top stop the cab's header (y %.2f) stands above the slot's head (y %.2f)" % [lift_id, hi + cab.y + HEADER, float(spec["top"])])
 	if lo - SILL < float(spec["bottom"]) - 0.001:
 		push_warning("[lift] %s: at the lowest stop the cab's sill (y %.2f) stands below the slot's foot (y %.2f)" % [lift_id, lo - SILL, float(spec["bottom"])])
+
+
+## THE CAMERA STOP (spec "camera_stop"): a thin box over the slot's whole mouth on the flight layer,
+## 0.12 m deep just inside the face; off during rides (_process).
+func _build_camera_stop() -> void:
+	camera_stop = StaticBody3D.new()
+	camera_stop.name = "camera_stop"
+	camera_stop.collision_layer = FLIGHT_LAYER
+	camera_stop.collision_mask = 0
+	var cs := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	var y0: float = spec["bottom"]
+	var y1: float = spec["top"]
+	box.size = Vector3((spec["slot"] as Vector2).x + 0.1, y1 - y0, 0.12)
+	cs.shape = box
+	camera_stop.add_child(cs)
+	add_child(camera_stop)
+	camera_stop.transform = Transform3D(_frame(), mouth - nrm * 0.06 + Vector3.UP * ((y0 + y1) * 0.5))
+
+
+## The ride camera's distance out of the face (along the normal) with the cab's floor at y (local).
+func _cam_out_at(y: float) -> float:
+	var y_lo := INF
+	var y_hi := -INF
+	for st in stops:
+		y_lo = minf(y_lo, float(st["y"]))
+		y_hi = maxf(y_hi, float(st["y"]))
+	var f := smoothstep(0.0, 1.0, clampf((y - y_lo) / maxf(y_hi - y_lo, 0.01), 0.0, 1.0))
+	var out := float(cam_cfg.get("out", 24.0))
+	return lerpf(out, float(cam_cfg.get("out_top", out)), f)
+
+
+## THE FLOOR PROBE (see the header): how far each stop's floor reaches out of its door on the walk
+## layer (rays down along the slot's axis); then the warnings and the pool trim. Runs on the first
+## physics frames after setup and again until every stop has found a floor (at most 240 frames: a
+## lot's colliders may come a little after its actors).
+func _physics_process(_delta: float) -> void:
+	if not is_inside_tree():
+		return
+	_probe_tries += 1
+	var space := get_world_3d().direct_space_state
+	var found_all := true
+	for i in stops.size():
+		if float(floor_reach[i]) >= 0.0:
+			continue
+		var r := _probe_floor(space, i)
+		if r > 0.0:
+			floor_reach[i] = r
+		else:
+			found_all = false
+	if not found_all and _probe_tries < 240:
+		return
+	set_physics_process(false)
+	_floor_report()
+
+
+## m the floor in front of stop i reaches out of the face (0: no floor at the door yet).
+func _probe_floor(space: PhysicsDirectSpaceState3D, i: int) -> float:
+	var sy := float(stops[i]["y"])
+	var excl: Array[RID] = []
+	var reach := 0.0
+	var d := 0.3
+	while d <= PROBE_MAX:
+		var p := mouth + nrm * d
+		var a := to_global(Vector3(p.x, sy + 0.5, p.z))
+		var b := to_global(Vector3(p.x, sy - 0.6, p.z))
+		var hit := {}
+		for k in 4:
+			var q := PhysicsRayQueryParameters3D.create(a, b, WALK_LAYER)
+			q.exclude = excl
+			hit = space.intersect_ray(q)
+			# a figure (the walker, a person) standing there is no floor
+			if not hit.is_empty() and hit.get("collider") is CharacterBody3D:
+				excl.append(hit["rid"])
+				hit = {}
+				continue
+			break
+		if hit.is_empty():
+			break
+		reach = d
+		d += PROBE_STEP
+	return reach
+
+
+func _floor_report() -> void:
+	var y_lo := INF
+	for st in stops:
+		y_lo = minf(y_lo, float(st["y"]))
+	var cf_set := cam_cfg.has("clear_from")
+	var cf := float(cam_cfg.get("clear_from", CLEAR_FROM))
+	var msg := "[lift] %s floors:" % lift_id
+	for i in stops.size():
+		var st: Dictionary = stops[i]
+		var r := float(floor_reach[i])
+		msg += " %s %.2f m;" % [st["name"], r]
+		if r <= 0.0:
+			continue
+		var cam_out := _cam_out_at(float(st["y"]))
+		if not cf_set and r > cf + 0.05 and r < cam_out - 1.0:
+			push_warning("[lift] %s: camera \"clear_from\" is left at its default %.1f m but the floor in front of %s reaches %.2f m out (its edge and railing): set \"clear_from\" past them (about %.2f)" % [lift_id, cf, st["name"], r, r + 0.75])
+		if float(st["y"]) > y_lo + 0.5 and r >= cam_out - 1.0 and not st.has("deck"):
+			push_warning("[lift] %s: the floor in front of %s reaches %.2f m out, to the ride camera (%.1f m out): give the stop a \"deck\" (Vector2(reach, thickness)) or the cab hides under it" % [lift_id, st["name"], r, cam_out])
+		# the doorway's pool no deeper than its floor
+		if i < gates.size():
+			var sp = gates[i].get("spill", null)
+			var depth := _pool_depth(sp)
+			if depth > r + 0.2:
+				(sp as Node3D).scale.z = r / depth
+				print("[lift] %s: the doorway pool at %s trimmed from %.2f to %.2f m (its floor's edge)" % [lift_id, st["name"], depth, r])
+	print(msg)
+
+
+## How far a doorway pool's holder reaches out of the face (its meshes' extent along the stop's z).
+static func _pool_depth(sp) -> float:
+	if not (sp is Node3D) or not is_instance_valid(sp):
+		return 0.0
+	var depth := 0.0
+	for c in (sp as Node3D).get_children():
+		if c is MeshInstance3D:
+			var bb: AABB = (c as MeshInstance3D).get_aabb()
+			depth = maxf(depth, (c as MeshInstance3D).position.z + bb.end.z)
+	return depth
 
 
 # =====================================================================================
@@ -920,8 +1094,12 @@ func boom_yaw(current: float) -> float:
 	if ride.is_empty():
 		return current
 	if _start_yaw == null:
-		# a shot (--lift-ride) starts from the boom looking at the door
-		_start_yaw = current if _shot_ride.is_empty() else _cam_yaw_of(-nrm)
+		# a shot (--lift-ride) starts from the boom looking at the door; so does a ride begun with the
+		# boom more than camera "start_cut" degrees off the door-facing yaw (the ride-start cut)
+		var door := _cam_yaw_of(-nrm)
+		_start_yaw = current if _shot_ride.is_empty() else door
+		if cam_cfg.has("start_cut") and absf(angle_difference(current, door)) > deg_to_rad(float(cam_cfg["start_cut"])):
+			_start_yaw = door
 	var tau: float = ride["tau"]
 	if tau < (float(ride["t1"]) + float(ride["t2"])) * 0.5:
 		return float(_start_yaw)
@@ -951,9 +1129,39 @@ func shot_points(y_cam_floor: float, y_aim_floor: float) -> Array:
 	side = lerpf(side, float(cam_cfg.get("side_top", side)), f)
 	var pc := mouth + nrm * out + right * side
 	pc.y = y_cam_floor + 1.6 + float(cam_cfg.get("rise", 0.8))
+	# near a stop's "deck" the camera eases to the cab's eye height (it stays on the cab's side of
+	# that floor; DEEP FLOORS in the header)
+	var k := deck_weight(y_aim_floor)
+	if k > 0.0:
+		pc.y = lerpf(pc.y, y_aim_floor + 1.45, k)
 	var aim_l := cab_spot(y_aim_floor) + Vector3.UP * 1.45
-	var start := mouth + nrm * float(cam_cfg.get("clear_from", 1.2)) + Vector3.UP * (y_aim_floor + 1.45)
+	# the sweep runs level at the camera's own height, from "clear_from" out to the camera: it never
+	# crosses a floor between the cab's height and the camera's (a lagging or rising shot)
+	var start := mouth + nrm * float(cam_cfg.get("clear_from", CLEAR_FROM)) + Vector3.UP * pc.y
 	return [to_global(pc), to_global(aim_l), to_global(start)]
+
+
+## How far the ride camera is drawn to the cab's eye height with the cab's floor at y (local): 1 while
+## the cab's opening is within DECK_MARGIN of a stop's "deck" (its floor's band: the stop's y down by
+## the deck's thickness), easing to 0 over "deck_ease" m (camera spec, default DECK_EASE); 0 without
+## decks.
+func deck_weight(y: float) -> float:
+	var k := 0.0
+	var ease_m := float(cam_cfg.get("deck_ease", DECK_EASE))
+	for st in stops:
+		var dk = st.get("deck", null)
+		if dk == null:
+			continue
+		var under := DECK_UNDER
+		if dk is Vector2:
+			under = (dk as Vector2).y
+		var ft := float(st["y"])
+		var fb := ft - under
+		var lo := fb - cab.y - DECK_MARGIN
+		var hi := ft + DECK_MARGIN
+		var dist := maxf(0.0, maxf(lo - y, y - hi))
+		k = maxf(k, 1.0 - smoothstep(0.0, maxf(ease_m, 0.01), dist))
+	return k
 
 
 ## Blend of the boom's pose with the outside travelling shot: [position, basis, aim point]. clear:
@@ -1047,6 +1255,8 @@ func _process(delta: float) -> void:
 		_step_cab(delta)
 		_offer()
 	_update_visuals()
+	if is_instance_valid(camera_stop):
+		camera_stop.collision_layer = FLIGHT_LAYER if ride.is_empty() else 0
 
 
 func _step_ride(delta: float) -> void:
