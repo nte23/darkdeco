@@ -66,6 +66,12 @@ func build(p_b) -> void:
 	_easel()
 	_figure_shadows()
 	_lift_stop()
+	# (pass-5 gate fix round 1) the landing's structure: joints, bollards with small pools, hand rails
+	_joints()
+	for s in [-1.0, 1.0]:
+		for d in Plan.BOLLARD_D:
+			_bollard(s * Plan.BOLLARD_X, float(d))
+	_rails()
 
 
 # -------------------------------------------------------------------------------------------
@@ -178,7 +184,8 @@ func _name() -> void:
 	var z := zb + 0.32
 	var n := Vector3(0, 0, 1)
 	var line := {"color": Plan.LIT, "cols": 1, "rows": 1, "bar": 0.0, "intensity": 0.7, "bottom_boost": 0.0, "top_dim": 0.0, "mullion": 0.0}
-	wquad(Vector3(-hw + 0.3, py0 + 0.25, z), Vector3(hw - 0.3, py0 + 0.25, z), Vector3(hw - 0.3, py0 + 0.37, z), Vector3(-hw + 0.3, py0 + 0.37, z), n, line)
+	# (gate fix round 1) the line sits under "& CIE" (it crossed the letters' feet)
+	wquad(Vector3(-hw + 0.3, py0 + 0.12, z), Vector3(hw - 0.3, py0 + 0.12, z), Vector3(hw - 0.3, py0 + 0.22, z), Vector3(-hw + 0.3, py0 + 0.22, z), n, line)
 	var col := Plan.LIT_HOT
 	var opts := {"o": 0.0}
 	var big_base := py1 - 0.55 - Plan.NAME_H
@@ -190,7 +197,7 @@ func _name() -> void:
 	var cw := Letters.width("CIE", h2)
 	var gap := 0.42 * h2 + tr
 	var total := aw + gap + cw
-	var base2 := big_base - 0.45 - h2
+	var base2 := big_base - 0.3 - h2
 	var polys: Array = []
 	for poly: PackedVector2Array in _amp_shapes(h2):
 		var moved := PackedVector2Array()
@@ -297,14 +304,31 @@ func _case(s: float) -> void:
 	rect(Vector3(0, 0, -(d + hd)), Vector3(-1, 0, 0), UP, -(x + hx), -(x - hx), y0, y1, Vector3(0, 0, -1), g)
 	_case_side(x + hx, d, hd, y0, y1, Vector3(1, 0, 0), g)
 	_case_side(x - hx, d, hd, y0, y1, Vector3(-1, 0, 0), g)
-	# the inner object: a small plinth with the lit jewel on it, low in the case (the glow: one
-	# warm pane on the front glass's inside, small, plus a tight halo)
-	var lit := {"color": Plan.LIT_HOT, "cols": 1, "rows": 1, "bar": 0.0, "intensity": 0.85, "bottom_boost": 0.5, "top_dim": 0.7, "mullion": 0.0}
+	# the inner object (gate fix round 1: a silhouette, no glowing cube): ONE jewel on a dark bust on
+	# a tall plinth, seen against a small dim glow deep in the case (painted on the glass's inside:
+	# the glow pane, then the bust's dark shapes in front of it, then the jewel's bright facet)
 	var z := -(d - hd) + 0.03
-	wquad(Vector3(x - 0.55, y0 + 0.05, z), Vector3(x + 0.55, y0 + 0.05, z), Vector3(x + 0.55, y0 + 1.0, z), Vector3(x - 0.55, y0 + 1.0, z), Vector3(0, 0, 1), lit)
-	box(x - 0.16, x + 0.16, y0 + 0.2, y0 + 1.15, d - 0.2, d + 0.2, sh("bronze"))
-	box(x - 0.3, x + 0.3, y0 + 1.15, y0 + 1.45, d - 0.25, d + 0.25, sh("bronze"))
-	halo(Vector3(x, y0 + 0.55, -(d - hd) + 0.15), 0.9, Plan.LIT, 0.35, 2.4)
+	var n := Vector3(0, 0, 1)
+	var glow := {"color": Plan.LIT, "cols": 1, "rows": 1, "bar": 0.0, "intensity": 0.5, "bottom_boost": 0.0, "top_dim": 0.85, "mullion": 0.0}
+	wquad(Vector3(x - 0.42, y0 + 0.75, z), Vector3(x + 0.42, y0 + 0.75, z), Vector3(x + 0.42, y0 + 1.75, z), Vector3(x - 0.42, y0 + 1.75, z), n, glow)
+	var dk := sh("deep")
+	var zs := z + 0.02
+	b.poly(PackedVector3Array([Vector3(x - 0.17, y0, zs), Vector3(x + 0.17, y0, zs), Vector3(x + 0.17, y0 + 0.86, zs), Vector3(x - 0.17, y0 + 0.86, zs)]), dk, n)
+	b.poly(PackedVector3Array([Vector3(x - 0.36, y0 + 0.86, zs), Vector3(x + 0.36, y0 + 0.86, zs), Vector3(x + 0.22, y0 + 1.13, zs), Vector3(x - 0.22, y0 + 1.13, zs)]), dk, n)
+	b.poly(PackedVector3Array([Vector3(x - 0.06, y0 + 1.12, zs), Vector3(x + 0.06, y0 + 1.12, zs), Vector3(x + 0.06, y0 + 1.24, zs), Vector3(x - 0.06, y0 + 1.24, zs)]), dk, n)
+	var head := PackedVector3Array()
+	for k in 8:
+		var t := TAU * (float(k) + 0.5) / 8.0
+		head.append(Vector3(x + cos(t) * 0.11, y0 + 1.36 + sin(t) * 0.14, zs))
+	b.poly(head, dk, n)
+	var jy := y0 + 1.0
+	var jw := 0.07
+	var jewel := {"color": Plan.LIT_HOT, "cols": 1, "rows": 1, "bar": 0.0, "intensity": 1.0, "bottom_boost": 0.0, "top_dim": 0.0, "mullion": 0.0}
+	b._wtri(Vector3(x, jy - jw, zs + 0.02), Vector3(x + jw, jy, zs + 0.02), Vector3(x, jy + jw, zs + 0.02), Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), n,
+		Color(Plan.LIT_HOT.r, Plan.LIT_HOT.g, Plan.LIT_HOT.b, 0.0), Color(1, 1, 0, 1), Color(0, 0, 0, 0))
+	b._wtri(Vector3(x, jy - jw, zs + 0.02), Vector3(x, jy + jw, zs + 0.02), Vector3(x - jw, jy, zs + 0.02), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1), n,
+		Color(Plan.LIT_HOT.r, Plan.LIT_HOT.g, Plan.LIT_HOT.b, 0.0), Color(1, 1, 0, 1), Color(0, 0, 0, 0))
+	halo(Vector3(x, jy, zs + 0.1), 0.32, Plan.LIT_HOT, 0.35, 2.4)
 	# the bronze frame: four corner posts, a base band and the cap
 	var bz := sh("bronze")
 	for cx in [x - hx, x + hx]:
@@ -365,8 +389,11 @@ func _figure_shadows() -> void:
 		var bb := Vector2(x, d) - pv * 0.3
 		var c := Vector2(x, d) + dv * Plan.FIG_SHADOW - pv * 0.1
 		var e := Vector2(x, d) + dv * Plan.FIG_SHADOW + pv * 0.1
+		# (gate fix round 1) a soft painted shadow: dark at the feet, fading out toward its far end
 		b.view_origin = Vector3(x, y + 1000.0, -d)
-		b.poly(PackedVector3Array([Vector3(a.x, y, -a.y), Vector3(bb.x, y, -bb.y), Vector3(c.x, y, -c.y), Vector3(e.x, y, -e.y)]), col, Vector3.UP)
+		var c0 := Color(col.r, col.g, col.b, 0.85)
+		var c1 := Color(col.r, col.g, col.b, 0.0)
+		b.overlay_poly(PackedVector3Array([Vector3(a.x, y, -a.y), Vector3(bb.x, y, -bb.y), Vector3(c.x, y, -c.y), Vector3(e.x, y, -e.y)]), [c0, c0, c1, c1], 1.0, 0.0)
 
 
 ## A newel at one end of the car's opening in the canyon parapet, with a small marker lamp.
@@ -426,3 +453,93 @@ func _lift_stop() -> void:
 		box(xf - 0.05, xf + 0.1, ey + 1.6, ey + 3.2, dc - 0.5, dc + 0.5, sh("bronze"))
 		var x2 := xf + 0.12
 		wquad(Vector3(x2, ey + 1.85, -(dc - 0.3)), Vector3(x2, ey + 1.85, -(dc + 0.3)), Vector3(x2, ey + 2.95, -(dc + 0.3)), Vector3(x2, ey + 2.95, -(dc - 0.3)), n, lamp)
+
+
+# -------------------------------------------------------------------------------------------
+## (pass-5 gate fix round 1) THE PAVING JOINTS: thin lines of a lighter slate running along the axis
+## from the canyon edge to the door plane (inside each reveal only where its floor reaches), so the
+## landing reads as paving leading to the door even where no light falls. Lit like the floor.
+func _joints() -> void:
+	var y := ey + 0.07
+	var o := Vector3(0, y, 0)
+	var fx := Vector3(1, 0, 0)
+	var fz := Vector3(0, 0, 1)
+	var hw := Plan.JOINT_W * 0.5
+	var zp := Plan.HALF_BOX - Plan.PARAPET_T
+	for jx in Plan.JOINT_X:
+		for sx in [-1.0, 1.0]:
+			var x: float = sx * float(jx)
+			if absf(x) < float(Plan.PLANTER[0]) - 0.1:
+				rect(o, fx, fz, x - hw, x + hw, -Plan.BODY_D0, zp, UP, sh("joint"))
+			for k in Plan.REVEALS:
+				var rw := Plan.FRAME_W * 0.5 - Plan.REVEAL * k
+				if absf(x) < rw - 0.1:
+					var z1 := -Plan.BODY_D0 - Plan.REVEAL * k
+					rect(o, fx, fz, x - hw, x + hw, z1 - Plan.REVEAL, z1, UP, sh("joint"))
+	# the frame's front edge: one lighter stone line across the paving (the threshold's step)
+	rect(o, fx, fz, -float(Plan.PLANTER[0]), float(Plan.PLANTER[0]), -Plan.BODY_D0 + 0.05, -Plan.BODY_D0 + 0.35, UP, sh("joint"))
+
+
+## (pass-5 gate fix round 1) A low marker BOLLARD beside the landing: a stone post, a small lamp
+## head of four lit panes under a bronze cap, a small halo, and a small warm pool on the paving
+## round its foot (painted, BOLLARD_POOL m; the paving between the pools stays slate).
+func _bollard(x: float, d: float) -> void:
+	var hw := Plan.BOLLARD_W * 0.5
+	var y1 := ey + Plan.BOLLARD_H
+	box(x - hw, x + hw, ey, y1, d - hw, d + hw, sh("bronze"), true, false)
+	var pane := {"color": Plan.LIT_HOT, "cols": 1, "rows": 1, "bar": 0.0, "intensity": 0.85, "bottom_boost": 0.2, "top_dim": 0.1, "mullion": 0.0}
+	var ly0 := y1 + 0.02
+	var ly1 := y1 + 0.24
+	var h := 0.17
+	for f in [[Vector3(0, 0, 1), Vector3(1, 0, 0)], [Vector3(0, 0, -1), Vector3(-1, 0, 0)], [Vector3(1, 0, 0), Vector3(0, 0, -1)], [Vector3(-1, 0, 0), Vector3(0, 0, 1)]]:
+		var n: Vector3 = f[0]
+		var u: Vector3 = f[1]
+		var c := Vector3(x, 0, -d) + n * h
+		wquad(c - u * h + UP * ly0, c + u * h + UP * ly0, c + u * h + UP * ly1, c - u * h + UP * ly1, n, pane)
+	box(x - 0.22, x + 0.22, ly1, ly1 + 0.09, d - 0.22, d + 0.22, sh("bronze"))
+	halo(Vector3(x, (ly0 + ly1) * 0.5, -d), 0.55, Plan.LIT, 0.3, 2.4)
+	# the pool: a fan, warm at the post, clear at BOLLARD_POOL
+	var py := ey + 0.09
+	var hot := Color(Plan.LIT.r, Plan.LIT.g, Plan.LIT.b, 0.26)
+	var clear := Color(Plan.LIT.r, Plan.LIT.g, Plan.LIT.b, 0.0)
+	b.view_origin = Vector3(x, py + 1000.0, -d)
+	var r := Plan.BOLLARD_POOL
+	var seg := 16
+	for k in seg:
+		var a0 := TAU * float(k) / float(seg)
+		var a1 := TAU * float(k + 1) / float(seg)
+		b.overlay_poly(PackedVector3Array([Vector3(x, py, -d), Vector3(x + cos(a0) * r, py, -d + sin(a0) * r), Vector3(x + cos(a1) * r, py, -d + sin(a1) * r)]),
+			[hot, clear, clear], 1.0, 0.0)
+
+
+## (pass-5 gate fix round 1) A bronze hand rail on every terrace parapet (the same plan line as the
+## parapets and their blockers): a rail RAIL_UP above the stone on short posts, joined at the corners,
+## ending in the newels at the car's opening.
+func _rails() -> void:
+	var y0 := ey + Plan.PARAPET_H
+	var y1 := y0 + Plan.RAIL_UP
+	var hb := Plan.HALF_BOX
+	var hx := hb - Plan.CHAMF_BOX
+	var c := Plan.PARAPET_T * 0.5
+	var dz := Plan.BODY_D0 + Plan.CHAMF_BODY
+	var k := c * (sqrt(2.0) - 1.0)          ## the inset corner of two centre lines meeting at 135 deg
+	var runs: Array = []
+	for s in [-1.0, 1.0]:
+		var xo: float = s * (Plan.OPENING_HW + Plan.NEWEL_W)
+		var xc: float = s * (hx - k)
+		var xs: float = s * (hb - c)
+		runs.append([Vector2(xo, -hb + c), Vector2(xc, -hb + c)])                       # canyon edge
+		runs.append([Vector2(xc, -hb + c), Vector2(xs, -hb + Plan.CHAMF_BOX + k)])      # chamfer
+		runs.append([Vector2(xs, -hb + Plan.CHAMF_BOX + k), Vector2(xs, dz)])           # short side
+	var bz := sh("bronze")
+	for r in runs:
+		var a: Vector2 = r[0]
+		var e: Vector2 = r[1]
+		var pa := Vector3(a.x, y1, -a.y)
+		var pe := Vector3(e.x, y1, -e.y)
+		beam(pa, pe, 0.09, bz)
+		var l := (pe - pa).length()
+		var np := maxi(1, int(round(l / Plan.RAIL_POST)))
+		for i in np + 1:
+			var p := pa.lerp(pe, float(i) / float(np))
+			beam(Vector3(p.x, y0 - 0.02, p.z), Vector3(p.x, y1, p.z), 0.06, bz)

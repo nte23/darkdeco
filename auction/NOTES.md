@@ -304,9 +304,61 @@ faces, 3 entrance and signs, 4 lower levels, 5 light and figures, 6 polish.
   between bars at 21 m; the side / canyon poses are grazing (the new east piers hardly show); easel
   letters crude at 21 m; the walls beyond the light are near-black slate (#111a20) at eye height.
 
+## Pass-5 gate, fix round 1 (2026-12-10)
+Judges' frames: screenshots/auction_work/judge5/; mine: screenshots/auction_work/fix1/ and city/r1_*, r2_*, r3_*.
+- LANDING (major): the paving has form without a warm wash: PAVING JOINTS (door.gd _joints, Plan.JOINT_X,
+  kind "joint" = DEEP lerp PIER 0.65) run along the axis from the canyon edge into every reveal to the
+  door plane, a lighter stone line across the frame's front edge; the floor base DEEP lerp WALL 0.25 -> 0.4.
+  THREE PAIRS OF MARKER BOLLARDS (Plan.BOLLARD_*, x +-8.7 beside the car rectangle, d -53.2 / -48.6 / -44):
+  dark bronze posts 0.95 m with a small lit head, a 0.55 m halo and a painted pool of 1.4 m on the paving
+  (alpha 0.26 -> 0): the paving between the pools stays slate. A BRONZE HAND RAIL (door.gd _rails) on every
+  terrace parapet, 0.32 m over the stone on posts every ~2.4 m, joined at the chamfer corners, ending in the
+  newels (same plan line as the parapets' blockers, which stay at 1.3 m). A FIFTH FIGURE walks in on the
+  axis ~10 m out (Plan.FIGURES[4], d -46.4, outside landing_rect). nav.gd blocks the bollards.
+- STONE PAINT (majors, point 9): plane value steps (plan.gd wall_base / pier_base): FRONT #2e424b (pier
+  #354a54) > the side faces #223238 / #1e2c32 (pier #283840) > CHAMFERS #151f24 (pier #202e35); the height
+  ramp (stone_lift) steeper: box sill 0.3 -> -0.1, cornice 0.75 -> 1.3; the edge strips on every convex
+  corner wider and lighter (kit EDGE_W 0.9 -> 1.3, EDGE_MIX 0.42 -> 0.62). Paint only, no new relief.
+- SIDE POSE: the world-south (lift) face stands 14 m from THE COURIER's L4-L5 body (d 183 vs 197) and
+  20 m from its L5-L7 body, which is taller than ESTREL: there is no pose a player reaches that sees it
+  square-on (tried 150,282,-192,68,0: the slit fills the frame). The official side pose (140,290,-175,75,0)
+  now shows the piers, cheeks and edge strips as value steps (r2_side).
+- GRILLE (minor): 7 bars of 0.3 m -> 5 bars of 0.55 m (GRILLE_BARS / GRILLE_BAR_W).
+- LANTERN (minor): glass in 2 tall lights per face, no transom (was 3 x 2), intensity 0.85 -> 0.74,
+  top_dim 0.35 -> 0.85 (the light low and deep). Lit share mid_front 3.52 -> 2.86 %.
+- DOOR VITRINES (minor): no lit cube: a dark bust on a tall plinth seen against a small dim glow, one bright
+  jewel facet on it with a 0.32 m halo; no lit band at the case foot.
+- SALON (minor): the lit sill strip 2.2 -> 1.3 m, the glow overlay to SALON_GLOW 3.6 m (was 8), alpha 0.2.
+- FIGURES (minor): faceless (skin and hands the coat's dark), rim wider (key_edge 0.25 -> 0.2, lit_add up);
+  the painted shadows are soft overlays (alpha 0.85 at the feet -> 0).
+- NAME (minor): "& CIE" 1.0 -> 1.2 m (the ampersand's loops open up), the plate's lit line moved under it
+  (it crossed the letters' feet), the plate's foot 12.4 -> 12.15. Tallest letter still ESTREL 2.2 m.
+- LID (minor): VENT_H 4.2 -> 3.0, LID_PITCH 2.6 -> 2.0: top 367.3 -> 365.5 m. The brief's 356 m would need
+  a shorter lantern, which the owner's list asked to make taller: kept, for the session lead to confirm.
+
+## Fix round 1 numbers
+- City frames r3_* (far, plaza, door, door25, door2, side, canyon, top; other five off): 0 ERROR lines in all 8
+  logs; build 720, 742, 760, 774, 806, 812, 812, 836 ms: median 790 ms (was ~734-760).
+- Design views f1: 20 views, 0 log errors/warnings, inside check 0 magenta pixels.
+- Lit share: mid_front 2.86 % (7245 px), front_full 0.72 % (casino 2.70 / 1.26).
+- Walk: routes/landing_door.txt WALK PASS, 28 waypoints, 0 falls (bollards in place); the push tests were not
+  re-run (no open edge changed).
+- Door leaves 4.2 m in code; in r3_door the open leaf spans ~216 px, about 4.15 m against a 1.8 m figure.
+- Letters: ESTREL 2.2 m, "& CIE" 1.2 m (door plate, front); easel LOT 14 0.39 m, TONIGHT / MIDNIGHT 0.28 m.
+- Light samples (r3_door, positions by eye, eye height): wall 2 m #3a2e23, 6 m #1a2328, 12 m #212629, 20 m
+  #1b2529; floor 2 m #6d4c31, 6 m #252120, 12 m #10191e (20 / 30 m behind the camera); a bollard pool #583f27.
+  Casino tower_door: wall #8f6647, #a1714b, #1c272d, #825f44, #705441; floor #674a33 .. #7f5939.
+
+## Minors still open after fix round 1
+- The grille still reads as stepped warm slots between bars at 25 m, fewer and calmer (5 bars).
+- The ampersand is the same glyph, only larger; a cleaner deco "&" in press/letters.gd would be better.
+- Lit share mid_front 2.86 % vs the casino's 2.70 %.
+- The world-south face can only be seen grazing (see SIDE POSE above).
+
 ## REQUESTS (shared files)
 - None in pass 2.
 - None in the gate fix round.
 - None in pass 3 (press/letters.gd has no "&": drawn locally in door.gd rather than asking for it; an "&"
   in letters.gd would be the cleaner fix if the owner of press/ wants it).
 - None in pass 5.
+- None in the pass-5 fix round 1.

@@ -11,14 +11,14 @@ extends Node3D
 const Plan = preload("res://auction/plan.gd")
 const PersonRig = preload("res://scripts/actors/person_rig.gd")
 
-const MAN := {"coat": "#1b2125", "hat": "#121416", "skin": "#4a382c", "hand": "#4a382c", "hair": "#0e0c0b",
+const MAN := {"coat": "#1b2125", "hat": "#121416", "skin": "#1e1b19", "hand": "#1e1b19", "hair": "#0e0c0b",
 	"trousers": "#15191c", "shoes": "#0c0b0a", "hat_on": true, "detail": 1}
-const MAN_LIGHT := {"coat": "#2a2a26", "hat": "#1a1a18", "skin": "#4a382c", "hand": "#4a382c", "hair": "#0e0c0b",
+const MAN_LIGHT := {"coat": "#2a2a26", "hat": "#1a1a18", "skin": "#1e1b19", "hand": "#1e1b19", "hair": "#0e0c0b",
 	"trousers": "#1c1e1e", "shoes": "#0c0b0a", "hat_on": true, "detail": 1}
 const RIM_MUL := Vector3(2.3, 1.7, 1.15)
-const RIM_ADD := Vector3(0.26, 0.14, 0.04)
+const RIM_ADD := Vector3(0.36, 0.2, 0.06)    ## (gate fix round 1: 0.26 -> 0.36, the rim shows at frame size)
 const SHADOW_MUL := Vector3(0.8, 0.82, 0.86)
-const RIM_EDGE := 0.25
+const RIM_EDGE := 0.2    ## (gate fix round 1: 0.25 -> 0.2, a wider rim; the terminator sits at N.L = this)
 
 var _keys: Array = []   ## [material, key in the building's own frame] (pass 5: turned once in the tree)
 
@@ -28,7 +28,7 @@ func setup(world, opts: Dictionary) -> void:
 		return
 	var y := Plan.entry_y()
 	var zd := -Plan.BODY_D0 - Plan.REVEAL * Plan.REVEALS     ## the door plane (z)
-	var cfgs := [MAN, MAN_LIGHT, MAN, MAN_LIGHT]
+	var cfgs := [MAN, MAN_LIGHT, MAN, MAN_LIGHT, MAN]
 	var i := 0
 	for f in Plan.FIGURES:
 		var feet := Vector3(float(f[0]), y, -float(f[1]))

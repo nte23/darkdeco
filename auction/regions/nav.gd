@@ -96,6 +96,12 @@ func _terrace() -> void:
 		# (pass 5) the door vitrines on the old lamp spots
 		var lx: float = s * Plan.LAMP_X
 		_box(lx - Plan.CASE_HW - 0.1, lx + Plan.CASE_HW + 0.1, Plan.LAMP_D - Plan.CASE_HD - 0.1, Plan.LAMP_D + Plan.CASE_HD + 0.1, WALL_H)
+	# (pass-5 gate fix round 1) the marker bollards beside the landing (door.gd)
+	for s in [-1.0, 1.0]:
+		for bd2 in Plan.BOLLARD_D:
+			var bx: float = s * Plan.BOLLARD_X
+			var bh := Plan.BOLLARD_W * 0.5
+			_box(bx - bh, bx + bh, float(bd2) - bh, float(bd2) + bh, Plan.BOLLARD_H + 0.3)
 	# (pass 5) the sale easel on the threshold
 	var ex: float = Plan.EASEL[0]
 	var ed: float = Plan.EASEL[1]

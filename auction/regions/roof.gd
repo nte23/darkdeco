@@ -92,7 +92,7 @@ func _lantern() -> void:
 	for i in 8:
 		var fr := frame(lo[i], lo[(i + 1) % 8])
 		holes[i] = [_hole_at(fr, {"tc": 0.0, "w": fr[3] - Plan.LANTERN_PIER, "y0": y0 + Plan.LANTERN_SILL, "y1": y1 - Plan.LANTERN_SILL, "dep": 0.6,
-			"panes": [[0.0, fr[3] - Plan.LANTERN_PIER, y0 + Plan.LANTERN_SILL, y1 - Plan.LANTERN_SILL, {"color": Plan.LIT_HOT, "cols": 3, "rows": 2, "bar": 0.012, "intensity": 0.85, "bottom_boost": 0.35, "top_dim": 0.35, "mullion": 0.4}]]})]
+			"panes": [[0.0, fr[3] - Plan.LANTERN_PIER, y0 + Plan.LANTERN_SILL, y1 - Plan.LANTERN_SILL, {"color": Plan.LIT_HOT, "cols": 2, "rows": 1, "bar": 0.012, "intensity": 0.74, "bottom_boost": 0.5, "top_dim": 0.85, "mullion": 0.4}]]})]
 	prism(lo, y0, y1, sh("pier"), holes, false, false, false)
 	# the eight corner piers, proud of the glass (two boxes meeting at each corner)
 	var pw := Plan.LANTERN_PIER * 0.5 + 0.4

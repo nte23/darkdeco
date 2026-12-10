@@ -176,6 +176,12 @@ const PROUD := 1.5             ## piers / bands may stand this far proud of the 
 ## Shared face colours (no fog in the design scene: the colours on screen). As tower/ and press/.
 const WALL := Color("#1e2c32")        ## faces looking north / south
 const WALL_X := Color("#223238")      ## faces looking east / west, a step lighter
+## (pass-5 gate fix, point 9) plane value steps: the FRONT (local south, world west) one step lighter
+## than the side faces, the CHAMFER faces one clear step darker than both (as the casino's planes)
+const WALL_FRONT := Color("#2e424b")  ## the front plane (local south)
+const WALL_CHAMF := Color("#151f24")  ## the eight chamfer planes (stem, box, body)
+const PIER_FRONT := Color("#354a54")  ## piers keep their step above the wall on each plane: front ...
+const PIER_CHAMF := Color("#202e35")  ## ... and chamfer (the other planes: PIER)
 const PIER := Color("#283840")        ## pier and rib fronts
 const FRAME := Color("#30444c")       ## the lift's lighter stone frame (spine, cheeks)
 const DEEP := Color("#10181d")        ## recesses, undersides, roofs, every face looking up / down
@@ -276,8 +282,8 @@ const GRILLE := [5.2, 5.0, 12.0]   ## half width, foot (above entry_y()), head
 ## (pass 5) ONE warm depth behind dark bronze bars: the stepped opening's half widths per step
 ## [half width, top] (above entry_y()); the bars stand proud of a darker field in front of it
 const GRILLE_STEPS := [[4.0, 9.0], [2.4, 10.2], [0.8, 11.3]]
-const GRILLE_BARS := 7         ## vertical bronze bars across the opening
-const GRILLE_BAR_W := 0.3
+const GRILLE_BARS := 5         ## vertical bronze bars across the opening (gate fix round 1: 7 -> 5)
+const GRILLE_BAR_W := 0.55     ## (gate fix round 1: 0.3 -> 0.55, the bars no longer read as slots' edges)
 const GRILLE_FOOT := 5.7       ## the opening's foot (above entry_y())
 const GRILLE_RECESS := 0.7     ## the warm depth sits this far behind the bronze field
 const SALON_W := 12.0
@@ -285,7 +291,7 @@ const SALON_Y0 := 22.0         ## the salon window: L4 + 22 .. L4 + 50
 const SALON_H := 28.0
 const SALON_BAR_X := 2.0       ## (pass 3) the salon window's two thin bars at x +-SALON_BAR_X
 const SALON_BAR_W := 0.3
-const SALON_GLOW := 8.0       ## (gate fix) the salon's glow rises from its sill and fades out by this height
+const SALON_GLOW := 3.6       ## (gate fix) the salon's glow rises from its sill and fades out by this height
 ## the sign band above the frame
 const SIGN_LETTER := 9.0
 const SIGN_Y0 := 13.0          ## the letters' foot BELOW top_y()
@@ -297,10 +303,10 @@ const CANOPY_FASCIA := 1.8     ## ... this tall (from CANOPY_Y - 0.2)
 const ROD_TOP := 31.0          ## the two bronze tie rods carry the canopy's front corners from here (L4 + ROD_TOP, on the back plane)
 ## (pass 3) THE NAME: ESTREL & CIE on a bronze plate over the doorway, at the back of the frame,
 ## under the canopy (the street's letters rule: no large name; these letters <= 2.5 m)
-const NAME_PLATE := [12.4, 16.8]   ## the plate's y range above entry_y()
+const NAME_PLATE := [12.15, 16.8]   ## (gate fix round 1: foot 12.4 -> 12.15, room for a 1.2 m "& CIE")   ## the plate's y range above entry_y()
 const NAME_PLATE_W := 12.6
 const NAME_H := 2.2            ## ESTREL (the tallest letter of the building)
-const NAME_H2 := 1.0           ## & CIE under it
+const NAME_H2 := 1.2           ## & CIE under it
 ## (pass 3) two lamp standards before the frame, the newels of the car's opening, the planters
 ## (pass 5) THE JEWELLER'S CASE: the lamp standards are replaced by two DOOR VITRINES on the same
 ## spots: a stone plinth, a dark glass case in a bronze frame, one object on a small plinth inside,
@@ -382,9 +388,9 @@ const LID_TOP_HALF := 20.0     ## a second, smaller flat step on the lid ...
 const LID_TOP_H := 1.6         ## ... this high
 ## (pass 5) THE LID is no bare flat octagon from above: the step pitches up (lead) to a low dark
 ## VENTILATOR DRUM (the sale room's air), louvred, under a flat dark cap. No point, no ball.
-const LID_PITCH := 2.6         ## the lead pitch from the step's edge up to the drum's foot
+const LID_PITCH := 2.0         ## the lead pitch from the step's edge up to the drum's foot
 const VENT_HALF := 8.0         ## the drum (an octagon) ...
-const VENT_H := 4.2            ## ... this tall above the pitch's top
+const VENT_H := 3.0            ## ... this tall above the pitch's top
 const VENT_CAP_HALF := 9.4     ## its flat cap overhangs
 const VENT_CAP_H := 0.9
 const VENT_LOUVRES := 3        ## dark louvre slots per drum face
@@ -427,9 +433,22 @@ const LIFT_CAB := Vector3(3.2, 3.2, 3.0)   ## the cab the shared module draws (w
 ## landing, one walking in
 ## (gate fix) the clients moved off the landing to the threshold before the first reveal; the doorman
 ## stands in the inner reveal beside the (now 6 m) doorway
-const FIGURES := [[-4.6, -37.4, 0.15], [2.4, -41.4, 1.75], [3.9, -41.7, -1.4], [-1.3, -39.6, 3.0]]
+const FIGURES := [[-4.6, -37.4, 0.15], [2.4, -41.4, 1.75], [3.9, -41.7, -1.4], [-1.3, -39.6, 3.0], [-1.6, -46.4, 3.1]]
 ## (pass 5) the figures' painted floor shadows: length (m), away from the doorway
 const FIG_SHADOW := 3.0
+## (pass-5 gate fix round 1) THE LANDING's structure: paving joints along the axis (JOINT_X, lighter
+## slate) and three pairs of low marker BOLLARDS beside the landing rectangle, each with a small warm
+## pool on the paving (BOLLARD_POOL m), so the floor reads without a warm wash; a bronze hand rail on
+## every terrace parapet (RAIL_UP above the stone)
+const JOINT_X := [1.5, 3.0, 4.5, 6.0, 7.5, 9.0, 10.5]
+const JOINT_W := 0.06
+const BOLLARD_X := 8.7
+const BOLLARD_D := [-53.2, -48.6, -44.0]
+const BOLLARD_W := 0.5
+const BOLLARD_H := 0.95
+const BOLLARD_POOL := 1.4
+const RAIL_UP := 0.32
+const RAIL_POST := 2.4
 
 
 # ===========================================================================================
@@ -517,7 +536,9 @@ static func run_lit() -> Array:
 ## The stone's soft height gradient [y, extra brightness] (Light.stone): darker low in the fog,
 ## lighter toward the pavilion. Every part paints with stone_col(), so the seams match.
 static func stone_lift() -> Array:
-	return [[ground_y(), -0.35], [dock_y(), 0.0], [box_y0(), 0.3], [entry_y(), 0.5], [top_y(), 0.75], [lid_y1(), 0.9]]
+	# (pass-5 gate fix, point 9) a steeper ramp over the box and body: darker at the sill (0.3 -> 0.0),
+	# fog-lighter under the cornice (0.75 -> 1.05), so the body reads darker low, lighter high
+	return [[ground_y(), -0.35], [dock_y(), -0.15], [box_y0(), -0.1], [entry_y(), 0.45], [top_y(), 1.3], [lid_y1(), 1.4]]
 
 
 # ===========================================================================================
@@ -627,5 +648,22 @@ static func stone_col(base: Color, p: Vector3, n: Vector3) -> Color:
 	return Light.stone(base, n, p.y, stone_lift(), 1.0)
 
 
+## (pass-5 gate fix round 1) the pier stone per plane: a step above that plane's wall.
+static func pier_base(n: Vector3) -> Color:
+	var ax := absf(n.x)
+	var az := absf(n.z)
+	if ax > 0.35 and az > 0.35:
+		return PIER_CHAMF
+	if n.z > 0.7:
+		return PIER_FRONT
+	return PIER
+
+
 static func wall_base(n: Vector3) -> Color:
-	return WALL_X if absf(n.x) > absf(n.z) else WALL
+	var ax := absf(n.x)
+	var az := absf(n.z)
+	if ax > 0.35 and az > 0.35:
+		return WALL_CHAMF
+	if n.z > 0.7:
+		return WALL_FRONT
+	return WALL_X if ax > az else WALL

@@ -10,9 +10,9 @@ extends RefCounted
 const Plan = preload("res://auction/plan.gd")
 const Light = preload("res://tower/light.gd")
 
-const EDGE_W := 0.9          ## the lighter corner strips: width on each face (m) ...
+const EDGE_W := 1.3          ## the lighter corner strips: width on each face (m) ...
 const EDGE_O := 0.06         ## ... how far they stand proud of the faces ...
-const EDGE_MIX := 0.42       ## ... and how far their colour leans toward Plan.EDGE
+const EDGE_MIX := 0.62       ## ... and how far their colour leans toward Plan.EDGE
 const MAX_CELLS := 220       ## a lit face is cut into at most this many cells
 const UP := Vector3.UP
 const GLASS_DARK := Color("#121a1f")   ## dark glass (unlit window runs, the pavilion's dark bars)
@@ -100,7 +100,7 @@ func _col(p: Vector3, n: Vector3, kind: String) -> Color:
 	var c: Color
 	match kind:
 		"pier":
-			c = Plan.stone_col(Plan.PIER, p, n)
+			c = Plan.stone_col(Plan.pier_base(n), p, n)
 		"reveal":
 			c = Plan.stone_col(Plan.wall_base(n), p, n).lerp(Plan.DEEP, 0.45)
 		"back":
@@ -128,7 +128,10 @@ func _col(p: Vector3, n: Vector3, kind: String) -> Color:
 			c = Plan.DEEP if absf(n.y) > 0.5 else Light.stone(Plan.BRONZE, n, p.y, Plan.stone_lift(), 1.0).lerp(Plan.DEEP, 0.5)
 		"floor":
 			# the paving of the threshold and the landing: DEEP, lit by the door, canopy and lamps
-			c = Plan.DEEP.lerp(Plan.WALL, 0.25)
+			c = Plan.DEEP.lerp(Plan.WALL, 0.4)
+		"joint":
+			# (gate fix round 1) the paving joints: a lighter slate line on the landing
+			c = Plan.DEEP.lerp(Plan.PIER, 0.65)
 		"rib":
 			# the lead roofs' hips and standing seams: their sloped sides a lead-grey step above DEEP
 			c = Plan.DEEP if n.y > 0.9 else Plan.DEEP.lerp(Plan.stone_col(Plan.PIER, p, Vector3(n.x, 0, n.z).normalized()), 0.55)
