@@ -630,7 +630,8 @@ static func glass_col() -> Array:
 
 ## The unlit stone's soft height gradient (Light.stone): [y, extra brightness] stops.
 static func stone_lift() -> Array:
-	return [[ground_y(), -0.4], [dock_y(), -0.1], [door_y(), 0.08], [block_y1(), 0.38], [cap_y1(), 0.9]]
+	# fix round 1 (pass-5 gate, STONE): a steeper ramp so it survives the fog: darker low, lighter high
+	return [[ground_y(), -0.4], [dock_y(), -0.12], [door_y(), 0.02], [block_y1(), 0.5], [cap_y1(), 1.3]]
 const SKY_K := 0.30
 
 
@@ -654,4 +655,4 @@ static func wall_base(n: Vector3) -> Color:
 static func soffit_source() -> Dictionary:
 	var dc := (BLADE_D0 + BLADE_D1) * 0.5
 	return Light.area(Vector3(0.0, hole_y1() - 0.2, -dc), Vector3.DOWN,
-		Vector3(HOLE_HALF, 0, 0), Vector3(0, 0, (BLADE_D1 - BLADE_D0) * 0.5), 1.1, 30.0)
+		Vector3(HOLE_HALF, 0, 0), Vector3(0, 0, (BLADE_D1 - BLADE_D0) * 0.5), 1.1, 12.0)   # fix round 1: reach 30 -> 12 (the reveals read as a glowing panel from the far slant)

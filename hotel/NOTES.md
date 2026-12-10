@@ -453,3 +453,63 @@ the owner) is `C:/code/darkdeco/screenshots/citypass/_data/street/hotel.md`, the
 - The sky balcony's rails and colliders are built but untested by walking (no lift installed).
 - Light samples on walls beyond ~15 m fall outside the door frame; the casino comparison is by screen
   position (its pose is not recorded), so its distances are estimates.
+
+## Fix round 1 after the pass-5 gate, 2026-12-10
+### Majors (checked in the city first, fixed at the cause)
+- CANOPY END / CORBELS hotter than the court (major): `front.gd _corbel_spill` keeps only the wing
+  arcade's spill (reach 7, strength 0.32, gain 0.8); the canopy end's own soffit strip no longer
+  paints the end face. Canyon pixel at the canopy end #826148 -> #203038 (court #5c4c42 is now the
+  warmest thing there besides the arcades). Frame `city/f7_canyon.png`.
+- COFFERS = rows of lit dots (major): the coffers are unlit dark bronze relief; ONE LAYLIGHT (4 m wide,
+  from the canopy's front to the court) in a bronze frame with two cross bars, dim toward the canyon,
+  hot toward the door (`front.gd _coffers`, `_laylight_col`). `city/f5_door40.png`, `f5_door.png`.
+- FLOOR dead beyond 10 m (two majors): FLOOR base #1c262b -> #243139 (slate, not near-black); the
+  axis wedge is 12 m long (reach 11, 0.9 -> 0.22); a pool under each court lamp and each pylon lantern
+  (reach 9-10, 1.5 m high, ~4-5 m pools); a weak wash from the laylight. Near the axis (x -1), city
+  door pose: 2 / 6 / 12 / 20 m = #ce935e / #816148 / #4a3f39 / #21292f (before #c28853 / #674c38 /
+  #1c2023 / #151e23). Off axis (x -4, the old sampler): #a0734e / #53443d / #252a2f / #1e282f.
+- PORTAL does not read from the canyon (two majors): new `arch_srcs` (door.gd): a segment over the
+  fan-light (reach 36) and a fall up each reveal's jamb from the canopy top (reach 40); every arch
+  spill is split at the canopy's top: below it only the door's short-reach light (eye height stays
+  local), above it the portal's light, gain 1.8. Canyon-high frame (`f4_canyonhi.png`): the arch's
+  back plane over the canopy #1f2f36 -> #8f6849, slate by about the arch's middle. The two nested
+  portal frames step in value (outer toward EDGE 0.22, inner toward DEEP 0.28, `portal_col`); from
+  the canyon poses that step is still faint. From the BIBLE canyon pose (150 m, L4 + 10) the arch is
+  warmer low (#23343c -> #635044) but it does NOT yet read as one big motif like the casino's: open.
+- STONE AND SIDE FACES (two majors, partly): stone ramp steeper (`stone_lift` door 0.02, L6 0.5, cap
+  1.3); the WEDGE's two triangular end faces darken toward their foot (`block.gd wedge_col`) and carry
+  a lighter COPING line along the slope (the profile reads as a drawn line, `f6_side.png`); the slope
+  itself ramps (`roof_col` 0.75 -> 0.18 DEEP). The WORLD-EAST blade end has ONE big form: a recessed
+  panel in two steps (d -44.5 .. -31.2 / -43 .. -32.4, 0.8 / 2 m deep, head 6 m under the end clock)
+  with lighter edge strips on its jambs, the end channel and its lit strip inside (`blade.gd EP_*`).
+  NOT reached: the measured wall gradient in the canyon frame is unchanged (#2b3d45 at y 100, #2a3c44
+  at y 300): the fog eats the ramp over that height; no extra edge strips on the base block.
+- FAR SMEAR (major): `Plan.soffit_source()` reach 30 -> 12; `hole_col` warm only in the top 8 m under
+  the room; the frame-pier spill 2 m wide and only the top 10 m; the lip's fall 6 m; the void haze
+  smaller. Far frame on the blade below VESPER: #74655d / #685d58 -> #3c505a / #39505c (the warm lip at
+  the top stays). `f7_far.png`.
+
+### Minors
+- Done: lobby slot one light with two transoms, no centre mullion; wing court-face wash clamped to
+  8 m grids, reach 5.5 (the even warm band to the frame top is gone; a lamp's halo on the stone near
+  it stays); TAXIS plate turned to face the axis approach (reads in `f5_door40.png`); luggage cart:
+  dark leather trunks with a brass band, the frame a warm bronze (`rim_col`, `trunk_col`).
+- Walked: `push_court_front.txt` on its own: held at world d -47.7 (rail line -47.3), on_floor true
+  (the run reports "stuck" = held). `l4_walk.txt`: WALK PASS, 13 waypoints, falls 0.
+- Open: VESPER pale edge-on from the far pose (judge: accept as fog or raise cap_src a little); the
+  hanging slabs under deck and canopy (merge pylon feet into two brackets ending on one line); the
+  sky balcony at 628 unwalked until the lift module is installed.
+
+### Lore at the door (unchanged)
+- THE CAB RANK (TAXIS, 0.5 m, now facing the approach): visiting money arrives and leaves by car.
+- THE LUGGAGE CART: guests who come to stay, with trunks.
+
+### Checks
+- City: ERROR lines 0 in all 16 renders; `hotel built in` 430-560 ms, median 461 ms (budget 1200).
+- Design scene `views.py --name fr1 --inside-check` (10 views incl. west_full, side600, door, deck,
+  roof, top, balcony): 0 magenta, log errors/warnings 0.
+- Lit share: mid_front 1.92 %, front_full 1.57 % (casino 2.70 / 1.26).
+- Letters: VESPER 11 m (cap, world north), HOTEL VESPER 1.5 m (canopy fascia), TAXIS 0.5 m. Nothing else.
+- Door leaf: 4.2 m in code (LEAF_H), push bar 1.05 m; in `f5_door.png` the leaf is ~125 px beside a
+  ~55 px doorman (1.8 m): ~4.1 m.
+- Sheet: C:/code/darkdeco/screenshots/citypass/street_hotel_05_gate.png.

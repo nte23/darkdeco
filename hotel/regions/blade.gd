@@ -31,6 +31,10 @@ const FLUTE_OUT := 0.6
 const FRAME_W := 4.5         ## the frame piers beside the hole
 const CORNER_W := 5.5        ## the corner piers
 const WEST_CH_D := Plan.END_CH_D   ## the local-west end's channel (the END CLOCK on the cap sits over it)
+const EP_OUT := [-44.5, -31.2]   ## fix round 1: the world-east end's recessed panel, outer step (d) ...
+const EP_IN := [-43.0, -32.4]    ## ... inner step
+const EP_O1 := 0.8               ## depths of the two steps
+const EP_O2 := 2.0
 const STRIP_W := 3.0         ## the end channel's one tall lit strip (L7 .. under the sky balcony)
 
 ## Lit groups [yc above L6, half height] per channel x (front), one group over two channels.
@@ -65,10 +69,16 @@ func build(p_b) -> void:
 		elif xx > hh:
 			fr_.append([xx - cw, xx + cw, c0, c1, false])
 	var west_top := hy1 - 4.0
+	var ep_top := y1 - 6.0     # the end panel's head, 6 m under the cap (the end clock sits over it)
 	_mass(-hb, -hh, l6, y1, d0, d1, {
 		"S": [[0.0, cd, fl]],
-		"W": [[0.0, cd, [[WEST_CH_D - cw, WEST_CH_D + cw, c0, west_top, false], [ls.x, ls.y, l6, lt, false]]],
-			[cd, hb - Plan.LIFT_BACK, [[ls.x, ls.y, l6, lt, false]]]],
+		# fix round 1 (pass-5 gate, SIDE FACES): the world-east end carries ONE big form, a full-height
+		# recessed PANEL in two steps (a stepped head under the end clock) holding the end channel and
+		# its one tall lit strip; calm stone round it
+		"W": [[0.0, EP_O1, [[EP_OUT[0], EP_OUT[1], c0 - 4.0, ep_top, false], [ls.x, ls.y, l6, lt, false]]],
+			[EP_O1, EP_O2, [[EP_IN[0], EP_IN[1], c0, ep_top - 5.0, false], [ls.x, ls.y, l6, lt, false]]],
+			[EP_O2, EP_O2 + cd, [[WEST_CH_D - cw, WEST_CH_D + cw, c0, west_top, false], [ls.x, ls.y, l6, lt, false]]],
+			[EP_O2 + cd, hb - Plan.LIFT_BACK, [[ls.x, ls.y, l6, lt, false]]]],
 	}, false, true)
 	_mass(hh, hb, l6, y1, d0, d1, {
 		"S": [[0.0, cd, fr_]],
@@ -119,8 +129,12 @@ func build(p_b) -> void:
 	# ONE tall lit strip from L7 up to under the sky balcony, transoms only every ~18 m, its falloff
 	# on the channel's cheeks; it rises into the END CLOCK on the cap (top.gd)
 	var l7 := Plan.layer_y(Plan.END_LIT_Y0)
-	channel_runs(fw, WEST_CH_D, cd, Plan.CHANNEL_W, c0, l7 - 6.0, [[l6 + 40.0, 9.0]])
-	lit_strip(fw, WEST_CH_D - STRIP_W * 0.5, WEST_CH_D + STRIP_W * 0.5, cd - 0.09, cd, Plan.CHANNEL_W, l7, west_top - 1.5, 18.0, Plan.LIT, 1.0, 0.75)
+	channel_runs(fw, WEST_CH_D, EP_O2 + cd, Plan.CHANNEL_W, c0, l7 - 6.0, [[l6 + 40.0, 9.0]])
+	lit_strip(fw, WEST_CH_D - STRIP_W * 0.5, WEST_CH_D + STRIP_W * 0.5, EP_O2 + cd - 0.09, EP_O2 + cd, Plan.CHANNEL_W, l7, west_top - 1.5, 18.0, Plan.LIT, 1.0, 0.75)
+	# the panel's outer jambs carry lighter edge strips (the one value accent of the end's stone)
+	var esh := Callable(self, "edge_col")
+	_piece(fw, float(EP_OUT[0]) - 0.6, float(EP_OUT[0]), -0.08, 0.2, c0 - 4.0, ep_top, esh)
+	_piece(fw, float(EP_OUT[1]), float(EP_OUT[1]) + 0.6, -0.08, 0.2, c0 - 4.0, ep_top, esh)
 	# pass 5: the strips stop under the sky balcony's stop and resume above its lit surround, so
 	# the lift module's call lamp (0.44 .. 0.66 m beyond the slot edge, 1.45 m above the stop) sits on
 	# plain stone between slot and jamb (LIFT_JAMB_GAP)
@@ -157,7 +171,9 @@ func _spiece(fs: Dictionary, s: float, t0: float, t1: float, o0: float, y0: floa
 ## void itself (a glow at the blade's mid depth: the pylons in front clip it to the opening).
 func _hole_glow(hh: float, hy0: float, hy1: float, d0: float, d1: float) -> void:
 	var w := Plan.LIT
-	for side in [[d0 - PIER_OUT - 0.14, 1.0, FRAME_W, d0 - 0.06], [d1 + 0.06, -1.0, 6.0, d1 + 0.06]]:
+	# fix round 1: the spill on the frame piers is a narrow warm lip high up (2 m wide, top ~10 m), the
+	# lip's fall down the centre panel 6 m: no glowing panel on the outer blade face from the far slant
+	for side in [[d0 - PIER_OUT - 0.14, 1.0, 2.0, d0 - 0.06], [d1 + 0.06, -1.0, 2.5, d1 + 0.06]]:
 		var z: float = -float(side[0])
 		var fz: float = side[1]
 		var fw: float = side[2]
@@ -165,16 +181,16 @@ func _hole_glow(hh: float, hy0: float, hy1: float, d0: float, d1: float) -> void
 			var xi: float = s * hh
 			var xo: float = s * (hh + fw)
 			b.view_origin = Vector3(xi, (hy0 + hy1) * 0.5, z + fz * 1000.0)
-			b.overlay_poly(PackedVector3Array([Vector3(xi, hy0, z), Vector3(xi, hy1, z), Vector3(xo, hy1, z), Vector3(xo, hy0, z)]),
-				[Color(w, 0.2), Color(w, 0.62), Color(w, 0.0), Color(w, 0.0)], 1.0, 0.0)
+			b.overlay_poly(PackedVector3Array([Vector3(xi, hy1 - 10.0, z), Vector3(xi, hy1, z), Vector3(xo, hy1, z), Vector3(xo, hy1 - 10.0, z)]),
+				[Color(w, 0.0), Color(w, 0.45), Color(w, 0.0), Color(w, 0.0)], 1.0, 0.0)
 		# the lip: a lit band on the hole floor's edge, and its falloff down the centre panel
 		z = -float(side[3])
 		b.view_origin = Vector3(0, hy0, z + fz * 1000.0)
 		b.quad(Vector3(-hh, hy0 - 0.9, z + fz * 0.02), Vector3(hh, hy0 - 0.9, z + fz * 0.02), Vector3(hh, hy0, z + fz * 0.02), Vector3(-hh, hy0, z + fz * 0.02),
 			Plan.LIT.lerp(Plan.LIT_HOT, 0.3), Vector3(0, 0, fz))
-		b.overlay_poly(PackedVector3Array([Vector3(-hh, hy0 - 12.0, z), Vector3(hh, hy0 - 12.0, z), Vector3(hh, hy0 - 0.9, z), Vector3(-hh, hy0 - 0.9, z)]),
-			[Color(w, 0.0), Color(w, 0.0), Color(w, 0.45), Color(w, 0.45)], 1.0, 0.0)
-	b.glow(Vector3(0, (hy0 + hy1) * 0.5 + 6.0, -(d0 + d1) * 0.5), hh, Plan.LIT, 0.32, 1.6, 0.6, 1.0, 1.5)
+		b.overlay_poly(PackedVector3Array([Vector3(-hh, hy0 - 6.0, z), Vector3(hh, hy0 - 6.0, z), Vector3(hh, hy0 - 0.9, z), Vector3(-hh, hy0 - 0.9, z)]),
+			[Color(w, 0.0), Color(w, 0.0), Color(w, 0.35), Color(w, 0.35)], 1.0, 0.0)
+	b.glow(Vector3(0, hy1 - 12.0, -(d0 + d1) * 0.5), hh * 0.8, Plan.LIT, 0.2, 1.8, 0.6, 1.0, 1.0)
 
 
 ## Lighter stone strips framing the lift slot's two edges on the local-west face, its full height.

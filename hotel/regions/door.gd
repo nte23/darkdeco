@@ -35,13 +35,14 @@ const EntryPeople = preload("res://hotel/actors/entry_people.gd")
 
 const BRONZE := Color("#1a1613")
 const BRONZE_EDGE := Color("#3a2c1e")
-const FLOOR := Color("#1c262b")
+const FLOOR := Color("#243139")   ## fix round 1: slate, not near-black, where no source reaches
 const GLASS_HOT := Color("#f6c27a")
 const SPILL_FOG := 0.55
 const LIFT_GLASS := Color("#d08e4d")
 
 var srcs: Array = []
 var floor_srcs: Array = []
+var arch_srcs: Array = []
 
 
 ## The painted sources of the door place (local coordinates: x, y, z = -d).
@@ -73,13 +74,30 @@ func build(p_b) -> void:
 	var l4 := Plan.door_y()
 	# the door's wedge along the axis: hot at the threshold, gone ~12 m out (pass 5: the coffers' two
 	# 70 m sources that washed the whole floor one even orange are removed)
-	var wedge = Paint.segment(Vector3(0, l4 + 1.0, -Plan.door_d() + 0.5), Vector3(0, l4 + 1.0, -(Plan.door_d() - 10.0)), 9.0, 0.7, Plan.LIT)
-	wedge.sb = 0.06
+	# fix round 1 (pass-5 gate): the wedge was cut to 9 m and the court between player and door read
+	# as one dead plane; now a 12 m wedge with a smooth fall (2 m hot, 6 m warm, 12 m faint, slate
+	# from ~16 m), and a visible POOL under each court lamp and each pylon lantern (~4-5 m)
+	var wedge = Paint.segment(Vector3(0, l4 + 1.0, -Plan.door_d() + 0.5), Vector3(0, l4 + 1.0, -(Plan.door_d() - 12.0)), 11.0, 0.9, Plan.LIT)
+	wedge.sb = 0.22
 	floor_srcs = srcs + [wedge]
-	# the lamps' pools on the floor (a source low at each lamp: the pool ends ~6 m out)
 	for lp in Plan.COURT_LAMPS:
 		var v: Vector2 = lp
-		floor_srcs.append(Paint.point(Vector3(v.x, l4 + 2.2, -v.y), 7.0, 0.55, Plan.LIT))
+		floor_srcs.append(Paint.point(Vector3(v.x, l4 + 1.5, -v.y), 10.0, 0.8, Plan.LIT))
+	for s in [-1.0, 1.0]:
+		var px: float = s * (float(Plan.PYLON_X[0]) + float(Plan.PYLON_X[1])) * 0.5
+		floor_srcs.append(Paint.point(Vector3(px * 0.9, l4 + 1.5, -(Plan.DECK_D0 + Plan.PYLON_D + 1.2)), 9.0, 0.6, Plan.LIT))
+	# the laylight in the canopy's soffit (front.gd) washes the floor under it weakly along the axis
+	floor_srcs.append(Paint.segment(Vector3(0, l4 + 4.0, -(Plan.CANOPY_D0 + 3.0)), Vector3(0, l4 + 4.0, -(Plan.CANOPY_D1 - 2.0)), 9.0, 0.14, Plan.LIT))
+	# THE PORTAL's light (fix round 1): the arch's back plane hot just above the fan-light, falling to
+	# slate about a third of the arch up (~24 m); a warm fall up the reveals' jambs from the court,
+	# 10-15 m above the canopy. Used by the arch spills only (not the floor, not the figures).
+	var ft := fan_top()
+	var z0 := -Plan.door_d() + 0.8
+	arch_srcs = srcs + [Paint.segment(Vector3(-Plan.DOOR_HALF - 2.0, ft + 2.0, z0), Vector3(Plan.DOOR_HALF + 2.0, ft + 2.0, z0), 36.0, 1.3, Plan.LIT, 0.6)]
+	var cy1 := l4 + Plan.CANOPY_Y + Plan.CANOPY_T
+	for s in [-1.0, 1.0]:
+		var hx: float = float(Plan.arch_reveal(0)[0]) - 2.5
+		arch_srcs.append(Paint.segment(Vector3(s * hx, cy1 - 2.0, -Plan.BLOCK_D0), Vector3(s * hx, cy1 - 2.0, -Plan.door_d()), 40.0, 1.2, Plan.LIT, 0.6))
 	_door_group()
 	_portal()
 	_lobby_slot()
@@ -236,10 +254,15 @@ func _portal() -> void:
 	# split by the glass column (it rises through a notch in both heads)
 	var xo := Plan.WING_X0
 	var top := by1
+	var si := 0
 	for st in Plan.PORTAL_STEPS:
 		var xi: float = st[0]
 		var hy: float = float(st[1]) + dy
 		var dfront: float = st[2]
+		# fix round 1: a clear value step between the nested frames: the outer one lighter, the inner
+		# darker (they barely stepped from the wall round them)
+		psh = Callable(self, "portal_col").bind(0.22 if si == 0 else -0.28)
+		si += 1
 		for s in [-1.0, 1.0]:
 			var xa: float = s * xi
 			var xb: float = s * xo
@@ -255,6 +278,14 @@ func _portal() -> void:
 	# a soft warm air under the canopy over the court (the canyon sees the court as a warm room
 	# under its roof, not a dark gap); one flat glow, low, dimmed less by the fog
 	b.glow(Vector3(0, l4 + 5.5, -(Plan.WING_D0 + 2.0)), 15.0, Plan.LIT, 0.22, 2.2, 0.4, 1.4, 0.3)
+
+
+## A portal frame's stone: pier stone stepped lighter (toward EDGE, k > 0) or darker (toward DEEP).
+func portal_col(p: Vector3, n: Vector3, k: float) -> Color:
+	var c := pier_col(p, n, Kit.N_SOUTH)
+	if absf(n.y) > 0.5:
+		return c
+	return c.lerp(Plan.EDGE, k) if k > 0.0 else c.lerp(Plan.DEEP, -k)
 
 
 ## A lighter stone line along a portal head's lower front edge (both halves, beside the notch).
@@ -378,11 +409,10 @@ func _lobby_slot() -> void:
 	b.window(Vector3(-w, y0, z + 0.03), Vector3(w, y0, z + 0.03), Vector3(w, y1, z + 0.03), Vector3(-w, y1, z + 0.03), {
 		"color": Plan.LIT, "cols": 1, "rows": 1, "bar": 0.0, "intensity": 0.9,
 		"bottom_boost": 0.6, "top_dim": 0.9, "mullion": 0.0, "fog": 0.0})
-	var y := y0 + 5.5
-	while y < y1 - 1.0:
-		box(-w, w, y - 0.25, y + 0.25, -z - 0.5, -z, BRONZE)
-		y += 5.5
-	box(-0.12, 0.12, y0, y1, -z - 0.3, -z, BRONZE)
+	# fix round 1: ONE tall light with two transoms, no centre mullion (it read as a grid of panes)
+	for t in [0.38, 0.7]:
+		var y: float = lerpf(y0, y1, t)
+		box(-w, w, y - 0.3, y + 0.3, -z - 0.5, -z, BRONZE)
 
 
 func _glass_column() -> void:
@@ -427,6 +457,16 @@ func _lamps() -> void:
 			box(v.x - hw, v.x + hw, cy, cy + float(st[1]), v.y - hw, v.y + hw, bsh)
 			cy += float(st[1])
 		halo(Vector3(v.x, l4 + hgt - 1.0, -v.y), 2.6, Plan.LIT, 0.6)
+
+
+## The cart's brass: lighter bronze, lit warm by the door (fix round 1: it read pale grey).
+func rim_col(p: Vector3, n: Vector3) -> Color:
+	return Paint.shade(Color("#6a4a2a"), 1.0, srcs, p, n)
+
+
+func trunk_col(p: Vector3, n: Vector3) -> Color:
+	var base := Color("#2a1d16") if absf(n.y) < 0.5 else Color("#1c1511")
+	return Paint.shade(base, 1.0, srcs, p, n)
 
 
 func bronze_col(p: Vector3, n: Vector3) -> Color:
@@ -496,13 +536,16 @@ func _lore() -> void:
 	var pd := -65.5
 	box(px - 0.3, px + 0.3, l4, l4 + 0.25, pd - 0.3, pd + 0.3, bsh)
 	box(px - 0.08, px + 0.08, l4 + 0.25, l4 + 2.6, pd - 0.08, pd + 0.08, bsh)
-	box(px - 0.12, px + 0.12, l4 + 2.0, l4 + 2.9, pd - 1.05, pd + 1.05, bsh)
+	# fix round 1: the plate now faces the axis approach from the canyon (local south), so the
+	# player walking from the car to the door reads it
+	box(px - 1.05, px + 1.05, l4 + 2.0, l4 + 2.9, pd - 0.12, pd + 0.12, bsh)
 	var plate := Plan.LIT.lerp(Plan.LIT_HOT, 0.25)
-	b.view_origin = Vector3(px - 1000.0, l4 + 2.45, -pd)
-	b.quad(Vector3(px - 0.13, l4 + 2.08, -(pd - 0.95)), Vector3(px - 0.13, l4 + 2.08, -(pd + 0.95)),
-		Vector3(px - 0.13, l4 + 2.82, -(pd + 0.95)), Vector3(px - 0.13, l4 + 2.82, -(pd - 0.95)), plate, Kit.N_WEST)
-	Letters.emit(b, "TAXIS", Vector3(px - 0.15, l4 + 2.2, -pd), Kit.N_WEST, 0.5, Plan.DEEP, {"depth": 0.0})
-	halo(Vector3(px - 0.4, l4 + 2.45, -pd), 1.1, Plan.LIT, 0.35)
+	var zp := -pd + 0.13
+	b.view_origin = Vector3(px, l4 + 2.45, zp + 1000.0)
+	b.quad(Vector3(px - 0.95, l4 + 2.08, zp), Vector3(px + 0.95, l4 + 2.08, zp),
+		Vector3(px + 0.95, l4 + 2.82, zp), Vector3(px - 0.95, l4 + 2.82, zp), plate, Kit.N_SOUTH)
+	Letters.emit(b, "TAXIS", Vector3(px, l4 + 2.2, zp + 0.02), Kit.N_SOUTH, 0.5, Plan.DEEP, {"depth": 0.0})
+	halo(Vector3(px, l4 + 2.45, zp + 0.4), 1.1, Plan.LIT, 0.35)
 	# the luggage cart (x 10.6, d -40.5): a brass frame on four small wheels, three trunks, a bar
 	var cx := 10.6
 	var cd := -40.6
@@ -511,12 +554,15 @@ func _lore() -> void:
 		for wd in [-0.42, 0.42]:
 			box(cx + wx - 0.1, cx + wx + 0.1, l4, l4 + 0.3, cd + wd - 0.1, cd + wd + 0.1, BRONZE)
 	for sx in [-0.85, 0.85]:
-		box(cx + sx - 0.05, cx + sx + 0.05, l4 + 0.42, l4 + 2.0, cd - 0.05, cd + 0.05, bsh)
-	box(cx - 0.9, cx + 0.9, l4 + 1.95, l4 + 2.08, cd - 0.06, cd + 0.06, bsh)
-	var trunk := Callable(self, "frame_col")
-	box(cx - 0.75, cx + 0.35, l4 + 0.42, l4 + 1.05, cd - 0.45, cd + 0.4, trunk)
-	box(cx - 0.6, cx + 0.2, l4 + 1.05, l4 + 1.5, cd - 0.35, cd + 0.3, trunk)
-	box(cx + 0.4, cx + 0.8, l4 + 0.42, l4 + 1.25, cd - 0.3, cd + 0.3, trunk)
+		box(cx + sx - 0.05, cx + sx + 0.05, l4 + 0.42, l4 + 2.0, cd - 0.05, cd + 0.05, Callable(self, "rim_col"))
+	box(cx - 0.9, cx + 0.9, l4 + 1.95, l4 + 2.08, cd - 0.06, cd + 0.06, Callable(self, "rim_col"))
+	# fix round 1: dark leather trunks (not pale stone), each with one lighter brass edge band; the
+	# cart's frame takes the door's light as a warm bronze rim
+	var trunk := Callable(self, "trunk_col")
+	var tb := Callable(self, "rim_col")
+	for t in [[cx - 0.75, cx + 0.35, l4 + 0.42, l4 + 1.05, cd - 0.45, cd + 0.4], [cx - 0.6, cx + 0.2, l4 + 1.05, l4 + 1.5, cd - 0.35, cd + 0.3], [cx + 0.4, cx + 0.8, l4 + 0.42, l4 + 1.25, cd - 0.3, cd + 0.3]]:
+		box(float(t[0]), float(t[1]), float(t[2]), float(t[3]), float(t[4]), float(t[5]), trunk)
+		box(float(t[0]) - 0.02, float(t[1]) + 0.02, float(t[3]) - 0.12, float(t[3]) - 0.04, float(t[4]) - 0.02, float(t[5]) + 0.02, tb)
 
 
 # -------------------------------------------------------------------------------------------
@@ -543,10 +589,16 @@ func _spills() -> void:
 	var l4 := Plan.door_y()
 	var z := -Plan.door_d()
 	var top := l4 + 52.0
+	# fix round 1: each arch spill in two bands: up to the canopy's top the door's short-reach light
+	# only (eye height: hot at the threshold, gone within a few metres), above it THE PORTAL's light
+	# too (arch_srcs: the back plane warm over the fan-light, the jambs' fall), which the canyon sees
+	var ym := l4 + Plan.CANOPY_Y + Plan.CANOPY_T
+	var bands: Array = [[l4, ym, srcs, 1.0, 6], [ym, top, arch_srcs, 1.8, 20]]
 	# the back plane round the door, between the innermost reveal's jambs
 	var r2: Array = Plan.arch_reveal(Plan.ARCH_REVEALS - 1)
 	var hw: float = r2[0]
-	Paint.spill(b, Vector3(-hw, l4, z), Vector3(2.0 * hw, 0, 0), Vector3(0, top - l4, 0), 16, 26, Vector3(0, 0, 1), srcs, 0.05, SPILL_FOG)
+	for bd in bands:
+		Paint.spill(b, Vector3(-hw, float(bd[0]), z), Vector3(2.0 * hw, 0, 0), Vector3(0, float(bd[1]) - float(bd[0]), 0), 16, int(bd[4]), Vector3(0, 0, 1), bd[2], 0.05, SPILL_FOG, float(bd[3]))
 	# the reveals' inner sides (each reveal's jamb faces the axis) and the steps' fronts
 	for i in Plan.ARCH_REVEALS:
 		var r: Array = Plan.arch_reveal(i)
@@ -555,22 +607,28 @@ func _spills() -> void:
 		var o1: float = Plan.ARCH_STEP * (i + 1)
 		for s in [-1.0, 1.0]:
 			var x: float = s * half
-			Paint.spill(b, Vector3(x, l4, -Plan.BLOCK_D0 - o0), Vector3(0, 0, -(o1 - o0)), Vector3(0, top - l4, 0), 3, 26, Vector3(-s, 0, 0), srcs, 0.05, SPILL_FOG)
-			if i > 0:
-				var xo: float = s * (half + Plan.ARCH_STEP)
-				Paint.spill(b, Vector3(minf(x, xo), l4, -Plan.BLOCK_D0 - o0), Vector3(absf(xo - x), 0, 0), Vector3(0, top - l4, 0), 3, 26, Vector3(0, 0, 1), srcs, 0.05, SPILL_FOG)
+			for bd in bands:
+				var ya: float = bd[0]
+				var yb: float = bd[1]
+				Paint.spill(b, Vector3(x, ya, -Plan.BLOCK_D0 - o0), Vector3(0, 0, -(o1 - o0)), Vector3(0, yb - ya, 0), 3, int(bd[4]), Vector3(-s, 0, 0), bd[2], 0.05, SPILL_FOG, float(bd[3]))
+				if i > 0:
+					var xo: float = s * (half + Plan.ARCH_STEP)
+					Paint.spill(b, Vector3(minf(x, xo), ya, -Plan.BLOCK_D0 - o0), Vector3(absf(xo - x), 0, 0), Vector3(0, yb - ya, 0), 3, int(bd[4]), Vector3(0, 0, 1), bd[2], 0.05, SPILL_FOG, float(bd[3]))
 	# the block front beside the arch and the wings' court faces; pass 5: a low WASH along the court's
 	# back wall and the wings' court faces (the court's floor light thrown up the stone), hottest at
 	# the foot and gone ~5 m up: the warmth the canyon sees under the canopy
 	var ax := Plan.ARCH_W * 0.5
-	var wash: Array = srcs + [Paint.segment(Vector3(-Plan.WING_X0, l4 + 0.4, -Plan.BLOCK_D0 + 0.8), Vector3(Plan.WING_X0, l4 + 0.4, -Plan.BLOCK_D0 + 0.8), 7.0, 0.9, Plan.LIT)]
+	var wash: Array = [Paint.segment(Vector3(-Plan.WING_X0, l4 + 0.4, -Plan.BLOCK_D0 + 0.8), Vector3(Plan.WING_X0, l4 + 0.4, -Plan.BLOCK_D0 + 0.8), 5.5, 0.9, Plan.LIT)]
 	for s in [-1.0, 1.0]:
-		wash.append(Paint.segment(Vector3(s * (Plan.WING_X0 - 0.8), l4 + 0.4, -Plan.WING_D0), Vector3(s * (Plan.WING_X0 - 0.8), l4 + 0.4, -Plan.BLOCK_D0), 7.0, 0.7, Plan.LIT))
+		wash.append(Paint.segment(Vector3(s * (Plan.WING_X0 - 0.8), l4 + 0.4, -Plan.WING_D0), Vector3(s * (Plan.WING_X0 - 0.8), l4 + 0.4, -Plan.BLOCK_D0), 5.5, 0.7, Plan.LIT))
 	for s in [-1.0, 1.0]:
 		var xa: float = s * ax
 		var xb: float = s * Plan.WING_X0
-		Paint.spill(b, Vector3(minf(xa, xb), l4, -Plan.BLOCK_D0), Vector3(absf(xb - xa), 0, 0), Vector3(0, 30.0, 0), 6, 20, Vector3(0, 0, 1), wash, 0.05, SPILL_FOG, 1.5)
-		Paint.spill(b, Vector3(s * Plan.WING_X0, l4, -Plan.BLOCK_D0), Vector3(0, 0, Plan.BLOCK_D0 - Plan.WING_D0), Vector3(0, 30.0, 0), 8, 20, Vector3(-s, 0, 0), wash, 0.05, SPILL_FOG, 1.5)
+		# fix round 1: the wash is clamped to ~5 m above the floor (it read as an even warm band to the
+		# frame's top); the court lamps add their own small pool on the stone near them
+		var lampw: Array = wash + [Paint.point(Vector3(s * 20.5, l4 + Plan.COURT_LAMP_H - 1.0, 49.0), 5.0, 0.6, Plan.LIT)]
+		Paint.spill(b, Vector3(minf(xa, xb), l4, -Plan.BLOCK_D0), Vector3(absf(xb - xa), 0, 0), Vector3(0, 8.0, 0), 6, 8, Vector3(0, 0, 1), lampw, 0.05, SPILL_FOG, 1.2)
+		Paint.spill(b, Vector3(s * Plan.WING_X0, l4, -Plan.BLOCK_D0), Vector3(0, 0, Plan.BLOCK_D0 - Plan.WING_D0), Vector3(0, 8.0, 0), 8, 8, Vector3(-s, 0, 0), lampw, 0.05, SPILL_FOG, 1.2)
 	# the canopy's soffit, lit from below
 	var cy := l4 + Plan.CANOPY_Y
 	var ch := Plan.CANOPY_HALF
