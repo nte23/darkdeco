@@ -230,7 +230,8 @@ func run() -> void:
 		check(absf(walker.global_position.y - y4) < 0.2, "that ride ends on L4")
 
 	# ---- 7. the ride camera's path, through the camera rig's own sweep (a 0.30 m sphere): 11 heights
-	# over the shaft and every 0.5 m over the last 6 m at each stop (a low parapet by a door)
+	# over the shaft and every 0.5 m over the last 6 m at each stop (a low parapet by a door), and
+	# every ride swept with the camera's lag as camera_pose does it
 	var rig: Node = _find_rig(main)
 	check(rig != null, "the camera rig is found (its _clear_camera)")
 	if rig != null:
@@ -250,10 +251,27 @@ func run() -> void:
 					heights.append(sy - dy)
 				if k > 0 and sy + dy <= hi_l + 0.01:
 					heights.append(sy + dy)
+		# each sample: [camera floor, aim floor]; the camera trails the cab by the spec's lag, so beside
+		# the still heights every ride between two stops is swept in both directions at 0.1 s steps
+		# with the camera floor where the cab was "lag" s earlier (a floor only the lag crosses)
+		var samples: Array = []
+		for yl in heights:
+			samples.append([yl, yl])
+		var lag := float(L.cam_cfg.get("lag", 0.8))
+		for a in L.stops.size():
+			for bi in L.stops.size():
+				if a == bi:
+					continue
+				var tt: float = L.travel_time(absf(float(L.stops[bi]["y"]) - float(L.stops[a]["y"])))
+				var t := 0.0
+				while t <= tt + lag + 0.001:
+					samples.append([L._trip_y(a, bi, t - lag), L._trip_y(a, bi, t)])
+					t += 0.1
 		var blocked := 0
 		var worst := INF
-		for yl in heights:
-			var pts: Array = L.shot_points(yl, yl)
+		for smp in samples:
+			var yl: float = smp[1]
+			var pts: Array = L.shot_points(float(smp[0]), yl)
 			var want: float = (pts[2] as Vector3).distance_to(pts[0])
 			var got: Vector3 = rig._clear_camera(pts[2], pts[0])
 			var gd: float = (pts[2] as Vector3).distance_to(got)
@@ -265,7 +283,7 @@ func run() -> void:
 		var top_pts: Array = L.shot_points(hi_l, hi_l)
 		var old_start: Vector3 = L.to_global(L.mouth + L.nrm * 1.2 + Vector3.UP * (hi_l + 1.45))
 		print("  control: a sweep from 1.2 m out at the top stop keeps %.2f of %.2f m" % [old_start.distance_to(rig._clear_camera(old_start, top_pts[0])), old_start.distance_to(top_pts[0])])
-		check(blocked == 0, "the ride camera keeps its distance at %d heights (%d pulled in, worst %.2f m)" % [heights.size(), blocked, worst])
+		check(blocked == 0, "the ride camera keeps its distance at %d samples, %d of them lagged along the rides (%d pulled in, worst %.2f m)" % [samples.size(), samples.size() - heights.size(), blocked, worst])
 
 	# ---- 8. every stop's mouth is closed to walking (the lift's own blocker), the walk keeps its pace
 	var space := walker.get_world_3d().direct_space_state
