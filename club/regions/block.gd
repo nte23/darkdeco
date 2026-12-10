@@ -20,6 +20,7 @@ extends "res://club/stone.gd"
 ## Closes its bottom at L1 (on the foot's ledge) and its top at the seam 332 (under the loggia).
 
 const SEGS := 16       ## arch segments over the half circle (a multiple of 4)
+const PILASTER_OUT := 0.9   ## the world-south face's two pilaster strips: proud of the block
 
 
 func build(p_b) -> void:
@@ -125,6 +126,34 @@ func _west(s, h: float) -> void:
 	# the sill: a heavy step at the niche's foot
 	var sw: float = Plan.NICHE_W * 0.5 + 2.0
 	s.add(-h - 1.5, -h + 0.5, y0 - 4.0, y0, -sw, sw, PIER)
+	# gate fix round: a thin light edge strip on each step's jambs and head (on the surround, at
+	# the opening's edge, 0.08 proud), so the three steps read as one giant vertical composition
+	# from 400 m; the steps are 3 m deep (NICHE_DEPTH), each darker than the last (_recess)
+	var ew := EDGE_W
+	for k in Plan.NICHE_STEPS:
+		var hw: float = Plan.NICHE_W * 0.5 - Plan.NICHE_STEP * k
+		var yb: float = y0 + Plan.NICHE_DROP * k
+		var yt: float = Plan.band_y0() - Plan.NICHE_DROP * k
+		var xf: float = -h + Plan.NICHE_DEPTH * k
+		for sd in [-1.0, 1.0]:
+			var da: float = sd * hw
+			var db: float = sd * (hw + ew)
+			s.add(xf - EDGE_O, xf + 0.5, yb, yt + ew, minf(da, db), maxf(da, db), EDGE)
+		if k > 0:
+			s.add(xf - EDGE_O, xf + 0.5, yt, yt + ew, -hw - ew, hw + ew, EDGE)
+	# THE PILASTER STRIPS: the loggia's two outer piers carried down the face as shallow full-height
+	# strips (two on this face only, not on every bay), thin light edges on their corners: the shaft
+	# reads vertical under the cornice from the far views, which all see this face
+	var pz := Plan.HALF_A - Plan.CORNER_W - Plan.LOGGIA_OPEN_W    # 27: the outer pier's outer edge
+	var pw: float = (2.0 * (Plan.HALF_A - Plan.CORNER_W) - Plan.LOGGIA_WEST_N * Plan.LOGGIA_OPEN_W) / (Plan.LOGGIA_WEST_N - 1)
+	var ya := Plan.foot_y1() + Plan.BASE_H + Plan.BASE2_H
+	var yz := Plan.loggia_y0()
+	for sd in [-1.0, 1.0]:
+		var d0: float = minf(sd * pz, sd * (pz - pw))
+		var d1: float = maxf(sd * pz, sd * (pz - pw))
+		s.add(-h - PILASTER_OUT, -h + 0.5, ya, yz, d0, d1, PIER)
+		for dd in [[d0 - EDGE_O, d0 + 0.6], [d1 - 0.6, d1 + EDGE_O]]:
+			s.add(-h - PILASTER_OUT - EDGE_O, -h - PILASTER_OUT + 0.6, ya, yz, float(dd[0]), float(dd[1]), EDGE)
 
 
 ## LOCAL EAST (world north): the lift slot and the library's recessed frame with two glass runs.

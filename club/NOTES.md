@@ -115,6 +115,69 @@ Design and every shared number: `club/plan.gd` (DESIGN block at the top). Style 
   (no walk test run).
 - REQUESTS: none (no shared file touched).
 
+## Fix round after the public-face gate (pass 3 of 6), 2026-12-10
+
+Each finding was checked in the city first (judge frames screenshots/club_judge2/, my renders
+screenshots/club_work/fix/). What changed, at the cause:
+- THE DARK ONE: stone ramp (plan.gd stone_lift) gate 0.08 -> -0.1, cornice_y0 0.5 -> 0.08,
+  top 0.6 -> 0.14; teal_mix to the cornice 0.3 / 0.36 -> 0.07 / 0.09. The cornice slab and its
+  upper band are STONE (was PIER, the palest surface), the drip course under it DARK; the painted
+  shadow under the cornice 0.85 -> 0.95 (walls) and 0.6 -> 0.9 (piers, the loggia beam). In the
+  far view (pose 200,250,0,313,-10) the world-south face samples about (43,64,74) at (420,300)
+  next to the casino (47,66,75) and VALMONT (45..48,67,77): no longer the palest block, but the
+  fog at 375 m flattens everything to one value step; it is at, not clearly under, the casino.
+- VERTICALS on the world-south face (block.gd _west): the blind portal's steps 1.5 -> 3 m deep
+  (NICHE_DEPTH) with a thin light EDGE strip on each step's jambs and head; two PILASTER strips
+  (the loggia's two outer piers carried down, 5.25 m wide, 0.9 proud, L1 base .. loggia) with
+  light edge strips on their corners. Only two, not on every bay.
+- LOGGIA: each lit opening has its own strength (plan.gd LOGGIA_FRONT_K 0.25/0.6/1/0.6/0.25,
+  LOGGIA_WEST_K 0.6/0.3/0.15, used by the sources and the GLOW colour); the glow rises softly over
+  the lowest quarter and is near-black above (the openings read as deep slots); gallery lining and
+  columns darker. Hip lines on the roof 0.22 -> 0.06 toward EDGE (the roof reads as a dark well).
+- THE DOOR (gate.gd _door / _fan / _canopy): leaves 6.2 -> 4.2 m; a heavy bronze transom bar; over
+  the leaves THE FAN: seven heavy bronze rays and a stepped boss over dim glass (the club's own
+  sunburst); the sidelights only to the leaves' height, dark bronze panels with two fillets above
+  them; the glass column top_dim 0.4 -> 0.85 (lit low, fading into the frame); the canopy soffit
+  is dark bronze with 3 x 8 small lit coffers (was one flat lit panel).
+- PAINTED LIGHT in the court (stone.gd _sources, gate.gd _wash / _grilles): the column source
+  1.0 / reach 8 / ep 1.6 -> 0.55 / 5 / 2.6 (ep is the emission EXPONENT: higher = less sideways;
+  the judge's "wrap 1.6 -> 0.6" would have widened it); the transom 0.85 -> 0.45; the sidelights
+  to the leaf height, ep 2; the door lamps reach 4.5 -> 2.8 (they washed the court's side wall);
+  the grille glow face only the lower 12 m, gone to DEEP by 9 m; the wash fan ends by 21 m from
+  the door (was 44: the whole apron) with a steeper lateral edge.
+- FIGURES (actors/gate_people.gd): the CAUSE of the tan figures was the rig shader's key_dir, a
+  WORLD direction, set in the building's local frame: installed front east the key pointed 90 deg
+  off, so the backs were lit. The key is now turned by the node's global basis (deferred, after
+  the open world turns the building). All four use MAN; rim RIM_MUL 2.3/1.7/1.15 -> 1.8/1.4/1.05,
+  RIM_ADD 0.26/.. -> 0.08/0.04/0.01, edge 0.25 -> 0.14. Painted floor shadows (gate.gd
+  _figure_shadows): a dark tapering strip from each figure's feet away from its light.
+- GRILLES: heavy stiles, bars in three groups of three, a mid-height band with a stepped boss, a
+  stepped crest over the leaf's middle, a warm lit edge on the free stile.
+
+- THE GLASS COLUMN: lit only its lower 11 m (gate.gd COLUMN_LIT), dark glass behind bronze bars
+  above; its source shrunk to the lit part.
+- Checks after the round: design views fx2 / fx4 inside check 0 magenta px, log 0; city renders
+  0 error / warning lines, "[buildings] club" 1942-2440 ms; lit share mid_front 0.57 %,
+  front_full 0.17 % (casino 2.70 / 1.26); tallest letter the Q, 5.6 m. Sheet:
+  C:/code/darkdeco/screenshots/citypass/street_club_03_gate.png (frames screenshots/club_work/fix/).
+
+Minors for the polish pass (pass 6), not done in this round:
+- The near figure (chauffeur) in door2 still shows a broad tan lit side toward the door: lower
+  RIM_MUL further or raise the key edge's sharpness if it still reads tan.
+- The apron's and the court floor's slab edge under L4 is still plain (no coves; the two stepped
+  brackets exist): step the underside back in two coves or align corbels with the pylons.
+- The loggia from the side view is now very dim (west strengths 0.6/0.3/0.15): if the owner wants
+  more warm depth round the corner, raise LOGGIA_WEST_K[0] to ~0.8; watch for "lit dots".
+- The pilaster edge strips and the portal's outer jamb strips run through the L5 band course
+  (they override it in the cell grid): cut them at the band if it shows close up.
+- The apron's front edge is a 0.35 m kerb collider: walk it with --nav-show (pass 6); the L4 lift
+  landing gets its route with the lift (pass 4).
+- Build time rose with the new strips (city 2.0-2.4 s, was 1.6-1.9): under 3 s, look at it in
+  pass 6 (the strips cut the middle slab's grid).
+- Not taken: "bring the glass column down into one continuous lit field with the door" (judge 1)
+  conflicts with judge 2's "no giant window"; the column now fades upward and the fan over the
+  door carries the light at eye level instead. The 4 m stone lintel between them stays.
+
 ## Decisions taken where the brief was open or had to bend
 
 1. CORNICE 16 m (380..396), not 12: at 12 m the cap vanished at 600 m. Top stays 396.

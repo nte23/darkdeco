@@ -61,8 +61,8 @@ func build(p_b) -> void:
 	var ry := cy1 - Plan.ROOF_DROP
 	# under the slab a recessed drip course (a second shadow line), then the slab itself
 	var dh := hc - Plan.DRIP_IN
-	s.add(-dh, dh, y1, y1 + Plan.DRIP_H, -dh, dh, PIER)
-	s.add(-hc, hc, y1 + Plan.DRIP_H, ry, -hc, hc, PIER)
+	s.add(-dh, dh, y1, y1 + Plan.DRIP_H, -dh, dh, DARK)
+	s.add(-hc, hc, y1 + Plan.DRIP_H, ry, -hc, hc, STONE)
 	var back := -h + Plan.LOGGIA_DEPTH
 	s.light_zone(Vector3(-h - 2.0, fl - 3.0, -h - 2.0), Vector3(h, oy + 0.5, back + 1.0), 3.2)
 	s.light_zone(Vector3(-h - 2.0, fl - 3.0, -h - 2.0), Vector3(back + 1.0, oy + 0.5, h), 3.2)
@@ -71,8 +71,8 @@ func build(p_b) -> void:
 			s.cut_y(st[0])
 	for f in [1.0, 0.75, 0.5, 0.25]:
 		s.cut_y(y1 - SHADOW_H * f)
-	s.cut_y(fl + Plan.LOGGIA_GLOW_H)
-	s.cut_y(fl + Plan.LOGGIA_GLOW_H * 1.7)
+	for f in [0.3, 0.65, 1.0, 1.4, 2.0, 2.6]:
+		s.cut_y(fl + Plan.LOGGIA_GLOW_H * f)
 	# two slabs along d (the front loggia's x breaks stay out of the rest's grid: build time)
 	var cut := -h + Plan.LOGGIA_DEPTH + 2.0
 	s.clipped_d(-h - 20.0, cut).emit(b, Callable(self, "col"))
@@ -127,7 +127,7 @@ func _loggia(s, h: float, fl: float, oy: float) -> void:
 ## hip, the cornice's upper band as their outer faces (a light lip at the top), and the lantern.
 func _roof(hc: float, ry: float, cy1: float) -> void:
 	var sk := Plan.HALF_LANTERN
-	var sh := Callable(self, "col").bind(PIER)
+	var sh := Callable(self, "col").bind(STONE)
 	var lip := Callable(self, "col").bind(LIP)
 	var ly := cy1 - Plan.LIP_H
 	var c := [Vector3(-hc, 0, hc), Vector3(hc, 0, hc), Vector3(hc, 0, -hc), Vector3(-hc, 0, -hc)]

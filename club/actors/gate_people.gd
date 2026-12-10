@@ -14,19 +14,20 @@ const PersonRig = preload("res://scripts/actors/person_rig.gd")
 
 const MAN := {"coat": "#1b2125", "hat": "#121416", "skin": "#4a382c", "hand": "#4a382c", "hair": "#0e0c0b",
 	"trousers": "#15191c", "shoes": "#0c0b0a", "hat_on": true, "detail": 1}
-const MAN_LIGHT := {"coat": "#2a2a26", "hat": "#1a1a18", "skin": "#4a382c", "hand": "#4a382c", "hair": "#0e0c0b",
-	"trousers": "#1c1e1e", "shoes": "#0c0b0a", "hat_on": true, "detail": 1}
-const RIM_MUL := Vector3(2.3, 1.7, 1.15)
-const RIM_ADD := Vector3(0.26, 0.14, 0.04)
-const SHADOW_MUL := Vector3(0.8, 0.82, 0.86)
-const RIM_EDGE := 0.25
+## gate fix round: a thin warm rim only (the figures read tan all over in the city)
+const RIM_MUL := Vector3(1.8, 1.4, 1.05)
+const RIM_ADD := Vector3(0.08, 0.04, 0.01)
+const SHADOW_MUL := Vector3(0.7, 0.72, 0.76)
+const RIM_EDGE := 0.14
+
+var _keys: Array = []   ## [material, key in this node's (the building's) local frame]
 
 
 func setup(world, opts: Dictionary) -> void:
 	if opts.has("no-figures"):
 		return
 	var y := Plan.gate_y()
-	var cfgs := [MAN, MAN_LIGHT, MAN, MAN_LIGHT]
+	var cfgs := [MAN]
 	var i := 0
 	for f in Plan.FIGURES:
 		var x: float = f[0]
@@ -46,6 +47,13 @@ func setup(world, opts: Dictionary) -> void:
 		add_child(rig)
 		_own_material(rig, key)
 		i += 1
+	# key_dir is a WORLD direction: the building is turned (installed front east), so the local key
+	# is turned with it once this node is in the tree (the cause of the light backs in the city)
+	# (deferred: the open world may turn the building's node after adding it)
+	if is_inside_tree():
+		_apply_keys.call_deferred()
+	else:
+		tree_entered.connect(func() -> void: _apply_keys.call_deferred(), CONNECT_ONE_SHOT)
 	print("[gate_people] %d figures at the members' door (y %.1f)" % [i, y])
 
 
@@ -53,6 +61,7 @@ func _own_material(rig: Node, key: Vector3) -> void:
 	var shared = PersonRig.person_material(rig.world)
 	var mine: ShaderMaterial = shared.duplicate()
 	mine.set_shader_parameter("key_dir", key)
+	_keys.append([mine, key])
 	mine.set_shader_parameter("key_edge", RIM_EDGE)
 	mine.set_shader_parameter("lit_mul", RIM_MUL)
 	mine.set_shader_parameter("lit_add", RIM_ADD)
@@ -64,3 +73,9 @@ func _own_material(rig: Node, key: Vector3) -> void:
 			(n as MeshInstance3D).material_override = mine
 		for c in n.get_children():
 			stack.append(c)
+
+
+func _apply_keys() -> void:
+	var bs := global_transform.basis.orthonormalized()
+	for e in _keys:
+		(e[0] as ShaderMaterial).set_shader_parameter("key_dir", (bs * (e[1] as Vector3)).normalized())

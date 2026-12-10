@@ -190,7 +190,7 @@ const LOGGIA_PIER_D := 2.5     ## the piers' depth from the face (shallow: the g
 const LOGGIA_FRONT_N := 5      ## openings on the front, corner pier to corner pier
 const LOGGIA_WEST_N := 5       ## openings on the local-west face, the same span
 const LOGGIA_WEST_LIT := 3     ## of which only the three nearest the corner glow (the brief's three)
-const LOGGIA_GLOW_H := 8.0     ## the back wall glows warm over this height above the floor ...
+const LOGGIA_GLOW_H := 8.0     ## the back wall glows warm over this height above the floor (a soft rise, gone by 2 x) ...
 const GLOW_DARK := Color("#2d2a24")  ## ... and falls to this dark warm brown by 1.9 x it
 const LOGGIA_COL_W := 1.8      ## one dark square column in each opening ...
 const LOGGIA_COL_BACK := 2.2   ## ... this far back from the face
@@ -230,9 +230,9 @@ const BRACKET_B := 18.0        ## ... the lower step ending this far under the s
 
 ## PASS 3: THE RICH DOOR (regions/gate.gd), the landing's rails (gate.gd + regions/nav.gd), the
 ## medallion, the lift's door at L4. Local x along the face, d out (negative = in front of the court's back wall).
-const LEAF_H := 6.2            ## the members' door: two dark bronze leaves 6 x 6.2 ...
-const TRANSOM := Vector2(6.5, 9.5)  ## ... under a lit transom (y over gate_y()) ...
-const SIDELIGHT := Vector2(3.3, 4.3) ## ... and two narrow lit sidelights (|x| range), up to DOOR.y
+const LEAF_H := 4.2            ## the members' door: two dark bronze leaves 6 x 4.2 (gate fix round: 6.2 -> 4.2, human scale) ...
+const TRANSOM := Vector2(4.5, 9.5)  ## ... under a bronze FAN transom (y over gate_y(); rays over dim glass) ...
+const SIDELIGHT := Vector2(3.3, 4.3) ## ... and two narrow lit sidelights (|x| range), up to LEAF_H (dark bronze above)
 const DOOR_FRAME := Vector4(4.3, 5.0, 7.0, 46.5)  ## the stepped frame: inner step |x| 4.3..5 (0.8 proud), outer pilaster 5..7 (1.6 proud), to y + 46.5
 const FRAME_OUT := Vector2(0.8, 1.6)
 const CANOPY := Vector3(6.5, 5.0, 10.7)   ## the members' canopy: half width, depth out, underside y over gate_y()
@@ -286,7 +286,7 @@ const STACK_H := 18.0         ## over the cornice top (414: still under VALMONT'
 const NICHE_W := 40.0
 const NICHE_STEPS := 3
 const NICHE_STEP := 5.0       ## the second step this much narrower a side ...
-const NICHE_DEPTH := 1.5      ## ... and this much deeper
+const NICHE_DEPTH := 3.0      ## ... and this much deeper (gate fix round: 1.5 -> 3, so the steps read at 400 m)
 const NICHE_DROP := 8.0       ## ... and its head / foot this much inside the first's
 
 ## THE LIBRARY on the local-east face (world north): one frame, two glass runs, one dim stretch.
@@ -513,7 +513,8 @@ static func keepouts() -> Dictionary:
 ## The unlit stone's height ramp (Light.stone stops [y, extra brightness]): the strongest ramp of
 ## the row (the monolith's only ornament), dark into the haze, light under the cornice.
 static func stone_lift() -> Array:
-	return [[ground_y(), -0.35], [foot_y1(), -0.12], [gate_y(), 0.08], [cornice_y0(), 0.5], [cornice_y1(), 0.6]]
+	# gate fix round: the upper ramp halved (it read as the palest block in the city's fog at 600 m)
+	return [[ground_y(), -0.35], [foot_y1(), -0.18], [gate_y(), -0.1], [cornice_y0(), 0.08], [cornice_y1(), 0.14]]
 
 
 ## The unlit stone at point p with outward normal n, for a base colour (WALL / WALL_X / PIER).
@@ -534,7 +535,8 @@ static func stone_col(base: Color, p: Vector3, n: Vector3) -> Color:
 ## How far the stone leans toward the haze teal with height (as THE COURIER's body): almost none
 ## in the haze, a clear slate-teal under the cornice, so the blind block reads as lit stone.
 static func teal_mix() -> Array:
-	return [[ground_y(), 0.0], [foot_y1(), 0.05], [cornice_y0(), 0.3], [cornice_y1(), 0.36]]
+	# gate fix round: 0.3 / 0.36 -> 0.1 / 0.12 (THE QUORUM is the dark one of the row)
+	return [[ground_y(), 0.0], [foot_y1(), 0.02], [cornice_y0(), 0.07], [cornice_y1(), 0.09]]
 
 
 ## The wall colour for a face: WALL looking north / south, WALL_X looking east / west.
@@ -574,12 +576,20 @@ static func flue_grooves() -> Array:
 	return [-FLUE_W / 6.0, FLUE_W / 6.0]
 
 
-## The loggia's lit openings: [["front" | "west", t0, t1], ...] (t along the face, widened 1.5 m).
+## The loggia's lit openings: [["front" | "west", t0, t1, strength], ...] (t along the face,
+## widened 1.5 m). Gate fix round: NOT equal (ten equal patches read as a row of lit dots): the
+## front's middle opening full, its neighbours 0.6, the ends 0.25; on the west face the corner
+## opening 0.6, then 0.3, then 0.15: one warm depth round the corner, fading away.
+const LOGGIA_FRONT_K := [0.25, 0.6, 1.0, 0.6, 0.25]
+const LOGGIA_WEST_K := [0.6, 0.3, 0.15]
+
+
 static func loggia_lit_spans() -> Array:
 	var out := []
-	for o in loggia_openings(LOGGIA_FRONT_N):
-		out.append(["front", float(o[0]) - 1.5, float(o[1]) + 1.5])
+	var fo := loggia_openings(LOGGIA_FRONT_N)
+	for i in fo.size():
+		out.append(["front", float(fo[i][0]) - 1.5, float(fo[i][1]) + 1.5, float(LOGGIA_FRONT_K[i % LOGGIA_FRONT_K.size()])])
 	var wo := loggia_openings(LOGGIA_WEST_N)
 	for i in mini(LOGGIA_WEST_LIT, wo.size()):
-		out.append(["west", float(wo[i][0]) - 1.5, float(wo[i][1]) + 1.5])
+		out.append(["west", float(wo[i][0]) - 1.5, float(wo[i][1]) + 1.5, float(LOGGIA_WEST_K[i])])
 	return out

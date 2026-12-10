@@ -29,6 +29,7 @@ const POST_GAP := 2.4
 const RAIL_T := 0.12
 const RAIL_MID := 0.55
 const HALO := Color("#f2a04e")
+const COLUMN_LIT := 11.0   ## gate fix round: the glass column is lit only this high over its sill
 
 
 func build(p_b) -> void:
@@ -41,6 +42,7 @@ func build(p_b) -> void:
 	_lamps()
 	_grilles()
 	_wash()
+	_figure_shadows()
 	_apron_rails()
 	_torcheres()
 	_medallion()
@@ -188,47 +190,87 @@ func _door() -> void:
 	# transom, the sidelights, the lintel, the glass column. A thin bronze surround of the door.
 	var hx := Plan.DOOR.x * 0.5
 	var dh := Plan.DOOR.y
+	var lh := Plan.LEAF_H
+	var tr := Plan.TRANSOM
+	var sl := Plan.SIDELIGHT
 	var bronze := _m(BRONZE)
 	_box(-fr.x, fr.x, g + dh, g + dh + 1.2, w - fo.x, w, pier, 1.0)            # the lintel (proud)
 	_box(-fr.x, fr.x, g + Plan.column_y0() - g - 0.5, g + Plan.column_y0() - g, w - 0.5, w, pier, 1.0)   # the column's sill
-	for x in [-hx - 0.3, hx, -Plan.SIDELIGHT.y + 0.0, Plan.SIDELIGHT.y - 0.3]:
+	for x in [-hx - 0.3, hx, -sl.y + 0.0, sl.y - 0.3]:
 		var xx: float = x
 		_box(xx, xx + 0.3, g, g + dh, w - 0.25, w, bronze)
-	_box(-fr.x, fr.x, g + Plan.TRANSOM.x - 0.3, g + Plan.TRANSOM.x, w - 0.25, w, bronze)
+	# gate fix round: the leaves at human height (4.2 m), a heavy bronze transom bar over them, the
+	# sidelights only to the leaves' height and DARK BRONZE panels above them; over the leaves THE FAN:
+	# bronze rays over dim glass (the club's own sunburst, smaller and darker than the casino's)
+	_box(-fr.x, fr.x, g + lh, g + tr.x, w - 0.32, w, bronze)
+	for sx in [-1.0, 1.0]:
+		var pa: float = sx * sl.x
+		var pb: float = sx * (sl.y - 0.3)
+		_box(minf(pa, pb), maxf(pa, pb), g + tr.x, g + dh, w - 0.2, w, bronze, 1.0)
+		# two thin raised fillets on each panel (a stepped bronze relief, unlit)
+		for yy in [g + tr.x + 1.6, g + tr.x + 3.4]:
+			var y: float = yy
+			_box(minf(pa, pb) + 0.15, maxf(pa, pb) - 0.15, y, y + 0.18, w - 0.3, w - 0.2, bronze)
 	# the leaves: two dark bronze slabs, a centre seam, two push bars, a kick plate
 	for sx in [-1.0, 1.0]:
 		var x0: float = 0.04 * sx
 		var x1: float = hx * sx
-		_box(minf(x0, x1), maxf(x0, x1), g, g + Plan.LEAF_H, w - 0.18, w, bronze, 1.2)
+		_box(minf(x0, x1), maxf(x0, x1), g, g + lh, w - 0.18, w, bronze, 1.2)
 		var xm: float = sx * 0.55
-		_box(minf(xm, xm + 0.12 * sx), maxf(xm, xm + 0.12 * sx), g + 2.4, g + 6.2, w - 0.36, w - 0.18, bronze)
-		_box(minf(x0, x1), maxf(x0, x1), g + 0.3, g + 1.1, w - 0.24, w - 0.18, bronze)
-	# the lit glass: transom, sidelights (the lobby's light), the column
+		_box(minf(xm, xm + 0.12 * sx), maxf(xm, xm + 0.12 * sx), g + 1.0, g + 3.2, w - 0.36, w - 0.18, bronze)
+		_box(minf(x0, x1), maxf(x0, x1), g + 0.3, g + 0.9, w - 0.24, w - 0.18, bronze)
+	# the lit glass: the fan's dim glass, the sidelights (the lobby's light), the column
 	var n := Vector3(0, 0, 1)
 	var z := -(w - 0.06)
-	var st := {"color": Plan.LIT, "cols": 3, "rows": 1, "bar": 0.025, "intensity": 1.0,
-		"bottom_boost": 0.35, "top_dim": 0.15, "mullion": 0.2}
-	_glass(Vector3(-hx, g + Plan.TRANSOM.x, z), Vector3(hx, g + Plan.TRANSOM.x, z),
-		Vector3(hx, g + Plan.TRANSOM.y, z), Vector3(-hx, g + Plan.TRANSOM.y, z), n, st)
-	var sl := Plan.SIDELIGHT
-	var ss := {"color": Plan.LIT, "cols": 1, "rows": 4, "bar": 0.03, "intensity": 0.9,
+	var st := {"color": Plan.LIT, "cols": 1, "rows": 1, "bar": 0.0, "intensity": 0.75,
+		"bottom_boost": 0.45, "top_dim": 0.55, "mullion": 0.0}
+	_glass(Vector3(-hx, g + tr.x, z), Vector3(hx, g + tr.x, z), Vector3(hx, g + tr.y, z), Vector3(-hx, g + tr.y, z), n, st)
+	_fan(Vector3(0, g + tr.x, -(w - 0.16)), hx, tr.y - tr.x, bronze)
+	var ss := {"color": Plan.LIT, "cols": 1, "rows": 2, "bar": 0.03, "intensity": 0.85,
 		"bottom_boost": 0.4, "top_dim": 0.25, "mullion": 0.2}
 	for sx in [-1.0, 1.0]:
 		var xa: float = sx * sl.x
 		var xb: float = sx * (sl.y - 0.3)
-		_glass(Vector3(minf(xa, xb), g, z), Vector3(maxf(xa, xb), g, z), Vector3(maxf(xa, xb), g + dh, z),
-			Vector3(minf(xa, xb), g + dh, z), n, ss)
+		_glass(Vector3(minf(xa, xb), g, z), Vector3(maxf(xa, xb), g, z), Vector3(maxf(xa, xb), g + lh, z),
+			Vector3(minf(xa, xb), g + lh, z), n, ss)
 	var cy := Plan.column_y0()
 	var ch := Plan.COLUMN.y
 	var cx := Plan.COLUMN.x * 0.5
-	_glass(Vector3(-cx, cy, z), Vector3(cx, cy, z), Vector3(cx, cy + ch, z), Vector3(-cx, cy + ch, z), n,
-		{"color": Plan.LIT, "cols": 2, "rows": 6, "bar": 0.018, "intensity": 1.0, "bottom_boost": 0.45,
-		"top_dim": 0.4, "mullion": 0.18})
+	# the glass column: lit low, fading into the frame upward (it read as one giant bright window)
+	# only its lower COLUMN_LIT m lit; the rest dark glass behind the same bars (a lit column of
+	# glass, not a giant window)
+	var cl := COLUMN_LIT
+	_glass(Vector3(-cx, cy, z), Vector3(cx, cy, z), Vector3(cx, cy + cl, z), Vector3(-cx, cy + cl, z), n,
+		{"color": Plan.LIT, "cols": 2, "rows": 2, "bar": 0.03, "intensity": 0.8, "bottom_boost": 0.5,
+		"top_dim": 0.6, "mullion": 0.22})
+	_box(-cx, cx, cy + cl, cy + ch, w - 0.08, w, Plan.GLASS_DARK)
+	_box(-0.15, 0.15, cy + cl, cy + ch, w - 0.26, w - 0.08, bronze)
+	var yb := cy + cl
+	while yb < cy + ch - 1.0:
+		_box(-cx, cx, yb, yb + 0.3, w - 0.26, w - 0.08, bronze)
+		yb += 5.0
 	# the column's frame: two thin bronze stiles and a head
 	for sx in [-1.0, 1.0]:
 		var xs: float = sx * cx
 		_box(minf(xs, xs + 0.35 * sx), maxf(xs, xs + 0.35 * sx), cy, cy + ch, w - 0.3, w, bronze)
 	_box(-cx - 0.35, cx + 0.35, cy + ch, cy + ch + 0.5, w - 0.3, w, bronze)
+
+
+## THE FAN over the leaves: a stepped bronze boss on the transom bar and seven heavy rays to the
+## transom's edges, standing just in front of the dim glass (hub: world point, hx: half width, th: height).
+func _fan(hub: Vector3, hx: float, th: float, bronze) -> void:
+	var nr := 7
+	for i in nr:
+		var a := lerpf(deg_to_rad(18.0), deg_to_rad(162.0), float(i) / (nr - 1))
+		var dv := Vector3(cos(a), sin(a), 0)
+		var t := minf(hx / maxf(absf(dv.x), 1e-3), th / maxf(dv.y, 1e-3)) - 0.1
+		_beam(hub + dv * 0.9, hub + dv * t, 0.26, bronze)
+	# the boss: a stepped half-round in three blocks, and the fan's outer frame bar under the lintel
+	var d: float = -hub.z
+	_box(-1.3, 1.3, hub.y, hub.y + 0.55, d - 0.2, d + 0.16, bronze)
+	_box(-0.9, 0.9, hub.y + 0.55, hub.y + 1.0, d - 0.2, d + 0.16, bronze)
+	_box(-0.45, 0.45, hub.y + 1.0, hub.y + 1.35, d - 0.2, d + 0.16, bronze)
+	_box(-hx, hx, hub.y + th - 0.35, hub.y + th, d - 0.2, d + 0.16, bronze)
 
 
 ## The members' canopy over the threshold, hung from the pilasters on two tie rods.
@@ -240,11 +282,20 @@ func _canopy() -> void:
 	var y1 := y0 + Plan.CANOPY_T
 	var d0 := w - cp.y
 	var bronze := _m(BRONZE)
-	# the slab: bronze sides, a lit soffit (warm, brighter toward the door), a thin lit lip
-	var soffit := func(p: Vector3, _n: Vector3) -> Color:
-		var t := clampf((-p.z - d0) / cp.y, 0.0, 1.0)
-		return Plan.LIT.lerp(Plan.LIT_HOT, 0.2 + 0.5 * t)
-	_face(W(-cp.x, y0, w), W(cp.x, y0, w), W(cp.x, y0, d0), W(-cp.x, y0, d0), soffit, Vector3.DOWN, 1.0)
+	# the slab: bronze sides, a COFFERED soffit (gate fix round: it was one flat lit panel, the
+	# brightest thing in the door view): a dark bronze ground with three rows of small lit cells,
+	# brighter toward the door, as THE COURIER's marquee soffit but fewer and calmer; a thin lit lip
+	_face(W(-cp.x, y0, w), W(cp.x, y0, w), W(cp.x, y0, d0), W(-cp.x, y0, d0), bronze, Vector3.DOWN, 1.0)
+	var ncx := 8
+	var ncd := 3
+	var cs := 0.32
+	for j in ncd:
+		var dc := lerpf(d0 + 0.9, w - 0.9, float(j) / (ncd - 1))
+		var cc := Plan.LIT.lerp(Plan.LIT_HOT, 0.2 + 0.35 * float(j) / (ncd - 1))
+		for i in ncx:
+			var xc := lerpf(-cp.x + 0.9, cp.x - 0.9, float(i) / (ncx - 1))
+			var yc := y0 - 0.03
+			_face(W(xc - cs, yc, dc + cs), W(xc + cs, yc, dc + cs), W(xc + cs, yc, dc - cs), W(xc - cs, yc, dc - cs), cc, Vector3.DOWN, 0.0)
 	_face(W(-cp.x, y1, d0), W(cp.x, y1, d0), W(cp.x, y1, w), W(-cp.x, y1, w), Plan.DEEP, Vector3.UP, 0.0)
 	_face(W(-cp.x, y0 + 0.14, d0), W(cp.x, y0 + 0.14, d0), W(cp.x, y1, d0), W(-cp.x, y1, d0), bronze, Vector3(0, 0, 1), 1.0)
 	_face(W(-cp.x, y0, d0), W(cp.x, y0, d0), W(cp.x, y0 + 0.14, d0), W(-cp.x, y0 + 0.14, d0), Plan.LIT_HOT, Vector3(0, 0, 1), 0.0)
@@ -290,30 +341,50 @@ func _grilles() -> void:
 	for sx in [-1.0, 1.0]:
 		var wall: float = sx * cw
 		var nx := Vector3(-sx, 0, 0)
-		# the glow behind the bars: a warm wash on the wall, low, dying upward (as the loggia's)
+		# the glow behind the bars: a warm wash low on the wall only (gate fix round: it spread a
+		# broad brown over the court's side walls), gone into dark stone by 9 m
 		var gc := func(p: Vector3, _n: Vector3) -> Color:
-			var t := clampf((p.y - g) / 9.0, 0.0, 3.0)
-			if t <= 1.0:
-				return Plan.LIT.lerp(Plan.GLOW_DARK, 0.15 + 0.45 * t)
-			return Plan.GLOW_DARK.lerp(Plan.DEEP, smoothstep(1.0, 2.6, t))
+			var t := clampf((p.y - g) / 4.0, 0.0, 4.0)
+			var c := Plan.LIT.lerp(Plan.GLOW_DARK, 0.35 + 0.45 * minf(t, 1.0))
+			return c.lerp(Plan.DEEP, smoothstep(0.8, 2.3, t))
 		var xg: float = wall - sx * 0.03
 		var pa := W(xg, g, d0 if sx > 0 else d1)
 		var pb := W(xg, g, d1 if sx > 0 else d0)
-		_face(pa, pb, pb + Vector3(0, hh, 0), pa + Vector3(0, hh, 0), gc, nx, 2.0)
-		# the leaf: two stiles, three rails, bars every 0.9 m
+		_face(pa, pb, pb + Vector3(0, hh * 0.5, 0), pa + Vector3(0, hh * 0.5, 0), gc, nx, 1.5)
+		# THE LEAF (gate fix round: it read as a cell door): heavy stiles, bars grouped in threes, a
+		# chevron band with a stepped boss at mid height, a stepped crest rising to the leaf's middle,
+		# a warm lit edge on the free stile (it reads as bronze, not iron)
 		var xo: float = wall - sx * gr.w
-		var xi: float = wall - sx * (gr.w + 0.3)
+		var xi: float = wall - sx * (gr.w + 0.35)
 		var xa := minf(xo, xi)
 		var xb := maxf(xo, xi)
-		_box(xa, xb, g, g + hh, d0, d0 + 0.5, bronze)
-		_box(xa, xb, g, g + hh, d1 - 0.5, d1, bronze)
-		for yr in [g + 0.0, g + hh * 0.5 - 0.25, g + hh - 0.5]:
-			var y: float = yr
-			_box(xa, xb, y, y + 0.5, d0 + 0.5, d1 - 0.5, bronze)
-		var nb := int(round((d1 - d0 - 1.0) / 0.9))
-		for i in range(1, nb):
-			var dd := lerpf(d0 + 0.5, d1 - 0.5, float(i) / nb)
-			_box(xa + 0.08, xb - 0.08, g + 0.5, g + hh - 0.5, dd - 0.06, dd + 0.06, bronze)
+		_box(xa, xb, g, g + hh, d0, d0 + 0.7, bronze)
+		_box(xa, xb, g, g + hh, d1 - 0.7, d1, bronze)
+		_box(xa, xb, g, g + 0.8, d0 + 0.7, d1 - 0.7, bronze)
+		_box(xa, xb, g + hh - 0.7, g + hh, d0 + 0.7, d1 - 0.7, bronze)
+		var ym := g + hh * 0.42
+		_box(xa, xb, ym - 0.5, ym + 0.5, d0 + 0.7, d1 - 0.7, bronze)
+		var dm := (d0 + d1) * 0.5
+		# the boss on the band: three stepped blocks, a diamond read from the court
+		for k in 3:
+			var hw := 1.5 - 0.5 * k
+			var hv := 0.9 + 0.7 * (2 - k)
+			var xin: float = xi - sx * (0.12 * (k + 1))
+			_box(minf(xin, xi), maxf(xin, xi), ym - hv, ym + hv, dm - hw, dm + hw, bronze)
+		# bars in three groups of three
+		var inner := (d1 - 0.7) - (d0 + 0.7)
+		for gi in 3:
+			var gcn := d0 + 0.7 + inner * (float(gi) + 0.5) / 3.0
+			for bi in [-0.5, 0.0, 0.5]:
+				var dd: float = gcn + float(bi)
+				for seg in [[g + 0.8, ym - 0.5], [ym + 0.5, g + hh - 0.7]]:
+					_box(xa + 0.06, xb - 0.06, float(seg[0]), float(seg[1]), dd - 0.1, dd + 0.1, bronze)
+		# the stepped crest over the leaf's middle
+		_box(xa, xb, g + hh, g + hh + 1.0, dm - inner * 0.3, dm + inner * 0.3, bronze)
+		_box(xa, xb, g + hh + 1.0, g + hh + 1.8, dm - inner * 0.14, dm + inner * 0.14, bronze)
+		# the lit edge on the free stile's court-facing side
+		var xe: float = xi - sx * 0.02
+		_box(minf(xe, xi), maxf(xe, xi), g + 0.8, g + hh - 0.7, d0 + 0.08, d0 + 0.2, Plan.LIT.lerp(BRONZE_COL, 0.35))
 		# the leaf's hinge side stands off the wall on two brackets
 		for yb in [g + 2.0, g + hh - 2.0]:
 			var y: float = yb
@@ -339,14 +410,16 @@ func _wash() -> void:
 func _wash_k(x: float, d: float) -> float:
 	var w := Plan.court_d1()
 	var o := w - d                           # out from the door
-	var spread := 3.4 + o * 0.42
+	# gate fix round: the fan ends by about 20 m from the door with a steep lateral edge (it was a
+	# flat orange floor from the door to the apron); the apron takes only the torcheres and lamps
+	var spread := 2.8 + o * 0.3
 	var lat := absf(x) / spread
-	var a := smoothstep(1.0, 0.55, lat)
-	var r := pow(clampf(1.0 - o / 44.0, 0.0, 1.0), 1.6)
+	var a := smoothstep(1.0, 0.7, lat)
+	var r := pow(clampf(1.0 - o / 21.0, 0.0, 1.0), 1.8)
 	# under the canopy: its soffit adds a soft band at the threshold
 	var cp := Plan.CANOPY
 	var can := 0.35 * smoothstep(cp.x + 1.5, cp.x - 1.0, absf(x)) * smoothstep(cp.y + 2.0, cp.y - 1.0, o)
-	return clampf(0.75 * a * r + can, 0.0, 1.0)
+	return clampf(0.6 * a * r + can * 0.7, 0.0, 1.0)
 
 
 func _wash_rect(x0: float, x1: float, d0: float, d1: float, y: float, cell: float) -> void:
@@ -376,6 +449,27 @@ func _wash_rect(x0: float, x1: float, d0: float, d1: float, y: float, cell: floa
 				pts.append(e[0])
 				cs.append(Color(col.r, col.g, col.b, float(e[1]) * 0.45))
 			b.glow_poly(pts, cs, 1.0, 0.0)
+
+
+## The figures' painted floor shadows (actors/gate_people.gd stands them at Plan.FIGURES): a dark
+## tapering strip from the feet away from the light behind each (the door, or the nearer torchere).
+func _figure_shadows() -> void:
+	var g := Plan.gate_y() + 0.06
+	var sh := Plan.DEEP.darkened(0.25)
+	for f in Plan.FIGURES:
+		var x: float = f[0]
+		var d: float = f[1]
+		var src := Vector2(clampf(x, -3.0, 3.0), Plan.court_d1())
+		if d < -Plan.HALF_A:
+			src = Vector2(signf(x) * Plan.TORCH.x, -Plan.HALF_A - Plan.APRON_OUT + Plan.TORCH.y)
+		var dv := (Vector2(x, d) - src).normalized()
+		var pv := Vector2(-dv.y, dv.x)
+		var a := Vector2(x, d) + pv * 0.32
+		var bb := Vector2(x, d) - pv * 0.32
+		var c := Vector2(x, d) + dv * 3.2 - pv * 0.12
+		var e := Vector2(x, d) + dv * 3.2 + pv * 0.12
+		b.view_origin = W(x, g + 1000.0, d)
+		b.poly(PackedVector3Array([W(a.x, g, a.y), W(bb.x, g, bb.y), W(c.x, g, c.y), W(e.x, g, e.y)]), sh, Vector3.UP)
 
 
 ## The apron's rails on its walkable edge: from each pylon's face along the side edge, round the
