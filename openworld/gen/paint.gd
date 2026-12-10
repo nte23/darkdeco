@@ -55,6 +55,11 @@ const PIER_LIFT := 0.3
 ## (the dark reveals) a little less
 const FW := 0.66
 const FW_FLANK := 0.58
+## the stone itself is near-black, so at 300 m a face's value is the fog's: pier fronts take more of
+## it and DEEP recesses less, so a face still reads light pier / dark bay / light pier through the
+## haze (as the painting's background towers), while near walls stay near-black
+const FW_PIER := 0.9
+const FW_DEEP := 0.38
 
 const WARM := Color("#f2a04e")
 const WARM_HOT := Color("#ffd08a")
@@ -127,7 +132,15 @@ static func stone(kind: String, y: float, n: Vector3, lift := 0.0) -> Color:
 	var f := TONE * QUIET * m
 	var l := base.srgb_to_linear()
 	var o := Color(l.r * f, l.g * f, l.b * f).linear_to_srgb()
-	o.a = FW_FLANK if kind == "flank" else FW
+	match kind:
+		"flank":
+			o.a = FW_FLANK
+		"pier", "edge":
+			o.a = FW_PIER if absf(n.y) <= 0.5 else FW
+		"deep":
+			o.a = FW_DEEP
+		_:
+			o.a = FW
 	return o
 
 

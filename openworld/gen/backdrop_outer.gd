@@ -239,27 +239,39 @@ static func _dress(b, rng: RandomNumberGenerator, f: Array, y0: float, y1: float
 ## towers. On every face COMPOSE_MIN wide: three broad pier fronts (the light PIER stone, proud),
 ## a DEEP recess channel in one bay and a tall dark glass channel in the other.
 const COMPOSE_MIN := 36.0
+const COMPOSE_NARROW := 20.0   # 20..36 m: two corner piers and a DEEP recess between
 
 
-static func _compose_part(b, rng: RandomNumberGenerator, f: Array, y0: float, y1: float, st: Dictionary) -> void:
+static func _compose_part(b, rng: RandomNumberGenerator, f: Array, y0: float, y1: float, _st: Dictionary) -> void:
 	var ya := maxf(y0, DK._floor) + 1.0
 	var yb := y1 - 1.5
 	if yb - ya < 50.0:
 		return
-	var deep := sky_pal(Paint.dk_flat("deep", "deep", PAINT_Y, PAINT_FW), Plan.top_y())
+	var deep := sky_pal(Paint.dk_flat("deep", "deep", PAINT_Y, Paint.FW_DEEP), Plan.top_y())
+	var pn := sky_pal(Paint.dk_flat("pier", "flank", PAINT_Y, Paint.FW_PIER), Plan.top_y())
+	var pe := sky_pal(Paint.dk_flat("flank", "pier", PAINT_Y, Paint.FW_PIER), Plan.top_y())
 	for face in 4:
 		var fo := DK.face_of(f, face)
 		var plane: float = fo[0]
 		var lo: float = fo[1]
 		var hi: float = fo[2]
 		var L := hi - lo
+		if L < COMPOSE_NARROW:
+			continue
 		if L < COMPOSE_MIN:
+			var wn := clampf(L * 0.17, 3.5, 5.5)
+			DK.pilaster(b, face, plane, lo, lo + wn, ya, yb, 1.6, pn, pe, true, true)
+			DK.pilaster(b, face, plane, hi - wn, hi, ya, yb, 1.6, pn, pe, true, true)
+			var dn := clampf(L * 0.14, 2.4, 4.0)
+			var mn := (lo + hi) * 0.5
+			DK.pilaster(b, face, plane, mn - dn * 0.5, mn + dn * 0.5, ya, yb - 3.0, 0.25, deep, deep, true, true)
+			stats["ribs"] += 2
 			continue
 		var wp := clampf(L * rng.randf_range(0.1, 0.13), 5.0, 9.0)
 		var pr := rng.randf_range(1.8, 2.6)
 		var cm := lo + L * rng.randf_range(0.44, 0.56)
 		for x0: float in [lo, cm - wp * 0.5, hi - wp]:
-			DK.pilaster(b, face, plane, x0, x0 + wp, ya, yb, pr, st["pn"], st["pe"], true, true)
+			DK.pilaster(b, face, plane, x0, x0 + wp, ya, yb, pr, pn, pe, true, true)
 			stats["ribs"] += 1
 		var bays := [[lo + wp, cm - wp * 0.5], [cm + wp * 0.5, hi - wp]]
 		var dk := 0 if rng.randf() < 0.5 else 1
