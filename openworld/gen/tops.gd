@@ -245,8 +245,12 @@ static func plan(form: String, f: Array, y0: float, y_roof: float, y_lim: float,
 				var th: float = H * float(fr[i])
 				out.append(_box(cur, y, y + th if i < n - 1 else y1))
 				y += th
+				# (pass 3, item 4) each tier steps in TIER_IN metres, not 11-16 % of its width: seen from
+				# above the old insets were wide bare decks stacked into a cake; the same draws
 				var k := rng.randf_range(0.11, 0.16)
-				cur = _inset(cur, k, k * rng.randf_range(0.8, 1.2))
+				var kd := rng.randf_range(0.8, 1.2)
+				var m := lerpf(TIER_IN.x, TIER_IN.y, (k - 0.11) / 0.05)
+				cur = _inset(cur, m / maxf(cur[1] - cur[0], 1.0), m * kd / maxf(cur[3] - cur[2], 1.0))
 				if cur[1] - cur[0] < 5.0 or cur[3] - cur[2] < 5.0:
 					break
 		"stair":
@@ -287,15 +291,13 @@ static func plan(form: String, f: Array, y0: float, y_roof: float, y_lim: float,
 			dh = minf(dh, 0.8 * H)
 			var base_top := y1 - dh
 			out.append(_box(f, y0, base_top))
-			var at := _inset(f, 0.16, 0.16)
-			var ya := base_top + dh * 0.4
-			if steps_below >= 2:
-				# over two setbacks the drum stands straight on the roof (one step, no attic)
-				ya = base_top
-			else:
-				out.append(_box(at, base_top, ya))
-			var r := 0.5 * minf(at[1] - at[0], at[3] - at[2]) * rng.randf_range(0.6, 0.8)
-			out.append({"t": "oct", "x": (f[0] + f[1]) * 0.5, "d": (f[2] + f[3]) * 0.5, "r": r, "y0": ya, "y1": y1})
+			# (pass 3, item 4: a small drum on a big bare plate, or on an attic on a plate, read as a
+			# cake) the drum always stands straight on the roof and fills it: across its flats
+			# DRUM_FILL of the roof on BOTH axes (an elongated octagon on a slab), so the plate round
+			# it is a narrow ledge, never wider than about 1.5 x the drum; the same draws
+			var u := (rng.randf_range(0.6, 0.8) - 0.6) / 0.2
+			var s := lerpf(DRUM_FILL.x, DRUM_FILL.y, u) / (2.0 * cos(PI / 8.0))
+			out.append({"t": "oct", "x": (f[0] + f[1]) * 0.5, "d": (f[2] + f[3]) * 0.5, "r": s * w, "rx": s * wx, "rd": s * wd, "y0": base_top, "y1": y1})
 		"hall":
 			var r := 0.5 * w * 0.86
 			r = minf(r, 0.5 * H)
@@ -495,6 +497,10 @@ const SLOT_O := 0.3
 ## its slot only when the slot is at least SLOT_TALL times as tall as it is wide (one tall channel
 ## that ends below the cornice); a shorter box carries none.
 const SLOT_TALL := 3.0
+## (pass 3, item 4) a tiers top steps in TIER_IN m (min, max) per tier; a drum fills DRUM_FILL of
+## its roof across the flats.
+const TIER_IN := Vector2(1.0, 2.0)
+const DRUM_FILL := Vector2(0.8, 0.9)
 
 
 static func slot_width(L: float) -> float:
@@ -513,10 +519,11 @@ static func _slot_dk(bld, prims: Array) -> void:
 			boxes.append([pr["f"], float(pr["y0"]), float(pr["y1"]), -1.0])
 		elif t == "oct":
 			var r: float = pr["r"]
-			var a := r * cos(PI / 8.0)
+			var ax: float = float(pr.get("rx", r)) * cos(PI / 8.0)
+			var ad: float = float(pr.get("rd", r)) * cos(PI / 8.0)
 			var x: float = pr["x"]
 			var d: float = pr["d"]
-			boxes.append([[x - a, x + a, d - a, d + a], float(pr["y0"]), float(pr["y1"]), 2.0 * r * sin(PI / 8.0)])
+			boxes.append([[x - ax, x + ax, d - ad, d + ad], float(pr["y0"]), float(pr["y1"]), 2.0 * r * sin(PI / 8.0)])
 	if boxes.is_empty() or (boxes.size() < 2 and float(boxes[0][2]) - float(boxes[0][1]) < 14.0):
 		return
 	for bx: Array in boxes:
@@ -609,12 +616,14 @@ static func _oct(pr: Dictionary, q: Callable, t: Callable) -> void:
 	var x: float = pr["x"]
 	var z: float = -float(pr["d"])
 	var r: float = pr["r"]
+	var rx: float = pr.get("rx", r)
+	var rz: float = pr.get("rd", r)
 	var y0: float = pr["y0"]
 	var y1: float = pr["y1"]
 	var pts: Array = []
 	for i in 8:
 		var a := (float(i) + 0.5) * TAU / 8.0
-		pts.append(Vector2(x + r * cos(a), z + r * sin(a)))
+		pts.append(Vector2(x + rx * cos(a), z + rz * sin(a)))
 	var top_c := Vector3(x, y1, z)
 	var bot_c := Vector3(x, y0, z)
 	var bottom: bool = pr.get("bottom", false)   # a platform free of the roof is closed below too
