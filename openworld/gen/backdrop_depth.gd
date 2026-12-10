@@ -20,6 +20,7 @@ const PK = preload("res://openworld/gen/place_kit.gd")
 const Tops = preload("res://openworld/gen/tops.gd")
 const Paint = preload("res://openworld/gen/paint.gd")
 const Signs = preload("res://openworld/gen/signs.gd")
+const Outer = preload("res://openworld/gen/backdrop_outer.gd")
 
 const SIDE_CLEAR := 18.0      # side canyons keep this much clear between bases
 const MAIN_CLEAR := 60.0      # the main canyon keeps this much clear between bases
@@ -258,6 +259,7 @@ static func _dress(b, specs: Array, base_top: Dictionary) -> void:
 			clock_lots[String(hs["lot"])] = true
 	Signs.bands_of = {}
 	Signs.zones_of = {}
+	_deep_zone = {}
 	for i in specs.size():
 		var spec: Dictionary = specs[i]
 		var solids: Array = spec["solids"]
@@ -308,9 +310,22 @@ static func _dress(b, specs: Array, base_top: Dictionary) -> void:
 		# 2. the lit group (it lights the pieces round it)
 		var g := _lit_group(spec, zones, obst)
 		var srcs: Array = []
+		var groups: Array = []
 		if not g.is_empty():
 			srcs.append(g["src"])
+			groups.append(g)
 			lit_faces[String(spec["name"])] = int(g["src"]["face"])
+		# the canyon rows' extra groups (fix round 2), clear of the first group's layer gap
+		var used: Array = [g["gap"]] if not g.is_empty() else []
+		# (a clock house keeps its bays for the dial)
+		for mode in ([] if clock_lots.has(String(spec["name"])) else ["side2", "low"]):
+			var g2 := _lit_group(spec, zones, obst + _group_bands(groups), mode, used)
+			if not g2.is_empty():
+				srcs.append(g2["src"])
+				groups.append(g2)
+				used.append(g2["gap"])
+		# the signs (gen/signs.gd) keep off the groups' channels too
+		obst.append_array(_group_bands(groups))
 		# 3. draw
 		for pc in pieces:
 			var ex: Array = []
@@ -329,8 +344,8 @@ static func _dress(b, specs: Array, base_top: Dictionary) -> void:
 			DK.dark_run(b, int(rn[0]), float(rn[1]), float(rn[2]), float(rn[3]), float(rn[4]), float(rn[5]))
 		for w in walls:
 			Paint.edges_dk(w[0], w[1], w[2])
-		if not g.is_empty():
-			_draw_group(b, g)
+		for gg in groups:
+			_draw_group(b, gg)
 	Signs.emit(b, specs, lit_faces)
 	stats["signs"] = Signs.stats
 
@@ -396,6 +411,9 @@ static func _compose(rng: RandomNumberGenerator, motif: String, face: int, f: Ar
 				# (gen/signs.gd looks for the "clock" zone first)
 				zones.append([face, plane, lo + m, hi - m, yp - 30.0, yb, si, "clock"])
 				yp -= 32.0
+				# (fix round 2: the pier heads stood free under the attic like a row of stubs) one
+				# continuous cornice across the whole order caps them
+				_piece(pieces, obst, face, plane, lo + m - 0.6, hi - m + 0.6, pr + 0.4, yp - 1.6, yp + 2.6)
 			var t := lo + m
 			var bays: Array = []
 			for k in 4:
@@ -414,6 +432,7 @@ static func _compose(rng: RandomNumberGenerator, motif: String, face: int, f: Ar
 				_run(runs, obst, face, plane + _out(face) * pan, mid - dw * 0.5, mid + dw * 0.5, ya, yp - 4.0)
 			var cb: Array = bays[1]
 			zones.append([face, plane, float(cb[0]), float(cb[1]), ya, yp, si])
+			_deep_bay(pieces, obst, face, plane, float(cb[0]), float(cb[1]), ya, yp)
 		"channel":
 			var cw := clampf(L * rng.randf_range(0.13, 0.17), 10.0, 17.0)
 			var cm := lo + L * rng.randf_range(0.42, 0.58)
@@ -421,6 +440,7 @@ static func _compose(rng: RandomNumberGenerator, motif: String, face: int, f: Ar
 			_piece(pieces, obst, face, plane, lo + 0.0, cm - cw * 0.5, pr, ya, yp - 2.0)
 			_piece(pieces, obst, face, plane, cm + cw * 0.5, hi, pr, ya, yp - 2.0)
 			zones.append([face, plane, cm - cw * 0.5, cm + cw * 0.5, ya, yp, si])
+			_deep_bay(pieces, obst, face, plane, cm - cw * 0.5, cm + cw * 0.5, ya, yp - 2.0)
 			# the masses' arrises at the channel get the light edge (sky light on the corners)
 			var ew := 0.9
 			_piece(pieces, obst, face, plane, cm - cw * 0.5 - ew, cm - cw * 0.5, pr + 0.05, ya, yp - 2.0, "edge")
@@ -452,9 +472,27 @@ static func _compose(rng: RandomNumberGenerator, motif: String, face: int, f: Ar
 			_piece(pieces, obst, face, plane, cm - gap * 0.5 - wp, cm - gap * 0.5, pr + 0.6, ya, yp)
 			_piece(pieces, obst, face, plane, cm + gap * 0.5, cm + gap * 0.5 + wp, pr + 0.6, ya, yp)
 			zones.append([face, plane, cm - gap * 0.5, cm + gap * 0.5, ya, yp, si])
+			_deep_bay(pieces, obst, face, plane, cm - gap * 0.5, cm + gap * 0.5, ya, yp)
 			for q in [0.22, 0.78]:
 				var dm: float = lo + L * q
 				_run(runs, obst, face, plane, dm - 1.0, dm + 1.0, ya, yb)
+
+
+## THE RECESSED BAY (fix round 2: "piers on PIER, the bay on DEEP, a real value step in the
+## paint"): the open bay of a composition is painted DEEP, a thin panel DEEP_O proud of the wall
+## (the wall itself belongs to gen/emit_towers.gd); a lit group placed in such a bay stands on the
+## panel's face (_place shifts its plane), its glass and wash in front of it.
+const DEEP_O := 0.3
+static var _deep_zone := {}
+
+
+static func _zone_key(face: int, plane: float, t0: float) -> String:
+	return "%d|%.2f|%.2f" % [face, plane, t0]
+
+
+static func _deep_bay(pieces: Array, obst: Array, face: int, plane: float, t0: float, t1: float, ya: float, yb: float) -> void:
+	_piece(pieces, obst, face, plane, t0 - 0.05, t1 + 0.05, DEEP_O, ya, yb, "deep")
+	_deep_zone[_zone_key(face, plane, t0)] = true
 
 
 static func _out(face: int) -> float:
@@ -486,26 +524,31 @@ static func _ring_face(rng: RandomNumberGenerator, face: int, f: Array, ya: floa
 	var pr := rng.randf_range(2.0, 2.8)
 	var yp := yb - 1.5
 	var cm := lo + L * rng.randf_range(0.44, 0.56)
-	var xs := [lo, cm - wp * 0.5, hi - wp]
+	# (fix round 2: three piers with a narrow recess read as an even stripe field at 300 m) one face
+	# in four is a blank wall with a single fin; the others a giant order of four piers round a
+	# DEEP centre bay at least a third of the face wide, the side bays plain with one dark run
+	if rng.randf() < 0.25:
+		var fw := rng.randf_range(2.6, 3.4)
+		var fc := lo + L * (0.5 + (1.0 if rng.randf() < 0.5 else -1.0) * rng.randf_range(0.12, 0.2))
+		for sg in DK._cut(ya, yp, DK._blocked(obst, face, plane, fc - fw * 0.5 - 3.0, fc + fw * 0.5 + 3.0, 3.0)):
+			if float(sg[1]) - float(sg[0]) >= 8.0:
+				pieces.append([face, plane, fc - fw * 0.5, fc + fw * 0.5, -DK.EMBED, rng.randf_range(4.0, 5.5), sg[0], sg[1], "pier"])
+		return
+	var cb := clampf(L * rng.randf_range(0.34, 0.4), 12.0, 40.0)
+	var xs := [lo, cm - cb * 0.5 - wp, cm + cb * 0.5, hi - wp]
 	for x0: float in xs:
 		_piece(pieces, obst, face, plane, x0, x0 + wp, pr, ya, yp)
-		# the pier's arrises: the light edge strips
+		# the pier's arrises: a soft lighter edge
 		_piece(pieces, obst, face, plane, x0, x0 + 1.0, pr + 0.05, ya, yp, "edge")
 		_piece(pieces, obst, face, plane, x0 + wp - 1.0, x0 + wp, pr + 0.05, ya, yp, "edge")
-	var bays := [[lo + wp, cm - wp * 0.5], [cm + wp * 0.5, hi - wp]]
-	var deep_k := 0 if rng.randf() < 0.5 else 1
-	for k in 2:
-		var bb: Array = bays[k]
-		var mid := (float(bb[0]) + float(bb[1])) * 0.5
+	_piece(pieces, obst, face, plane, cm - cb * 0.5, cm + cb * 0.5, DEEP_O, ya, yp - 3.0, "deep")
+	for bb: Array in [[lo + wp, cm - cb * 0.5 - wp], [cm + cb * 0.5 + wp, hi - wp]]:
 		var bw: float = float(bb[1]) - float(bb[0])
-		if bw < 8.0:
+		if bw < 6.0:
 			continue
-		if k == deep_k:
-			var dw := clampf(bw * 0.3, 2.4, 5.0)
-			_piece(pieces, obst, face, plane, mid - dw * 0.5, mid + dw * 0.5, 0.25, ya, yp - 3.0, "deep")
-		else:
-			var gw := clampf(bw * 0.18, 2.0, 3.2)
-			_run(runs, obst, face, plane, mid - gw * 0.5, mid + gw * 0.5, ya, yb)
+		var mid := (float(bb[0]) + float(bb[1])) * 0.5
+		var gw := clampf(bw * 0.2, 1.6, 2.6)
+		_run(runs, obst, face, plane, mid - gw * 0.5, mid + gw * 0.5, ya, yb)
 
 
 ## A calm face: two broad corner piers (CALM_CORNER wide at most) framing the plain wall, and one
@@ -559,18 +602,43 @@ const CORNER_W := Vector2(1.0, 1.3)
 
 
 ## The lit group of a lot tower (not drawn): {"src": Paint source, "strips": [[t0, t1], ...]} or {}.
-static func _lit_group(spec: Dictionary, zones: Array, bands: Array) -> Dictionary:
+## EXTRA GROUPS (fix round 2: the canyon went dead, "the painting's depth holds a scatter of paired
+## warm windows that lead the eye into the canyon"): on the main canyon's two rows a lot tower may
+## carry, besides its corner group, a second corner group in another layer gap (SIDE2_P, seen down
+## the canyon at mid depth) and a group low on its canyon face (LOW_P, gaps LOW_GAPS: the walls the
+## lower walkways look at). Each from its own generator (dressing only).
+const SIDE2_P := 0.55
+const LOW_P := 0.75
+const LOW_GAPS := {0: 1.0, 1: 1.0, 2: 0.6}
+## The grid's two middle columns (D, E) off the canyon's rows stand in the depth of the start view
+## up the D|E canyon: their extra groups go into their composed faces' bays (zone only), the face
+## toward the middle in another gap and the main face in MID_GAPS (the heights that view sees).
+const MID_GAPS := {2: 1.0, 3: 1.0, 4: 0.8}
+
+
+static func _lit_group(spec: Dictionary, zones: Array, bands: Array, mode := "", used_gaps := []) -> Dictionary:
 	var c := int(spec["c"])
 	var r := int(spec["r"])
-	var rng := _rng(c, r, 0x4C17A5E3)
+	var rng := _rng(c, r, 0x4C17A5E3 if mode == "" else (0x2B91D0C7 if mode == "side2" else 0x6E05A3B9))
 	# (the canyon's end columns stand beside the down-canyon views: a group there fills the frame)
 	var canyon_row := (r == Plan.MAIN_AFTER_ROW - 1 or r == Plan.MAIN_AFTER_ROW) and c > 0
 	var mid_col := c == Plan.COLS / 2 - 1 or c == Plan.COLS / 2
-	if rng.randf() > (LIT_P_CANYON if canyon_row else (LIT_P_SEEN if mid_col else LIT_P)):
+	if mode != "" and not canyon_row and not mid_col:
+		return {}
+	var p := LIT_P_CANYON if canyon_row else (LIT_P_SEEN if mid_col else LIT_P)
+	if mode == "side2":
+		p = SIDE2_P
+	elif mode == "low":
+		p = LOW_P
+	if rng.randf() > p:
 		return {}
 	var face: int
-	var corner := canyon_row
-	if canyon_row:
+	var corner := canyon_row and mode != "low"
+	if mode == "low":
+		face = 1 if r < Plan.MAIN_AFTER_ROW else 0
+	elif mode == "side2" and not canyon_row:
+		face = 2 if c < Plan.COLS / 2 else 3
+	elif canyon_row:
 		face = 3 if c >= 2 else 2
 	elif r == Plan.MAIN_AFTER_ROW - 1:
 		face = 1
@@ -584,7 +652,11 @@ static func _lit_group(spec: Dictionary, zones: Array, bands: Array) -> Dictiona
 	# one or two tall strips (fix round 1: taller and narrower, the painting's slits)
 	var n := rng.randi_range(1, 2)
 	var gaps: Array = []
-	var pool := LIT_GAPS.duplicate()
+	var pool := (LOW_GAPS if mode == "low" else LIT_GAPS).duplicate()
+	if mode == "low" and not canyon_row:
+		pool = MID_GAPS.duplicate()
+	for ug in used_gaps:
+		pool.erase(int(ug))
 	if canyon_row:
 		pool.erase(5)   # over the canyon views' frame top (y 330 + about 25 degrees at 200-300 m)
 	while not pool.is_empty():
@@ -614,13 +686,14 @@ static func _lit_group(spec: Dictionary, zones: Array, bands: Array) -> Dictiona
 			continue
 		# its glass channel runs on above and below, clear of the layers' decks and cantilevers
 		var g := _place(rng, sh, shi, face, y0, y1, n, corner, r == Plan.MAIN_AFTER_ROW - 1, zones, bands,
-			maxf(Plan.layer_y(k) + 19.0, float(sh["y0"]) + 2.0), minf(Plan.layer_y(k + 1) - 4.0, float(sh["y1"]) - 3.0))
+			maxf(Plan.layer_y(k) + 19.0, float(sh["y0"]) + 2.0), minf(Plan.layer_y(k + 1) - 4.0, float(sh["y1"]) - 3.0), mode == "low" or (mode != "" and not canyon_row))
 		if not g.is_empty():
 			stats["lit_groups"] += 1
 			stats["lit_strips"] += (g["strips"] as Array).size()
 			if not stats.has("lit_at"):
 				stats["lit_at"] = []
-			stats["lit_at"].append("%s f%d y%d-%d%s" % [String(spec["name"]), face, int(y0), int(y1), " corner" if corner else (" zone" if g.get("zone", false) else "")])
+			stats["lit_at"].append("%s f%d y%d-%d%s%s" % [String(spec["name"]), face, int(y0), int(y1), " corner" if corner else (" zone" if g.get("zone", false) else ""), (" " + mode) if mode != "" else ""])
+			g["gap"] = k
 			return g
 	return {}
 
@@ -640,7 +713,7 @@ static func _face_len(s: Dictionary, face: int) -> float:
 ## (centred), else at the canyon corner (corner groups), else loose near the face's middle; {} if
 ## something stands there. Strips: [t0, t1] each; the source covers the whole group.
 static func _place(rng: RandomNumberGenerator, sh: Dictionary, shi: int, face: int, y0: float, y1: float, n: int, corner: bool, north_row: bool, zones: Array, bands: Array,
-		cy_lo := -INF, cy_hi := INF) -> Dictionary:
+		cy_lo := -INF, cy_hi := INF, zone_only := false) -> Dictionary:
 	var f := [float(sh["x0"]), float(sh["x1"]), float(sh["d0"]), float(sh["d1"])]
 	var fo := DK.face_of(f, face)
 	var plane: float = fo[0]
@@ -662,7 +735,11 @@ static func _place(rng: RandomNumberGenerator, sh: Dictionary, shi: int, face: i
 					t0 = (float(z[2]) + float(z[3]) - tot) * 0.5
 					placed = true
 					is_zone = true
+					if _deep_zone.has(_zone_key(face, float(z[1]), float(z[2]))):
+						plane += _out(face) * DEEP_O
 					break
+	if not placed and zone_only:
+		return {}
 	if not placed:
 		var L: float = float(fo[2]) - float(fo[1])
 		if L < tot + 2.0 * fw + 8.0:
@@ -690,6 +767,16 @@ static func _place(rng: RandomNumberGenerator, sh: Dictionary, shi: int, face: i
 	return {"src": s, "strips": strips, "zone": is_zone}
 
 
+## The channels of groups already placed, as bands (a later group or a sign keeps off them).
+static func _group_bands(groups: Array) -> Array:
+	var out: Array = []
+	for g in groups:
+		var s: Dictionary = g["src"]
+		out.append([int(s["face"]), float(s["plane"]), float(s["t0"]) - 4.0, float(s["t1"]) + 4.0,
+			float(s.get("cy0", float(s["y0"]) - Paint.CH_BELOW)) - 4.0, float(s.get("cy1", float(s["y1"]) + Paint.CH_ABOVE)) + 4.0])
+	return out
+
+
 static func _face_free(bands: Array, face: int, plane: float, t0: float, t1: float, y0: float, y1: float) -> bool:
 	for bd in bands:
 		if int(bd[0]) == face and absf(float(bd[1]) - plane) < 0.5 and float(bd[4]) < y1 and float(bd[5]) > y0 \
@@ -700,7 +787,7 @@ static func _face_free(bands: Array, face: int, plane: float, t0: float, t1: flo
 
 ## Draw a group: its frame (lit reveals and sill), the spill on the wall, the panes.
 static func _draw_group(b, g: Dictionary) -> void:
-	Paint.group(b, g["src"], g["strips"], DK.c_fw(LIT_COL, 0.8))
+	Paint.group(b, g["src"], g["strips"], DK.c_fw(LIT_COL, Paint.LIT_FW))
 
 
 # ---------------------------------------------------------------------------------------------
@@ -932,18 +1019,28 @@ static func _free_towers(b, vias: Array, by := {}) -> Array:
 		var trng := Tops.rng_of(Plan.lot_seed(-91, out.size()) ^ 0x70B5EED1)
 		var form := Tops.pick(trng, Tops.WEIGHTS["canyon"], [last_form])
 		var got := {}
+		Tops.slot_pal = Outer._slot_pal()
 		var parts := DK.tower(b, rng, f, gy, top, {"pal": p, "spire_p": 0.65, "max_y": cap, "setback_p": 0.7,
 			"top": Tops.dk_top(b, form, p, trng, Tops.WEIGHTS["canyon"], [last_form], false, got)})
+		Tops.slot_pal = []
 		last_form = String(got.get("form", form))
 		# the dressing draws from its own rng, so the placement never depends on it
 		var drng := _rng(-91, out.size(), 0x2F6B1D37)
 		var st := _style(drng, false)
 		st["cols"] = [1, 2]
+		# (fix round 2) a DEEP slot up the faces looking across the canyon, at the same place on every
+		# stacked part, so the setbacks read as one telescoping tower (the faces looking along the
+		# canyon keep their lit group)
+		var fplan := Outer._face_plan(Tops.rng_of(Plan.lot_seed(-93, out.size()) ^ 0x2C0B5E11), parts, 9)
+		for fi in [2, 3]:
+			if fi < fplan.size():
+				fplan[fi]["skip"] = true
 		for pt in parts:
 			for face in 4:
 				var res := DK.dress_face(b, drng, face, pt[0], pt[1], pt[2], st)
 				stats["panes"] += int(res[1])
 			Paint.edges_dk(pt[0], maxf(float(pt[1]), DK._floor), pt[2])
+			Outer._compose_part(b, pt[0], pt[1], pt[2], fplan, false)
 		_free_group(b, _rng(-92, out.size(), 0x51A7C0DE), parts, xc)
 		out.append([f[0], f[1], minf(top + wx * 1.3, cap), row])
 		stats["free"] += 1
