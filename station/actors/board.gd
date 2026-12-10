@@ -96,24 +96,30 @@ func _build_departures() -> void:
 	deps_holder = Node3D.new()
 	deps_holder.name = "Departures"
 	add_child(deps_holder)
-	var b = world.new_builder(deps_holder, "board_departures")
+	# the south face is built; the north face is the same mesh turned 180 deg about the board's
+	# vertical axis (its reading runs toward -x, its face plane mirrors: the same lines, half the cost)
+	var south := Node3D.new()
+	south.name = "south"
+	deps_holder.add_child(south)
+	var b = world.new_builder(south, "board_departures")
 	b.fog = Hall.LIGHT_FOG
 	b.light = 0.0
 	var x: float = S.HALL_BOARD[0]
 	var d: float = S.HALL_BOARD[2]
-	var w := S.HALL_BOARD_W
 	var col := {"all": Hall.DOT_ON, "fog": Hall.LIGHT_FOG, "light": 0.0}
-	for sz in [1.0, -1.0]:
-		var zf: float = -d + sz * 0.31
-		var n := Vector3(0, 0, sz)
-		var left: float = Hall.board_left_x() if sz > 0.0 else x + w * 0.5 - 0.45
-		b.view_origin = Vector3(x, S.plat_y() + 2.0, zf + sz * 1000.0)
-		for i in lines.size():
-			var txt := String(lines[i])
-			if txt.strip_edges() == "":
-				continue
-			Letters.dots(b, txt, Vector3(left, Hall.board_line_y(i + 1), zf + sz * (0.01 + LIT_O)), n, Hall.PITCH, col, {"align": "left"})
+	var zf: float = -d + 0.31
+	var n := Vector3(0, 0, 1)
+	b.view_origin = Vector3(x, S.plat_y() + 2.0, zf + 1000.0)
+	for i in lines.size():
+		var txt := String(lines[i])
+		if txt.strip_edges() == "":
+			continue
+		Letters.dots(b, txt, Vector3(Hall.board_left_x(), Hall.board_line_y(i + 1), zf + 0.01 + LIT_O), n, Hall.PITCH, col, {"align": "left"})
 	b.commit()
+	var north: Node3D = south.duplicate()
+	north.name = "north"
+	deps_holder.add_child(north)
+	north.transform = Transform3D(Basis(Vector3.UP, PI), Vector3(2.0 * x, 0.0, -2.0 * d))
 
 
 func _build_notice() -> void:

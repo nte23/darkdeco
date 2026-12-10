@@ -167,11 +167,14 @@ func x_timetable(t: float) -> float:
 	shown = {}
 	var bx := NAN
 	var best := INF
+	var inv := xf.affine_inverse()
 	for st in RV.trains_at(t):
 		if String(st["track"]) != wtrack:
 			continue
-		var nx: float = RV.to_local(xf, st["pos"]).x
-		var ld: float = RV.local_dir(xf, float(st["heading"]))
+		var p2: Vector2 = st["pos"]
+		var nx: float = (inv * Vector3(p2.x, 0.0, -p2.y)).x
+		var h: float = st["heading"]
+		var ld := signf((inv.basis * Vector3(cos(h), 0.0, -sin(h))).x)
 		var tail := nx - ld * length
 		if maxf(nx, tail) > S.STUB_X + 0.001 or minf(nx, tail) < -S.STUB_X - 0.001:
 			continue
