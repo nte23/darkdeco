@@ -30,7 +30,8 @@ const PIER_OUT := 1.0
 const FLUTE_OUT := 0.6
 const FRAME_W := 4.5         ## the frame piers beside the hole
 const CORNER_W := 5.5        ## the corner piers
-const WEST_CH_D := -38.0     ## the local-west end's channel
+const WEST_CH_D := Plan.END_CH_D   ## the local-west end's channel (the END CLOCK on the cap sits over it)
+const STRIP_W := 3.0         ## the end channel's one tall lit strip (L7 .. under the sky balcony)
 
 ## Lit groups [yc above L6, half height] per channel x (front), one group over two channels.
 const FRONT_LIT := {-44.0: [[58.0, 20.0]], -35.0: [[52.0, 22.0], [122.0, 10.0]], 0.0: [[92.0, 16.0]],
@@ -114,7 +115,13 @@ func build(p_b) -> void:
 			continue
 		channel_runs(fs, xx, cd, Plan.CHANNEL_W, c0, c1, lit)
 	var fw := _frame("W", -hb, hb, d0, d1)
-	channel_runs(fw, WEST_CH_D, cd, Plan.CHANNEL_W, c0, west_top, [[hy0 + 30.0, 22.0], [hy0 - 46.0, 12.0]])
+	# the local-west end (world east, the face the start and the far views see): dark runs low, then
+	# ONE tall lit strip from L7 up to under the sky balcony, transoms only every ~18 m, its falloff
+	# on the channel's cheeks; it rises into the END CLOCK on the cap (top.gd)
+	var l7 := Plan.layer_y(Plan.END_LIT_Y0)
+	channel_runs(fw, WEST_CH_D, cd, Plan.CHANNEL_W, c0, l7 - 6.0, [[l6 + 40.0, 9.0]])
+	lit_strip(fw, WEST_CH_D - STRIP_W * 0.5, WEST_CH_D + STRIP_W * 0.5, cd - 0.09, cd, Plan.CHANNEL_W, l7, west_top - 1.5, 18.0, Plan.LIT, 1.0, 0.75)
+	_slot_edges(fw, ls, l6, lt)
 	var fe := _frame("E", -hb, hb, d0, d1)
 	channel_runs(fe, ec, cd, Plan.CHANNEL_W, l6 + 6.0, lt - 4.0, [[l6 + 84.0, 10.0]])
 	var fn := _frame("N", -hh, hh, d0, d1)
@@ -126,8 +133,9 @@ func build(p_b) -> void:
 	for s in [-1.0, 1.0]:
 		var x: float = s * (hh - 0.03)
 		var n := Vector3(-s, 0, 0)
-		quad_grid(Vector3(x, hy0, -(d0 - PIER_OUT)), Vector3(0, 0, -(d1 - d0 + PIER_OUT)), Vector3(0, hy1 - hy0, 0), 8, 10, lsh, n)
+		quad_grid(Vector3(x, hy0, -(d0 - PIER_OUT)), Vector3(0, 0, -(d1 - d0 + PIER_OUT)), Vector3(0, hy1 - hy0, 0), 8, 14, lsh, n)
 	quad_grid(Vector3(-hh, hy0 + 0.03, -d0), Vector3(2.0 * hh, 0, 0), Vector3(0, 0, -(d1 - d0)), 10, 8, lsh, Kit.N_UP)
+	_hole_glow(hh, hy0, hy1, d0, d1)
 	# ---- the SKY BALCONY at the Starlight Room's floor (lift stop 3), on the local-west end
 	_landing(Plan.lift_stop_rect(3), Plan.hole_y1(), true)
 
@@ -135,3 +143,36 @@ func build(p_b) -> void:
 ## A proud piece on the front, mirrored: |x| t0..t1 on side s, o0 (negative: proud) .. 0.2 inside.
 func _spiece(fs: Dictionary, s: float, t0: float, t1: float, o0: float, y0: float, y1: float, sh) -> void:
 	_piece(fs, minf(s * t0, s * t1), maxf(s * t0, s * t1), o0, 0.2, y0, y1, sh)
+
+
+## The hole read face-on (gate-3 fix): the room's light spilling onto the FRONT and BACK faces
+## round the hole (warm on the frame piers' inner strips, strongest high, under the room), a lit
+## LIP on the hole's floor edge with a falloff down the centre panel, and a soft warm haze in the
+## void itself (a glow at the blade's mid depth: the pylons in front clip it to the opening).
+func _hole_glow(hh: float, hy0: float, hy1: float, d0: float, d1: float) -> void:
+	var w := Plan.LIT
+	for side in [[d0 - PIER_OUT - 0.14, 1.0, FRAME_W, d0 - 0.06], [d1 + 0.06, -1.0, 6.0, d1 + 0.06]]:
+		var z: float = -float(side[0])
+		var fz: float = side[1]
+		var fw: float = side[2]
+		for s in [-1.0, 1.0]:
+			var xi: float = s * hh
+			var xo: float = s * (hh + fw)
+			b.view_origin = Vector3(xi, (hy0 + hy1) * 0.5, z + fz * 1000.0)
+			b.overlay_poly(PackedVector3Array([Vector3(xi, hy0, z), Vector3(xi, hy1, z), Vector3(xo, hy1, z), Vector3(xo, hy0, z)]),
+				[Color(w, 0.2), Color(w, 0.62), Color(w, 0.0), Color(w, 0.0)], 1.0, 0.0)
+		# the lip: a lit band on the hole floor's edge, and its falloff down the centre panel
+		z = -float(side[3])
+		b.view_origin = Vector3(0, hy0, z + fz * 1000.0)
+		b.quad(Vector3(-hh, hy0 - 0.9, z + fz * 0.02), Vector3(hh, hy0 - 0.9, z + fz * 0.02), Vector3(hh, hy0, z + fz * 0.02), Vector3(-hh, hy0, z + fz * 0.02),
+			Plan.LIT.lerp(Plan.LIT_HOT, 0.3), Vector3(0, 0, fz))
+		b.overlay_poly(PackedVector3Array([Vector3(-hh, hy0 - 12.0, z), Vector3(hh, hy0 - 12.0, z), Vector3(hh, hy0 - 0.9, z), Vector3(-hh, hy0 - 0.9, z)]),
+			[Color(w, 0.0), Color(w, 0.0), Color(w, 0.45), Color(w, 0.45)], 1.0, 0.0)
+	b.glow(Vector3(0, (hy0 + hy1) * 0.5 + 6.0, -(d0 + d1) * 0.5), hh, Plan.LIT, 0.32, 1.6, 0.6, 1.0, 1.5)
+
+
+## Lighter stone strips framing the lift slot's two edges on the local-west face, its full height.
+func _slot_edges(fw: Dictionary, ls: Vector2, y0: float, y1: float) -> void:
+	var esh := Callable(self, "edge_col")
+	_piece(fw, ls.x - 0.45, ls.x, -0.08, 0.2, y0, y1, esh)
+	_piece(fw, ls.y, ls.y + 0.45, -0.08, 0.2, y0, y1, esh)

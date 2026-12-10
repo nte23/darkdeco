@@ -300,5 +300,72 @@ the owner) is `C:/code/darkdeco/screenshots/citypass/_data/street/hotel.md`, the
 - The sky balcony (628) has its surround and light but no rail yet (pass 5 rails: derive them as
   l4_rails() does).
 
+## Fix round after the public-face gate (gate 3), 2026-12-10
+### What changed (majors fixed at their cause)
+- SKY HOLE (major): `solids.gd hole_col()` paints the reveals with a warm gradient (dark stone at
+  556, LIT high, LIT_HOT under the room); the floor is warm. `blade.gd _hole_glow()`: warm spill on
+  the frame piers' inner 4.5 m on the front (6 m on the back), strongest high; a lit LIP on the hole
+  floor's edge with a 12 m falloff down the centre panel (front and back); a soft warm haze in the
+  void (one glow at the blade's mid depth, clipped by the pylons). Face-on from the judge's pose
+  (-225,470,-420) the hole is now framed warm on three sides with the room on top.
+- WORLD-EAST END (two majors): the end channel moved to d -35 (`Plan.END_CH_D`) and carries ONE tall
+  lit strip from L7 (480) to 622 (transoms every 18 m, warm falloff on the cheeks, `lit_strip()`),
+  dark runs below with one small group. On the cap's two END FACES a glowing CLOCK DIAL (radius
+  6.2 m, chamfered plaque, bronze ring, twelve bars, hands at twenty past eleven, an x-facing halo;
+  `top.gd _dial()`; no letters): the local-west one sits over the strip. The lift slot is edged
+  with lighter stone strips (0.45 m, block and blade). Sky view now finds the hotel (strip + dial).
+- DOOR (two majors + minors): ONE composition, the FAN-LIGHT: a half disc of lit glass (r 7 m) on
+  the door's inner head, eleven bronze rays from a hot hub, a bronze rim, a small halo; the frame in
+  two steps round door and fan; the hot transom is now seven lights between heavy bronze bars (real
+  boxes); the glass behind the drums falls darker toward the transom (top_dim 0.5). The LOBBY SLOT is
+  a narrow light (3.2 m) above the fan (265 .. 293) with bronze transoms every 5.5 m, bright low and
+  dark high: no tall flat pane. Lamp standards are bronze with a stepped base and a three-step cap.
+  The canopy soffit is COFFERED: 200 small lit squares on a 2.4 m grid between the corbels,
+  hottest on the axis. The floor takes the coffers' light and a wedge along the axis to the deck's
+  edge (`door.gd floor_srcs`). Six figures (two doormen at the leaves, a guest under the canopy).
+- CANYON (major): hanger rods removed (and HANGER_* / hanger_y()); a stone collar round each pylon
+  where the canopy bears on it; canopy corbels in three big steps (were four), deck brackets two
+  6 m wide steps (were three 4 m); light edge strips (capped) on every step's front corner. The
+  canopy soffit's spill and the court faces' spill are stronger (gain 1.3 / 1.5).
+- Minors done now: wedge roof ribs 1.6 m wide, 2 m proud, every 18.4 m with a lighter top (were
+  0.7 m every 9.2 m); arcade lights fall to dark under their heads (top_dim 0.75, head darker);
+  VESPER warmer (LIT_HOT toward LIT 0.42) and its falloff on the cap stronger (0.95, reach 8);
+  plain-number heights replaced (`rail_keep()` staff_y() + 28, `rail_keep_high()` door_y() + 14 ..
+  34, nav.gd default 0); dead COLUMN_* constants and the stale comment removed; the room's ledge
+  between blade face and glass closed on top (was an open back face seen from the roof view).
+
+### Checks after the fix round
+- Design scene `views.py --name r6 --inside-check` (27 views): all ok, 0 log errors/warnings; inside
+  check 641 px (roof 639: the room ledge; arcade 1 / door 1: open tops of the new edge strips), all
+  three fixed and re-checked (r7, roof/arcade/door/deck/top/balcony/entry): 0 magenta.
+- Lit share: mid_front 2.04 % (casino 2.70 %), front_full 1.77 % (casino 1.26 %).
+- City (`city.sh g4`, seven poses incl. the judge's front pose): ERROR lines 0 in all; hotel built in
+  399 .. 441 ms (door 61-71, front 31-39, blade 34-54 ms).
+- Letters: VESPER 11 m (cap), HOTEL VESPER 1.5 m; the dials carry no letters.
+- HOLE TEST: not runnable for this scene: `tools/holes.py --scene hotel` fails (its CONFIGS map has no
+  hotel entry and the fallback opens the folder: PermissionError); the scene's drift box is zero
+  anyway. The inside check is the closed-shell proof. See REQUESTS.
+- Sheet: C:/code/darkdeco/screenshots/citypass/street_hotel_03_gate.png.
+
+### Still weak / minors for the polish pass
+- From the canyon pose (L4 + 10, 150 m) the court under the canopy is still dim: the coffers are
+  seen edge-on from there; the west canopy corbel's outer face reads as a dark slab.
+- VESPER on the cap still reads pale in the fog (the casino's letters read hotter).
+- The wedge ribs read from above / behind, not from the side poses (they are seen end-on there).
+- Canopy fascia: still one plain band with the name and a lit lip (judge: a stepped fascia or a
+  row of small lamps; one band).
+- Sky balcony (628): lit, no rail, no colliders: derive its rails from lift_stop_rect(3) as
+  l4_rails() does, three open sides, open at the lift door; colliders in nav.gd (pass 4 / 5).
+- The lift module's call lamp sits 0.55 m beyond the slot edge; the new edge strips are 0.45 m:
+  check against openworld/lift/ when the module is in this worktree.
+- The low view is the untouched podium (pass 4).
+
+### THE PROMENADE (unchanged)
+- Deck outer edge: local d -72 = world d -33, walking surface y L4 (244); opening local x -7 .. 7 =
+  world x -232 .. -218, rails end in heavy posts at local x +-7. The canopy front edge is also at
+  world d -33 (underside 260); the pylons (with their new collars, 0.6 m wider each side) stand at
+  local |x| 11.6 .. 15.6, outside the opening.
+
 ## REQUESTS (shared files)
-- None in pass 2 or pass 3.
+- tools/holes.py: add `"hotel": "hotel/scene.gd"` (and the other street buildings) to CONFIGS, or
+  let `--scene` take a folder name; today it cannot run for any of the six (not changed by me).

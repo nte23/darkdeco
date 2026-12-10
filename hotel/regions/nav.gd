@@ -22,7 +22,7 @@ const SHOW_FLOOR := Color("#ff00ff66")
 const SHOW_WALL := Color("#00ffff55")
 
 var b
-var Y := 244.0
+var Y := 0.0          ## set to Plan.door_y() in build()
 var _shown: Array = []
 
 

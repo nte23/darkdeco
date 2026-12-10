@@ -8,6 +8,10 @@ extends "res://hotel/solids.gd"
 ##     under a stone lintel; its glowing soffit hangs over the hole.
 ##   THE CAP (652 .. 668, 1 m proud all round): a cornice line; VESPER in 11 m capitals on its front
 ##     (the building's one large name), painted falloff round the letters.
+##   THE END CLOCKS (gate-3 fix: the end faces are what the far, sky and side views see): a glowing
+##     dial (Plan.DIAL_R) on each end face of the cap, in a chamfered stone plaque with a bronze
+##     ring, twelve bars, two hands, a small halo; no letters. The local-west one sits over the end
+##     channel's tall lit strip (blade.gd), so the world-east end reads strip rising into a clock.
 ##   THE ROOF (108 x 34 m, seen from the flying car), filled with gear sized to the building:
 ##     - a 2.2 m parapet all round;
 ##     - the LANTERN over the room: a long pitched glass roof (44 x 14 m, ridge along x), lit dimly
@@ -17,7 +21,7 @@ extends "res://hotel/solids.gd"
 ##     - two COOLING HOUSES (16 x 14 x 9 m) at the front ends, louvred.
 ##   No mast, needle, globe, statue or toothed setbacks.
 ## LIGHT: the room's glass (brighter low, darker high, one warm room), its soffit (lights the hole
-##   via Plan.soffit_source()), VESPER and its falloff, the lantern's dim glow.
+##   via Plan.soffit_source()), VESPER and its falloff, the lantern's dim glow, the two clock dials.
 ## KEEP-OUTS: none above (the flying car's view); the room's glass faces stay clear of figures
 ##   (silhouettes only in front of the glass, pass 5).
 
@@ -30,6 +34,8 @@ const MH := [42.0, -25.0, -16.0, 9.0]        ## machine house: half x, d0, d1, h
 const MOTOR := [26.0, -23.0, -18.0, 5.0]     ## the motor room on it
 const COOL := [36.0, 52.0, -43.0, -29.0, 9.0]   ## cooling houses: |x| 36 .. 52, d, height
 const LANTERN_GLOW := Color("#7a5a3c")
+const INK := Color("#14100c")
+const DIAL_RING := Color("#2a2620")
 
 var cap_src: Array = []
 
@@ -39,6 +45,8 @@ func build(p_b) -> void:
 	_room()
 	_cap()
 	_roof()
+	_dial(-1.0, Plan.END_CH_D)
+	_dial(1.0, Plan.EAST_CHANNEL_D)
 
 
 func _room() -> void:
@@ -78,6 +86,8 @@ func _room() -> void:
 			b.window(bl, br, br + up, bl + up, {
 				"color": Plan.LIT, "cols": 1, "rows": 1, "bar": 0.0, "intensity": 1.0,
 				"bottom_boost": 0.7, "top_dim": 0.6, "mullion": 0.0, "fog": 0.0})
+		# the ledge between the blade's face and the glass: closed on top (seen from the flying car)
+		b.quad(Vector3(-hh, hy1, -dface), Vector3(hh, hy1, -dface), Vector3(hh, hy1, -(dface + inward * gi)), Vector3(-hh, hy1, -(dface + inward * gi)), Plan.DEEP, Kit.N_UP)
 		# a dark rail line across the lights, 1.2 m over the floor
 		box(-hh, hh, hy1 + 1.0, hy1 + 1.5, dface + inward * (gi - 0.15) - 0.1, dface + inward * (gi - 0.15) + 0.1, Plan.DEEP)
 		# the glow falls on the mullions' sides and the lintel's underside
@@ -109,9 +119,9 @@ func _cap() -> void:
 	var lh := Plan.CAP_LETTER
 	var ly := ry1 + (Plan.CAP_H - lh) * 0.5
 	var lw := Letters.width(Plan.NAME, lh, {})
-	cap_src = [Light.area(Vector3(0, ly + lh * 0.5, -(d0 - co) - 0.5), Kit.N_SOUTH, Vector3(lw * 0.5, 0, 0), Vector3(0, lh * 0.5, 0), 0.55, 5.0, Vector2(1, 1))]
+	cap_src = [Light.area(Vector3(0, ly + lh * 0.5, -(d0 - co) - 0.5), Kit.N_SOUTH, Vector3(lw * 0.5, 0, 0), Vector3(0, lh * 0.5, 0), 0.95, 8.0, Vector2(1, 1))]
 	quad_grid(Vector3(-hb, ry1, -(d0 - co) + 0.03), Vector3(2.0 * hb, 0, 0), Vector3(0, Plan.CAP_H, 0), 24, 4, Callable(self, "cap_col"), Kit.N_SOUTH)
-	Letters.emit(b, Plan.NAME, Vector3(0, ly, -(d0 - co) + 0.1), Kit.N_SOUTH, lh, Plan.LIT_HOT, {"depth": 0.5, "side": Plan.LIT})
+	Letters.emit(b, Plan.NAME, Vector3(0, ly, -(d0 - co) + 0.1), Kit.N_SOUTH, lh, Plan.LIT_HOT.lerp(Plan.LIT, 0.42), {"depth": 0.5, "side": Plan.LIT})
 
 
 func _roof() -> void:
@@ -180,3 +190,98 @@ func lantern_col(p: Vector3, n: Vector3) -> Color:
 		return wall_col(p, n)
 	var k := clampf((p.y - Plan.cap_y1() - 1.5) / float(LANTERN[3]), 0.0, 1.0)
 	return LANTERN_GLOW.lerp(Plan.DEEP, 0.25 + 0.5 * k)
+
+
+# -------------------------------------------------------------------------------------------
+# the end clocks
+
+## A point on the cap's end face sx (-1 local west, +1 local east): t along d, o proud, y.
+func _ep(sx: float, t: float, o: float, y: float) -> Vector3:
+	return Vector3(sx * (Plan.HALF_BLADE + Plan.CAP_OUT + o), y, -t)
+
+
+## One clock on the cap's end face sx, centred at d dc: plaque, ring, glowing dial, bars, hands.
+func _dial(sx: float, dc: float) -> void:
+	var r := Plan.DIAL_R
+	var yc := Plan.room_y1() + Plan.CAP_H * 0.5
+	var nn := Vector3(sx, 0, 0)
+	var rt := Vector3(0, 0, -sx)          # the viewer's right on this face (world, building-local)
+	b.view_origin = _ep(sx, dc, 1000.0, yc)
+	# the plaque: a chamfered square, 0.4 m proud
+	var pl := r + 1.2
+	var ch := 2.4
+	var oct := PackedVector3Array()
+	for v in [Vector2(-pl + ch, -pl), Vector2(pl - ch, -pl), Vector2(pl, -pl + ch), Vector2(pl, pl - ch), Vector2(pl - ch, pl), Vector2(-pl + ch, pl), Vector2(-pl, pl - ch), Vector2(-pl, -pl + ch)]:
+		var q: Vector2 = v
+		oct.append(_ep(sx, dc, -0.02, yc + q.y) + rt * q.x)
+	prism(oct, nn * 0.42, Callable(self, "pier_col").bind(nn))
+	var c := _ep(sx, dc, 0.5, yc)
+	var segs := 40
+	# the dial: radial ramp, hottest in the middle
+	var dsh := Callable(self, "_dial_col").bind(c, r)
+	for i in segs:
+		var a0 := TAU * float(i) / segs
+		var a1 := TAU * float(i + 1) / segs
+		for ring in [[0.0, 0.5], [0.5, 1.0]]:
+			var ra: float = float(ring[0]) * r
+			var rb: float = float(ring[1]) * r
+			var p00 := c + rt * (ra * sin(a0)) + Vector3.UP * (ra * cos(a0))
+			var p01 := c + rt * (ra * sin(a1)) + Vector3.UP * (ra * cos(a1))
+			var p10 := c + rt * (rb * sin(a0)) + Vector3.UP * (rb * cos(a0))
+			var p11 := c + rt * (rb * sin(a1)) + Vector3.UP * (rb * cos(a1))
+			if ra < 0.01:
+				b.tri(c, p10, p11, dsh, nn)
+			else:
+				b.quad(p00, p10, p11, p01, dsh, nn)
+	# the bronze ring round it
+	var c2 := c + nn * 0.08
+	for i in segs:
+		var a0 := TAU * float(i) / segs
+		var a1 := TAU * float(i + 1) / segs
+		var ri := r - 0.1
+		var ro := r + 0.7
+		b.quad(c2 + rt * (ri * sin(a0)) + Vector3.UP * (ri * cos(a0)), c2 + rt * (ro * sin(a0)) + Vector3.UP * (ro * cos(a0)),
+			c2 + rt * (ro * sin(a1)) + Vector3.UP * (ro * cos(a1)), c2 + rt * (ri * sin(a1)) + Vector3.UP * (ri * cos(a1)), DIAL_RING, nn)
+	# twelve bars, the hands at twenty past eleven, the boss
+	for hr in 12:
+		var main := hr % 3 == 0
+		_bar(c + nn * 0.1, rt, TAU * hr / 12.0, r * (0.66 if main else 0.76), r * 0.92, 0.32 if main else 0.18, 0.32 if main else 0.18, nn)
+	_bar(c + nn * 0.14, rt, TAU * (11.0 + 20.0 / 60.0) / 12.0, -0.9, r * 0.52, 0.42, 0.18, nn)
+	_bar(c + nn * 0.18, rt, TAU * 20.0 / 60.0, -1.2, r * 0.84, 0.3, 0.1, nn)
+	var boss := PackedVector3Array()
+	for i in 12:
+		var a := TAU * float(i) / 12.0
+		boss.append(c + nn * 0.22 + rt * (0.5 * sin(a)) + Vector3.UP * (0.5 * cos(a)))
+	b.poly(boss, INK, nn)
+	_halo_x(c + nn * 0.6, r * 1.8, Plan.LIT, 0.6)
+
+
+## A tapering bar along clock angle ang (0 = twelve, clockwise seen from outside) from r0 to r1.
+func _bar(c: Vector3, rt: Vector3, ang: float, r0: float, r1: float, w0: float, w1: float, nn: Vector3) -> void:
+	var dv := rt * sin(ang) + Vector3.UP * cos(ang)
+	var pv := rt * cos(ang) - Vector3.UP * sin(ang)
+	b.quad(c + dv * r0 - pv * w0, c + dv * r0 + pv * w0, c + dv * r1 + pv * w1, c + dv * r1 - pv * w1, INK, nn)
+
+
+func _dial_col(p: Vector3, _n: Vector3, c: Vector3, r: float) -> Color:
+	var u := clampf((p - c).length() / r, 0.0, 1.0)
+	return Plan.LIT_HOT.lerp(Plan.LIT, smoothstep(0.05, 0.75, u)).lerp(Plan.DEEP, 0.15 * u)
+
+
+## A small halo facing local x only (the end faces), as door.gd halo()'s second plane (the builder's
+## own glow faces z: it showed as a stray orb beside the cap in the front views).
+func _halo_x(pos: Vector3, radius: float, col: Color, inten: float) -> void:
+	var cc := col
+	cc.a = 1.0
+	var cu0 := Color(inten, 1.0, 2.2, 0.55)
+	var right := Vector3(0, 0, radius)
+	var up := Vector3(0, radius, 0)
+	var qa := pos - right - up
+	var qb := pos + right - up
+	var qc := pos + right + up
+	var qd := pos - right + up
+	var n := Vector3(1, 0, 0)
+	for t in [[qa, qb, qc, Vector2(0, 1), Vector2(1, 1), Vector2(1, 0)], [qa, qc, qd, Vector2(0, 1), Vector2(1, 0), Vector2(0, 0)]]:
+		b.glowbuf.add_vertex(t[0], n, cc, t[3], Vector2.ZERO, cu0)
+		b.glowbuf.add_vertex(t[1], n, cc, t[4], Vector2.ZERO, cu0)
+		b.glowbuf.add_vertex(t[2], n, cc, t[5], Vector2.ZERO, cu0)

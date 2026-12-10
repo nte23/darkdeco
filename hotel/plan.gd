@@ -133,15 +133,16 @@ extends RefCounted
 ##                               (to base_y1()), door arch, glass column, the neck (base_y1() ..
 ##                               L6), the wedge roof, the west gallery
 ##   blade  (regions/blade.gd)   L6 .. room_y1(): blade (closed soffit over the neck), channels,
-##                               hole reveals, lift slot, VESPER column, sky balcony (the blade
+##                               hole reveals, lift slot, the end channel's tall lit strip, sky balcony (the blade
 ##                               leaves x +-HOLE_HALF open above hole_y0(); the top part owns the
 ##                               room across the hole)
 ##   top    (regions/top.gd)     hole_y1() .. tank_y1(): Starlight Room (inside the hole's x
-##                               range only), cap, VESPER, machine house
+##                               range only), cap, VESPER, the END CLOCKS on the cap's end faces,
+##                               machine house
 ##   front  (regions/front.gd)   add-ons: landing deck + brackets (outer edge d -72 = world d -33,
 ##                               THE PROMENADE's opening promenade_gap()), canopy on the two LAMP
 ##                               PYLONS (deck's outer corners), stepped corbels (the west one pierced
-##                               by the gallery's passage CORBEL_PASS) and hanger rods; the lit soffit
+##                               by the gallery's passage CORBEL_PASS; the hanger rods were removed after gate 3); the lit soffit
 ##                               edge; the L4 RAILS (l4_rails()); HOTEL VESPER 1.5 m on the fascia
 ##   door   (regions/door.gd)    pass 3: the door group on the innermost reveal's back plane
 ##                               (door_d() -37: frame, three lit drums, dark leaves, lit transom), the
@@ -251,8 +252,6 @@ const CANOPY_Y := 16.0         ## underside above L4
 const CANOPY_T := 2.5
 const CANOPY_FASCIA := 2.5     ## an up-stand on the canopy's three open edges (its lit edge, pass 3)
 const CORBEL_X0 := 24.5        ## the stepped corbels under the canopy's ends: |x| CORBEL_X0 .. CANOPY_HALF
-const HANGER_X := [25.2, 27.2] ## two hanger rods a side from the canopy's front edge ...
-const HANGER_UP := 60.0        ## ... up to the wing front at L4 + HANGER_UP
 const PROMENADE_HALF := 7.0    ## THE PROMENADE (opera's footbridge, 14 m) meets the deck's outer edge here
 
 ## ---- pass 3: the door group, the lamps, the rails, the small name (front, L4) ----
@@ -262,7 +261,10 @@ const DOOR_FRAME := 1.4        ## the stone frame round it (jambs and head), pro
 const DRUM_R := 1.6            ## three revolving drums, 3.2 m across, 4.5 m tall
 const DRUM_H := 4.5
 const DRUM_X := [-4.8, 0.0, 4.8]
-const LOBBY_HALF := 3.0        ## the tall lit lobby slot over the door, in the arch, up to the arch head
+const LOBBY_HALF := 1.6        ## the narrow lobby slot over the fan-light (heavy bronze transoms, light low)
+const FAN_R := 7.0             ## the FAN-LIGHT: a half disc of lit glass with bronze rays on the door head
+const FAN_RAYS := 11
+const DOOR_STEP := 1.3         ## the door frame's outer step (jambs and head), round door and fan
 const PYLON_X := [12.2, 15.0]  ## the deck's two LAMP PYLONS at its outer corners: |x| range ...
 const PYLON_D := 2.8           ## ... d DECK_D0 .. DECK_D0 + PYLON_D; they carry the canopy's front
 const PYLON_TOP := 27.0        ## top of the pylon's lantern above L4 (the canopy's top is at 21)
@@ -299,11 +301,11 @@ const GALLERY_D1 := -16.0      ## its west leg runs d WING_D0 - GALLERY_OUT .. G
 const GALLERY_X1 := -15.0      ## its front leg runs x -64 .. -15 (meets the landing deck)
 const SLAB_T := 2.0            ## floor slab thickness of landings, gallery and balcony
 
-## ---- the VESPER column on the blade's local west end ----
-const COLUMN_D := -36.0
-const COLUMN_LETTER := 10.0
-const COLUMN_GAP := 4.0
-const CAP_LETTER := 11.0
+## ---- the head ----
+const CAP_LETTER := 11.0       ## VESPER on the cap's front: the one large name
+const END_CH_D := -35.0        ## the local-west end's channel (blade); the END CLOCK sits over it
+const DIAL_R := 6.2            ## the END CLOCKS on the cap's two end faces (no letters): dial radius
+const END_LIT_Y0 := 6          ## the end channel's one tall lit strip: from L7 (layer index) ...
 
 ## Kept for fly_cam.gd (the home camera stands HALF_A + 400 m in front).
 const HALF_A := HALF_PODIUM
@@ -390,10 +392,6 @@ static func back_roof_y1() -> float:
 static func wedge_y(d: float) -> float:
 	var k := clampf((BLOCK_D1 - d) / (BLOCK_D1 - BLADE_D1), 0.0, 1.0)
 	return lerpf(base_y1(), back_roof_y1(), k)
-
-
-static func hanger_y() -> float:
-	return door_y() + HANGER_UP
 
 
 ## THE PROMENADE's landing on the deck's outer edge (plan, at door_y()): x +-7 at d DECK_D0 =
@@ -510,7 +508,7 @@ static func dock_clear() -> Rect2:
 ## move may stand there (the vents at d -40 / 24 and the dock bay (to y 70) are clear).
 static func rail_keep() -> Array:
 	return [[Rect2(-HALF_PODIUM - 2.0, -10.0, 2.0 * HALF_PODIUM + 4.0, 20.0), TUBE_Y0 - 3.0, TUBE_Y1 + 3.0],
-		[Rect2(-36.0, -14.0, 72.0, 28.0), TUBE_Y0, 108.0]]
+		[Rect2(-36.0, -14.0, 72.0, 28.0), TUBE_Y0, staff_y() + 28.0]]
 
 
 ## ONLY IF THE HIGH LINE IS BUILT: its terminus hall in the base block (x -56 .. 10, d 1 .. 15,
@@ -518,11 +516,11 @@ static func rail_keep() -> Array:
 ## 263.5 with a gallery outside that face (x -62 .. -56, d -28 .. 1). Pass 2 keeps that face plain
 ## (nothing proud) in d -28 .. 15, y 258 .. 278; the hall is inside the closed block.
 static func rail_keep_high() -> Array:
-	return [[Rect2(-56.0, 1.0, 66.0, 14.0), 262.0, 275.0], [Rect2(-62.0, -28.0, 6.0, 43.0), 258.0, 278.0]]
+	var y := door_y()
+	return [[Rect2(-HALF_BLOCK, 1.0, 66.0, 14.0), y + 18.0, y + 31.0], [Rect2(-HALF_BLOCK - 6.0, -28.0, 6.0, 43.0), y + 14.0, y + 34.0]]
 
 
-## The lift's face strip (west face, t = d): the slot plus 4 m a side, L1 .. lift_top() + 4. It
-## also keeps the VESPER column's lit spill (d -41 .. -31) clear of window runs.
+## The lift's face strip (west face, t = d): the slot plus 4 m a side, L1 .. lift_top() + 4.
 static func lift_face_clear() -> Rect2:
 	var s := lift_span()
 	return Rect2(s.x - 4.0, dock_y(), s.y - s.x + 8.0, lift_top() + 4.0 - dock_y())

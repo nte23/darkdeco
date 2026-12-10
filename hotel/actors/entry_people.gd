@@ -1,7 +1,7 @@
 extends Node3D
-## Four static figures at HOTEL VESPER's rich door (L4), from the game's own rig
-## (scripts/actors/person_rig.gd), as press/actors/entry_people.gd: the doorman before the right
-## door leaves, a guest crossing the court to the drums, two men talking on the landing deck beside
+## Six static figures at HOTEL VESPER's rich door (L4), from the game's own rig
+## (scripts/actors/person_rig.gd), as press/actors/entry_people.gd: two doormen before the door
+## leaves either side, a guest crossing the court to the drums, another arriving under the canopy, two men talking on the landing deck beside
 ## the clear bay (Plan.landing_clear() stays free). Never behind glass.
 ## LIGHT: the rig's painted two-tone light as a warm RIM from the door behind them (each figure its
 ## own copy of the people material with its own key direction). --no-figures skips them.
@@ -18,7 +18,8 @@ const SHADOW_MUL := Vector3(0.8, 0.82, 0.86)
 const RIM_EDGE := 0.25
 
 ## [x, d, yaw] (yaw 0 faces local south, out of the door)
-const FIGURES := [[7.2, -40.2, 0.15], [2.6, -50.5, PI + 0.2], [-12.2, -61.5, 1.35], [-12.6, -59.6, -1.9]]
+const FIGURES := [[7.2, -40.2, 0.15], [-7.2, -40.4, -0.12], [2.6, -50.5, PI + 0.2], [10.5, -55.0, PI - 0.45],
+	[-12.2, -61.5, 1.35], [-12.6, -59.6, -1.9]]
 
 
 func setup(world, opts: Dictionary) -> void:
@@ -26,7 +27,7 @@ func setup(world, opts: Dictionary) -> void:
 		return
 	var y := Plan.door_y()
 	var dz := -Plan.door_d()
-	var cfgs := [MAN, MAN, MAN, MAN]
+	var cfgs := [MAN]
 	var i := 0
 	for f in FIGURES:
 		var feet := Vector3(float(f[0]), y, -float(f[1]))

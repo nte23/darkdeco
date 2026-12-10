@@ -119,10 +119,17 @@ func edge_col(p: Vector3, n: Vector3) -> Color:
 	return Plan.stone_col(Plan.PIER, p, n).lerp(Plan.EDGE, EDGE_MIX)
 
 
-## The hole's reveals and floor: stone (DEEP on the floor) lit by the room's soffit.
+## The hole's reveals and floor: stone (DEEP on the floor) lit by the room's soffit, plus a painted
+## warm gradient (gate-3 fix: the hole must read as a lit lantern void, not a missing grey piece):
+## the reveals hot under the room, falling to dark stone at the hole's floor; the floor warm.
 func hole_col(p: Vector3, n: Vector3) -> Color:
 	var base := Plan.DEEP.lerp(Plan.WALL, 0.4) if absf(n.y) > 0.5 else Plan.stone_col(Plan.wall_base(n), p, n)
-	return Light.lit(base, p, n, soffit)
+	var c := Light.lit(base, p, n, soffit)
+	var k := clampf((p.y - Plan.hole_y0()) / Plan.HOLE_H, 0.0, 1.0)
+	if n.y > 0.5:
+		return c.lerp(Plan.LIT.lerp(Plan.DEEP, 0.35), 0.45)
+	k = k * k
+	return c.lerp(Plan.LIT, 0.8 * k).lerp(Plan.LIT_HOT, maxf(0.0, k - 0.75) * 1.6)
 
 
 ## The glowing soffit of the room: hot in the middle, warm toward the edges.
@@ -199,11 +206,12 @@ func _edges(x0: float, x1: float, d0: float, d1: float, y0: float, y1: float) ->
 			box(cx[0], cx[1], y0, y1, cd[0], cd[1], esh, false, false)
 
 
-## One lighter strip on the vertical corner at (x, d) whose faces look toward sx (x) and sd (d).
-func _corner(x: float, d: float, sx: float, sd: float, y0: float, y1: float) -> void:
+## One lighter strip on the vertical corner at (x, d) whose faces look toward sx (x) and sd (d);
+## cap closes its top and bottom (where it stands proud of a step's top).
+func _corner(x: float, d: float, sx: float, sd: float, y0: float, y1: float, cap := false) -> void:
 	var xr := [x - EDGE_W, x + EDGE_O] if sx > 0.0 else [x - EDGE_O, x + EDGE_W]
 	var dr := [d - EDGE_W, d + EDGE_O] if sd > 0.0 else [d - EDGE_O, d + EDGE_W]
-	box(xr[0], xr[1], y0, y1, dr[0], dr[1], Callable(self, "edge_col"), false, false)
+	box(xr[0], xr[1], y0, y1, dr[0], dr[1], Callable(self, "edge_col"), cap, cap)
 
 
 ## A walkable slab (plan rect at walking height y) standing out from a face, on a stepped corbel
@@ -393,21 +401,26 @@ func channel_runs(fr: Dictionary, tc: float, floor_o: float, cw: float, y0: floa
 ## floor round it (strongest on the sill) and on the channel's two side walls (warm at the back,
 ## fading toward the face).
 func lit_run(fr: Dictionary, wa: float, wb: float, o: float, floor_o: float, cw: float, y0: float, y1: float) -> void:
-	var n: Vector3 = fr["n"]
-	var tw: Vector3 = fr["t"]
 	var r := rng.randf()
 	var col: Color = Plan.LIT
 	if r < 0.15:
 		col = Plan.LIT_HOT
 	elif r < 0.3:
 		col = Plan.LIT.lerp(Color("#b9a58a"), 0.45)
+	lit_strip(fr, wa, wb, o, floor_o, cw, y0, y1, FLOOR_H, col, rng.randf_range(0.85, 1.0))
+
+
+## The same with its transom pitch and colour given (row_h: metres between transoms).
+func lit_strip(fr: Dictionary, wa: float, wb: float, o: float, floor_o: float, cw: float, y0: float, y1: float, row_h: float, col: Color, inten: float, cheek := 0.55) -> void:
+	var n: Vector3 = fr["n"]
+	var tw: Vector3 = fr["t"]
 	var bl := _fp(fr, wa, o, y0)
 	var br := _fp(fr, wb, o, y0)
 	var up := Vector3(0, y1 - y0, 0)
 	b.view_origin = (bl + br) * 0.5 + n * 1000.0
 	b.window(bl, br, br + up, bl + up, {
-		"color": col, "cols": 1, "rows": maxi(1, int(round((y1 - y0) / FLOOR_H))), "bar": 0.2 / maxf(y1 - y0, 1.0),
-		"intensity": rng.randf_range(0.85, 1.0), "bottom_boost": 0.3, "top_dim": 0.2, "mullion": 0.25, "fog": 0.0})
+		"color": col, "cols": 1, "rows": maxi(1, int(round((y1 - y0) / row_h))), "bar": 0.2 / maxf(y1 - y0, 1.0),
+		"intensity": inten, "bottom_boost": 0.3, "top_dim": 0.2, "mullion": 0.25, "fog": 0.0})
 	var warm := Color(Plan.LIT.r, Plan.LIT.g, Plan.LIT.b, 0.5)
 	var clear := Color(Plan.LIT.r, Plan.LIT.g, Plan.LIT.b, 0.0)
 	var oo := floor_o - 0.03
@@ -418,7 +431,7 @@ func lit_run(fr: Dictionary, wa: float, wb: float, o: float, floor_o: float, cw:
 	for i in 4:
 		var j := (i + 1) % 4
 		b.overlay_poly(PackedVector3Array([inner[i], inner[j], outer[j], outer[i]]), [warm, warm, clear, clear], 1.0, 0.0)
-	var w2 := Color(warm.r, warm.g, warm.b, 0.55)
+	var w2 := Color(warm.r, warm.g, warm.b, cheek)
 	var w3 := Color(warm.r, warm.g, warm.b, 0.08)
 	for s in [-1.0, 1.0]:
 		var t: float = tc + s * (m - 0.03)

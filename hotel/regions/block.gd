@@ -17,8 +17,8 @@ extends "res://hotel/solids.gd"
 ##     and a low pitched skylight on it.
 ##   NECK (x +-46, d -46 .. -16, 340 .. L6) under the blade's cantilever: the glass column runs up
 ##     its front; the 10 m slits of sky beside it stay open.
-##   WEDGE ROOF: one slope from (d 56, 340) to (d -16, L7) over x +-46, painted dark, with standing
-##     seams (thin ribs down the slope). Beside it on the base block's 10 m side strips (x +-46 ..
+##   WEDGE ROOF: one slope from (d 56, 340) to (d -16, L7) over x +-46, painted dark, with heavy
+##     ribs (2 m proud, every 18.4 m) down the slope. Beside it on the base block's 10 m side strips (x +-46 ..
 ##     +-56, d -16 .. 56) a lean-to roof falls outward to a parapet: no flat deck left at 340.
 ##   WEST GALLERY at L4 (lift stop 2) on its corbel course.
 ## LIGHT: the arcades (warm glass, brighter low, a falloff on their reveals and the stone under
@@ -39,9 +39,9 @@ const PANEL_DEEP := 1.5
 const SLOT_W := 5.0
 const PARAPET_H := 2.5
 const PARAPET_T := 1.0
-const SEAM_STEP := 9.2       ## standing seams on the wedge roof
-const SEAM_W := 0.7
-const SEAM_H := 0.8
+const SEAM_STEP := 18.4      ## heavy ribs on the wedge roof (gate 3: the 0.7 m seams did not register)
+const SEAM_W := 1.6
+const SEAM_H := 2.0
 const LEAN_RISE := 9.0       ## the side lean-to roofs rise this much toward the wedge
 
 var arc_src: Array = []
@@ -87,6 +87,9 @@ func build(p_b) -> void:
 	_edges(-hb, hb, Plan.WING_D0, Plan.BLOCK_D1, l4, by1)
 	# west panel: runs in the three slots (the middle one lit), east channel runs (one lit group)
 	var fw := _frame("W", -hb, hb, Plan.BLOCK_D0, Plan.BLOCK_D1)
+	# lighter stone strips framing the lift slot's edges (as on the blade)
+	_piece(fw, ls.x - 0.45, ls.x, -0.08, 0.2, l4 + Plan.LIFT_SURROUND_H, by1, Callable(self, "edge_col"))
+	_piece(fw, ls.y, ls.y + 0.45, -0.08, 0.2, l4 + Plan.LIFT_SURROUND_H, by1, Callable(self, "edge_col"))
 	for i in PANEL_SLOTS.size():
 		var lit: Array = [[sy0 + 26.0 * (1.0 if i == 1 else 0.0), 12.0]] if i == 1 else []
 		channel_runs(fw, float(PANEL_SLOTS[i]), PANEL_DEEP + 3.0, SLOT_W, sy0, sy1, lit)
@@ -190,12 +193,12 @@ func _arcade(fs: Dictionary, t0: float, t1: float, y0: float, yc: float) -> void
 	b.view_origin = _fp(fs, tc, o, (y0 + ys) * 0.5) + n * 1000.0
 	b.window(_fp(fs, t0, o, y0), _fp(fs, t1, o, y0), _fp(fs, t1, o, ys), _fp(fs, t0, o, ys), {
 		"color": Plan.LIT, "cols": 2, "rows": 3, "bar": 0.04, "intensity": 0.95,
-		"bottom_boost": 0.45, "top_dim": 0.35, "mullion": 0.18, "fog": 0.0})
+		"bottom_boost": 0.45, "top_dim": 0.75, "mullion": 0.18, "fog": 0.0})
 	var fan := PackedVector3Array([_fp(fs, tc, o, ys)])
 	for k in ARC_SEGS + 1:
 		var a := PI * float(k) / ARC_SEGS
 		fan.append(_fp(fs, tc + r * cos(a), o, ys + r * sin(a)))
-	var head := Plan.LIT.lerp(Plan.DEEP, 0.45)
+	var head := Plan.LIT.lerp(Plan.DEEP, 0.72)
 	for k in ARC_SEGS:
 		b.tri(fan[0], fan[k + 1], fan[k + 2], head, n)
 	var warm := Color(Plan.LIT.r, Plan.LIT.g, Plan.LIT.b, 0.55)
@@ -211,7 +214,7 @@ func _arcade(fs: Dictionary, t0: float, t1: float, y0: float, yc: float) -> void
 		b.overlay_poly(PackedVector3Array([ba, bb, fb, fa]), [warm, warm, clear, clear], 1.0, 0.0)
 
 
-## The wedge roof's standing seams: a step lighter than the roof, DEEP on their tops.
+## The wedge roof's ribs: a step lighter than the roof, their top edge lighter still.
 func seam_col(p: Vector3, n: Vector3) -> Color:
 	var c := roof_col(p, n)
-	return c.lerp(Plan.EDGE, 0.12)
+	return c.lerp(Plan.EDGE, 0.34 if n.y > 0.2 else 0.16)

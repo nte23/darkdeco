@@ -7,20 +7,23 @@ extends "res://hotel/solids.gd"
 ##   edges, CARRIED: at the front by the two LAMP PYLONS standing on the deck's outer corners (pass 3:
 ##   stepped stone piers through the canopy, a lit lantern on top, a lit strip on the face), at its
 ##   ends by a heavy stepped corbel under each end (x +-24.5 .. +-28, from the wing / podium face
-##   out to the canopy's front edge, four steps down to L4 - 30) and by two hanger rods a side from
-##   the canopy's front edge up to the wing fronts. The WEST corbel is pierced at the walk by the
+##   out to the canopy's front edge, three big steps down to L4 - 30, a light edge on each step's
+##   front corner); a stone COLLAR round each pylon where the canopy bears on it. The deck stands
+##   on two broad two-step brackets (6 m wide). The WEST corbel is pierced at the walk by the
 ##   gallery's passage (Plan.CORBEL_PASS: the route from the lift's L4 stop to the court runs
 ##   through it). The RAILS of the L4 walk (Plan.l4_rails(): posts, two flat rails, the ends die in
 ##   walls, pylons or the corbel; free ends only at the promenade opening, with a heavier post).
 ##   The small name HOTEL VESPER (Plan.SMALL_NAME_H, 1.5 m) on the canopy's front fascia.
-## LIGHT: the canopy's soffit edge (a lit strip under its front and end edges), the pylon lanterns
-##   (halos), the pylons' lit strips, the name. The floor and soffit light is regions/door.gd's.
+## LIGHT: the canopy's soffit edge (a lit strip under its front and end edges), the COFFERED
+##   SOFFIT (a grid of small lit squares under the canopy, hottest on the axis toward the door, as
+##   THE COURIER's marquee), the pylon lanterns (halos), the pylons' lit strips, the name. The floor and soffit light is regions/door.gd's.
 ## KEEP-OUTS: Plan.landing_clear() (the deck's clear bay: nothing stands there), the promenade
 ##   opening Plan.promenade_gap() in the deck's outer edge.
 
 const Paint = preload("res://tower/paint.gd")
 
-const HANGER_W := 0.8
+const COFFER_PITCH := 2.4    ## the coffered soffit: lit squares on this pitch ...
+const COFFER_SQ := 0.5       ## ... half size
 const RAIL_COL := Color("#2a2620")
 const POST_W := 0.12
 const POST_GAP := 2.2
@@ -39,11 +42,14 @@ func build(p_b) -> void:
 	var hp := Plan.HALF_PODIUM
 	# the deck and its two stepped brackets
 	box(-Plan.DECK_HALF, Plan.DECK_HALF, l4 - Plan.DECK_T, l4, Plan.DECK_D0, -hp + 0.5, wsh)
+	var psh0 := Callable(self, "pier_col").bind(Kit.N_SOUTH)
 	for s in [-1.0, 1.0]:
 		var x: float = s * Plan.BRACKET_X
-		box(x - 2.0, x + 2.0, l4 - 12.0, l4 - Plan.DECK_T, Plan.DECK_D0 + 2.0, -hp + 0.5, wsh)
-		box(x - 2.0, x + 2.0, l4 - 24.0, l4 - 12.0, Plan.DECK_D0 + 6.0, -hp + 0.5, wsh)
-		box(x - 2.0, x + 2.0, l4 - 40.0, l4 - 24.0, Plan.DECK_D0 + 9.0, -hp + 0.5, wsh)
+		box(x - 3.0, x + 3.0, l4 - 16.0, l4 - Plan.DECK_T, Plan.DECK_D0 + 1.5, -hp + 0.5, psh0)
+		box(x - 3.0, x + 3.0, l4 - 40.0, l4 - 16.0, Plan.DECK_D0 + 7.0, -hp + 0.5, psh0)
+		for xe in [x - 3.0, x + 3.0]:
+			_corner(xe, Plan.DECK_D0 + 1.5, signf(xe - x), -1.0, l4 - 16.0, l4 - Plan.DECK_T, true)
+			_corner(xe, Plan.DECK_D0 + 7.0, signf(xe - x), -1.0, l4 - 40.0, l4 - 16.0, true)
 	# the canopy slab and its fascia up-stand (front and both ends)
 	var cy := l4 + Plan.CANOPY_Y
 	var cy1 := cy + Plan.CANOPY_T
@@ -59,7 +65,7 @@ func build(p_b) -> void:
 	# the corbels under its ends: four steps out from the wing / podium face (d -58); the west one
 	# pierced by the gallery's passage at the walk
 	var face := -hp
-	var steps := [[cy - 7.0, cy, c0 + 1.0], [cy - 16.0, cy - 7.0, c0 + 5.0], [cy - 30.0, cy - 16.0, c0 + 8.5], [cy - 46.0, cy - 30.0, c0 + 11.0]]
+	var steps := [[cy - 7.0, cy, c0 + 1.0], [cy - 22.0, cy - 7.0, c0 + 5.5], [cy - 46.0, cy - 22.0, c0 + 10.0]]
 	var pd: float = Plan.CORBEL_PASS[0]
 	var ph: float = l4 + float(Plan.CORBEL_PASS[1])
 	for s in [-1.0, 1.0]:
@@ -75,15 +81,8 @@ func build(p_b) -> void:
 				box(minf(xa, xb), maxf(xa, xb), ph, y1, pd, face + 0.5, psh)
 			else:
 				box(minf(xa, xb), maxf(xa, xb), y0, y1, dout, face + 0.5, psh)
-		_corner(xb, c0 + 1.0, s, -1.0, cy - 7.0, cy)
-	# two hanger rods a side: from the canopy's front edge up to the wing front
-	for s in [-1.0, 1.0]:
-		for xh in Plan.HANGER_X:
-			var x: float = s * float(xh)
-			var pa := Vector3(x - HANGER_W * 0.5, cy1, -(c0 + 1.5))
-			var base := PackedVector3Array([pa, pa + Vector3(0, 1.2, 0),
-				Vector3(pa.x, Plan.hanger_y() + 1.2, -face), Vector3(pa.x, Plan.hanger_y(), -face)])
-			prism(base, Vector3(HANGER_W, 0, 0), psh)
+			_corner(xb, dout, s, -1.0, y0, y1, true)
+	_coffers(cy, ch, c0)
 	_pylons(l4, cy1)
 	_rails(l4)
 	_name(cy1, c0)
@@ -131,6 +130,8 @@ func _pylons(l4: float, cy1: float) -> void:
 		box(xc - lh, xc + lh, lan0, lan1, dc - lh, dc + lh, Callable(self, "_lantern_col").bind(lan0, lan1 - lan0), false, false)
 		box(lo - 0.25, hi + 0.25, lan1, lan1 + 0.6, d0 - 0.25, d1 + 0.25, sh)
 		box(xc - 0.7, xc + 0.7, lan1 + 0.6, top, dc - 0.7, dc + 0.7, sh)
+		# the collar where the canopy bears on the pylon: a heavier stone course round it
+		box(lo - 0.6, hi + 0.6, cy1 - Plan.CANOPY_T - 1.6, cy1 + Plan.CANOPY_FASCIA + 0.3, d0 - 0.6, d1 + 0.6, sh)
 		halo(Vector3(xc, (lan0 + lan1) * 0.5, -dc), 5.0, Plan.LIT, 0.55)
 		# the lit strip on the front face, from the deck to under the canopy
 		var z := -d0 + 0.03
@@ -139,6 +140,30 @@ func _pylons(l4: float, cy1: float) -> void:
 			"color": Plan.LIT, "cols": 1, "rows": 1, "bar": 0.0, "intensity": 0.95,
 			"bottom_boost": 0.35, "top_dim": 0.25, "mullion": 0.0, "fog": 0.0})
 		_corner(lo if s < 0.0 else hi, d0, s, -1.0, l4, lan0 - 1.2)
+
+
+## The coffered soffit: small lit squares on a grid under the canopy, between the corbels, hottest
+## on the axis toward the door and fading to warm at the edges; the stone between stays the soffit.
+func _coffers(cy: float, ch: float, c0: float) -> void:
+	var y := cy - 0.04
+	var hx := Plan.CORBEL_X0 - 1.6
+	var d1 := Plan.CANOPY_D1 - 1.2
+	b.view_origin = Vector3(0, y - 1000.0, -(c0 + d1) * 0.5)
+	var nx := int(floor(2.0 * hx / COFFER_PITCH))
+	var x0 := -float(nx) * COFFER_PITCH * 0.5
+	var d := c0 + 1.8
+	while d <= d1:
+		for i in nx + 1:
+			var x := x0 + COFFER_PITCH * i
+			if d < Plan.DECK_D0 + Plan.PYLON_D + 0.8 and absf(x) > float(Plan.PYLON_X[0]) - 0.8 and absf(x) < float(Plan.PYLON_X[1]) + 0.8:
+				continue
+			var u := absf(x) / hx
+			var v := (d - c0) / (d1 - c0)
+			var k := clampf(1.0 - u * u * 0.8 - absf(v - 0.55) * 0.5, 0.0, 1.0)
+			var col := Plan.LIT.lerp(Plan.LIT_HOT, k).lerp(Plan.DEEP, (1.0 - k) * 0.35)
+			var q := COFFER_SQ
+			b.quad(Vector3(x - q, y, -(d - q)), Vector3(x + q, y, -(d - q)), Vector3(x + q, y, -(d + q)), Vector3(x - q, y, -(d + q)), col, Vector3.DOWN)
+		d += COFFER_PITCH
 
 
 func pylon_col(p: Vector3, n: Vector3) -> Color:

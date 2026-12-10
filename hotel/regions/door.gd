@@ -6,14 +6,18 @@ extends "res://hotel/solids.gd"
 ##
 ## FORM
 ##   DOOR GROUP on the back plane of the innermost reveal (d door_d() = -37), x +-DOOR_HALF:
-##     a stone frame (jambs and head, DOOR_FRAME proud), in it three lit revolving drums (half
-##     cylinders, dark leaf edges, a dark canopy ring), dark bronze door leaves in the outer bays,
-##     a lit transom over all of it.
-##   LOBBY SLOT: one tall lit light over the door (x +-LOBBY_HALF) up into the arch's head, between
-##     two slim stone fins; with the glass column above the arch (lit here, in block.gd's slot) and
-##     the centre channel it makes the axis door, slot, column, channel, hole, room.
-##   COURT LAMPS: two bronze lamp standards at the arch's jambs (COURT_LAMPS), lanterns with small
-##     crossed halos.
+##     a stone frame in TWO STEPS (the inner jambs and head, DOOR_FRAME proud; an outer step
+##     DOOR_STEP wider round door and fan-light), in it three lit revolving drums (half cylinders,
+##     dark leaf edges, a dark canopy ring), dark bronze door leaves in the outer bays, a transom of
+##     seven lights between heavy bronze bars.
+##   THE FAN-LIGHT (gate-3 fix, the door's ONE ornamental composition): on the inner head a half
+##     disc of lit glass (FAN_R) with FAN_RAYS bronze rays from a hot hub, a bronze rim, inside the
+##     outer step: the hotel's evening star rising over its door.
+##   LOBBY SLOT over it: a narrow light (x +-LOBBY_HALF) between stone fins, heavy bronze transoms
+##     every 5.5 m, bright low and falling to dark glass high (stone above): no tall flat lit pane.
+##     With the glass column above the arch and the centre channel it keeps the axis.
+##   COURT LAMPS: two bronze lamp standards at the arch's jambs (COURT_LAMPS): a stepped bronze
+##     base, a slim shaft, a lit lantern under a three-step deco cap, small crossed halos.
 ##   LIFT DOOR (L4 stop, local west face x -56): two proud jambs with a lit strip each and a hood
 ##     over the gates (the slot stays open above it; the cab runs behind the hood).
 ## LIGHT (painted, tower/paint.gd model B): sources = the door (a segment along the transom), the
@@ -36,6 +40,7 @@ const SPILL_FOG := 0.55
 const LIFT_GLASS := Color("#d08e4d")
 
 var srcs: Array = []
+var floor_srcs: Array = []
 
 
 ## The painted sources of the door place (local coordinates: x, y, z = -d).
@@ -44,8 +49,9 @@ static func door_sources() -> Array:
 	var dz := -Plan.door_d() + 0.6
 	var cz := -Plan.CANOPY_D0 - 1.0
 	var out: Array = [
-		Paint.segment(Vector3(-Plan.DOOR_HALF, l4 + 3.0, dz), Vector3(Plan.DOOR_HALF, l4 + 3.0, dz), 34.0, 1.7, Plan.LIT),
-		Paint.segment(Vector3(0, l4 + 12.0, dz - 0.4), Vector3(0, l4 + 52.0, dz - 0.4), 30.0, 0.9, Plan.LIT),
+		Paint.segment(Vector3(-Plan.DOOR_HALF, l4 + 3.0, dz), Vector3(Plan.DOOR_HALF, l4 + 3.0, dz), 38.0, 1.7, Plan.LIT),
+		Paint.point(Vector3(0, l4 + Plan.DOOR_H + 3.0, dz), 22.0, 0.9, Plan.LIT),
+		Paint.segment(Vector3(0, fan_top() + 4.0, dz - 0.4), Vector3(0, fan_top() + 24.0, dz - 0.4), 22.0, 0.45, Plan.LIT),
 		Paint.segment(Vector3(-Plan.CANOPY_HALF + 2.0, l4 + Plan.CANOPY_Y - 0.4, cz), Vector3(Plan.CANOPY_HALF - 2.0, l4 + Plan.CANOPY_Y - 0.4, cz), 13.0, 0.8, Plan.LIT),
 	]
 	for lp in Plan.COURT_LAMPS:
@@ -60,6 +66,14 @@ static func door_sources() -> Array:
 func build(p_b) -> void:
 	setup(p_b, 4105)
 	srcs = door_sources()
+	# the floor also takes the coffered soffit's light and the door's wedge along the axis
+	var l4 := Plan.door_y()
+	var cy := l4 + Plan.CANOPY_Y - 0.4
+	var wedge = Paint.segment(Vector3(0, l4 + 1.0, -Plan.door_d() + 0.5), Vector3(0, l4 + 1.0, -Plan.DECK_D0), 13.0, 0.45, Plan.LIT)
+	wedge.sb = 0.16
+	floor_srcs = srcs + [wedge,
+		Paint.segment(Vector3(-20.0, cy, -(Plan.DECK_D0 + 7.0)), Vector3(20.0, cy, -(Plan.DECK_D0 + 7.0)), 70.0, 0.22, Plan.LIT),
+		Paint.segment(Vector3(-20.0, cy, -(Plan.WING_D0 + 5.0)), Vector3(20.0, cy, -(Plan.WING_D0 + 5.0)), 70.0, 0.22, Plan.LIT)]
 	_door_group()
 	_lobby_slot()
 	_glass_column()
@@ -85,16 +99,28 @@ func _door_group() -> void:
 		var xb: float = s * (h + 1.6)
 		box(minf(xa, xb), maxf(xa, xb), l4, top + 1.8, -z - fr, -z, fsh)
 	box(-h, h, top, top + 1.8, -z - fr, -z, fsh)
-	# the warm glass behind everything (brighter low), its transom band hot
+	# the outer step: jambs and a head round door AND fan-light, less proud
+	var st := Plan.DOOR_STEP
+	var ft := fan_top()
+	for s in [-1.0, 1.0]:
+		var xa: float = s * (h + 1.6)
+		var xb: float = s * (h + 1.6 + st)
+		box(minf(xa, xb), maxf(xa, xb), l4, ft + 1.2 + st, -z - fr * 0.55, -z, fsh)
+	box(-h - 1.6, h + 1.6, ft + 1.2, ft + 1.2 + st, -z - fr * 0.55, -z, fsh)
+	# the warm glass behind everything: bright low, darker toward the transom
 	b.view_origin = Vector3(0, l4 + 3.0, z + 1000.0)
 	b.window(Vector3(-h, l4, z + 0.03), Vector3(h, l4, z + 0.03), Vector3(h, top - 2.2, z + 0.03), Vector3(-h, top - 2.2, z + 0.03), {
 		"color": Plan.LIT, "cols": 1, "rows": 1, "bar": 0.0, "intensity": 1.0,
-		"bottom_boost": 0.55, "top_dim": 0.15, "mullion": 0.0, "fog": 0.0})
+		"bottom_boost": 0.55, "top_dim": 0.5, "mullion": 0.0, "fog": 0.0})
+	# the transom: seven lights between heavy bronze bars (real boxes), a bronze sill under it
 	b.window(Vector3(-h, top - 2.0, z + 0.03), Vector3(h, top - 2.0, z + 0.03), Vector3(h, top, z + 0.03), Vector3(-h, top, z + 0.03), {
-		"color": GLASS_HOT, "cols": 6, "rows": 1, "bar": 0.0, "intensity": 1.0,
-		"bottom_boost": 0.2, "top_dim": 0.2, "mullion": 0.06, "fog": 0.0})
-	# the transom bar between door and transom glass
-	box(-h, h, top - 2.2, top - 2.0, -z - 0.35, -z, BRONZE)
+		"color": Plan.LIT, "cols": 1, "rows": 1, "bar": 0.0, "intensity": 0.9,
+		"bottom_boost": 0.3, "top_dim": 0.35, "mullion": 0.0, "fog": 0.0})
+	box(-h, h, top - 2.4, top - 2.0, -z - 0.45, -z, BRONZE)
+	for i in range(1, 7):
+		var xb := -h + 2.0 * h * float(i) / 7.0
+		box(xb - 0.22, xb + 0.22, top - 2.0, top, -z - 0.35, -z, BRONZE)
+	_fan(z, top + 1.8)
 	# three revolving drums: half cylinders of lit glass, dark leaf edges, a dark canopy ring
 	for xc in Plan.DRUM_X:
 		_drum(float(xc), z, l4)
@@ -169,15 +195,70 @@ func frame_col(p: Vector3, n: Vector3) -> Color:
 # -------------------------------------------------------------------------------------------
 # the lobby slot in the arch, the glass column above it
 
+## Top of the fan-light (its crown): the inner head's top plus FAN_R.
+static func fan_top() -> float:
+	return Plan.door_y() + Plan.DOOR_H + 1.8 + Plan.FAN_R
+
+
+## THE FAN-LIGHT on the inner head (y0): a half disc of lit glass, hot at the hub and warm at the
+## rim, FAN_RAYS bronze rays from a hot hub, a bronze rim. All on the back plane, in front of it.
+func _fan(z: float, y0: float) -> void:
+	var r := Plan.FAN_R
+	var segs := 24
+	var c := Vector3(0, y0, z + 0.05)
+	var fsh := Callable(self, "_fan_col").bind(c, r)
+	b.view_origin = c + Vector3(0, 0, 1000.0)
+	for k in segs:
+		var a0 := PI * float(k) / segs
+		var a1 := PI * float(k + 1) / segs
+		for ring in [[0.0, 0.45], [0.45, 1.0]]:
+			var ra: float = float(ring[0]) * r
+			var rb: float = float(ring[1]) * r
+			var p00 := c + Vector3(ra * cos(a0), ra * sin(a0), 0)
+			var p01 := c + Vector3(ra * cos(a1), ra * sin(a1), 0)
+			var p10 := c + Vector3(rb * cos(a0), rb * sin(a0), 0)
+			var p11 := c + Vector3(rb * cos(a1), rb * sin(a1), 0)
+			if ra < 0.01:
+				b.tri(c, p10, p11, fsh, Kit.N_SOUTH)
+			else:
+				b.quad(p00, p10, p11, p01, fsh, Kit.N_SOUTH)
+	# the rays: tapering bronze bars from the hub to the rim (a little proud of the glass)
+	var zr := z + 0.18
+	for i in Plan.FAN_RAYS:
+		var a := PI * float(i + 1) / float(Plan.FAN_RAYS + 1)
+		var dv := Vector3(cos(a), sin(a), 0)
+		var pv := Vector3(-sin(a), cos(a), 0)
+		var r0 := 1.9
+		var p0 := Vector3(0, y0, zr) + dv * r0
+		var p1 := Vector3(0, y0, zr) + dv * (r - 0.1)
+		b.quad(p0 - pv * 0.09, p1 - pv * 0.16, p1 + pv * 0.16, p0 + pv * 0.09, BRONZE, Kit.N_SOUTH)
+	# the hub ring and the outer rim: bronze half rings; the hub itself the hottest glass
+	for rr in [[1.6, 1.95], [r - 0.15, r + 0.35]]:
+		for k in segs:
+			var a0 := PI * float(k) / segs
+			var a1 := PI * float(k + 1) / segs
+			var ri: float = rr[0]
+			var ro: float = rr[1]
+			b.quad(Vector3(ri * cos(a0), y0 + ri * sin(a0), zr), Vector3(ro * cos(a0), y0 + ro * sin(a0), zr),
+				Vector3(ro * cos(a1), y0 + ro * sin(a1), zr), Vector3(ri * cos(a1), y0 + ri * sin(a1), zr), BRONZE, Kit.N_SOUTH)
+	# the base bar the fan stands on
+	box(-r - 0.35, r + 0.35, y0, y0 + 0.35, -z - 0.3, -z, BRONZE)
+	halo(Vector3(0, y0 + 1.2, z + 0.4), 3.2, Plan.LIT, 0.45)
+
+
+func _fan_col(p: Vector3, _n: Vector3, c: Vector3, r: float) -> Color:
+	var u := clampf((p - c).length() / r, 0.0, 1.0)
+	return GLASS_HOT.lerp(Plan.LIT, smoothstep(0.1, 0.7, u)).lerp(Plan.LIT.lerp(Plan.DEEP, 0.3), smoothstep(0.7, 1.0, u))
+
+
+## The narrow lobby slot over the fan-light: a light between stone fins, heavy bronze transoms
+## every 5.5 m (real boxes), bright low, falling to dark glass high.
 func _lobby_slot() -> void:
-	var l4 := Plan.door_y()
 	var z := -Plan.door_d()
 	var w := Plan.LOBBY_HALF
-	var y0 := l4 + Plan.DOOR_H + 3.2
-	var r: Array = Plan.arch_reveal(Plan.ARCH_REVEALS - 1)
-	var y1: float = float(r[1]) - 7.0
+	var y0 := fan_top() + 1.2 + Plan.DOOR_STEP + 2.5
+	var y1 := y0 + 27.5
 	var fsh := Callable(self, "frame_col")
-	# two slim fins either side and a sill under it (the slot's stone frame)
 	for s in [-1.0, 1.0]:
 		var xa: float = s * w
 		var xb: float = s * (w + 1.0)
@@ -186,8 +267,13 @@ func _lobby_slot() -> void:
 	box(-w - 1.0, w + 1.0, y1, y1 + 1.0, -z - 1.0, -z, fsh)
 	b.view_origin = Vector3(0, (y0 + y1) * 0.5, z + 1000.0)
 	b.window(Vector3(-w, y0, z + 0.03), Vector3(w, y0, z + 0.03), Vector3(w, y1, z + 0.03), Vector3(-w, y1, z + 0.03), {
-		"color": Plan.LIT, "cols": 2, "rows": 4, "bar": 0.012, "intensity": 0.95,
-		"bottom_boost": 0.5, "top_dim": 0.55, "mullion": 0.12, "fog": 0.0})
+		"color": Plan.LIT, "cols": 1, "rows": 1, "bar": 0.0, "intensity": 0.9,
+		"bottom_boost": 0.6, "top_dim": 0.9, "mullion": 0.0, "fog": 0.0})
+	var y := y0 + 5.5
+	while y < y1 - 1.0:
+		box(-w, w, y - 0.25, y + 0.25, -z - 0.5, -z, BRONZE)
+		y += 5.5
+	box(-0.12, 0.12, y0, y1, -z - 0.3, -z, BRONZE)
 
 
 func _glass_column() -> void:
@@ -215,16 +301,28 @@ func _glass_column() -> void:
 
 func _lamps() -> void:
 	var l4 := Plan.door_y()
-	var bsh := Callable(self, "frame_col")
+	var bsh := Callable(self, "bronze_col")
 	for lp in Plan.COURT_LAMPS:
 		var v: Vector2 = lp
 		var hgt := Plan.COURT_LAMP_H
-		box(v.x - 0.7, v.x + 0.7, l4, l4 + 1.0, v.y - 0.7, v.y + 0.7, bsh)
-		box(v.x - 0.18, v.x + 0.18, l4 + 1.0, l4 + hgt - 1.5, v.y - 0.18, v.y + 0.18, BRONZE)
-		box(v.x - 0.5, v.x + 0.5, l4 + hgt - 1.5, l4 + hgt - 1.35, v.y - 0.5, v.y + 0.5, BRONZE)
-		_lantern(Vector3(v.x, l4 + hgt - 1.35, -v.y), 0.42, 1.2)
-		box(v.x - 0.55, v.x + 0.55, l4 + hgt - 0.15, l4 + hgt, v.y - 0.55, v.y + 0.55, BRONZE)
-		halo(Vector3(v.x, l4 + hgt - 0.75, -v.y), 2.4, Plan.LIT, 0.55)
+		# a stepped bronze base, a slim shaft with a collar, the lantern, a three-step deco cap
+		box(v.x - 0.8, v.x + 0.8, l4, l4 + 0.5, v.y - 0.8, v.y + 0.8, bsh)
+		box(v.x - 0.55, v.x + 0.55, l4 + 0.5, l4 + 1.3, v.y - 0.55, v.y + 0.55, bsh)
+		box(v.x - 0.18, v.x + 0.18, l4 + 1.3, l4 + hgt - 1.9, v.y - 0.18, v.y + 0.18, bsh)
+		box(v.x - 0.32, v.x + 0.32, l4 + hgt - 2.6, l4 + hgt - 2.3, v.y - 0.32, v.y + 0.32, bsh)
+		box(v.x - 0.6, v.x + 0.6, l4 + hgt - 1.9, l4 + hgt - 1.75, v.y - 0.6, v.y + 0.6, bsh)
+		_lantern(Vector3(v.x, l4 + hgt - 1.75, -v.y), 0.5, 1.5)
+		var cy := l4 + hgt - 0.25
+		for st in [[0.7, 0.2], [0.5, 0.25], [0.3, 0.3], [0.1, 0.45]]:
+			var hw: float = st[0]
+			box(v.x - hw, v.x + hw, cy, cy + float(st[1]), v.y - hw, v.y + hw, bsh)
+			cy += float(st[1])
+		halo(Vector3(v.x, l4 + hgt - 1.0, -v.y), 2.6, Plan.LIT, 0.6)
+
+
+func bronze_col(p: Vector3, n: Vector3) -> Color:
+	var base := BRONZE_EDGE if absf(n.y) < 0.5 else BRONZE
+	return Paint.shade(base.lerp(BRONZE, 0.4), 1.0, srcs, p, n)
 
 
 ## A lit lantern box: base centre c, half width hw, height hh; four lit sides, brighter low.
@@ -270,7 +368,7 @@ func _floor() -> void:
 
 
 func floor_col(p: Vector3, n: Vector3) -> Color:
-	return Paint.shade(FLOOR, 1.0, srcs, p, n)
+	return Paint.shade(FLOOR, 1.0, floor_srcs, p, n)
 
 
 ## Additive spill grids on the stone round the door (no subdivision of the solids needed).
@@ -299,12 +397,12 @@ func _spills() -> void:
 	for s in [-1.0, 1.0]:
 		var xa: float = s * ax
 		var xb: float = s * Plan.WING_X0
-		Paint.spill(b, Vector3(minf(xa, xb), l4, -Plan.BLOCK_D0), Vector3(absf(xb - xa), 0, 0), Vector3(0, 30.0, 0), 6, 16, Vector3(0, 0, 1), srcs, 0.05, SPILL_FOG)
-		Paint.spill(b, Vector3(s * Plan.WING_X0, l4, -Plan.BLOCK_D0), Vector3(0, 0, Plan.BLOCK_D0 - Plan.WING_D0), Vector3(0, 30.0, 0), 8, 16, Vector3(-s, 0, 0), srcs, 0.05, SPILL_FOG)
+		Paint.spill(b, Vector3(minf(xa, xb), l4, -Plan.BLOCK_D0), Vector3(absf(xb - xa), 0, 0), Vector3(0, 30.0, 0), 6, 16, Vector3(0, 0, 1), srcs, 0.05, SPILL_FOG, 1.5)
+		Paint.spill(b, Vector3(s * Plan.WING_X0, l4, -Plan.BLOCK_D0), Vector3(0, 0, Plan.BLOCK_D0 - Plan.WING_D0), Vector3(0, 30.0, 0), 8, 16, Vector3(-s, 0, 0), srcs, 0.05, SPILL_FOG, 1.5)
 	# the canopy's soffit, lit from below
 	var cy := l4 + Plan.CANOPY_Y
 	var ch := Plan.CANOPY_HALF
-	Paint.spill(b, Vector3(-ch, cy, -Plan.CANOPY_D1), Vector3(2.0 * ch, 0, 0), Vector3(0, 0, Plan.CANOPY_D1 - Plan.CANOPY_D0), 28, 13, Vector3.DOWN, srcs, 0.05, SPILL_FOG, 0.8)
+	Paint.spill(b, Vector3(-ch, cy, -Plan.CANOPY_D1), Vector3(2.0 * ch, 0, 0), Vector3(0, 0, Plan.CANOPY_D1 - Plan.CANOPY_D0), 28, 13, Vector3.DOWN, floor_srcs, 0.05, SPILL_FOG, 1.3)
 
 
 # -------------------------------------------------------------------------------------------
