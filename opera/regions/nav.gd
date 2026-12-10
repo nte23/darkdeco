@@ -89,6 +89,8 @@ func build(p_b) -> void:
 	_wall(float(pl[0]) - pr, float(pl[0]) + pr, float(pl[1]) - pr, float(pl[1]) + pr, WALL_H)
 	var bn: Array = Plan.BENCH
 	_wall(bn[0], bn[1], bn[2], bn[3], 0.5)
+	# pass 5: the box office's easel
+	_wall(float(Plan.EASEL[0]) - 0.8, float(Plan.EASEL[0]) + 0.8, float(Plan.EASEL[1]) - 0.3, float(Plan.EASEL[1]) + 0.7)
 	if OS.get_cmdline_user_args().has("--nav-show"):
 		_draw_show()
 

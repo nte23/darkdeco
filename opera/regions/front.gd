@@ -28,7 +28,8 @@ const FIGURES := [
 	[4.6, -50.5, 1.9],          # two talking on the porch, east of the runner
 	[6.2, -51.6, -1.25],
 	[-11.6, -61.6, 0.35],       # at the west door lamp, looking out over the canyon
-]
+	[4.15, -46.9, 0.0],         # pass 5, lore: the DOORMAN on the post beside the middle door (scale: 1.8 m
+]                               # against the 4.4 m leaves)
 
 
 func _part() -> void:
@@ -219,7 +220,8 @@ func _door_screen() -> void:
 	for k in range(-3, 4):
 		var x := Plan.door_x(k)
 		if k in Plan.DOORS_OPEN:
-			var ys: Array = [y4, y4 + 1.5, y4 + 4.0, y4 + 8.0, dh, ft]
+			var lh := y4 + Plan.LEAF_H
+			var ys: Array = [y4, y4 + 1.5, lh, lh + Plan.LEAF_TRANSOM, y4 + Plan.FAN_FROM, ft]
 			for j in ys.size() - 1:
 				b.quad(Vector3(x - hw, ys[j], lz), Vector3(x + hw, ys[j], lz), Vector3(x + hw, ys[j + 1], lz),
 					Vector3(x - hw, ys[j + 1], lz), Callable(self, "lobby_col"), Vector3(0, 0, 1))
@@ -227,10 +229,17 @@ func _door_screen() -> void:
 		else:
 			b.quad(Vector3(x - hw, y4, sz), Vector3(x + hw, y4, sz), Vector3(x + hw, dh, sz), Vector3(x - hw, dh, sz),
 				Callable(self, "leaf_col"), Vector3(0, 0, 1))
-			# the lit seam between the two leaves
-			var s := 0.11
-			b.quad(Vector3(x - s, y4 + 0.3, sz + 0.02), Vector3(x + s, y4 + 0.3, sz + 0.02), Vector3(x + s, dh - 0.6, sz + 0.02),
-				Vector3(x - s, dh - 0.6, sz + 0.02), Plan.LIT, Vector3(0, 0, 1))
+			# pass 5: two shut LEAVES 4.4 m tall (the old 12 m leaves read four figures tall): the lit
+			# seam between them only to the leaves' top, a bronze transom bar, push rails at 1.05 m;
+			# above the transom the panel is dark glass
+			var lh := y4 + Plan.LEAF_H
+			var s := 0.09
+			b.quad(Vector3(x - s, y4 + 0.15, sz + 0.02), Vector3(x + s, y4 + 0.15, sz + 0.02), Vector3(x + s, lh - 0.1, sz + 0.02),
+				Vector3(x - s, lh - 0.1, sz + 0.02), Plan.LIT_LOW, Vector3(0, 0, 1))
+			box(x - hw, x + hw, lh, lh + Plan.LEAF_TRANSOM, -sz - 0.25, -sz, bc)
+			for sx in [-1.0, 1.0]:
+				box(x + sx * 0.45 - (0.9 if sx < 0.0 else 0.0), x + sx * 0.45 + (0.9 if sx > 0.0 else 0.0),
+					y4 + Plan.PUSH_Y - 0.05, y4 + Plan.PUSH_Y + 0.05, -sz - 0.12, -sz, bc)
 
 
 ## One open door's bronze (fix round after the public-face gate: the open doors read as blank light
@@ -246,8 +255,19 @@ func _open_door(x: float, y4: float, ft: float, lz: float) -> void:
 	var t1 := y4 + Plan.FAN_FROM
 	box(x - hw, x - hw + f, y4, ft, z0, z1, bc)
 	box(x + hw - f, x + hw, y4, ft, z0, z1, bc)
-	box(x - 0.17, x + 0.17, y4, t0, z0, z1, bc)
-	box(x - hw + f, x + hw - f, y4 + 3.95, y4 + 4.15, z0, z1, bc)
+	# pass 5, DOOR SCALE: two LEAVES 4.4 m tall (centre mullion), a push rail across each at 1.05 m,
+	# a heavy bronze transom bar over them; above it a glass column with two slim bars up to the
+	# fan's transom (the giant part is the portal, not the leaves)
+	var lh := y4 + Plan.LEAF_H
+	box(x - 0.17, x + 0.17, y4, lh, z0, z1, bc)
+	for sx in [-1.0, 1.0]:
+		var pa: float = x + sx * 0.6
+		var pb: float = x + sx * (hw - f - 0.5)
+		box(minf(pa, pb), maxf(pa, pb), y4 + Plan.PUSH_Y - 0.06, y4 + Plan.PUSH_Y + 0.06, z0 - 0.15, z1, bc)
+	box(x - hw, x + hw, lh, lh + Plan.LEAF_TRANSOM, z0 - 0.1, z1, bc)
+	for sx in [-1.0, 1.0]:
+		var bx: float = x + sx * (hw - f) / 3.0
+		box(bx - 0.08, bx + 0.08, lh + Plan.LEAF_TRANSOM, t0, z0, z1, bc)
 	box(x - hw, x + hw, t0, t1, z0, z1, bc)
 	# the fan: in the transom x +-(hw - f), t1 .. ft
 	var z := lz + 0.12
@@ -340,6 +360,18 @@ func _portals() -> void:
 		"bottom_boost": 0.3, "top_dim": 0.25, "mullion": 0.25, "fog": 0.0})
 	box(wx - 3.0, wx + 3.0, y4, y4 + 1.2, pd1, pd1 + 0.9, Callable(self, "rail_col"))
 	Letters.emit(b, "BOX OFFICE", Vector3(wx, lin + 1.5, z + 0.02), Vector3(0, 0, 1), 0.9, Plan.LIT_HOT, {"depth": 0.1})
+	# pass 5, LORE: the box office's easel on the west arm: a dark board on two legs, SOLD OUT /
+	# TUTTO ESAURITO in small warm letters (0.36 / 0.22 m): first nights at the Orpheon sell out
+	var ex: float = Plan.EASEL[0]
+	var ed: float = Plan.EASEL[1]
+	var rcol := Callable(self, "rail_col")
+	for lx in [-0.55, 0.55]:
+		box(ex + lx - 0.05, ex + lx + 0.05, y4, y4 + 2.1, ed - 0.05, ed + 0.05, rcol)
+	box(ex - 0.06, ex + 0.06, y4, y4 + 1.9, ed + 0.05, ed + 0.6, rcol)
+	box(ex - 0.72, ex + 0.72, y4 + 0.95, y4 + 2.05, ed - 0.12, ed - 0.04, Callable(self, "board_col"))
+	var ez := -(ed - 0.12) + 0.01
+	Letters.emit(b, "SOLD OUT", Vector3(ex, y4 + 1.55, ez), Vector3(0, 0, 1), 0.36, Plan.LIT, {"depth": 0.02})
+	Letters.emit(b, "TUTTO ESAURITO", Vector3(ex, y4 + 1.15, ez), Vector3(0, 0, 1), 0.2, Plan.LIT_LOW, {"depth": 0.02})
 
 
 # ---- the door lamps, the programme pillar, the bench ---------------------------------------
@@ -421,10 +453,16 @@ func soffit_col(p: Vector3, n: Vector3) -> Color:
 
 
 ## A coffer's lit square: hot over the open doors and near the screen, warm out toward the ends.
+## Pass 5 (LIGHT AT EYE HEIGHT: the whole ceiling was one lit grid): only the coffers over the open
+## doors glow, warm near the screen, dying out toward the marquee's front edge and within ~8 m to
+## the sides; beyond that a coffer is a dark sunken square, a step darker than its ribs.
 func coffer_col(p: Vector3, _n: Vector3) -> Color:
-	var tx := clampf((absf(p.x) - 10.0) / 20.0, 0.0, 1.0)
+	var ax := absf(p.x) - (Plan.door_x(1) + Plan.DOOR_W * 0.5)
+	var tx := 1.0 - smoothstep(-6.0, 4.0, ax)
 	var td := clampf(((-p.z) - Plan.GLASS_D) / -(Plan.HALF + Plan.MARQUEE_OUT + Plan.GLASS_D), 0.0, 1.0)
-	return Plan.LIT_HOT.lerp(Plan.LIT, smoothstep(0.0, 1.0, maxf(tx, td * 0.7))).lerp(Plan.LIT_LOW, tx * 0.55)
+	var g := tx * (1.0 - 0.55 * td)
+	var lit := Plan.LIT.lerp(Plan.LIT_HOT, clampf(g * 1.3 - 0.4, 0.0, 1.0))
+	return Color("#0c1216").lerp(lit, smoothstep(0.0, 1.0, g))
 
 
 ## The marquee's tie rods: slim and dark against the arch glass.
@@ -441,9 +479,21 @@ func screen_col(p: Vector3, n: Vector3) -> Color:
 
 
 ## The lit lobby seen through an open door: hot at the floor, warm above (painted, nothing in it).
+## Pass 5: hottest at the threshold, warm at the leaves' top, the glass column over the transom a
+## step dimmer, the fan warm again (the door's one motif).
 func lobby_col(p: Vector3, _n: Vector3) -> Color:
-	var t := clampf((p.y - Plan.door_y()) / Plan.DOOR_H, 0.0, 1.0)
-	return Plan.LIT_HOT.lerp(Plan.LIT, smoothstep(0.0, 1.0, t))
+	var h := p.y - Plan.door_y()
+	if h <= Plan.LEAF_H + 0.01:
+		return Plan.LIT_HOT.lerp(Plan.LIT, smoothstep(0.0, 1.0, h / Plan.LEAF_H) * 0.7)
+	if h <= Plan.FAN_FROM + 0.01:
+		var t := clampf((h - Plan.LEAF_H) / (Plan.FAN_FROM - Plan.LEAF_H), 0.0, 1.0)
+		return Plan.LIT.lerp(Plan.LIT_LOW, 0.35 + 0.35 * t)
+	return Plan.LIT
+
+
+## The easel's board: a dark slate face lit by the box office window beside it.
+func board_col(p: Vector3, n: Vector3) -> Color:
+	return Light.lit(Color("#141b1f"), p, n, _s(p), 0.6)
 
 
 func leaf_col(p: Vector3, _n: Vector3) -> Color:

@@ -28,6 +28,9 @@ var b
 var cuts: Array = []         ## y levels where tall faces are cut (gradient stops, light zones)
 var srcs: Array = []         ## the painted light sources (Light.area)
 var srcs_low: Array = []     ## the same without the ones at L4 (they must not light the podium below)
+var srcs_porch: Array = []   ## pass 5: under the marquee and on the terrace only the near sources (the doors,
+                             ## the lamps, the box office, the lift, the marquee's edge): the arch light 30 m
+                             ## up is shaded by the marquee, and its far tail painted the porch one even orange
 var y_cut := 0.0             ## below this the L4 sources are off
 var slit_spill: Array = []   ## the fly slit's glow on the face round it (tower/paint.gd segment, with
                              ## wrap: a source flush with a face cannot light it by Lambert alone)
@@ -70,8 +73,9 @@ func _setup() -> void:
 		Light.area(Vector3(0, (Plan.slit_y0() + Plan.slit_y1()) * 0.5, -(Plan.FLY_D0 + Plan.SLIT_DEEP - 0.1)),
 			Vector3(0, 0, 1), Vector3(Plan.SLIT_HALF, 0, 0), Vector3(0, (Plan.slit_y1() - Plan.slit_y0()) * 0.5, 0), 0.9, 9.0, Vector2(0.0, 1.0)),
 		# the marquee's lit underside edge, down onto the terrace
+		# (pass 5: 0.8 / reach 12 lit the whole terrace evenly; now a narrow warm band under the edge)
 		Light.area(Vector3(0, Plan.marquee_y0() - 0.1, Plan.HALF + Plan.MARQUEE_OUT - 1.0), Vector3(0, -1, 0),
-			Vector3(Plan.MARQUEE_HALF, 0, 0), Vector3(0, 0, 0.8), 0.8, 12.0, Vector2(0.8, 0.0)),
+			Vector3(Plan.MARQUEE_HALF - 4.0, 0, 0), Vector3(0, 0, 0.8), 0.35, 4.5, Vector2(0.8, 0.0)),
 		# the statue's rim light: a slim glow in the parapet in front of the plinth
 		# (fix round: a shorter strip, dimmer: the plinth read as a lit pedestal)
 		Light.area(Vector3(0, Plan.fly_top_y() + Plan.PARAPET_H, -(Plan.FLY_D0 - 1.0)),
@@ -83,16 +87,19 @@ func _setup() -> void:
 	# floor round them), the box office window, the lift portal's lit mouth
 	var sz := -(Plan.GLASS_D - 0.3)
 	for k in Plan.DOORS_OPEN:
-		srcs.append(Light.area(Vector3(Plan.door_x(k), y4 + 5.5, sz), Vector3(0, 0, 1), Vector3(Plan.DOOR_W * 0.5, 0, 0),
-			Vector3(0, 5.5, 0), 0.85, 6.5, Vector2(0.3, 0.2), 0.7))
+		# pass 5: the leaves' height (4.4 m) and a short reach: hottest at the threshold and on the
+		# jambs, gone 8-12 m out on the floor (was 0.85 / reach 6.5 over 11 m)
+		srcs.append(Light.area(Vector3(Plan.door_x(k), y4 + 3.0, sz), Vector3(0, 0, 1), Vector3(Plan.DOOR_W * 0.5, 0, 0),
+			Vector3(0, 3.0, 0), 1.0, 3.4, Vector2(0.3, 0.2), 0.7))
 	for sx in [-1.0, 1.0]:
 		srcs.append(Light.area(Vector3(sx * Plan.DOOR_LAMP_X, y4 + Plan.DOOR_LAMP_H - 1.6, -Plan.DOOR_LAMP_D), Vector3(0, -1, 0),
-			Vector3(0.6, 0, 0), Vector3(0, 0, 0.6), 0.9, 3.2, Vector2.ZERO, 0.6))
+			Vector3(0.6, 0, 0), Vector3(0, 0, 0.6), 1.0, 4.2, Vector2.ZERO, 0.6))
 	var nb := -Plan.HALF + Plan.LIFT_DEPTH     # the niche's back (d -52)
 	srcs.append(Light.area(Vector3(-Plan.LIFT_X, y4 + 2.5, -nb + 0.1), Vector3(0, 0, 1), Vector3(2.4, 0, 0),
 		Vector3(0, 1.2, 0), 1.1, 3.5))
 	srcs.append(Light.area(Vector3(Plan.LIFT_X, y4 + 3.0, Plan.HALF - 0.6), Vector3(0, 0, 1), Vector3(Plan.LIFT_HW - 0.4, 0, 0),
 		Vector3(0, 3.0, 0), 0.45, 3.5))
+	srcs_porch = [srcs[2]] + srcs.slice(4)
 	var s0 := Plan.slit_y0()
 	var fz := -Plan.FLY_D0 + 0.6
 	slit_spill = [Paint.segment(Vector3(0, s0 + 2.0, fz), Vector3(0, Plan.slit_y1() - 4.0, fz), 12.0, 1.4, Plan.LIT, 0.7)]
@@ -306,13 +313,19 @@ func _glass(d: float) -> void:
 	var sp := Plan.spring_y()
 	var r := Plan.ARCH_HALF
 	var z := -d
-	var ys: Array = [y4, y4 + 6.0, y4 + 14.0, y4 + 24.0, y4 + 34.0, y4 + 40.0, y4 + 48.0, y4 + 56.0, y4 + 72.0, y4 + 88.0, sp]
+	var ys: Array = [y4, y4 + 6.0, y4 + 14.0, y4 + 24.0, y4 + 30.0, y4 + 34.0, y4 + 38.0, y4 + 44.0, y4 + 48.0,
+		y4 + 52.0, y4 + 58.0, y4 + 72.0, y4 + 88.0, sp]
 	var n := Vector3(0, 0, 1)
 	var gc := Callable(self, "glass_shade")
+	# pass 5: columns too, so the warm depth falls off toward the jambs (one glow on the axis)
+	var xs: Array = [-r, -28.0, -20.0, -13.0, -7.0, 0.0, 7.0, 13.0, 20.0, 28.0, r]
 	for i in ys.size() - 1:
 		var ya: float = ys[i]
 		var yb: float = ys[i + 1]
-		b.quad(Vector3(-r, ya, z), Vector3(r, ya, z), Vector3(r, yb, z), Vector3(-r, yb, z), gc, n)
+		for j in xs.size() - 1:
+			var xa: float = xs[j]
+			var xb: float = xs[j + 1]
+			b.quad(Vector3(xa, ya, z), Vector3(xb, ya, z), Vector3(xb, yb, z), Vector3(xa, yb, z), gc, n)
 	var steps := 10
 	for i in steps:
 		var a0 := PI * 0.5 * float(i) / steps
@@ -636,6 +649,7 @@ func _fly() -> void:
 		var xb: float = maxf(sx * (fh - pw), sx * (fh + po))
 		_pylon(xa, xb, y4, hb, d0 - po, d0 + pw)
 		_pylon(xa, xb, y4, hb, d1 - pw, d1 + po)
+	_fly_face_piers(y4, hb)
 	var ho := Plan.FLY_HEAD_OUT
 	box(-fh - ho, fh + ho, hb, ft, d0 - ho, d1 + ho, pc)
 	_edges(-fh - ho, fh + ho, d0 - ho, d1 + ho, hb, ft)
@@ -698,6 +712,57 @@ func _fly() -> void:
 	_statue(ft)
 
 
+## Pass 5: the fly tower's faces, one composition each: broad piers proud of the face between deep
+## channels whose backs stay dark, all running up into the heavy head band. North: from L4 (the
+## sheer back); east / west: from just under the wings' slope; south: from just under the drum's
+## lid (the slit in the middle, the piers take its glow). No small relief, no lit band.
+func _fly_face_piers(y4: float, hb: float) -> void:
+	var fh := Plan.FLY_HALF
+	var o := Plan.FLY_FACE_OUT
+	var d0 := Plan.FLY_D0
+	var d1 := Plan.FLY_D1
+	var y_ew := Plan.stage_eave_y() + Plan.STAGE_RISE - 12.0
+	var y_s := Plan.drum_lid_y(d0) - 6.0
+	var fc := Callable(self, "fly_face_col")
+	var pc := Callable(self, "pier_col")
+	var cc := Callable(self, "channel_col")
+	# spans: piers; channels are the gaps between them and the corner piers (and the N channel / slit)
+	for sx in [-1.0, 1.0]:
+		for sp in Plan.FLY_PIERS_SN:
+			var xa: float = minf(sx * float(sp[0]), sx * float(sp[1]))
+			var xb: float = maxf(sx * float(sp[0]), sx * float(sp[1]))
+			box(xa, xb, y4, hb, d1, d1 + o, pc, false, true)                  # north
+			box(xa, xb, y_s, hb, d0 - o, d0, fc, false, true)                # south
+		for sp in Plan.FLY_PIERS_EW:
+			var e0: float = minf(sx * fh, sx * (fh + o))
+			var e1: float = maxf(sx * fh, sx * (fh + o))
+			box(e0, e1, y_ew, hb, float(sp[0]), float(sp[1]), pc, false, true)
+	# the channels' backs: dark painted strips on the body's face between the piers
+	var gaps_sn: Array = [[14.5, 17.5], [26.0, fh - Plan.FLY_PIER_W]]
+	var gaps_ew: Array = [[d0 + Plan.FLY_PIER_W, 22.0], [33.5, 36.5], [50.0, d1 - Plan.FLY_PIER_W]]
+	var e := 0.03
+	for sx in [-1.0, 1.0]:
+		for g in gaps_sn:
+			var xa: float = minf(sx * float(g[0]), sx * float(g[1]))
+			var xb: float = maxf(sx * float(g[0]), sx * float(g[1]))
+			b.quad(Vector3(xb, y4, -(d1 + e)), Vector3(xa, y4, -(d1 + e)), Vector3(xa, hb, -(d1 + e)), Vector3(xb, hb, -(d1 + e)), cc, Kit.N_NORTH)
+			b.quad(Vector3(xa, y_s, -(d0 - e)), Vector3(xb, y_s, -(d0 - e)), Vector3(xb, hb, -(d0 - e)), Vector3(xa, hb, -(d0 - e)), cc, Kit.N_SOUTH)
+		for g in gaps_ew:
+			var x: float = sx * (fh + e)
+			var za: float = -float(g[0])
+			var zb: float = -float(g[1])
+			var nn: Vector3 = Kit.N_EAST if sx > 0.0 else Kit.N_WEST
+			if sx > 0.0:
+				b.quad(Vector3(x, y_ew, za), Vector3(x, y_ew, zb), Vector3(x, hb, zb), Vector3(x, hb, za), cc, nn)
+			else:
+				b.quad(Vector3(x, y_ew, zb), Vector3(x, y_ew, za), Vector3(x, hb, za), Vector3(x, hb, zb), cc, nn)
+
+
+## A channel's back: the face's stone pulled toward DEEP (a deep reveal that stays dark), lighter high.
+func channel_col(p: Vector3, n: Vector3) -> Color:
+	return Plan.stone_col(Plan.wall_base(n), p, n).lerp(Plan.DEEP, 0.6)
+
+
 ## The fly tower's south face as a grid where the slit lights it; plain below the drum lid.
 func _fly_south_face(y4: float, ft: float) -> void:
 	var fh := Plan.FLY_HALF
@@ -727,12 +792,13 @@ func _fly_south_face(y4: float, ft: float) -> void:
 			b.quad(Vector3(xa, ya, z), Vector3(xb, ya, z), Vector3(xb, yb, z), Vector3(xa, yb, z), wc, n)
 
 
-## APOLLO on a 6 m plinth 20 m wide on the fly tower's front edge, right arm raised, a lyre held
-## out in the left. Pass 2: broad simple masses. Fix round after the public-face gate (he read as a
-## crooked post on a lit goblet): the raised arm stands near VERTICAL and long (shoulder to hand
-## ~18 m) and ends in a broad OPEN HAND clear above the head; the LYRE is 12 x 14 m with 3 m horns,
-## held out at shoulder height on the far side, so its U and gap stand free beside the body; the
-## plinth takes only a little of the rim light. A silhouette, not a model: bronze-dark.
+## APOLLO on a 6 m plinth 20 m wide on the fly tower's front edge. Pass 5 (from the east the raised
+## arm and the lyre's horn read as two fingers of a raised hand): the arm is LOWERED. He stands as
+## one robed mass, a CLOAK falling from the shoulders to the plinth behind him (from the east the
+## body reads as a broad robed trapezoid), and holds a big KITHARA upright against his left side,
+## its plane facing south: from the south its U and the sky through it stand clear beside the body;
+## from the east it lies edge-on inside the body's outline. His right forearm crosses to the strings.
+## A silhouette, not a model: bronze-dark, rim-lit.
 func _statue(ft: float) -> void:
 	var sc := Callable(self, "statue_col")
 	var d := Plan.STATUE_D
@@ -742,46 +808,43 @@ func _statue(ft: float) -> void:
 	# plinth: a broad block with a step
 	box(-ph, ph, ft, y0 - 2.0, Plan.FLY_D0 + 0.5, Plan.FLY_D0 + 14.0, plc)
 	box(-ph + 2.0, ph - 2.0, y0 - 2.0, y0, Plan.FLY_D0 + 2.0, Plan.FLY_D0 + 12.5, plc)
-	# the robe and cloak: one broad tapering block, wide at the hem, the cloak's fall behind
-	var lo := PackedVector3Array([Vector3(-6.0, y0, -(d - 4.0)), Vector3(6.0, y0, -(d - 4.0)),
-		Vector3(6.0, y0, -(d + 4.2)), Vector3(-6.0, y0, -(d + 4.2))])
-	var hi := PackedVector3Array([Vector3(-4.6, y0 + 16.0, -(d - 2.8)), Vector3(4.6, y0 + 16.0, -(d - 2.8)),
-		Vector3(4.6, y0 + 16.0, -(d + 3.2)), Vector3(-4.6, y0 + 16.0, -(d + 3.2))])
+	var q := func(x0: float, x1: float, y: float, da: float, db: float) -> PackedVector3Array:
+		return PackedVector3Array([Vector3(x0, y, -(d + da)), Vector3(x1, y, -(d + da)), Vector3(x1, y, -(d + db)), Vector3(x0, y, -(d + db))])
+	# the robe: wide at the hem, tapering to the waist
+	var lo: PackedVector3Array = q.call(-6.6, 6.6, y0, -4.0, 3.0)
+	var hi: PackedVector3Array = q.call(-5.0, 5.0, y0 + 18.0, -2.8, 2.6)
 	b.loft(hi, lo, sc, true)
-	# the torso and cloak to the shoulders, 13 m across
-	var sh := PackedVector3Array([Vector3(-7.2, y0 + 24.0, -(d - 2.8)), Vector3(7.2, y0 + 24.0, -(d - 2.8)),
-		Vector3(7.2, y0 + 24.0, -(d + 3.4)), Vector3(-7.2, y0 + 24.0, -(d + 3.4))])
+	# the torso to the shoulders, 15.6 m across
+	var sh: PackedVector3Array = q.call(-7.8, 7.8, y0 + 27.0, -2.8, 2.8)
 	b.loft(sh, hi, sc, true)
-	# the head (blunt, faceless; a little larger than a man's proportion so it reads at 600 m)
-	box(-2.4, 2.4, y0 + 24.0, y0 + 30.0, d - 2.2, d + 2.2, sc)
-	# the raised right arm (the figure faces south, its right hand is toward -x): raised high and a
-	# little outward from the shoulder, so open sky stays between it and the head; the hand a broad
-	# flat palm (no fingers: from the side, separate parts read as a giant hand)
-	var hx := -Plan.APOLLO_HAND_X
-	var hy := y0 + Plan.APOLLO_HAND_Y
-	var sho := Vector3(-5.4, y0 + 21.5, -d)
-	var hnd := Vector3(hx, hy, -d)
-	var adir := (hnd - sho).normalized()
-	b.beam(sho, hnd, 3.4, 3.4, sc)
-	b.beam(hnd - adir * 0.6, hnd + adir * 5.2, 1.4, 4.2, sc)
-	# the left arm out and down to the lyre
-	var lx0: float = Plan.APOLLO_LYRE[0]
-	var lx1: float = Plan.APOLLO_LYRE[1]
-	var ly0 := y0 + float(Plan.APOLLO_LYRE[2])
-	var ly1 := y0 + float(Plan.APOLLO_LYRE[3])
-	b.beam(Vector3(5.6, y0 + 22.0, -d), Vector3(lx0 + 0.8, ly1 - 3.8, -d), 3.2, 3.2, sc)
-	# the lyre, held low beside the hip as a broad low U whose horns flare OUTWARD (upright horns
-	# beside the raised arm read as the fingers of a giant hand from the east, city frame f2_h2):
-	# a broad base, two horns 3 m wide, a yoke between them; the hole in the U is open sky
-	box(lx0 + 0.6, lx1 - 0.6, ly0, ly0 + 2.8, d - 1.0, d + 1.0, sc)
+	# the CLOAK: one broad mass from the shoulders' back to the plinth, wider at the foot
+	var cl0: PackedVector3Array = q.call(-8.4, 8.4, y0, 1.0, 6.0)
+	var cl1: PackedVector3Array = q.call(-7.6, 7.6, y0 + 26.5, 1.2, 3.6)
+	b.loft(cl1, cl0, sc, true)
+	# the head (blunt, faceless; large so it reads at 600 m) on a short neck
+	box(-1.8, 1.8, y0 + 27.0, y0 + 28.5, d - 1.6, d + 1.6, sc)
+	box(-2.7, 2.7, y0 + 28.5, y0 + 35.0, d - 2.4, d + 2.4, sc)
+	# the KITHARA against his left side (+x), upright, its plane facing south, in front of the body
+	var ly: Array = Plan.APOLLO_LYRE
+	var lx0: float = ly[0]
+	var lx1: float = ly[1]
+	var ly0 := y0 + float(ly[2])
+	var ly1 := y0 + float(ly[3])
+	var ld0 := d - 3.6
+	var ld1 := d - 1.6
+	box(lx0 + 0.5, lx1 - 0.5, ly0, ly0 + 3.4, ld0, ld1, sc)                   # the sound box
 	for s in [-1.0, 1.0]:
 		var xi: float = lx0 if s < 0.0 else lx1
-		var root := Vector3(xi - s * 1.6, ly0 + 1.4, -d)
-		var knee := Vector3(xi + s * 0.4, ly1 - 3.2, -d)
-		var tip := Vector3(xi + s * 2.6, ly1, -d)
-		b.beam(root, knee, 2.0, 3.0, sc)
-		b.beam(knee - (tip - knee).normalized() * 1.0, tip, 2.0, 2.6, sc)
-	box(lx0 + 1.0, lx1 - 1.0, ly1 - 4.4, ly1 - 3.0, d - 0.6, d + 0.6, sc)
+		var root := Vector3(xi - s * 1.2, ly0 + 2.4, -(ld0 + ld1) * 0.5)
+		var tip := Vector3(xi + s * 0.8, ly1, -(ld0 + ld1) * 0.5)
+		b.beam(root, tip, 2.4, 2.0, sc)
+	box(lx0, lx1, ly1 - 3.6, ly1 - 1.8, ld0 + 0.3, ld1 - 0.3, sc)             # the yoke
+	# the left arm from the shoulder down to the kithara's outer horn (it holds it at the side)
+	b.beam(Vector3(6.6, y0 + 25.5, -d), Vector3(lx1 - 1.2, ly0 + 9.0, -(d - 2.4)), 3.0, 3.0, sc)
+	# the right arm: down the side, the forearm across the body to the strings
+	var elbow := Vector3(-6.4, y0 + 15.5, -(d - 1.0))
+	b.beam(Vector3(-6.4, y0 + 25.5, -d), elbow, 3.0, 3.0, sc)
+	b.beam(elbow, Vector3(lx0 + 1.5, ly0 + 7.0, -(d - 3.4)), 2.6, 2.6, sc)
 	# the parapet glow strip that rim-lights him
 	var gy := ft + Plan.PARAPET_H + 0.06
 	var gz0 := -(Plan.FLY_D0 + 0.3)
@@ -921,7 +984,13 @@ func _floor_grid(x0: float, x1: float, d0: float, d1: float, y: float, nx: int, 
 # ---- colours ----------------------------------------------------------------------------------
 
 func _s(p: Vector3) -> Array:
-	return srcs if p.y > y_cut + 0.01 else srcs_low
+	if p.y <= y_cut + 0.01:
+		return srcs_low
+	var d := -p.z
+	if p.y < Plan.marquee_y0() - 0.05 and d < Plan.GLASS_D + 0.05 and d > -Plan.HALF - Plan.TERRACE_OUT - 0.5 \
+			and absf(p.x) < Plan.ring_half(0) + 0.5:
+		return srcs_porch
+	return srcs
 
 
 func wall_col(p: Vector3, n: Vector3) -> Color:
@@ -1006,7 +1075,11 @@ func plinth_col(p: Vector3, n: Vector3) -> Color:
 func bar_col(p: Vector3, n: Vector3) -> Color:
 	var c := pier_col(p, n)
 	var t := smoothstep(Plan.door_y() + 46.0, Plan.door_y() + 66.0, p.y)
-	return c.lerp(Plan.GLASS_DARK.lerp(Plan.PIER, 0.25), t * 0.9)
+	c = c.lerp(Plan.GLASS_DARK.lerp(Plan.PIER, 0.25), t * 0.9)
+	# pass 5: in the warm depth over the marquee the bars take the glow (warm-edged, low contrast),
+	# so the glass reads as one warm depth, not a row of tall lit panes between dark bars
+	var w := 1.0 - smoothstep(Plan.door_y() + 36.0, Plan.door_y() + 52.0, p.y)
+	return c.lerp(Plan.LIT_LOW.darkened(0.3), w * 0.75)
 
 
 ## The fly tower's south face (and the slit's jambs): stone plus the slit's glow round it.
@@ -1029,9 +1102,10 @@ func porch_col(p: Vector3, n: Vector3) -> Color:
 	var out := maxf(face - (-p.z), 0.0)
 	var pool := 0.0
 	for k in Plan.DOORS_OPEN:
-		var w := Plan.DOOR_W * 0.5 + 0.6 + out * 0.45
+		# pass 5: a narrower fan that dies within ~9 m, so the stone between the pools stays dark
+		var w := Plan.DOOR_W * 0.5 + 0.2 + out * 0.22
 		var ax := absf(p.x - Plan.door_x(k)) / w
-		pool += 0.85 * (1.0 - smoothstep(0.0, 1.0, out / 11.0)) * (1.0 - smoothstep(0.55, 1.0, ax))
+		pool += 1.1 * pow(1.0 - smoothstep(0.0, 1.0, out / 10.0), 1.4) * (1.0 - smoothstep(0.5, 1.0, ax))
 	return Light.add(Plan.DEEP, Light.k_at(_s(p), p, n) + minf(pool, 1.0))
 
 
@@ -1042,7 +1116,7 @@ func floor_col(p: Vector3, n: Vector3) -> Color:
 
 
 func glass_shade(p: Vector3, _n: Vector3) -> Color:
-	return Plan.glass_col(p.y)
+	return Plan.glass_col(p.y, p.x)
 
 
 func slit_shade(p: Vector3, _n: Vector3) -> Color:

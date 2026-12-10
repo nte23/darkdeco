@@ -234,7 +234,7 @@ const PARAPET_H := 2.0
 const CHANNEL_HALF := 4.0        ## the one deep vertical channel on the fly tower's north face
 const CHANNEL_DEEP := 3.0
 const SLIT_HALF := 2.0           ## the lit fly slit on the south face: 4 m wide ...
-const SLIT_TOP_BELOW := 12.0     ## ... from 4 m over the drum lid's back edge to 4 m under the head band
+const SLIT_TOP_BELOW := 18.0     ## (pass 5: 18, under the heavier head) ... from 4 m over the drum lid's back edge to 4 m under the head band
                                  ## (pass 2: 458 .. 508, the drum now rises in front of its old foot) ...
 const SLIT_DEEP := 1.5           ## ... a real recess; its lit panel on the back plane lights the face round it
 const STAGE_EAVE := 16.0         ## the wings' outer eave: L5 + 16 = 332 ...
@@ -244,18 +244,21 @@ const HATCHES := [24.0, 32.0, 30.0, 55.0, 4.0, 7.0]   ## the two smoke hatches e
                                  ## x from, x to (mirrored), d0, d1, eave h, ridge h (pitched, DEEP)
 const FLY_PIER_W := 5.0          ## pass 2: the fly tower's corner piers, 5 m wide, proud ...
 const FLY_PIER_OUT := 1.2
-const FLY_HEAD_H := 8.0          ## ... under a head band 8 m tall, proud 1 m, at the roof line
-const FLY_HEAD_OUT := 1.0
+const FLY_HEAD_H := 14.0         ## ... under a HEAVY BLUNT HEAD band (pass 5: 14 m, proud 2.2 m; was 8 / 1)
+const FLY_HEAD_OUT := 2.2
+## Pass 5, THE FLY TOWER IS NOT A PLAIN BOX: each face one composition of broad piers (proud 1.4 m)
+## between deep dark channels (3 m), under the heavy head. Spans along the face (x on S / N, d on E / W).
+const FLY_FACE_OUT := 1.4
+const FLY_PIERS_SN := [[4.0, 14.5], [17.5, 26.0]]          ## mirrored in x; the channel x +-4 (N) / the slit (S)
+const FLY_PIERS_EW := [[22.0, 33.5], [36.5, 50.0]]         ## d, both sides
 
 ## The statue (fly).
 const PLINTH_H := 6.0
 const PLINTH_HALF := 10.0        ## pass 2: a plinth 20 m wide (the gate: the figure was spindly)
-const STATUE_H := 44.0           ## to the raised hand's top (the head's top is at 29)
-const APOLLO_HAND_X := 10.5      ## fix round: the raised right hand (x = -10.5, 38 m over the plinth),
-const APOLLO_HAND_Y := 38.0      ## the arm raised high (18 deg off vertical) from the shoulder (-5.4, 21.5)
-const APOLLO_LYRE := [9.5, 18.5, 4.0, 13.0]   ## the lyre: x0, x1, y0, y1 over the plinth (a broad low U, horns flaring to
-                                 ## 14 m across, 9 m tall), held low at the
-                                 ## hip: at shoulder height its horns read as fingers of a giant hand (city h2)
+const STATUE_H := 35.0           ## pass 5: to the head's top (the arm is lowered: no raised hand any more)
+const APOLLO_LYRE := [6.0, 17.0, 8.0, 27.0]   ## pass 5: the KITHARA upright against his left side: x0, x1,
+                                 ## y0, y1 over the plinth; its plane faces south (its U shows from the
+                                 ## south beside the body, edge-on inside the body's outline from the east)
 const STATUE_D := 21.0           ## the figure's centre line (front parapet zone d 14 .. 26)
 
 ## The screen's two side faces (x +-HALF, d -48 .. -28, behind the front pylons): one tall window
@@ -296,7 +299,10 @@ const SCREEN_T := 1.1            ## the door screen's depth (d GLASS_D - 1.1 .. 
 const DOOR_POST := 2.25
 const DOORS_OPEN := [-1, 0, 1]   ## door indices (-3 .. 3) that stand open
 const PORCH_LIFT := 0.04         ## the porch floor lies this far over L4 (the podium's tops lie AT L4: z-fighting)
-const FAN_FROM := 9.5            ## fix round: each open door is two leaves under a transom at L4 + 9.5 ...
+const LEAF_H := 4.4              ## pass 5: every door LEAF is 4.4 m (a figure is 1.8 m; the casino's leaves
+const LEAF_TRANSOM := 0.5        ## are 4.6 / 3.0 / 2.8): a bronze transom bar 0.5 m over the leaves, a push
+const PUSH_Y := 1.05             ## rail at 1.05 m; above the transom a glass column (two slim bars) up to ...
+const FAN_FROM := 9.5            ## ... a second transom at L4 + 9.5 ...
 const FAN_TOP := 15.2            ## ... and over it a lit SUNBURST FAN up to L4 + 15.2 (into the head band)
 const FAN_RAYS := 9              ## the fan's dark rays
 const COFFER := 1.7              ## the marquee soffit's lit coffers: squares 1.7 m on its 3 m grid
@@ -306,7 +312,9 @@ const DOOR_LAMP_H := 9.0         ## ... 9 m to the top of the lamp head
 const DOTS := "TONIGHT  LA NOTTE NERA"   ## the marquee's one dot-matrix line under the name
 const DOT_PITCH := 0.42
 const PILLAR := [-19.5, -66.0, 1.6, 7.0]   ## the programme pillar on the west terrace: x, d, r, h
-const BENCH := [-22.6, -21.4, -63.4, -59.2]  ## the stone bench along the west end: x0, x1, d0, d1
+const BENCH := [-15.5, -11.0, -69.5, -68.3]  ## the stone bench against the terrace's south rail (pass 5: it
+                                 ## closed the west end, the path terrace -> west arm): x0, x1, d0, d1
+const EASEL := [-34.0, -59.4]    ## pass 5, lore: the box office's SOLD OUT easel on the west arm (x, d)
 const BRACKET_X := 18.0          ## centres of the two quadrant consoles under the terrace
 const BRACKET_W := 6.0
 const CONSOLE_OUT := 13.0        ## the consoles: a quarter ellipse 13 m out from the podium bay ...
@@ -581,8 +589,21 @@ static func wall_base(n: Vector3) -> Color:
 
 
 ## The arch glass at height y: brightest at the foot, the lower third lit, dark glass above.
-static func glass_col(y: float) -> Color:
+static func glass_col(y: float, x := 0.0) -> Color:
 	var t := y - door_y()
+	# pass 5: over the marquee (L4 + 30) ONE WARM DEPTH: hot right over the marquee on the axis,
+	# dying out by L4 + 54 and toward the jambs (the old band read as a row of tall lit panes)
+	if t >= MARQUEE_Y1 and t <= GLASS_LIT_H:
+		var w := 1.0 - 0.55 * smoothstep(8.0, 34.0, absf(x))
+		var u := t - MARQUEE_Y1
+		var c: Color
+		if u <= 8.0:
+			c = LIT_HOT.lerp(LIT, u / 8.0)
+		elif u <= 16.0:
+			c = LIT.lerp(LIT_LOW, (u - 8.0) / 8.0)
+		else:
+			c = LIT_LOW.lerp(GLASS_DARK, smoothstep(0.0, 1.0, (u - 16.0) / (GLASS_LIT_H - MARQUEE_Y1 - 16.0)))
+		return GLASS_DARK.lerp(c, w)
 	# pass 2: the warm part fades sooner (lit share at mid_front was 6.2 %, the casino's 2.7 %)
 	if t <= 10.0:
 		return LIT_HOT.lerp(LIT, clampf(t / 10.0, 0.0, 1.0))
