@@ -20,6 +20,8 @@ const RIM_ADD := Vector3(0.26, 0.14, 0.04)
 const SHADOW_MUL := Vector3(0.8, 0.82, 0.86)
 const RIM_EDGE := 0.25
 
+var _keys: Array = []   ## [material, key in the building's own frame] (pass 5: turned once in the tree)
+
 
 func setup(world, opts: Dictionary) -> void:
 	if opts.has("no-figures"):
@@ -33,9 +35,6 @@ func setup(world, opts: Dictionary) -> void:
 		# the light: the doorway behind the figure, a little above its chest
 		var src := Vector3(clampf(float(f[0]), -3.5, 3.5), y + 4.0, zd)
 		var key := (src - (feet + Vector3(0, 1.3, 0))).normalized()
-		# the key is a world direction: turn it with the building (its front faces world west there)
-		if is_inside_tree():
-			key = (global_transform.basis.orthonormalized() * key).normalized()
 		var rig: Node3D = PersonRig.new()
 		rig.name = "door_figure_%d" % i
 		rig.setup(world, (cfgs[i % cfgs.size()] as Dictionary).duplicate())
@@ -44,6 +43,13 @@ func setup(world, opts: Dictionary) -> void:
 		add_child(rig)
 		_own_material(rig, key)
 		i += 1
+	# (pass 5, THE CLUB's finding) key_dir is a WORLD direction and the building is installed turned
+	# (front west): turn the local key with this node's global basis once it is in the tree, deferred
+	# because the open world may turn the building's node after adding it (club/actors/gate_people.gd)
+	if is_inside_tree():
+		_apply_keys.call_deferred()
+	else:
+		tree_entered.connect(func() -> void: _apply_keys.call_deferred(), CONNECT_ONE_SHOT)
 	print("[door_people] %d figures at ESTREL's door (y %.1f)" % [i, y])
 
 
@@ -51,6 +57,7 @@ func _own_material(rig: Node, key: Vector3) -> void:
 	var shared = PersonRig.person_material(rig.world)
 	var mine: ShaderMaterial = shared.duplicate()
 	mine.set_shader_parameter("key_dir", key)
+	_keys.append([mine, key])
 	mine.set_shader_parameter("key_edge", RIM_EDGE)
 	mine.set_shader_parameter("lit_mul", RIM_MUL)
 	mine.set_shader_parameter("lit_add", RIM_ADD)
@@ -62,3 +69,9 @@ func _own_material(rig: Node, key: Vector3) -> void:
 			(n as MeshInstance3D).material_override = mine
 		for c in n.get_children():
 			stack.append(c)
+
+
+func _apply_keys() -> void:
+	var bs := global_transform.basis.orthonormalized()
+	for e in _keys:
+		(e[0] as ShaderMaterial).set_shader_parameter("key_dir", (bs * (e[1] as Vector3)).normalized())

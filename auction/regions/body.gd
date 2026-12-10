@@ -54,7 +54,7 @@ func build(p_b) -> void:
 		fbox(f0, t0 - Plan.BODY_PIER_W * 0.5, t0 + Plan.BODY_PIER_W * 0.5, -0.3, Plan.BODY_PIER_OUT, y0, yc, sh("pier"), true, false)
 	# the piers of the north and west faces and the lift's cheeks go on from box.gd
 	var sq := Plan.box_outline()
-	for e in [4, 6]:
+	for e in [2, 4, 6]:      ## (pass 5) + the east face's two piers framing the lift
 		var fr := frame(sq[e], sq[(e + 1) % 8])
 		var tc: float = fr[3] * 0.5
 		for s in [-1.0, 1.0]:
@@ -76,7 +76,7 @@ func build(p_b) -> void:
 	var gy0 := y0 + Plan.SALON_Y0 + 2.2
 	var gy1 := y0 + Plan.SALON_Y0 + Plan.SALON_GLOW
 	var sw := Plan.SALON_W * 0.5
-	var warm := Color(Plan.LIT.r, Plan.LIT.g, Plan.LIT.b, 0.5)
+	var warm := Color(Plan.LIT.r, Plan.LIT.g, Plan.LIT.b, 0.32)   ## (pass 5: 0.5 -> 0.32, the salon mostly dark)
 	var clear := Color(Plan.LIT.r, Plan.LIT.g, Plan.LIT.b, 0.0)
 	b.view_origin = Vector3(0, gy0, zs + 1000.0)
 	b.overlay_poly(PackedVector3Array([Vector3(-sw, gy0, zs), Vector3(sw, gy0, zs), Vector3(sw, gy1, zs), Vector3(-sw, gy1, zs)]), [warm, warm, clear, clear], 1.0, 0.0)

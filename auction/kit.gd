@@ -59,12 +59,13 @@ func _lights() -> void:
 	# (pass 3) the canopy's lit soffit, facing down onto the threshold and the landing
 	var cz1 := -Plan.BODY_D0 + Plan.CANOPY_OUT
 	srcs.append(Light.area(Vector3(0, ey + Plan.CANOPY_Y - 0.05, (zb + cz1) * 0.5), Vector3.DOWN, Vector3(Plan.CANOPY_W * 0.5 - 0.6, 0, 0), Vector3(0, 0, (cz1 - zb) * 0.5 - 0.5), 0.28, 4.0, Vector2(0.5, 0.5)))
-	# (pass 3) the two lamp standards: a lantern lights its pylon (sideways), the floor and the frame
+	# (pass 5) the two door vitrines (in place of the pass-3 lamp standards): the low glow inside
+	# each case falls out of its front glass onto the paving and, weaker, sideways onto its pylon
 	for sx in [-1.0, 1.0]:
-		var lc := Vector3(sx * Plan.LAMP_X, ey + Plan.LAMP_H, -Plan.LAMP_D)
-		# (gate fix) the frame-side face is gone, the pylon side halved: the halo carries the warmth
-		srcs.append(Light.area(lc + Vector3(sx * 0.5, 0, 0), Vector3(sx, 0, 0), Vector3(0, 0, 0.4), Vector3(0, 0.7, 0), 0.45, 2.8, Vector2(0.4, 0.4)))
-		srcs.append(Light.area(lc + Vector3(0, 0, 0.5), Vector3(0, 0, 1), Vector3(0.4, 0, 0), Vector3(0, 0.7, 0), 0.7, 3.2, Vector2(0.4, 0.4)))
+		var cy := ey + Plan.CASE_PLINTH + 0.7
+		var cc := Vector3(sx * Plan.LAMP_X, cy, -Plan.LAMP_D)
+		srcs.append(Light.area(cc + Vector3(0, 0, Plan.CASE_HD + 0.02), Vector3(0, 0, 1), Vector3(Plan.CASE_HW - 0.2, 0, 0), Vector3(0, 0.5, 0), 0.55, 2.4, Vector2(0.4, 0.4)))
+		srcs.append(Light.area(cc + Vector3(sx * (Plan.CASE_HW + 0.02), 0, 0), Vector3(sx, 0, 0), Vector3(0, 0, Plan.CASE_HD - 0.2), Vector3(0, 0.5, 0), 0.35, 2.0, Vector2(0.4, 0.4)))
 	# (pass 3) the lift's L4 stop: two small lamps on the cheeks' fronts beside the slot
 	for sd in [-1.0, 1.0]:
 		var dc: float = sd * (Plan.LIFT_W * 0.5 + Plan.LIFT_CHEEK_W * 0.5)
@@ -122,6 +123,9 @@ func _col(p: Vector3, n: Vector3, kind: String) -> Color:
 		"bronze":
 			# dark bronze (doors, canopy, rods, lamp posts): near-black, warm only where light falls
 			c = Plan.DEEP if absf(n.y) > 0.5 else Light.stone(Plan.BRONZE, n, p.y, Plan.stone_lift(), 1.0)
+		"bronze_field":
+			# (pass 5) the grille's field: a darker bronze, so the bars stand proud of it
+			c = Plan.DEEP if absf(n.y) > 0.5 else Light.stone(Plan.BRONZE, n, p.y, Plan.stone_lift(), 1.0).lerp(Plan.DEEP, 0.5)
 		"floor":
 			# the paving of the threshold and the landing: DEEP, lit by the door, canopy and lamps
 			c = Plan.DEEP.lerp(Plan.WALL, 0.25)
@@ -134,6 +138,8 @@ func _col(p: Vector3, n: Vector3, kind: String) -> Color:
 		return c
 	if kind == "bronze":
 		return Light.lit(c, p, n, _near, 0.4)     ## dark metal: a warm sheen, not a lit wall
+	if kind == "bronze_field":
+		return Light.lit(c, p, n, _near, 0.15)     ## the grille field: darker still
 	return Light.lit(c, p, n, _near)
 
 
@@ -170,27 +176,16 @@ static func fp(fr: Array, t: float, o: float, y: float) -> Vector3:
 func rect(p0: Vector3, U: Vector3, V: Vector3, u0: float, u1: float, v0: float, v1: float, n: Vector3, shd) -> void:
 	if u1 - u0 < 0.01 or v1 - v0 < 0.01:
 		return
-	_near = []
-	for s: Dictionary in srcs:
-		var sc: Vector3 = s["c"]
-		var q := sc - p0
-		var cp := p0 + U * clampf(q.dot(U), u0, u1) + V * clampf(q.dot(V), v0, v1)
-		var ext: float = Vector2((s["u"] as Vector3).length(), (s["v"] as Vector3).length()).length()
-		if (cp - sc).length() - ext > Light.CUT_B * float(s["r"]):
-			continue
-		var sn: Vector3 = s["n"]
-		var front := false
-		for p in [p0 + U * u0 + V * v0, p0 + U * u1 + V * v0, p0 + U * u1 + V * v1, p0 + U * u0 + V * v1]:
-			if (p - sc).dot(sn) > 0.0:
-				front = true
-				break
-		if front:
-			_near.append(s)
+	# (pass 5, build time) a vertex shared by neighbouring cells is shaded once (b.quad shades six
+	# corners per quad): a per-face cache of the colour at each grid point (same values exactly)
+	if shd is Callable:
+		shd = Callable(self, "_memo").bind(shd, {})
+	var near_all := _reaching(srcs, p0, U, V, u0, u1, v0, v1)
 	var us: Array = [u0, u1]
 	var vs: Array = [v0, v1]
-	if not _near.is_empty():
+	if not near_all.is_empty():
 		var cell := 5.0
-		for s: Dictionary in _near:
+		for s: Dictionary in near_all:
 			cell = minf(cell, clampf(float(s["r"]) * 0.6, 1.8, 5.0))
 		var nu := maxi(1, int(ceil((u1 - u0) / cell)))
 		var nv := maxi(1, int(ceil((v1 - v0) / cell)))
@@ -203,21 +198,153 @@ func rect(p0: Vector3, U: Vector3, V: Vector3, u0: float, u1: float, v0: float, 
 		vs = []
 		for i in nv + 1:
 			vs.append(lerpf(v0, v1, float(i) / nv))
+	var vcut := {}
 	if V.y > 0.99:
 		for c in cuts:
 			if c > v0 + 0.05 and c < v1 - 0.05:
 				vs.append(c)
+				vcut[c] = true
 		vs.sort()
-	for i in us.size() - 1:
+	if near_all.is_empty():
+		_near = []
 		for j in vs.size() - 1:
 			if vs[j + 1] - vs[j] < 0.01:
 				continue
-			var a := p0 + U * float(us[i]) + V * float(vs[j])
-			var bq := p0 + U * float(us[i + 1]) + V * float(vs[j])
-			var c2 := p0 + U * float(us[i + 1]) + V * float(vs[j + 1])
-			var d := p0 + U * float(us[i]) + V * float(vs[j + 1])
-			b.quad(a, bq, c2, d, shd, n)
+			b.quad(p0 + U * u0 + V * float(vs[j]), p0 + U * u1 + V * float(vs[j]), p0 + U * u1 + V * float(vs[j + 1]), p0 + U * u0 + V * float(vs[j + 1]), shd, n)
+		return
+	# (pass 5, build time) the face is cut in blocks of about PIECE m (breaking at the gradient
+	# stops); a block no source reaches is one quad, a block a source reaches keeps the fine cells
+	# and is shaded only with the sources that reach IT (police/regions/foot.gd, commit bf8f1b7).
+	var ub := _blocks(us, {})
+	var vb := _blocks(vs, vcut)
+	for bj in vb.size() - 1:
+		var j0: int = vb[bj]
+		var j1: int = vb[bj + 1]
+		var run := -1          ## the u index where a run of unlit blocks in this band started
+		for bi in ub.size():
+			var lit_blk := false
+			var i0: int = 0
+			var i1: int = 0
+			if bi < ub.size() - 1:
+				i0 = ub[bi]
+				i1 = ub[bi + 1]
+				_near = _reaching(near_all, p0, U, V, float(us[i0]), float(us[i1]), float(vs[j0]), float(vs[j1]), true)
+				lit_blk = not _near.is_empty()
+				if not lit_blk:
+					if run < 0:
+						run = i0
+					continue
+			# a run of unlit blocks ends here: one quad for all of it (no source: exact)
+			if run >= 0:
+				var ue: float = us[i0] if bi < ub.size() - 1 else us[us.size() - 1]
+				if float(vs[j1]) - float(vs[j0]) >= 0.01:
+					var keep := _near
+					_near = []
+					b.quad(p0 + U * float(us[run]) + V * float(vs[j0]), p0 + U * ue + V * float(vs[j0]),
+						p0 + U * ue + V * float(vs[j1]), p0 + U * float(us[run]) + V * float(vs[j1]), shd, n)
+					_near = keep
+				run = -1
+			if not lit_blk:
+				continue
+			# only the faint tail of every source reaches this block (beyond CUT_A reaches, where
+			# the falloff is a slow smooth ramp to 0): one quad shaded at its corners is enough
+			if not _fine(_near, p0, U, V, float(us[i0]), float(us[i1]), float(vs[j0]), float(vs[j1])):
+				b.quad(p0 + U * float(us[i0]) + V * float(vs[j0]), p0 + U * float(us[i1]) + V * float(vs[j0]),
+					p0 + U * float(us[i1]) + V * float(vs[j1]), p0 + U * float(us[i0]) + V * float(vs[j1]), shd, n)
+				continue
+			for i in range(i0, i1):
+				for j in range(j0, j1):
+					if vs[j + 1] - vs[j] < 0.01:
+						continue
+					var a := p0 + U * float(us[i]) + V * float(vs[j])
+					var bq := p0 + U * float(us[i + 1]) + V * float(vs[j])
+					var c2 := p0 + U * float(us[i + 1]) + V * float(vs[j + 1])
+					var d := p0 + U * float(us[i]) + V * float(vs[j + 1])
+					b.quad(a, bq, c2, d, shd, n)
 	_near = []
+
+
+func _memo(p: Vector3, n: Vector3, shd: Callable, cache: Dictionary) -> Color:
+	var c = cache.get(p)
+	if c == null:
+		c = shd.call(p, n)
+		cache[p] = c
+	return c
+
+
+const PIECE := 8.0           ## (pass 5) block size of rect(): only blocks a source reaches are cut fine
+
+
+## True if a source of `from` may come nearer than CUT_A reaches to the patch (the bound of
+## _reaching's tight test): there the falloff changes fast and needs the fine cells.
+static func _fine(from: Array, p0: Vector3, U: Vector3, V: Vector3, u0: float, u1: float, v0: float, v1: float) -> bool:
+	var pc := p0 + U * ((u0 + u1) * 0.5) + V * ((v0 + v1) * 0.5)
+	var rad := Vector2(u1 - u0, v1 - v0).length() * 0.5
+	for s: Dictionary in from:
+		var sc: Vector3 = s["c"]
+		var hu: Vector3 = s["u"]
+		var hv: Vector3 = s["v"]
+		var lu := hu.length()
+		var lv := hv.length()
+		var dd := pc - sc
+		var q := sc
+		if lu > 1e-6:
+			q += hu / lu * clampf(dd.dot(hu / lu), -lu, lu)
+		if lv > 1e-6:
+			q += hv / lv * clampf(dd.dot(hv / lv), -lv, lv)
+		if (pc - q).length() - rad < Light.CUT_A * float(s["r"]):
+			return true
+	return false
+
+
+## Indices into the sorted grid line list ls where a block ends: about every PIECE m, and at every
+## line in `hard` (the gradient stops).
+static func _blocks(ls: Array, hard: Dictionary) -> Array:
+	var out: Array = [0]
+	var start: float = ls[0]
+	for k in range(1, ls.size()):
+		var v: float = ls[k]
+		if k == ls.size() - 1 or hard.has(v) or v - start >= PIECE - 0.01:
+			out.append(k)
+			start = v
+	return out
+
+
+## The sources of `from` whose light can reach the rectangle p0 + U u + V v (u0..u1, v0..v1):
+## conservative (a source left out paints nothing there).
+## tight: also test the distance from the source's rectangle to the patch's centre minus its radius
+## (exact as a bound, as police/regions/foot.gd _reach; used per block, so the cell grid of a face
+## stays what it was and the pixels do not change).
+static func _reaching(from: Array, p0: Vector3, U: Vector3, V: Vector3, u0: float, u1: float, v0: float, v1: float, tight := false) -> Array:
+	var out: Array = []
+	var pc := p0 + U * ((u0 + u1) * 0.5) + V * ((v0 + v1) * 0.5)
+	var rad := Vector2(u1 - u0, v1 - v0).length() * 0.5
+	for s: Dictionary in from:
+		var sc: Vector3 = s["c"]
+		if tight:
+			var hu: Vector3 = s["u"]
+			var hv: Vector3 = s["v"]
+			var lu := hu.length()
+			var lv := hv.length()
+			var dd := pc - sc
+			var q := sc
+			if lu > 1e-6:
+				q += hu / lu * clampf(dd.dot(hu / lu), -lu, lu)
+			if lv > 1e-6:
+				q += hv / lv * clampf(dd.dot(hv / lv), -lv, lv)
+			if (pc - q).length() - rad > Light.CUT_B * float(s["r"]):
+				continue
+		var q := sc - p0
+		var cp := p0 + U * clampf(q.dot(U), u0, u1) + V * clampf(q.dot(V), v0, v1)
+		var ext: float = Vector2((s["u"] as Vector3).length(), (s["v"] as Vector3).length()).length()
+		if (cp - sc).length() - ext > Light.CUT_B * float(s["r"]):
+			continue
+		var sn: Vector3 = s["n"]
+		for p in [p0 + U * u0 + V * v0, p0 + U * u1 + V * v0, p0 + U * u1 + V * v1, p0 + U * u0 + V * v1]:
+			if (p - sc).dot(sn) > 0.0:
+				out.append(s)
+				break
+	return out
 
 
 ## A closed box in a face frame: t0..t1 along, o0..o1 out, y0..y1.

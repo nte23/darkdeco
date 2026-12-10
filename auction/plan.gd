@@ -210,7 +210,7 @@ const PLINTH_HALF := 27.0      ## the plinth's ring (PLINTH_HALF - LANTERN_HALF 
 const PLINTH_BELOW := 2.0      ## the plinth starts this far below the roof's top (buried)
 const PLINTH_H := 3.0          ## ... and stands this far above it
 const LANTERN_HALF := 21.0     ## across flats 42 m: low and broad, a skylight pavilion
-const LANTERN_H := 15.0        ## the glass drum
+const LANTERN_H := 22.0        ## the glass drum (pass 5: 15 -> 22, taller glass so it reads at 400-600 m)
 const LANTERN_PIER := 2.4      ## the stone corner piers (glass between them)
 const LANTERN_SILL := 0.8      ## stone above and below the glass
 const LID_HALF := 25.0         ## overhangs the glass by 4 m
@@ -262,15 +262,19 @@ const DOOR_DEEP := 2.4        ## (gate fix) the vestibule: the lit lobby glass s
 ## (gate fix) THE STEPPED GRILLE over the doorway, DOOR_H .. NAME_PLATE[0]: a dark bronze field with
 ## five vertical lights whose tops step up to the axis (the frame's own stepped motif): [x, top]
 const GRILLE := [5.2, 5.0, 12.0]   ## half width, foot (above entry_y()), head
-const GRILLE_LIGHTS := [[-3.2, 9.0], [-1.6, 10.2], [0.0, 11.3], [1.6, 10.2], [3.2, 9.0]]
-const GRILLE_LIGHT_W := 0.7
-const GRILLE_FOOT := 5.7       ## the lights' common foot (above entry_y())
+## (pass 5) ONE warm depth behind dark bronze bars: the stepped opening's half widths per step
+## [half width, top] (above entry_y()); the bars stand proud of a darker field in front of it
+const GRILLE_STEPS := [[4.0, 9.0], [2.4, 10.2], [0.8, 11.3]]
+const GRILLE_BARS := 7         ## vertical bronze bars across the opening
+const GRILLE_BAR_W := 0.3
+const GRILLE_FOOT := 5.7       ## the opening's foot (above entry_y())
+const GRILLE_RECESS := 0.7     ## the warm depth sits this far behind the bronze field
 const SALON_W := 12.0
 const SALON_Y0 := 22.0         ## the salon window: L4 + 22 .. L4 + 50
 const SALON_H := 28.0
 const SALON_BAR_X := 2.0       ## (pass 3) the salon window's two thin bars at x +-SALON_BAR_X
 const SALON_BAR_W := 0.3
-const SALON_GLOW := 11.0       ## (gate fix) the salon's glow rises from its sill and fades out by this height
+const SALON_GLOW := 8.0       ## (gate fix) the salon's glow rises from its sill and fades out by this height
 ## the sign band above the frame
 const SIGN_LETTER := 9.0
 const SIGN_Y0 := 13.0          ## the letters' foot BELOW top_y()
@@ -287,9 +291,22 @@ const NAME_PLATE_W := 12.6
 const NAME_H := 2.2            ## ESTREL (the tallest letter of the building)
 const NAME_H2 := 1.0           ## & CIE under it
 ## (pass 3) two lamp standards before the frame, the newels of the car's opening, the planters
-const LAMP_X := 12.6           ## the lamps' x (both sides), d ...
+## (pass 5) THE JEWELLER'S CASE: the lamp standards are replaced by two DOOR VITRINES on the same
+## spots: a stone plinth, a dark glass case in a bronze frame, one object on a small plinth inside,
+## lit low and deep (no lantern post: not the BOURSE / MONTFORT door)
+const LAMP_X := 12.6           ## the door vitrines' x (both sides), d ...
 const LAMP_D := -45.2          ## ... in front of the frame, beside the pylons
-const LAMP_H := 5.6            ## the lantern's centre above the floor
+const LAMP_H := 5.6            ## (unused since pass 5: the old lantern's centre)
+const CASE_HW := 1.0           ## half width (x) of a door vitrine ...
+const CASE_HD := 0.75          ## ... half depth (d)
+const CASE_PLINTH := 1.0       ## stone plinth height
+const CASE_GLASS := 2.3        ## glass height above the plinth
+const CASE_CAP := 0.35         ## bronze cap
+## (pass 5) THE SALE EASEL at the door (lore): a bronze easel with tonight's sale on a dark board
+## (letters EASEL_LETTER, far under the 1.2 m plate limit): [x, d] at entry_y(), on the threshold
+const EASEL := [5.9, -38.6]
+const EASEL_W := 1.6
+const EASEL_LETTER := 0.28
 const NEWEL_W := 1.4           ## the car opening's two newels (with marker lamps)
 const NEWEL_H := 1.9
 const PLANTER := [11.0, 23.0, -55.5, -47.2]  ## x0, x1, d0, d1 (both sides): fills the deck beside the landing
@@ -351,6 +368,14 @@ const SEAMS := [0.3, 0.5, 0.7] ## standing seams on the four main roof planes (f
 const LANTERN_PIER_OUT := 0.9  ## the pavilion's corner piers stand this far proud of the glass
 const LID_TOP_HALF := 20.0     ## a second, smaller flat step on the lid ...
 const LID_TOP_H := 1.6         ## ... this high
+## (pass 5) THE LID is no bare flat octagon from above: the step pitches up (lead) to a low dark
+## VENTILATOR DRUM (the sale room's air), louvred, under a flat dark cap. No point, no ball.
+const LID_PITCH := 2.6         ## the lead pitch from the step's edge up to the drum's foot
+const VENT_HALF := 8.0         ## the drum (an octagon) ...
+const VENT_H := 4.2            ## ... this tall above the pitch's top
+const VENT_CAP_HALF := 9.4     ## its flat cap overhangs
+const VENT_CAP_H := 0.9
+const VENT_LOUVRES := 3        ## dark louvre slots per drum face
 
 ## ---- THE JEWELLER'S SHOP (L2, local south, on the stem) -----------------------------------
 const SHOP_W := 16.0           ## the lit shopfront ...
@@ -391,6 +416,8 @@ const LIFT_CAB := Vector3(3.2, 3.2, 3.0)   ## the cab the shared module draws (w
 ## (gate fix) the clients moved off the landing to the threshold before the first reveal; the doorman
 ## stands in the inner reveal beside the (now 6 m) doorway
 const FIGURES := [[-4.6, -37.4, 0.15], [2.4, -41.4, 1.75], [3.9, -41.7, -1.4], [-1.3, -39.6, 3.0]]
+## (pass 5) the figures' painted floor shadows: length (m), away from the doorway
+const FIG_SHADOW := 3.0
 
 
 # ===========================================================================================

@@ -16,7 +16,10 @@ extends "res://auction/kit.gd"
 ##     lit, a thin lit line under its fascia, CARRIED by two bronze tie rods from its front corners
 ##     up to the stone beside the salon window (anchor plates at L4 + ROD_TOP).
 ##   - THE SALON WINDOW's two thin bars (SALON_BAR_X).
-##   - TWO LAMP STANDARDS before the frame (LAMP_X, LAMP_D): plinth, post, lantern, small halo.
+##   - (pass 5) TWO DOOR VITRINES before the frame on the pass-3 lamp spots (LAMP_X, LAMP_D): the
+##     jeweller's case, a dark glass case, one object lit low and deep; THE SALE EASEL on the
+##     threshold (EASEL: tonight's sale, small lit letters); the figures' painted floor shadows.
+##   - (pass 5) THE GRILLE: one warm depth behind dark bronze bars in a stepped opening.
 ##   - THE LANDING: the paving from the door to the canyon edge (lit by the doorway, the canopy's
 ##     soffit and the lamps: painted light model A, kit.rect()), two newels with marker lamps at
 ##     the car opening's ends (the parapet runs into them), two planters filling the deck between
@@ -55,9 +58,11 @@ func build(p_b) -> void:
 	_canopy()
 	_salon_bars()
 	for s in [-1.0, 1.0]:
-		_lamp(s)
+		_case(s)
 		_newel(s)
 		_planter(s)
+	_easel()
+	_figure_shadows()
 	_lift_stop()
 
 
@@ -106,27 +111,58 @@ func _leaves() -> void:
 
 
 # -------------------------------------------------------------------------------------------
-## (gate fix) THE STEPPED GRILLE between the doorway and the name plate: a dark bronze field with
-## five tall lights whose tops step up to the axis (the stepped frame's motif, rising to the name),
-## crossed by two bronze transoms.
+## THE STEPPED GRILLE between the doorway and the name plate (pass 5 redesign): a dark bronze field
+## with ONE stepped opening (its head steps up to the axis: the frame's own motif, rising to the
+## name); behind it, GRILLE_RECESS deep, ONE warm depth, brightest low and fading upward; in front
+## of it GRILLE_BARS dark bronze bars standing proud of the field, capped where the steps meet them.
+## No separate lit panes: the bars are dark in front of one light.
 func _grille() -> void:
 	var hw: float = Plan.GRILLE[0]
 	var gy0: float = ey + float(Plan.GRILLE[1])
 	var gy1: float = ey + float(Plan.GRILLE[2])
-	box(-hw, hw, gy0, gy1, -(zb + 0.2), -zb, sh("bronze"))
-	var z := zb + 0.22
-	var n := Vector3(0, 0, 1)
-	var st := {"color": Plan.LIT, "cols": 1, "rows": 1, "bar": 0.0, "intensity": 0.62, "bottom_boost": -0.3, "top_dim": -0.15, "mullion": 0.1}
-	var lw := Plan.GRILLE_LIGHT_W * 0.5
 	var fy := ey + Plan.GRILLE_FOOT
-	for l in Plan.GRILLE_LIGHTS:
-		var x: float = l[0]
-		var ty: float = ey + float(l[1])
-		wquad(Vector3(x - lw, fy, z), Vector3(x + lw, fy, z), Vector3(x + lw, ty, z), Vector3(x - lw, ty, z), n, st)
-		# a bronze cap over each light, stepping with it
-		box(x - lw - 0.15, x + lw + 0.15, ty, ty + 0.3, -(zb + 0.38), -(zb + 0.18), sh("bronze"))
-	for ty in [ey + 6.9, ey + 8.1]:
-		box(-hw + 0.4, hw - 0.4, ty, ty + 0.22, -(zb + 0.36), -(zb + 0.18), sh("bronze"))
+	var zw := zb + 0.06                    ## the warm depth, just before the frame's back wall ...
+	var zf := zw + Plan.GRILLE_RECESS      ## ... and the bronze field's front plane in front of it
+	var steps: Array = Plan.GRILLE_STEPS
+	var ow: float = steps[0][0]
+	var top: float = ey + float(steps[steps.size() - 1][1])
+	# the field: a bronze slab with the stepped opening cut through it (slabs round the opening)
+	var shd := sh("bronze_field")
+	box(-hw, hw, gy0, fy, -zf, -zw - 0.05, shd)                       # under the opening
+	box(-hw, -ow, fy, gy1, -zf, -zw - 0.05, shd)                      # the two sides
+	box(ow, hw, fy, gy1, -zf, -zw - 0.05, shd)
+	for k in steps.size():
+		var x0: float = float(steps[k][0])
+		var x1: float = float(steps[k + 1][0]) if k + 1 < steps.size() else 0.0
+		var ty: float = ey + float(steps[k][1])
+		# above step k, between its half width and the next (narrower) step's: bronze to the head
+		if x1 > 0.0:
+			box(-x0, -x1, ty, gy1, -zf, -zw - 0.05, shd)
+		if x1 > 0.0:
+			box(x1, x0, ty, gy1, -zf, -zw - 0.05, shd)
+		else:
+			box(-x0, x0, ty, gy1, -zf, -zw - 0.05, shd)
+	# the opening's dark reveal sides are the slabs' faces; at its back the warm depth: one pane,
+	# brightest at the foot, fading out toward the stepped head
+	var st := {"color": Plan.LIT, "cols": 1, "rows": 1, "bar": 0.0, "intensity": 0.5, "bottom_boost": 0.6, "top_dim": 0.95, "mullion": 0.0}
+	var n := Vector3(0, 0, 1)
+	wquad(Vector3(-ow, fy, zw), Vector3(ow, fy, zw), Vector3(ow, top, zw), Vector3(-ow, top, zw), n, st)
+	# the bars: dark bronze, proud of the field, from the foot to the step above them
+	var bw := Plan.GRILLE_BAR_W * 0.5
+	var nb := Plan.GRILLE_BARS
+	for i in nb:
+		var x := lerpf(-ow, ow, (float(i) + 0.5) / float(nb))
+		var bt := gy1
+		for st2 in steps:
+			if absf(x) < float(st2[0]) - 0.01:
+				bt = ey + float(st2[1])
+		box(x - bw, x + bw, fy, bt, -(zf + 0.18), -(zw + 0.02), sh("bronze"))
+	# a stone bead round the bronze field (it frames the field off the reveal's back wall)
+	var sb := sh("reveal")
+	box(-hw - 0.25, hw + 0.25, gy0 - 0.25, gy0, -(zf + 0.1), -zb, sb)
+	box(-hw - 0.25, -hw, gy0, gy1, -(zf + 0.1), -zb, sb)
+	box(hw, hw + 0.25, gy0, gy1, -(zf + 0.1), -zb, sb)
+	# no transoms: crossing bars made a lit grid (the row judge's note)
 
 
 # -------------------------------------------------------------------------------------------
@@ -242,28 +278,93 @@ func _salon_bars() -> void:
 
 
 # -------------------------------------------------------------------------------------------
-## A lamp standard: stone plinth, bronze post, a lantern of four lit panes, cap, small halo.
-func _lamp(s: float) -> void:
+## (pass 5) A DOOR VITRINE (the jeweller's case, in place of the pass-3 lamp standard): a stone
+## plinth, a dark glass case in a thin bronze frame under a bronze cap, and inside it ONE object on
+## a small plinth (a jewel on a bust), lit low and deep: a warm glow at the object, the glass dark.
+func _case(s: float) -> void:
 	var x := s * Plan.LAMP_X
-	var z := -Plan.LAMP_D
 	var d := Plan.LAMP_D
-	box(x - 0.8, x + 0.8, ey, ey + 1.1, d - 0.8, d + 0.8, sh("pier"), true, false)
-	box(x - 0.95, x + 0.95, ey + 1.1, ey + 1.35, d - 0.95, d + 0.95, sh("pier"))
-	var ly := ey + Plan.LAMP_H
-	box(x - 0.16, x + 0.16, ey + 1.35, ly - 0.95, d - 0.16, d + 0.16, sh("bronze"))
-	box(x - 0.55, x + 0.55, ly - 0.95, ly - 0.8, d - 0.55, d + 0.55, sh("bronze"))
-	box(x - 0.62, x + 0.62, ly + 0.8, ly + 1.05, d - 0.62, d + 0.62, sh("bronze"))
-	box(x - 0.3, x + 0.3, ly + 1.05, ly + 1.35, d - 0.3, d + 0.3, sh("bronze"))
-	var pane := {"color": Plan.LIT_HOT, "cols": 1, "rows": 2, "bar": 0.05, "intensity": 0.95, "bottom_boost": 0.25, "top_dim": 0.15, "mullion": 0.3}
-	var h := 0.45
-	var y0 := ly - 0.8
-	var y1 := ly + 0.8
-	for f in [[Vector3(0, 0, 1), Vector3(1, 0, 0)], [Vector3(0, 0, -1), Vector3(-1, 0, 0)], [Vector3(1, 0, 0), Vector3(0, 0, -1)], [Vector3(-1, 0, 0), Vector3(0, 0, 1)]]:
-		var n: Vector3 = f[0]
-		var u: Vector3 = f[1]
-		var c := Vector3(x, 0, z) + n * h
-		wquad(c - u * h + UP * y0, c + u * h + UP * y0, c + u * h + UP * y1, c - u * h + UP * y1, n, pane)
-	halo(Vector3(x, ly, z), 2.4, Plan.LIT, 0.32, 2.4)
+	var hx := Plan.CASE_HW
+	var hd := Plan.CASE_HD
+	var y0 := ey + Plan.CASE_PLINTH
+	var y1 := y0 + Plan.CASE_GLASS
+	box(x - hx - 0.1, x + hx + 0.1, ey, y0, d - hd - 0.1, d + hd + 0.1, sh("pier"), true, false)
+	# the glass: dark on all four sides (glass shade), set 0.06 in from the frame
+	var g := sh("glass")
+	rect(Vector3(0, 0, -(d - hd)), Vector3(1, 0, 0), UP, x - hx, x + hx, y0, y1, Vector3(0, 0, 1), g)
+	rect(Vector3(0, 0, -(d + hd)), Vector3(-1, 0, 0), UP, -(x + hx), -(x - hx), y0, y1, Vector3(0, 0, -1), g)
+	_case_side(x + hx, d, hd, y0, y1, Vector3(1, 0, 0), g)
+	_case_side(x - hx, d, hd, y0, y1, Vector3(-1, 0, 0), g)
+	# the inner object: a small plinth with the lit jewel on it, low in the case (the glow: one
+	# warm pane on the front glass's inside, small, plus a tight halo)
+	var lit := {"color": Plan.LIT_HOT, "cols": 1, "rows": 1, "bar": 0.0, "intensity": 0.85, "bottom_boost": 0.5, "top_dim": 0.7, "mullion": 0.0}
+	var z := -(d - hd) + 0.03
+	wquad(Vector3(x - 0.55, y0 + 0.05, z), Vector3(x + 0.55, y0 + 0.05, z), Vector3(x + 0.55, y0 + 1.0, z), Vector3(x - 0.55, y0 + 1.0, z), Vector3(0, 0, 1), lit)
+	box(x - 0.16, x + 0.16, y0 + 0.2, y0 + 1.15, d - 0.2, d + 0.2, sh("bronze"))
+	box(x - 0.3, x + 0.3, y0 + 1.15, y0 + 1.45, d - 0.25, d + 0.25, sh("bronze"))
+	halo(Vector3(x, y0 + 0.55, -(d - hd) + 0.15), 0.9, Plan.LIT, 0.35, 2.4)
+	# the bronze frame: four corner posts, a base band and the cap
+	var bz := sh("bronze")
+	for cx in [x - hx, x + hx]:
+		for cd in [d - hd, d + hd]:
+			box(cx - 0.06, cx + 0.06, y0, y1, cd - 0.06, cd + 0.06, bz, false, false)
+	box(x - hx - 0.08, x + hx + 0.08, y0 - 0.02, y0 + 0.14, d - hd - 0.08, d + hd + 0.08, bz, true, false)
+	box(x - hx - 0.18, x + hx + 0.18, y1, y1 + Plan.CASE_CAP, d - hd - 0.18, d + hd + 0.18, bz)
+
+
+func _case_side(x: float, d: float, hd: float, y0: float, y1: float, n: Vector3, g) -> void:
+	var p0 := Vector3(x, 0, -(d + hd))
+	if n.x > 0.0:
+		rect(Vector3(x, 0, -(d - hd)), Vector3(0, 0, -1), UP, 0.0, 2.0 * hd, y0, y1, n, g)
+	else:
+		rect(p0, Vector3(0, 0, 1), UP, 0.0, 2.0 * hd, y0, y1, n, g)
+
+
+# -------------------------------------------------------------------------------------------
+## (pass 5) THE SALE EASEL on the threshold (lore): a bronze easel holding a dark board with
+## tonight's sale in small lit letters: "TONIGHT / LOT 14 / MIDNIGHT" (the sapphire's lot).
+func _easel() -> void:
+	var x: float = Plan.EASEL[0]
+	var d: float = Plan.EASEL[1]
+	var hw := Plan.EASEL_W * 0.5
+	var bz := sh("bronze")
+	var yb := ey + 0.75
+	var yt := ey + 2.55
+	# two front legs and a back leg (slanted rods), a ledge for the board
+	for sx in [-1.0, 1.0]:
+		beam(Vector3(x + sx * (hw - 0.15), ey, -(d - 0.15)), Vector3(x + sx * (hw - 0.35), yt + 0.15, -(d + 0.12)), 0.08, bz)
+	beam(Vector3(x, ey, -(d + 0.75)), Vector3(x, yt, -(d + 0.18)), 0.08, bz)
+	box(x - hw, x + hw, yb - 0.08, yb, d - 0.12, d + 0.04, bz)
+	# the board: dark, a thin bronze frame, tilted back a little (kept vertical: a flat face)
+	box(x - hw + 0.05, x + hw - 0.05, yb, yt, d - 0.02, d + 0.06, sh("deep"))
+	var z := -d + 0.03
+	var n := Vector3(0, 0, 1)
+	var col := Plan.LIT
+	var h := Plan.EASEL_LETTER
+	Letters.emit(b, "TONIGHT", Vector3(x, yt - 0.2 - h, z), n, h, col, {"o": 0.0})
+	Letters.emit(b, "LOT 14", Vector3(x, yt - 0.75 - h * 1.4, z), n, h * 1.4, col, {"o": 0.0})
+	Letters.emit(b, "MIDNIGHT", Vector3(x, yt - 1.45 - h, z), n, h, col, {"o": 0.0})
+	halo(Vector3(x, (yb + yt) * 0.5, z + 0.3), 1.1, Plan.LIT, 0.12, 2.4)
+
+
+# -------------------------------------------------------------------------------------------
+## (pass 5) The figures' painted floor shadows (actors/door_people.gd stands them at Plan.FIGURES):
+## a dark tapering strip from the feet away from the doorway behind them (as club/regions/gate.gd).
+func _figure_shadows() -> void:
+	var y := ey + 0.1
+	var col := Plan.DEEP.darkened(0.3)
+	for f in Plan.FIGURES:
+		var x: float = f[0]
+		var d: float = f[1]
+		var src := Vector2(clampf(x, -2.5, 2.5), Plan.BODY_D0 + Plan.REVEAL * Plan.REVEALS + Plan.DOOR_DEEP)
+		var dv := (Vector2(x, d) - src).normalized()
+		var pv := Vector2(-dv.y, dv.x)
+		var a := Vector2(x, d) + pv * 0.3
+		var bb := Vector2(x, d) - pv * 0.3
+		var c := Vector2(x, d) + dv * Plan.FIG_SHADOW - pv * 0.1
+		var e := Vector2(x, d) + dv * Plan.FIG_SHADOW + pv * 0.1
+		b.view_origin = Vector3(x, y + 1000.0, -d)
+		b.poly(PackedVector3Array([Vector3(a.x, y, -a.y), Vector3(bb.x, y, -bb.y), Vector3(c.x, y, -c.y), Vector3(e.x, y, -e.y)]), col, Vector3.UP)
 
 
 ## A newel at one end of the car's opening in the canyon parapet, with a small marker lamp.

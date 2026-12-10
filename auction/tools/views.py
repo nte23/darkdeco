@@ -45,7 +45,7 @@ BODY_HX = 58.0
 BODY_DC = 8.0             # the pavilion's centre (d)
 BODY_LAYER = 0            # L1
 TOP_LAYER = 4             # L5: the eaves
-TOP_SPAN = 12.0 + 3.0 + 15.0 + 5.0   # ROOF_RISE + PLINTH_H + LANTERN_H + LID_H (lid at 351)
+TOP_SPAN = 12.0 + 3.0 + 22.0 + 5.0 + 8.0   # ROOF_RISE + PLINTH_H + LANTERN_H + LID_H + pitch and vent drum (pass 5)
 
 
 def layer_y(i, gap):
