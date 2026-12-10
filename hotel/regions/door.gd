@@ -246,21 +246,21 @@ func _portal() -> void:
 			box(minf(xa, xb), maxf(xa, xb), y0, top, dfront, Plan.BLOCK_D0 + 0.5, psh, true, true)
 			var xg: float = s * gap
 			box(minf(xg, xa), maxf(xg, xa), hy, top, dfront, Plan.BLOCK_D0 + 0.5, psh, true, true)
-			_corner(xa, dfront, -s, -1.0, y0, hy, false)
-			_corner(xg, dfront, s, -1.0, hy, top, false)
+			_corner(xa, dfront, -s, -1.0, y0, hy, true)
+			_corner(xg, dfront, s, -1.0, hy, top, true)
 		_edge_line(-xi, xi, gap, hy, dfront)
 		xo = xi
 		top = hy
 	_arch_rim(l4)
 	# a soft warm air under the canopy over the court (the canyon sees the court as a warm room
 	# under its roof, not a dark gap); one flat glow, low, dimmed less by the fog
-	b.glow(Vector3(0, l4 + 5.0, -(Plan.WING_D0 + 2.0)), 15.0, Plan.LIT, 0.22, 2.2, 0.4, 1.4, 0.45)
+	b.glow(Vector3(0, l4 + 5.5, -(Plan.WING_D0 + 2.0)), 15.0, Plan.LIT, 0.22, 2.2, 0.4, 1.4, 0.3)
 
 
 ## A lighter stone line along a portal head's lower front edge (both halves, beside the notch).
 func _edge_line(x0: float, x1: float, gap: float, y: float, d: float) -> void:
-	box(x0, -gap, y, y + 0.45, d - 0.08, d + 0.4, Callable(self, "edge_col"), false, true)
-	box(gap, x1, y, y + 0.45, d - 0.08, d + 0.4, Callable(self, "edge_col"), false, true)
+	box(x0, -gap, y, y + 0.45, d - 0.08, d + 0.4, Callable(self, "edge_col"), true, true)
+	box(gap, x1, y, y + 0.45, d - 0.08, d + 0.4, Callable(self, "edge_col"), true, true)
 
 
 ## The lit bronze rim round the outer arch reveal (on the block front, just outside the opening):

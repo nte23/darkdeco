@@ -1,0 +1,5 @@
+# push test: the court's front edge rail east of the deck (stuck = held)
+-225.0 -39.0
+-225.0 -55.0
+-245.0 -53.0
+-245.0 -43.0

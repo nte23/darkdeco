@@ -420,3 +420,36 @@ the owner) is `C:/code/darkdeco/screenshots/citypass/_data/street/hotel.md`, the
 - HOTEL VESPER, canopy fascia front (world north): 1.5 m.
 - TAXIS, cab-rank plate on the deck (faces the axis, world east): 0.5 m.
 - Nothing else; the end dials carry no letters.
+
+### Checks after pass 5
+- Design scene `views.py --name p5c --inside-check` (27 views): 0 log errors/warnings; inside check 98 px
+  (entry 23, down 75: the portal's corner strips and head edge lines left open at their ends), fixed
+  (capped) and re-checked `p5d` (entry, down, door, deck, landing, balcony, top, roof): 0 magenta.
+- Lit share: mid_front 2.06 % (casino 2.70 %), front_full 1.79 % (casino 1.26 %).
+- Walk (`openworld/tools/walk_check.py --at=-225,246,39`, other five street buildings off):
+  `routes/l4_walk.txt` (car rectangle -> door -> court -> deck -> the corbel's passage -> gallery ->
+  the lift's door -> the gallery's end): WALK PASS, 13 waypoints, falls 0. Push tests (one run each;
+  "stuck" = held, on_floor true): deck outer edge held at world d -33.7; gallery west leg held at
+  local x -63.3; court front edge held at local d -57.3 (from the first combined run). Not run:
+  `push_gallery_end.txt`, `push_court_front.txt` on their own; the sky balcony (the lift module is not
+  installed for the hotel, so the walker cannot reach 628).
+- Door leaf: 4.2 m in the code (`LEAF_H`); in the city door frame (p5e_door) the leaves stand about
+  2.3 x the 1.8 m doorman beside them (~4.1 m).
+- Light at eye height (city door frame p5f_door, `screenshots/hotel_work/hotel_light_samples.py`): floor
+  2 / 6 / 12 / 20 m from the door #9d6f46 / #4b3b30 / #181f22 / #151d22 (before: #c88c54 / #9f7047 /
+  #6d5038 / #5b4434); 30 m is behind the camera in this pose.
+- Open world: ERROR lines 0 in all city frames; `hotel built in` 422 / 431 / 434 / 439 / 440 / 458 /
+  470 / 475 ms over eight renders (p5e, p5f), median 440 ms (budget 1200; pass 3 fix round 399 .. 441).
+  No light-subdivision rework this pass (well under budget).
+- Sheet: C:/code/darkdeco/screenshots/citypass/street_hotel_05_face.png.
+
+### Still weak (for pass 6)
+- From the canyon pose the portal reads mainly as the thin lit arch rim; its stepped head is at the
+  frame's top edge and the court under the canopy is only slightly warmer (soft glow). A canyon pose
+  that sees the whole portal (L4 + 40 or more) would judge it fairly.
+- Under the canopy from 40 m the coffers still read as a grid near the axis.
+- Far, sky and side frames barely changed in pass 5: the world-east end (local west) is calm stone with
+  the one lit strip; the stronger sky lift barely shows in fog. VESPER is seen edge-on from the far pose.
+- The sky balcony's rails and colliders are built but untested by walking (no lift installed).
+- Light samples on walls beyond ~15 m fall outside the door frame; the casino comparison is by screen
+  position (its pose is not recorded), so its distances are estimates.
