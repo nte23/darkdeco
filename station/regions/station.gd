@@ -36,7 +36,8 @@ const HEAD_STEP_H := 3.2
 const MULL_X := [-24.0, -12.0, 0.0, 12.0, 24.0]
 const MULL_W := 1.4
 const MULL_OUT := 1.2
-const BACK_STRIP_W := 2.6       ## the one lit strip in each back-wall bay
+const BACK_STRIP_W := 2.6       ## the one lit strip in a lit back-wall bay
+const BACK_LIT := [1, 2, 3]      ## the back-wall bays (0 = west) with a lit strip: one loose group behind the watching spot, the rest dark glass
 const GLASS_HEAD := 3.5          ## stone band above the glass under the ceiling
 const RAIL_COL := Color("#141b1f")
 
@@ -303,8 +304,9 @@ func _back_wall() -> void:
 		xs.append(x - MULL_W * 0.5)
 		xs.append(x + MULL_W * 0.5)
 	xs.append(hx)
-	# dark glass bay by bay, ONE tall lit strip in each (2026-12-09: no continuous lit wall); the
-	# train still stands against light, the strips read as the hall's few tall windows
+	# dark glass bay by bay; ONE tall lit strip only in the bays BACK_LIT (a loose group of three
+	# neighbours, the rest dark glass; 2026-12-09: no continuous lit wall); the train still stands
+	# against light there, the strips read as the hall's few tall windows
 	var zg := -(dn - 0.06)
 	var gsh := Callable(self, "glass_col")
 	for i in range(0, xs.size(), 2):
@@ -314,6 +316,8 @@ func _back_wall() -> void:
 		var hw := BACK_STRIP_W * 0.5
 		b.view_origin = Vector3(xm, (y0 + y1) * 0.5, zg + 1000.0)
 		b.quad(Vector3(xa, y0, zg), Vector3(xb, y0, zg), Vector3(xb, y1, zg), Vector3(xa, y1, zg), gsh, Vector3(0, 0, 1))
+		if not BACK_LIT.has(floori(i / 2.0)):
+			continue
 		b.window(Vector3(xm - hw, y0 + 0.4, zg + 0.03), Vector3(xm + hw, y0 + 0.4, zg + 0.03), Vector3(xm + hw, y1 - 2.0, zg + 0.03),
 			Vector3(xm - hw, y1 - 2.0, zg + 0.03), {"color": Plan.LIT, "cols": 1, "rows": 4, "bar": 0.006, "intensity": 0.9,
 			"bottom_boost": 0.5, "top_dim": 0.35, "mullion": 0.0, "fog": 0.0})

@@ -54,22 +54,27 @@ func setup(world, opts: Dictionary) -> void:
 		_own_material(rig, key, RIM_WARM if bool(src[1]) else RIM_FAINT)
 		_rigs.append([rig, key])
 		i += 1
-	# the walk-in: at the lift's doors, on the terrace, in the hall (S.walkin_figures())
+	# the walk-in: at the lift's doors, on the terrace, in the hall (S.walkin_figures()); the two
+	# at the lift door and on the terrace stand in the doors' strong amber: dark coats and only a
+	# faint rim there, so they stay near-black silhouettes (a full warm rim read as a tan coat)
+	var k := 0
 	for f in S.walkin_figures():
 		var feet := Vector3(float(f[0]), float(f[1]), float(f[2]))
 		var src := _light_for(feet)
 		var key: Vector3 = ((src[0] as Vector3) - (feet + Vector3(0, 1.3, 0))).normalized()
 		var rig: Node3D = PersonRig.new()
 		rig.name = "walkin_figure_%d" % i
-		rig.setup(world, (cfgs[i % cfgs.size()] as Dictionary).duplicate())
+		var at_door := k < 2
+		rig.setup(world, (MAN if at_door else cfgs[i % cfgs.size()] as Dictionary).duplicate())
 		rig.position = feet
 		rig.rotation.y = float(f[3])
 		if float(f[4]) >= 0.0:
 			rig.pose_walk(float(f[4]), 1.0, 0.45)
 		add_child(rig)
-		_own_material(rig, key, RIM_WARM if bool(src[1]) else RIM_FAINT)
+		_own_material(rig, key, RIM_WARM if bool(src[1]) and not at_door else RIM_FAINT)
 		_rigs.append([rig, key])
 		i += 1
+		k += 1
 	# the key directions are in the building's frame; the open world turns the building (front
 	# north), so they are turned into world space once this node is in the tree
 	_world_keys.call_deferred()

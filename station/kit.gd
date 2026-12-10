@@ -51,7 +51,9 @@ static func lantern_srcs() -> Array:
 	if _lsrcs.is_empty():
 		for l in S.HALL_LANTERNS:
 			var c := Vector3(float(l[0]), S.plat_y() + 3.0, -float(l[1]))
-			_lsrcs.append(Light.area(c, Vector3(0, -1, 0), Vector3(0.3, 0, 0), Vector3(0, 0, 0.3), 0.42, 3.5, Vector2.ZERO, 0.5))
+			# a long low source along the platform (x): the floor light is a stretched band along
+			# the platform, not a round pool round the base
+			_lsrcs.append(Light.area(c, Vector3(0, -1, 0), Vector3(1.8, 0, 0), Vector3(0, 0, 0.3), 0.36, 3.5, Vector2(1.0, 0.0), 0.5))
 			if absf(float(l[1]) - S.FRONT_IN) > 8.0:
 				continue
 			_lsrcs.append(Light.area(c + Vector3(0, 0.6, 0.3), Vector3(0, 0, 1), Vector3(0.3, 0, 0), Vector3(0, 0.5, 0),

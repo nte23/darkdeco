@@ -374,7 +374,7 @@ static func walkin_figures() -> Array:
 	var y4 := store_y()
 	var y2 := plat_y()
 	return [
-		[-55.6, y4, 62.0, PI, -1.0],          # waiting by the lift's L4 door, facing the store
+		[-58.2, y4, 63.4, PI - 0.4, -1.0],    # waiting by the lift's L4 door (out of the arrival boom's line), facing the store
 		[-40.0, y2, 63.6, 0.15, -1.0],        # on the terrace at the parapet, looking out over the canyon
 		[-6.0, y2, 7.2, PI, -1.0],            # waiting behind the edge railing, facing the track
 		[-14.0, y2, 7.6, PI + 0.3, -1.0],
@@ -412,7 +412,7 @@ static func lift_spec() -> Dictionary:
 			{"y": plat_y(), "name": "STATION WEST", "stand": Vector3(LIFT_X, plat_y(), out), "look": LIFT_LOOK, "zone": 2.0},
 			{"y": store_y(), "name": "MERIDIAN", "stand": Vector3(LIFT_X, store_y(), out), "look": LIFT_LOOK, "zone": 2.0},
 		],
-		"camera": {"out": 30.0, "side": 0.0, "rise": 1.0, "lag": 0.8},
+		"camera": {"out": 26.0, "side": 0.0, "rise": 1.0, "lag": 0.8},   # out <= 27.5: stays over the plaza at L4 (front edge PLAZA_OUT)
 	}
 
 
