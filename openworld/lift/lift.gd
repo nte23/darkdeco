@@ -136,7 +136,8 @@ const META_RIDE := "lift_ride"
 const META_PROMPT := "lift_prompt"
 const META_OWNER := "lift_prompt_owner"
 const WALK_LAYER := 1         ## the walk navigation's layer (openworld/speeder/collisions.gd)
-const FAR_HALO_FROM := 60.0   ## the wide far halo shows only to a camera further than this (m)
+const FAR_HALO_FROM := 60.0   ## the wide far halo grows in from a camera this far (m) ...
+const FAR_HALO_FULL := 90.0   ## ... to its full size at this distance (no pop when flying toward it)
 const GUARD_OUT := 1.0        ## the drop guard's reach out of the face (m; the blocker's depth plus his radius)
 const GUARD_SIDE := 0.6       ## ... and beside the slot's cheeks
 const EDGE_W := 0.45         ## the far mark's lines: default width (spec "edge")
@@ -394,8 +395,9 @@ func _build_carriage(world) -> void:
 	far_halo = Node3D.new()
 	far_halo.name = "far_halo"
 	carriage.add_child(far_halo)
+	far_halo.position = Vector3(0, h * 0.5, z0 + 0.8)
 	var bh = _builder(world, far_halo, "far_halo")
-	bh.glow(Vector3(0, h * 0.5, z0 + 0.8), 7.0, LIT, 0.16, 2.0, LIGHT_FOG, 0.9, 1.3)
+	bh.glow(Vector3.ZERO, 7.0, LIT, 0.16, 2.0, LIGHT_FOG, 0.9, 1.3)
 	bh.commit()
 	# the faces beside the slot at right angles to it: their spill in BAND m bands, cut as the cab rises
 	for sf: Dictionary in spec.get("side_faces", []):
@@ -876,14 +878,20 @@ func _frame_shift(y_cab: float, cam_g: Vector3, aim_g: Vector3) -> float:
 	return -place * depth * tan(deg_to_rad(fov) * 0.5)
 
 
-## The wide far halo only for a far camera.
+## The wide far halo only for a far camera: it grows from nothing at FAR_HALO_FROM to its full size at
+## FAR_HALO_FULL (its holder scaled round the halo's centre: the glow's strength is baked into the
+## shared glow material's vertices, so a scale is the cheap fade; its weak peak stays, its reach grows).
 func _update_far_halo() -> void:
 	if not is_instance_valid(far_halo) or not is_inside_tree():
 		return
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
 		return
-	far_halo.visible = cam.global_position.distance_to(far_halo.global_position) > FAR_HALO_FROM
+	var d := cam.global_position.distance_to(far_halo.global_position)
+	var f := smoothstep(FAR_HALO_FROM, FAR_HALO_FULL, d)
+	far_halo.visible = f > 0.01
+	if far_halo.visible:
+		far_halo.scale = Vector3.ONE * f
 
 
 # =====================================================================================
