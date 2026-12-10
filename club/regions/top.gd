@@ -25,6 +25,7 @@ func build(p_b) -> void:
 	b.fog = 1.0
 	_sources()
 	var s := Solid.new()
+	s.fog_fn = Callable(self, "_fogw")   # pass 5 fix round: the gallery keeps its dark in the haze
 	var y0 := Plan.loggia_y0()
 	var y1 := Plan.cornice_y0()
 	var h := Plan.HALF_A

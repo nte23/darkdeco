@@ -38,6 +38,9 @@ func setup(world, opts: Dictionary) -> void:
 		var src := Vector3(clampf(x, -3.0, 3.0), y + 7.0, -(Plan.court_d1() - 0.2))
 		if d < -Plan.HALF_A:
 			src = Vector3(signf(x) * Plan.TORCH.x, y + Plan.TORCH.z + 1.3, -(-Plan.HALF_A - Plan.APRON_OUT + Plan.TORCH.y))
+		elif d > Plan.court_d1() - 0.3:
+			# pass 5 fix round: the doorman in the ajar doorway: the lobby's light is behind him
+			src = Vector3(x, y + 2.0, -(Plan.court_d1() + Plan.LOBBY_D))
 		var key := (src - (feet + Vector3(0, 1.3, 0))).normalized()
 		var rig: Node3D = PersonRig.new()
 		rig.name = "gate_figure_%d" % i

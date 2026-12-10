@@ -30,7 +30,10 @@ const POST_GAP := 2.4
 const RAIL_T := 0.12
 const RAIL_MID := 0.55
 const HALO := Color("#f2a04e")
-const COLUMN_LIT := 11.0   ## gate fix round: the glass column is lit only this high over its sill
+const BRASS := Color("#6b5235")       ## pass 5 fix round: the push bars (lighter than the leaves' bronze)
+const BRASS_TOP := Color("#c08a50")   ## ... their warm top edge
+const KICK := Color("#3a3024")        ## ... the kick plates, a faint brass
+const COLUMN_LIT := 4.5    ## gate fix round: the glass column is lit only this high over its sill (pass 5 fix round 11 -> 4.5: one pane row)
 
 
 func build(p_b) -> void:
@@ -217,19 +220,23 @@ func _door() -> void:
 		for yy in [g + tr.x + 1.6, g + tr.x + 3.4]:
 			var y: float = yy
 			_box(minf(pa, pb) + 0.15, maxf(pa, pb) - 0.15, y, y + 0.18, w - 0.3, w - 0.2, bronze)
-	# the leaves: two dark bronze slabs, a centre seam, two push bars, a kick plate
-	for sx in [-1.0, 1.0]:
+	# the leaves: two dark bronze slabs, a centre seam, two push bars, a kick plate. Pass 5 fix
+	# round: the RIGHT leaf stands ajar, swung into the lit lobby (the doorman in its doorway)
+	_leaf_ajar(hx, g, lh, w, bronze)
+	for sx in [-1.0]:
 		var x0: float = 0.04 * sx
 		var x1: float = hx * sx
 		_box(minf(x0, x1), maxf(x0, x1), g, g + lh, w - 0.18, w, bronze, 1.2)
 		# pass 5: a horizontal PUSH BAR at 1.05 m across each leaf on two short standoffs
 		var xa: float = sx * 0.45
 		var xb: float = sx * (hx - 0.45)
-		_box(minf(xa, xb), maxf(xa, xb), g + 0.98, g + 1.12, w - 0.36, w - 0.28, bronze)
+		# pass 5 fix round: the bar and its standoffs a LIGHTER BRASS with a warm top edge (the fan's light
+		# catching it), the kick plate a faint brass: the leaves read as doors at eye height
+		_box(minf(xa, xb), maxf(xa, xb), g + 0.98, g + 1.12, w - 0.36, w - 0.28, BRASS, 0.0, BRASS_TOP)
 		for xs in [xa, xb]:
 			var xq: float = xs
-			_box(xq - 0.05, xq + 0.05, g + 1.0, g + 1.1, w - 0.28, w - 0.18, bronze)
-		_box(minf(x0, x1), maxf(x0, x1), g + 0.3, g + 0.9, w - 0.24, w - 0.18, bronze)
+			_box(xq - 0.05, xq + 0.05, g + 1.0, g + 1.1, w - 0.28, w - 0.18, BRASS)
+		_box(minf(x0, x1), maxf(x0, x1), g + 0.3, g + 0.9, w - 0.24, w - 0.18, KICK, 0.0, BRASS)
 	# the lit glass: the fan's dim glass, the sidelights (the lobby's light), the column
 	var n := Vector3(0, 0, 1)
 	var z := -(w - 0.06)
@@ -252,8 +259,8 @@ func _door() -> void:
 	# glass, not a giant window)
 	var cl := COLUMN_LIT
 	_glass(Vector3(-cx, cy, z), Vector3(cx, cy, z), Vector3(cx, cy + cl, z), Vector3(-cx, cy + cl, z), n,
-		{"color": Plan.LIT, "cols": 2, "rows": 2, "bar": 0.03, "intensity": 0.8, "bottom_boost": 0.5,
-		"top_dim": 0.6, "mullion": 0.22})
+		{"color": Plan.LIT, "cols": 2, "rows": 1, "bar": 0.03, "intensity": 0.75, "bottom_boost": 0.5,
+		"top_dim": 0.75, "mullion": 0.22})
 	_box(-cx, cx, cy + cl, cy + ch, w - 0.08, w, Plan.GLASS_DARK)
 	_box(-0.15, 0.15, cy + cl, cy + ch, w - 0.26, w - 0.08, bronze)
 	var yb := cy + cl
@@ -265,6 +272,30 @@ func _door() -> void:
 		var xs: float = sx * cx
 		_box(minf(xs, xs + 0.35 * sx), maxf(xs, xs + 0.35 * sx), cy, cy + ch, w - 0.3, w, bronze)
 	_box(-cx - 0.35, cx + 0.35, cy + ch, cy + ch + 0.5, w - 0.3, w, bronze)
+
+
+## The right leaf ajar: a bronze slab hinged at its outer edge (x hx, on the wall plane w), swung
+## Plan.LEAF_AJAR into the lobby; its push bar on the court face.
+func _leaf_ajar(hx: float, g: float, lh: float, w: float, bronze) -> void:
+	var a := Plan.LEAF_AJAR
+	var t := 0.18
+	var lw := hx - 0.04
+	var u := Vector3(-cos(a), 0.0, -sin(a))          # along the leaf from the hinge (world; +d = -z)
+	var nf := Vector3(-sin(a), 0.0, cos(a))          # its court-facing side
+	var h0 := W(hx, g, w)
+	var c := [h0, h0 + u * lw, h0 + u * lw - nf * t, h0 - nf * t]
+	var up := Vector3(0, lh, 0)
+	for i in 4:
+		var p: Vector3 = c[i]
+		var q: Vector3 = c[(i + 1) % 4]
+		var nn := ((p + q) * 0.5 - (h0 + u * lw * 0.5 - nf * t * 0.5)).normalized()
+		b.quad(p, q, q + up, p + up, bronze, nn)
+	b.quad(c[0] + up, c[1] + up, c[2] + up, c[3] + up, bronze, Vector3.UP)
+	b.quad(c[3], c[2], c[1], c[0], Plan.DEEP, Vector3.DOWN)
+	# the push bar on its court face, catching the lobby's light
+	var pa: Vector3 = h0 + u * 0.45 + nf * 0.08 + Vector3(0, 1.05, 0)
+	var pb: Vector3 = h0 + u * (lw - 0.45) + nf * 0.08 + Vector3(0, 1.05, 0)
+	_beam(pa, pb, 0.12, BRASS)
 
 
 ## THE FAN over the leaves: a stepped bronze boss on the transom bar and seven heavy rays to the
@@ -354,14 +385,16 @@ func _grilles() -> void:
 		var nx := Vector3(-sx, 0, 0)
 		# the glow behind the bars: a warm wash low on the wall only (gate fix round: it spread a
 		# broad brown over the court's side walls), gone into dark stone by 9 m
+		# pass 5 fix round: warmth only at the grille's FOOT, half as strong, gone to dark stone by
+		# 5 m (it ran 12 m up the wall: a tall lit barred window, a cage beside the members' door)
 		var gc := func(p: Vector3, _n: Vector3) -> Color:
 			var t := clampf((p.y - g) / 4.0, 0.0, 4.0)
-			var c := Plan.LIT.lerp(Plan.GLOW_DARK, 0.35 + 0.45 * minf(t, 1.0))
-			return c.lerp(Plan.DEEP, smoothstep(0.8, 2.3, t))
+			var c := Plan.LIT.lerp(Plan.GLOW_DARK, 0.6 + 0.3 * minf(t, 1.0))
+			return c.lerp(Plan.DEEP, smoothstep(0.35, 1.25, t))
 		var xg: float = wall - sx * 0.03
 		var pa := W(xg, g, d0 if sx > 0 else d1)
 		var pb := W(xg, g, d1 if sx > 0 else d0)
-		_face(pa, pb, pb + Vector3(0, hh * 0.5, 0), pa + Vector3(0, hh * 0.5, 0), gc, nx, 1.5)
+		_face(pa, pb, pb + Vector3(0, 6.0, 0), pa + Vector3(0, 6.0, 0), gc, nx, 1.5)
 		# THE LEAF (gate fix round: it read as a cell door): heavy stiles, bars grouped in threes, a
 		# chevron band with a stepped boss at mid height, a stepped crest rising to the leaf's middle,
 		# a warm lit edge on the free stile (it reads as bronze, not iron)
@@ -382,11 +415,12 @@ func _grilles() -> void:
 			var hv := 0.9 + 0.7 * (2 - k)
 			var xin: float = xi - sx * (0.12 * (k + 1))
 			_box(minf(xin, xi), maxf(xin, xi), ym - hv, ym + hv, dm - hw, dm + hw, bronze)
-		# bars in three groups of three
+		# bars in three groups of two (fix round: wider gaps between the groups, ornamental bronze
+		# rather than a cell's bars)
 		var inner := (d1 - 0.7) - (d0 + 0.7)
 		for gi in 3:
 			var gcn := d0 + 0.7 + inner * (float(gi) + 0.5) / 3.0
-			for bi in [-0.5, 0.0, 0.5]:
+			for bi in [-0.3, 0.3]:
 				var dd: float = gcn + float(bi)
 				for seg in [[g + 0.8, ym - 0.5], [ym + 0.5, g + hh - 0.7]]:
 					_box(xa + 0.06, xb - 0.06, float(seg[0]), float(seg[1]), dd - 0.1, dd + 0.1, bronze)
@@ -395,7 +429,8 @@ func _grilles() -> void:
 		_box(xa, xb, g + hh + 1.0, g + hh + 1.8, dm - inner * 0.14, dm + inner * 0.14, bronze)
 		# the lit edge on the free stile's court-facing side
 		var xe: float = xi - sx * 0.02
-		_box(minf(xe, xi), maxf(xe, xi), g + 0.8, g + hh - 0.7, d0 + 0.08, d0 + 0.2, Plan.LIT.lerp(BRONZE_COL, 0.35))
+		# (fix round: only its lowest 4 m, where the glow behind reaches it; was the whole leaf)
+		_box(minf(xe, xi), maxf(xe, xi), g + 0.8, g + 4.8, d0 + 0.08, d0 + 0.2, Plan.LIT.lerp(BRONZE_COL, 0.5))
 		# the leaf's hinge side stands off the wall on two brackets
 		for yb in [g + 2.0, g + hh - 2.0]:
 			var y: float = yb
@@ -474,6 +509,8 @@ func _figure_shadows() -> void:
 		var src := Vector2(clampf(x, -3.0, 3.0), Plan.court_d1())
 		if d < -Plan.HALF_A:
 			src = Vector2(signf(x) * Plan.TORCH.x, -Plan.HALF_A - Plan.APRON_OUT + Plan.TORCH.y)
+		elif d > Plan.court_d1() - 0.3:
+			src = Vector2(x, Plan.court_d1() + Plan.LOBBY_D)   # the doorman: lit from the lobby behind
 		var dv := (Vector2(x, d) - src).normalized()
 		var pv := Vector2(-dv.y, dv.x)
 		var a := Vector2(x, d) + pv * 0.32

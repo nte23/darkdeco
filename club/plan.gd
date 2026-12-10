@@ -203,7 +203,7 @@ const DRIP_H := 2.5            ## a recessed drip course under the cornice slab 
 const DRIP_IN := 1.5           ## ... this far in from the slab's edge
 const BALCONY_OUT := 1.5       ## the balcony course at the loggia floor, proud ...
 const BALCONY_H := 2.0         ## ... and tall
-const ROOF_DROP := 10.0        ## the four roof planes fall inward from the cornice top ...
+const ROOF_DROP := 12.0        ## the four roof planes fall inward from the cornice top ... (pass 5 fix round: 10 -> 12)
 const HALF_LANTERN := 15.0     ## ... to the glass lantern 30 x 30 ...
 const LANTERN_H := 8.0         ## ... a raised glass box on a 1.5 m curb, a lidded top (seen from above)
 const LANTERN_MULLION := 5.0   ## its mullion spacing
@@ -254,7 +254,13 @@ const Q_H := 5.6               ## the Q's letter height (the building's only let
 const LIFT_FRAME := Vector3(2.0, 0.8, 9.2)  ## the lift door's surround at L4: jamb width, proud, height
 ## The figures at the door and on the landing (actors/gate_people.gd): [x, d, yaw] (yaw 0 = facing
 ## out of the front, world +z in the design frame), all at gate_y().
-const FIGURES := [[-5.6, -19.4, 0.25], [1.2, -22.2, PI], [8.3, -24.4, -0.45], [-9.0, -54.6, 0.5]]
+## pass 5 fix round: the doorman stands IN the open right leaf's doorway (the lobby's light behind him).
+const FIGURES := [[1.6, -16.1, 0.0], [0.9, -22.6, PI], [8.3, -24.4, -0.45], [-9.0, -54.6, 0.5]]
+## pass 5 fix round: the right leaf (x 0 .. DOOR.x / 2) stands AJAR, swung this far into the lobby, and
+## the doorway behind it is a shallow lit pocket (the lobby) this deep: the leaves' 4.2 m read against
+## the doorman standing in it. The walker still stops at the door plane (nav.gd: members only).
+const LEAF_AJAR := 1.2         ## rad (about 69 degrees: the lobby shows past it)
+const LOBBY_D := 3.0
 ## pass 5, LORE at the door: a member's car parked in the court beside the landing lane (plaza/car.gd,
 ## the game's one car; nose to the door; its chauffeur waits by it) [x, d, yaw rad] ...
 const CAR := Vector3(11.0, -24.5, 0.0)
@@ -526,7 +532,9 @@ static func stone_lift() -> Array:
 	# gate fix round: the upper ramp halved (it read as the palest block in the city's fog at 600 m)
 	# pass 5: a steeper ramp over the seen part (L4 .. the loggia: darker low, fog-lighter high) at
 	# about the same mean, so the dark house still has the row's clearest gradient
-	return [[ground_y(), -0.4], [foot_y1(), -0.3], [gate_y(), -0.22], [band_y0(), 0.0], [cornice_y0(), 0.24], [cornice_y1(), 0.3]]
+	# pass 5 fix round: the upper end pulled back (L5 0 -> -0.06, cornice_y0 0.24 -> 0.03, top 0.3 -> 0.08): at 375 m
+	# the block's top sampled LIGHTER than the casino and VALMONT; the dark one of the row again
+	return [[ground_y(), -0.4], [foot_y1(), -0.3], [gate_y(), -0.22], [band_y0(), -0.06], [cornice_y0(), 0.03], [cornice_y1(), 0.08]]
 
 
 ## The unlit stone at point p with outward normal n, for a base colour (WALL / WALL_X / PIER).
@@ -592,8 +600,8 @@ static func flue_grooves() -> Array:
 ## widened 1.5 m). Gate fix round: NOT equal (ten equal patches read as a row of lit dots): the
 ## front's middle opening full, its neighbours 0.6, the ends 0.25; on the west face the corner
 ## opening 0.6, then 0.3, then 0.15: one warm depth round the corner, fading away.
-const LOGGIA_FRONT_K := [0.4, 0.7, 1.0, 0.7, 0.4]   ## pass 5: ends 0.25 -> 0.4, 0.6 -> 0.7
-const LOGGIA_WEST_K := [0.85, 0.45, 0.2]          ## pass 5: a little more warm depth round the corner
+const LOGGIA_FRONT_K := [0.5, 0.9, 1.0, 0.9, 0.5]   ## pass 5: ends 0.25 -> 0.4, 0.6 -> 0.7; fix round: 0.5 / 0.9 (warm in three openings from 375 m)
+const LOGGIA_WEST_K := [1.0, 0.65, 0.3]           ## pass 5: a little more warm depth round the corner; fix round: 1.0 / 0.65 / 0.3
 
 
 static func loggia_lit_spans() -> Array:

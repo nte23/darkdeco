@@ -28,6 +28,7 @@ func build(p_b) -> void:
 	b.fog = 1.0
 	_sources()
 	var s := Solid.new()
+	s.fog_fn = Callable(self, "_fogw")   # pass 5 fix round: deep recesses keep their dark in the haze
 	var y0 := Plan.foot_y1()
 	var y1 := Plan.loggia_y0()
 	var h := Plan.HALF_A
@@ -68,7 +69,9 @@ func build(p_b) -> void:
 	s.cut_y(Plan.arch_spring_y())
 	# emitted as three slabs along d (front with the gate and court, middle, back with the dock), so
 	# no slab's cell grid carries the others' breaks (build time)
-	var cuts := [-h - 20.0, -12.0, h - 8.0, h + 20.0]
+	# (pass 5 fix round: a fourth cut at the court's back wall keeps the lobby pocket's breaks out of
+	# the front slab's grid)
+	var cuts := [-h - 20.0, Plan.court_d1() - 0.6, -12.0, h - 8.0, h + 20.0]
 	for i in cuts.size() - 1:
 		s.clipped_d(cuts[i], cuts[i + 1]).emit(b, Callable(self, "col"))
 	_arch()
@@ -95,6 +98,11 @@ func _front(s, h: float, g: float, y1: float) -> void:
 	s.add(-r2[0], r2[0], g, Plan.arch_crown_y(), r2[1], r2[2], Solid.KEEP)
 	var cw := Plan.COURT_W * 0.5
 	s.add(-cw, cw, g, Plan.court_top_y(), cd0, cd1, 0)
+	# pass 5 fix round: the lobby pocket behind the ajar right leaf (gate.gd _door): lined with LOBBY
+	# (the lobby's warm light), the doorman stands in it
+	var lx := Plan.DOOR.x * 0.5
+	s.add(-0.3, lx + 0.3, g - 0.3, g + Plan.LEAF_H + 0.3, cd1, cd1 + Plan.LOBBY_D + 0.3, LOBBY)
+	s.add(0.04, lx, g, g + Plan.LEAF_H, cd1 - 0.01, cd1 + Plan.LOBBY_D, 0)
 	# the members' door, its frame, canopy and the glass column stand on the court's back wall:
 	# regions/gate.gd (pass 3), as are the thin light edge strips on the reveals' outer corners.
 	# the apron: an 8 m slab in front of the portal at L4, two stepped brackets (its rails: gate.gd)
@@ -137,8 +145,10 @@ func _west(s, h: float) -> void:
 	# gate fix round: a thin light edge strip on each step's jambs and head (on the surround, at
 	# the opening's edge, 0.08 proud), so the three steps read as one giant vertical composition
 	# from 400 m; the steps are 3 m deep (NICHE_DEPTH), each darker than the last (_recess)
+	# pass 5 fix round: only the OUTER step keeps its light edge strip (the inner steps' strips drew
+	# the portal as pencil lines); the inner steps read by their dark (_recess + less fog, _fogw)
 	var ew := EDGE_W
-	for k in Plan.NICHE_STEPS:
+	for k in 1:
 		var hw: float = Plan.NICHE_W * 0.5 - Plan.NICHE_STEP * k
 		var yb: float = y0 + Plan.NICHE_DROP * k
 		var yt: float = Plan.band_y0() - Plan.NICHE_DROP * k

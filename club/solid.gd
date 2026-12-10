@@ -24,6 +24,10 @@ var _ys := {}
 var _ds := {}
 var _zones: Array = []
 var _cuts: Array = []
+## pass 5 fix round: an optional per-face FOG WEIGHT, Callable(centre_world, n, mat) -> float (the
+## builder's b.fog for that face). Deep shadowed recesses keep their dark through the city's haze
+## (the casino paints its light with a fog weight 0.45 the same way); unset = b.fog.
+var fog_fn := Callable()
 
 
 func add(x0: float, x1: float, y0: float, y1: float, d0: float, d1: float, mat: int) -> void:
@@ -57,6 +61,7 @@ func clipped_d(d0: float, d1: float):
 	for y in _cuts:
 		o.cut_y(y)
 	o._zones = _zones
+	o.fog_fn = fog_fn
 	return o
 
 
@@ -201,6 +206,9 @@ func _face(b, shade: Callable, xs, ys, ds, axis: int, sgn: int, a: int, o: int, 
 		no = maxi(1, int(ceil((o1 - o0) / tile)))
 	var cache := {}
 	var sh := Callable(self, "_memo").bind(cache, shade, mat)
+	var f0: float = b.fog
+	if fog_fn.is_valid():
+		b.fog = float(fog_fn.call(Vector3(c.x, c.y, -c.z), n, mat))
 	for iu in nu:
 		var ua := lerpf(u0, u1, float(iu) / nu)
 		var ub := lerpf(u0, u1, float(iu + 1) / nu)
@@ -209,6 +217,7 @@ func _face(b, shade: Callable, xs, ys, ds, axis: int, sgn: int, a: int, o: int, 
 			var oa1 := lerpf(o0, o1, float(io + 1) / no)
 			b.quad(_pt(axis, oa, ma, plane, oa0, ua), _pt(axis, oa, ma, plane, oa0, ub),
 					_pt(axis, oa, ma, plane, oa1, ub), _pt(axis, oa, ma, plane, oa1, ua), sh, n)
+	b.fog = f0
 
 
 ## The shade of a point, computed once per face (corners shared by tiles, and each quad's two
