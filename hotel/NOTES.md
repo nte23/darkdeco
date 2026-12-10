@@ -275,5 +275,30 @@ the owner) is `C:/code/darkdeco/screenshots/citypass/_data/street/hotel.md`, the
 - VESPER on the cap: 11 m (unchanged, the one large name). HOTEL VESPER on the canopy fascia:
   1.5 m (Plan.SMALL_NAME_H; the street's rule <= 1.6 m). Nothing else.
 
+### Checks after pass 3
+- Design scene `python hotel/tools/views.py --name p3b` (27 views, new: door, deck, liftdoor): all ok,
+  log errors/warnings 0. Inside check (p3c: 13 views, then p3d deck + door after closing the drums'
+  floor rings): 0 magenta pixels.
+- Lit share: mid_front 1.73 % (casino 2.70 %; pass 2 0.98 %), front_full 1.71 % (casino 1.26 %).
+- Open world (`bash hotel/tools/city.sh p3c ...`, six views): ERROR lines 0; `[buildings] hotel built in
+  364 .. 410 ms` (door 46-54, front 27-34 ms).
+- Letters: VESPER 11 m (cap), HOTEL VESPER 1.5 m (fascia); the letter height passed to press/letters.gd.
+- Not run: the hole test (tools/holes.py); no walk test of the colliders with the walker (only built:
+  nav.gd builds without errors in the open world, `--nav-show` not rendered).
+
+### What is still weak (for the judges and pass 4)
+- Far / sky / side frames are nearly unchanged: the end face's only new warm accent is the small lit
+  lift door at the sky balcony (628). The lit lift cab (pass 4) is the next big help there.
+- From the canyon the arch above the canopy reads dark except the lobby slot's edge; the canopy is
+  still a plain slab between its pylons (no relief on the fascia besides the name and lip).
+- The court's paving is plain (no joints); the arch floor's light dies quickly toward the deck.
+
+### For pass 4
+- The lift module's call lamp sits 0.55 m beyond the slot's edge: the jambs of the lit surrounds keep
+  LIFT_JAMB_GAP (1.2 m) clear for it. Stops 0 / 1 (L1, L2) still need their surrounds (copy
+  door.gd `_lift_surround(y, floor_rect)`), and nav colliders for L1, L2, the balcony, the staff ledge.
+- The sky balcony (628) has its surround and light but no rail yet (pass 5 rails: derive them as
+  l4_rails() does).
+
 ## REQUESTS (shared files)
-- None in this pass.
+- None in pass 2 or pass 3.
