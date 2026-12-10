@@ -77,8 +77,8 @@ func build(p_b) -> void:
 func _door_frame(y0: float) -> Dictionary:
 	var sy0 := y0 + Plan.SALON_Y0
 	var back_panes := [
-		[0.0, Plan.DOOR_W, y0, y0 + Plan.DOOR_H, {"dark": true}],
-		[0.0, Plan.DOOR_W, y0, y0 + 11.0, {"color": Plan.LIT, "cols": 2, "rows": 2, "bar": 0.03, "intensity": 0.7, "bottom_boost": 0.45, "top_dim": 0.5, "mullion": 0.2}],
+		# (pass 3) the doorway: the lobby's warm light, brighter low; the leaves stand open (door.gd)
+		[0.0, Plan.DOOR_W, y0, y0 + Plan.DOOR_H, {"color": Plan.LIT, "cols": 1, "rows": 1, "bar": 0.0, "intensity": 0.72, "bottom_boost": 0.55, "top_dim": 0.65, "mullion": 0.0}],
 		[0.0, Plan.SALON_W, sy0, sy0 + Plan.SALON_H, {"dark": true}],
 		[0.0, Plan.SALON_W, sy0, sy0 + 5.0, {"color": Plan.LIT, "cols": 3, "rows": 1, "bar": 0.02, "intensity": 0.6, "bottom_boost": 0.5, "top_dim": 0.85, "mullion": 0.25}],
 	]

@@ -153,6 +153,7 @@ const WALL_X := Color("#223238")      ## faces looking east / west, a step light
 const PIER := Color("#283840")        ## pier and rib fronts
 const FRAME := Color("#30444c")       ## the lift's lighter stone frame (spine, cheeks)
 const DEEP := Color("#10181d")        ## recesses, undersides, roofs, every face looking up / down
+const BRONZE := Color("#1d1d1a")      ## (pass 3) dark bronze: door leaves, canopy, rods, lamp posts
 const LIT := Color("#d08e4d")         ## warm strips and windows (amber only as light)
 const LIT_HOT := Color("#f6c27a")     ## the pavilion's heart, the sign, the slits' cores
 const EDGE := Color("#6f8b93")        ## the light the thin edge strips lean toward
@@ -231,16 +232,36 @@ const REVEAL := 2.0            ## three reveals, each REVEAL deep and REVEAL nar
 const REVEALS := 3
 const REVEAL_TOP := 2.0        ## each reveal's head steps down this much
 const DOOR_W := 8.0
-const DOOR_H := 18.0
+const DOOR_H := 12.0           ## (pass 3: 18 -> 12) the lit doorway; above it the name plate and canopy
 const SALON_W := 12.0
 const SALON_Y0 := 22.0         ## the salon window: L4 + 22 .. L4 + 50
 const SALON_H := 28.0
+const SALON_BAR_X := 2.0       ## (pass 3) the salon window's two thin bars at x +-SALON_BAR_X
+const SALON_BAR_W := 0.3
 ## the sign band above the frame
 const SIGN_LETTER := 9.0
 const SIGN_Y0 := 13.0          ## the letters' foot BELOW top_y()
-const CANOPY_W := 16.0         ## (pass 3) bronze canopy over the door, its underside ...
-const CANOPY_Y := 20.0         ## ... this far above entry_y() ...
-const CANOPY_OUT := 6.0        ## ... reaching this far out over the landing
+const CANOPY_W := 15.2         ## (pass 3) bronze canopy over the door (inside the inner reveal), its underside ...
+const CANOPY_Y := 17.4         ## ... this far above entry_y() ...
+const CANOPY_OUT := 6.0        ## ... reaching this far out of the body's front face (12 m from the door)
+const CANOPY_T := 1.0          ## the slab; its front fascia ...
+const CANOPY_FASCIA := 1.8     ## ... this tall (from CANOPY_Y - 0.2)
+const ROD_TOP := 31.0          ## the two bronze tie rods carry the canopy's front corners from here (L4 + ROD_TOP, on the back plane)
+## (pass 3) THE NAME: ESTREL & CIE on a bronze plate over the doorway, at the back of the frame,
+## under the canopy (the street's letters rule: no large name; these letters <= 2.5 m)
+const NAME_PLATE := [12.4, 16.8]   ## the plate's y range above entry_y()
+const NAME_PLATE_W := 12.6
+const NAME_H := 2.2            ## ESTREL (the tallest letter of the building)
+const NAME_H2 := 1.0           ## & CIE under it
+## (pass 3) two lamp standards before the frame, the newels of the car's opening, the planters
+const LAMP_X := 12.6           ## the lamps' x (both sides), d ...
+const LAMP_D := -45.2          ## ... in front of the frame, beside the pylons
+const LAMP_H := 5.6            ## the lantern's centre above the floor
+const NEWEL_W := 1.4           ## the car opening's two newels (with marker lamps)
+const NEWEL_H := 1.9
+const PLANTER := [11.0, 23.0, -55.5, -45.5]  ## x0, x1, d0, d1 (both sides): fills the deck beside the landing
+const PLANTER_H := 1.0         ## the stone kerb; the dark clipped mass above it ...
+const HEDGE_H := 2.1           ## ... to this height
 
 ## ---- THE WEST TERRACE and THE LANDING (L4) -------------------------------------------------
 const PARAPET_H := 1.2
@@ -328,6 +349,13 @@ const LIFT_CHEEK_W := 5.0      ## the two lighter cheek piers flanking the slot 
 const LIFT_CHEEK_OUT := 1.5    ## ... this far proud
 const LIFT_SLOT_END := 4.0     ## the slot ends this far under the cornice band
 const LIFT_LANDING_D := 4.0    ## each stop's landing floor in front of the cab door (inside)
+const LIFT_DOOR_H := 3.6       ## (pass 3) the L4 stop's lit surround on the cheeks: up to here above the floor
+const LIFT_CAB := Vector3(3.2, 3.2, 3.0)   ## the cab the shared module draws (width, height, depth: openworld/lift/lift.gd)
+
+## ---- figures (pass 3): [x, d, yaw] at entry_y(); yaw 0 faces local south (out of the door, as
+## press/actors/entry_people.gd): the doorman beside the doorway, two clients talking on the
+## landing, one walking in
+const FIGURES := [[-5.9, -37.9, 0.15], [1.7, -50.6, 1.75], [3.3, -50.9, -1.4], [-2.6, -45.0, 3.0]]
 
 
 # ===========================================================================================

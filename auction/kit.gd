@@ -51,7 +51,20 @@ func _lights() -> void:
 	var sy0 := ey + Plan.SALON_Y0
 	srcs.append(Light.area(Vector3(0, sy0 + 4.0, zb), Vector3(0, 0, 1), Vector3(Plan.SALON_W * 0.5, 0, 0), Vector3(0, 4.0, 0), 0.55, 6.0, Vector2(0.4, 0.4)))
 	# the door at the back of the stepped frame (pass 3 builds the door; the light stays)
-	srcs.append(Light.area(Vector3(0, ey + Plan.DOOR_H * 0.5, zb), Vector3(0, 0, 1), Vector3(Plan.DOOR_W * 0.5, 0, 0), Vector3(0, Plan.DOOR_H * 0.5, 0), 0.75, 7.0, Vector2(0.3, 0.3)))
+	srcs.append(Light.area(Vector3(0, ey + Plan.DOOR_H * 0.5, zb), Vector3(0, 0, 1), Vector3(Plan.DOOR_W * 0.5, 0, 0), Vector3(0, Plan.DOOR_H * 0.5, 0), 0.6, 5.5, Vector2(0.3, 0.3)))
+	# (pass 3) the canopy's lit soffit, facing down onto the threshold and the landing
+	var cz1 := -Plan.BODY_D0 + Plan.CANOPY_OUT
+	srcs.append(Light.area(Vector3(0, ey + Plan.CANOPY_Y - 0.05, (zb + cz1) * 0.5), Vector3.DOWN, Vector3(Plan.CANOPY_W * 0.5 - 0.6, 0, 0), Vector3(0, 0, (cz1 - zb) * 0.5 - 0.5), 0.35, 6.0, Vector2(0.5, 0.5)))
+	# (pass 3) the two lamp standards: a lantern lights its pylon (sideways), the floor and the frame
+	for sx in [-1.0, 1.0]:
+		var lc := Vector3(sx * Plan.LAMP_X, ey + Plan.LAMP_H, -Plan.LAMP_D)
+		srcs.append(Light.area(lc + Vector3(sx * 0.5, 0, 0), Vector3(sx, 0, 0), Vector3(0, 0, 0.4), Vector3(0, 0.7, 0), 0.9, 3.2, Vector2(0.4, 0.4)))
+		srcs.append(Light.area(lc + Vector3(0, 0, 0.5), Vector3(0, 0, 1), Vector3(0.4, 0, 0), Vector3(0, 0.7, 0), 0.8, 3.6, Vector2(0.4, 0.4)))
+		srcs.append(Light.area(lc + Vector3(-sx * 0.5, 0, 0), Vector3(-sx, 0, 0), Vector3(0, 0, 0.4), Vector3(0, 0.7, 0), 0.8, 3.2, Vector2(0.4, 0.4)))
+	# (pass 3) the lift's L4 stop: two small lamps on the cheeks' fronts beside the slot
+	for sd in [-1.0, 1.0]:
+		var dc: float = sd * (Plan.LIFT_W * 0.5 + Plan.LIFT_CHEEK_W * 0.5)
+		srcs.append(Light.area(Vector3(Plan.HALF_BOX + Plan.LIFT_CHEEK_OUT + 0.12, ey + 2.4, -dc), Vector3(1, 0, 0), Vector3(0, 0, 0.35), Vector3(0, 0.55, 0), 0.8, 2.6, Vector2(0.4, 0.4)))
 	# the jeweller's shopfront
 	var sy := Plan.shop_y()
 	srcs.append(Light.area(Vector3(0, sy + 1.0 + Plan.SHOP_H * 0.5, Plan.HALF_STEM - Plan.SHOP_RECESS_DEEP + 0.05), Vector3(0, 0, 1), Vector3(Plan.SHOP_W * 0.5, 0, 0), Vector3(0, Plan.SHOP_H * 0.5, 0), 1.0, 6.0, Vector2(0.5, 0.3)))
@@ -99,6 +112,12 @@ func _col(p: Vector3, n: Vector3, kind: String) -> Color:
 			c = GLASS_DARK
 		"lead":
 			c = Plan.DEEP
+		"bronze":
+			# dark bronze (doors, canopy, rods, lamp posts): near-black, warm only where light falls
+			c = Plan.DEEP if absf(n.y) > 0.5 else Light.stone(Plan.BRONZE, n, p.y, Plan.stone_lift(), 1.0)
+		"floor":
+			# the paving of the threshold and the landing: DEEP, lit by the door, canopy and lamps
+			c = Plan.DEEP.lerp(Plan.WALL, 0.25)
 		"rib":
 			# the lead roofs' hips and standing seams: their sloped sides a lead-grey step above DEEP
 			c = Plan.DEEP if n.y > 0.9 else Plan.DEEP.lerp(Plan.stone_col(Plan.PIER, p, Vector3(n.x, 0, n.z).normalized()), 0.55)
@@ -106,6 +125,8 @@ func _col(p: Vector3, n: Vector3, kind: String) -> Color:
 			c = Plan.stone_col(Plan.wall_base(n), p, n)
 	if _near.is_empty():
 		return c
+	if kind == "bronze":
+		return Light.lit(c, p, n, _near, 0.4)     ## dark metal: a warm sheen, not a lit wall
 	return Light.lit(c, p, n, _near)
 
 
@@ -205,6 +226,25 @@ func fbox(fr: Array, t0: float, t1: float, o0: float, o1: float, y0: float, y1: 
 		rect(A + UP * y1, T, N, t0, t1, o0, o1, UP, shd)
 	if bottom:
 		rect(A + UP * y0, T, N, t0, t1, o0, o1, -UP, shd)
+
+
+## A square bar of width w from p to q (slanted rods, posts): six faces.
+func beam(p: Vector3, q: Vector3, w: float, shd) -> void:
+	var f := (q - p).normalized()
+	var sd := f.cross(UP)
+	if sd.length() < 0.01:
+		sd = Vector3(1, 0, 0)
+	sd = sd.normalized() * w * 0.5
+	var up := sd.cross(f).normalized() * w * 0.5
+	var c: Array = [p - sd - up, p + sd - up, p + sd + up, p - sd + up]
+	var e: Array = [q - sd - up, q + sd - up, q + sd + up, q - sd + up]
+	for i in 4:
+		var j := (i + 1) % 4
+		var mid: Vector3 = (c[i] + c[j]) * 0.5 - p
+		var n: Vector3 = (mid - f * mid.dot(f)).normalized()
+		b.quad(c[i], c[j], e[j], e[i], shd, n)
+	b.quad(c[3], c[2], c[1], c[0], shd, -f)
+	b.quad(e[0], e[1], e[2], e[3], shd, f)
 
 
 ## A closed axis box x0..x1, y0..y1, d0..d1.

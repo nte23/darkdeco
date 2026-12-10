@@ -10,13 +10,13 @@ extends RefCounted
 const TITLE := "AUCTION"
 
 const REGION_DIR := "res://auction/regions/"
-const REGIONS := ["env", "stem", "box", "body", "roof", "front"]
+const REGIONS := ["env", "stem", "box", "body", "roof", "front", "door", "nav"]
 const OPTIONAL_REGIONS := []
 
 const LOOK := "res://tower/look_params.gd"   ## the tower scene's fog-free look and red sky
 
 const ACTOR_DIR := "res://auction/actors/"
-const ACTORS := []                           ## e.g. ["entry_people"] (the game's own rig only)
+const ACTORS := ["door_people"]               ## the figures at the door and on the landing (the game's own rig)
 
 const CONCEPT := ""   ## no reference picture (F1/F2 compare off)
 

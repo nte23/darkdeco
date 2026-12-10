@@ -7,7 +7,7 @@ extends "res://auction/kit.gd"
 ##   canyon side only; the shop ledge at L2; the dock deck and hood at L1 (pass 4 builds them out).
 ##   No sign here: no large name on this building (the letters rule; the small ESTREL & CIE on the
 ##   door frame is pass 3).
-## LIGHT: the warm floor in front of the door (overlay); the vitrines' low glow (sources in kit.gd).
+## LIGHT: the vitrines' low glow (sources in kit.gd). The door's paving and its light are door.gd's (pass 3).
 ## KEEP-OUTS: landing_rect() stays clear; the bridge socket's 4 m of the east short edge.
 
 func build(p_b) -> void:
@@ -32,14 +32,6 @@ func _terrace() -> void:
 			frame(Vector2(Plan.HALF_BOX, sq[2].y), Vector2(Plan.HALF_BOX, dz)),
 			frame(Vector2(-Plan.HALF_BOX, dz), Vector2(-Plan.HALF_BOX, sq[7].y))]:
 		fbox(fr, 0.0, fr[3], -Plan.PARAPET_T, 0.0, y, y + Plan.PARAPET_H, shd, true, false)
-	# the warm floor in front of the door (painted: the big terrace cap carries no falloff)
-	var z0 := -Plan.BODY_D0
-	var warm := Color(Plan.LIT.r, Plan.LIT.g, Plan.LIT.b, 0.26)
-	var clear := Color(Plan.LIT.r, Plan.LIT.g, Plan.LIT.b, 0.0)
-	var hw := Plan.FRAME_W * 0.5
-	var yy := y + 0.05
-	b.view_origin = Vector3(0, y + 100.0, z0 + 5.0)
-	b.overlay_poly(PackedVector3Array([Vector3(-hw, yy, z0), Vector3(hw, yy, z0), Vector3(hw + 6.0, yy, z0 + 11.0), Vector3(-hw - 6.0, yy, z0 + 11.0)]), [warm, warm, clear, clear], 1.0, 0.0)
 
 
 ## Two 12 x 12 glass cases against the body's front, stone sides and lid; dark glass, the canyon
