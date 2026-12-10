@@ -281,6 +281,27 @@ housing world d 53.5..64.5, x -20..-12.2, y -20..258; railed ledges at L1 and L4
 d 53.8..67.5, x -12.5..-8.4. Nearest to the route (lowest point region, about (-15, 247.5,
 d 20)): 33.5 m. Not in the check, not needed.
 
+**Final numbers of the corrected high line** (city pass, branch `rail` 253c141, not pushed,
+folder `openworld/rail/`, data only; sent 2026-12-10; the line is still NOT built and NOT
+approved by the user, the viaduct carries today's painted train):
+- All pairs are (x, d). The R 125 arc is the deck's FRONT face, centre (94.59, d -112.29); the
+  track runs on R 127.60 from (23.85, d -6.09) to (94.59, d 15.31); the joining arc R 55.01,
+  centre (94.59, d 70.32), ends at the COURIER south switch (149.60, d 70.32).
+- First pier east of pier 2: corners (49.50, d 4.29), (55.88, d 6.57), (54.46, d 10.94),
+  (47.84, d 8.59); 5.95 m in plan from the car's line, 4.65 m clear of the hull (3.2 needed).
+- The span east of pier 2 is open: no pier, no soffit below y 259.9.
+- Nothing above y 268 at the car's crossing (x 80..125), with 0.05 m to spare, IF the train is at
+  most 5.30 m above the rail (rail top 262.65, roof 267.95). Today's locomotive is 5.70 m: its
+  roof would be at 268.35 and the car's 5.25 m over the envelope would shrink to 4.90 m (5.0
+  wanted). The city pass knows: the world train has to be lower.
+- Deck over x 80..125: 0.39 m right to 4.61 m left of the check's line (the model allows 4.6).
+- The clock: `Timetable.getaway_span_windows(t_from, t_to)` in `openworld/rail/timetable.gd`
+  returns the windows of `Sim.t` in which a train's nose is over the span east of pier 2
+  (`{"east": [[t_in, t_out], ...], "west": [...]}`; the pattern repeats every 80 real seconds,
+  one constant `H_STEP`, not final). When that line replaces the painted train, SIM_T0 is to
+  be chosen again with it (section 6 and A.6: a train over opening 2 as the car passes at story
+  second 34.607).
+
 
 Contents:
 0. Conventions and the envelope
