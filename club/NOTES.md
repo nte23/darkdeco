@@ -1,0 +1,246 @@
+# THE QUORUM (scene `club`): working notes
+
+Brief: `C:/code/darkdeco/screenshots/citypass/_data/street/club.md` (row: `BIBLE.md` beside it).
+Design and every shared number: `club/plan.gd` (DESIGN block at the top). Style rules:
+`.agents/skills/darkdeco-style/SKILL.md`. Builder guide: `docs/BUILDING_GUIDE.md`.
+
+## State after pass 1 of 6 (plan and massing, after the judges' fix round)
+
+- `plan.gd`: the design, all dimensions, the seams (`foot_y1()` = L1, `loggia_y0()` = 332),
+  the rich door at `gate_y()` = L4, the band course at L5 (`band_y0()`), the portal / court
+  functions, the loggia openings (spread over a span), the stone ramp (`stone_lift()` +
+  `teal_mix()` + `FACE_STEP`), `lift_slot()`, `lift_stop_ys()`, `lift_spec()` (shape of
+  exchange/plan.gd), `lift_landings()`, `keepouts()`.
+- `solid.gd`: a small cell-grid solid builder (ordered boxes, air boxes cut recesses, the outer
+  skin emitted with explicit normals; always closed). `KEEP` (255) reserves cells that a
+  hand-built solid fills (the round inner arch). `light_zone()` subdivides faces only near light.
+- `regions/massing.gd`: all parts as three sections (FOOT / BLOCK / TOP), the inner arch by hand,
+  the inward roof and its lantern by hand; two lit signature elements: the loggia's glowing back
+  walls and the court's door + glass column, with painted falloff (`tower/light.gd`).
+- `tools/views.py`: aimed at HALF_A 50 and a 396 m top; place views `gate`, `landing`,
+  `shop_l2`, `dock_l1`, `lift_east`, `roof`.
+- Checks of the m6 run: 15 views ok, log errors/warnings 0, inside check 0 magenta pixels,
+  `massing` built in 1049 ms (73 422 verts). Face step measured on m6_corner_full (west face vs
+  front, plain wall): y300 (48,70,79) vs (41,58,67); y420 (42,62,70) vs (35,51,58); y600
+  (38,56,63) vs (32,47,53); y800 (33,49,55) vs (28,42,47): 5-12 levels.
+
+## State after pass 2 of 6 (body, side faces, top), 2026-12-10
+
+- Split: `regions/massing.gd` is gone; `regions/foot.gd`, `block.gd`, `top.gd` (listed in
+  `scene.gd` REGIONS) all extend `club/stone.gd` (materials, ALL painted sources, stone colour,
+  cornice shadow, recess darkening, `_edges` / `_fbox` / `_flue`). Seams in `plan.gd` PARTS.
+- FOOT: heavier base so the trunk is not the shaft continued: +-60 to ground + 60, +-58 to
+  ground + 170, buttresses from the base up, a +-58 cap course (L1 - 8 .. L1) under the ledge.
+- BLOCK, one composition a face: front = the gate (unchanged rectangle) + stepped pylons (8 m pier
+  to the loggia sill, a 4 m blade 1.5 m further out to the band's top); local west (world south) =
+  THE BLIND PORTAL, three square-headed steps (40 / 30 / 20 m wide, L3 .. the band), unlit;
+  local east (world north) = the lift slot + THE LIBRARY frame (d 12..30, 258..308) with two dark
+  glass runs, transoms every 7 m, one 20 m stretch dimly lit (`library_lit()`); back = the dock
+  bay + the flue as three flutes (two 1 m grooves). A second base course (6 m, 0.8 proud).
+- TOP: the loggia is deep and DARK: GALLERY lining (DEEP-ish, lit by the glow), the back wall
+  glows only behind the lit openings (all five on the front, the three nearest the corner on the
+  west, `loggia_lit_spans()`) and only LOW (warm over 8 m, dark warm brown by 13.6 m, the upper
+  18 m and the soffit dark); one dark square column (1.8 m) per opening, 2.2 m back. Cornice: a
+  recessed 2.5 m drip course under the slab, a light 1.4 m lip at its top. Roof: the four inward
+  planes, the lantern raised to 8 m on a curb with a lidded top, THE CHIMNEY STACK at the back
+  (22 x 12 m, three flutes, cap; top 414 = cornice + 18, behind the cornice seen from the avenue).
+- Stone: the ramp and teal lean were lowered (QUORUM is the dark one of the row): stone_lift
+  [-0.35, -0.12 at L1, 0.08 at L4, 0.5 under the cornice, 0.6], teal_mix up to 0.3 / 0.36.
+- Door composition, grilles, medallion, rails, lamps, figures, lift, colliders: NOT in pass 2.
+- City views: `C:/code/darkdeco/screenshots/citypass/_data/street/VIEWS_club.md` (sight lines:
+  VALMONT hides the building from MERIDIAN's forecourt, the casino from the Kreuzung place; the
+  one long view is the 45-degree diagonal through the avenue crossing).
+
+- Checks (pass 2, final code): design-scene view set p2c, 18 views, log errors/warnings 0;
+  inside check 0 magenta pixels after the hip-strip fix (p2c had 15 px at the cornice corner, p2d
+  on loggia / top / roof / corner_full: 0; the full 18-view inside run was not repeated after the
+  fix). Lit share: club mid_front 1.47 %, front_full 0.40 % (casino 2.70 / 1.26): the least-lit
+  hero, as the brief asks. City build "[buildings] club" 2453-3003 ms over 7 renders (foot ~70,
+  block 1380-1730, top 940-1100): AT the 3 s limit. Tallest letter: none (no letters yet; the Q
+  medallion is pass 3).
+- Weak / still to do (for the judges and pass 3+): the canyon city view does not read (the
+  avenue only allows a raking view); the "sky" view has towers behind it, not sky; the blind
+  portal and the library read as plain panels at mid range; the faces between the compositions are
+  very plain; the trunk's base is only seen from below L1 (fog); the block's build time (the cell
+  grid has many cuts: merge stone_lift cut_y in block.gd or drop the shadow cuts there to win time).
+- REQUESTS: none (no shared file touched).
+
+## State after pass 3 of 6 (the rich door, the landing and the name), 2026-12-10
+
+- New `regions/gate.gd` (add-ons at L4), `regions/nav.gd` (colliders), `actors/gate_people.gd`
+  (four rig figures); REGIONS = env, foot, block, top, gate, nav; ACTORS = gate_people.
+- THE MEMBERS' DOOR: plan DOOR became 6 x 9.5 (was 12: the 1.8 m figures made a 12 m door read
+  as a giant's door); dark bronze leaves 6 x 6.2 with a seam, push bars and kick plate, a lit
+  transom (6.5..9.5) and two narrow lit sidelights = the lobby's light; a stone lintel; the glass
+  column 6 x 30 is now real glass (b.window, 2 x 6 panes, brighter low) over a sill; the door and
+  column sit in a stepped frame (inner step 0.8 proud, outer pilasters 1.6 proud, to L4 + 46.5,
+  a three-step blunt head). THE CANOPY 13 x 5 over the threshold (bronze fascia with a lit lower
+  lip, a lit soffit) hangs on two tie rods from the pilasters (rosettes). TWO DOOR LAMPS
+  (bronze standards, lanterns, small crossed halos) at x +-9.5.
+- THE GRILLES: two bronze leaves 11 x 24 standing open against the court's side walls (not
+  against the reveals as the brief said: the reveals are only 3 m deep), bars every 0.9 m before a
+  low warm glow on the wall (the loggia's language: warm low, dark by ~20 m).
+- THE LANDING: the court bay (16 x 10) stays clear (keepouts court_lane); the lobby's light is one
+  painted fan (additive wash grid, gate.gd _wash) from the door across the court and onto the
+  apron; floor, pylons, jambs and walls take the sources' light (stone.gd _sources).
+- RAILS from the walkable edge: the apron's side edges from each pylon's front face (d -52.5), round
+  the front corners, along the front edge to the MARKER LAMPS (bollards with a lit lens) at |x| 14;
+  between them only a 0.35 m KERB (the car's way in, the 28 m inner arch's width). The old stone
+  side kerbs of the apron are gone (block.gd). L4 lift landing: rails on its three open edges,
+  both ends on the face. Colliders on the same lines (nav.gd); the walker's fall guard covers the
+  open kerb edge.
+- TWO TORCHERES 14 m on the apron's front corners (x +-19.4): stepped stone bases, bronze shafts,
+  lanterns 1.2 x 2.6, crossed halos; their light falls back on the portal and the apron.
+- THE NAME: none, by the building's rule. THE Q MEDALLION: a bronze disc 10.4 m on the L5 band over
+  the gate, a raised rim, a gilt Q (Letters.emit, height Q_H = 5.6 m: the building's tallest and
+  only letter), lit from a hidden uplight under it with a faint halo.
+- THE LIFT'S DOOR at L4: stone jambs 2 m, a lintel, a lit fanlight over the slot's mouth (the
+  slot, the leaves, the cab and the call lamp stay openworld/lift/lift.gd's; pass 4 must check
+  that the module's call lamp is not hidden by the jambs at d -26..-24 / -16..-14).
+- FIGURES (rig): doorman beside the door, a member walking in, a chauffeur by the bay, a man on the
+  apron looking out; each rim-lit from the door or the nearer torchere. No painted floor shadows.
+- BUILD TIME: block.gd and top.gd now emit their cell solids as slabs along d
+  (`Solid.clipped_d`): block 1.4-1.6 s -> 0.53-0.63 s, top 0.95-1.0 s -> 0.68-0.79 s; stone.gd
+  `_lit` skips sources out of reach. City "[buildings] club" 1641-1878 ms over 8 renders (was
+  2.4-3.06 s). Useless cut_y above / below a part dropped.
+- Checks: design views p3b inside check 22 views 0 magenta px, log 0; lit share mid_front 1.77 %,
+  front_full 0.40 % (casino 2.70 / 1.26).
+- City views: the new CANYON pose (10, 258, d 215, yaw 319, pitch -4) shows the apron, rails,
+  torcheres, court and grille; added to VIEWS_club.md with a door-at-eye-height pose.
+- Weak / open after pass 3: the court's side wall beside the door still takes a broad brown-amber
+  wash (reduced twice; a warm wall); the canopy soffit is one flat bright panel; the grilles read a
+  little like cage bars from the landing view; no coffered soffit (the court ceiling is plain DEEP);
+  no floor shadows of the figures; the far view barely shows the gate (VALMONT and the casino hide
+  the front); the speeder's landing in the court is still untested; walk colliders not walked
+  (no walk test run).
+- REQUESTS: none (no shared file touched).
+
+## Fix round after the public-face gate (pass 3 of 6), 2026-12-10
+
+Each finding was checked in the city first (judge frames screenshots/club_judge2/, my renders
+screenshots/club_work/fix/). What changed, at the cause:
+- THE DARK ONE: stone ramp (plan.gd stone_lift) gate 0.08 -> -0.1, cornice_y0 0.5 -> 0.08,
+  top 0.6 -> 0.14; teal_mix to the cornice 0.3 / 0.36 -> 0.07 / 0.09. The cornice slab and its
+  upper band are STONE (was PIER, the palest surface), the drip course under it DARK; the painted
+  shadow under the cornice 0.85 -> 0.95 (walls) and 0.6 -> 0.9 (piers, the loggia beam). In the
+  far view (pose 200,250,0,313,-10) the world-south face samples about (43,64,74) at (420,300)
+  next to the casino (47,66,75) and VALMONT (45..48,67,77): no longer the palest block, but the
+  fog at 375 m flattens everything to one value step; it is at, not clearly under, the casino.
+- VERTICALS on the world-south face (block.gd _west): the blind portal's steps 1.5 -> 3 m deep
+  (NICHE_DEPTH) with a thin light EDGE strip on each step's jambs and head; two PILASTER strips
+  (the loggia's two outer piers carried down, 5.25 m wide, 0.9 proud, L1 base .. loggia) with
+  light edge strips on their corners. Only two, not on every bay.
+- LOGGIA: each lit opening has its own strength (plan.gd LOGGIA_FRONT_K 0.25/0.6/1/0.6/0.25,
+  LOGGIA_WEST_K 0.6/0.3/0.15, used by the sources and the GLOW colour); the glow rises softly over
+  the lowest quarter and is near-black above (the openings read as deep slots); gallery lining and
+  columns darker. Hip lines on the roof 0.22 -> 0.06 toward EDGE (the roof reads as a dark well).
+- THE DOOR (gate.gd _door / _fan / _canopy): leaves 6.2 -> 4.2 m; a heavy bronze transom bar; over
+  the leaves THE FAN: seven heavy bronze rays and a stepped boss over dim glass (the club's own
+  sunburst); the sidelights only to the leaves' height, dark bronze panels with two fillets above
+  them; the glass column top_dim 0.4 -> 0.85 (lit low, fading into the frame); the canopy soffit
+  is dark bronze with 3 x 8 small lit coffers (was one flat lit panel).
+- PAINTED LIGHT in the court (stone.gd _sources, gate.gd _wash / _grilles): the column source
+  1.0 / reach 8 / ep 1.6 -> 0.55 / 5 / 2.6 (ep is the emission EXPONENT: higher = less sideways;
+  the judge's "wrap 1.6 -> 0.6" would have widened it); the transom 0.85 -> 0.45; the sidelights
+  to the leaf height, ep 2; the door lamps reach 4.5 -> 2.8 (they washed the court's side wall);
+  the grille glow face only the lower 12 m, gone to DEEP by 9 m; the wash fan ends by 21 m from
+  the door (was 44: the whole apron) with a steeper lateral edge.
+- FIGURES (actors/gate_people.gd): the CAUSE of the tan figures was the rig shader's key_dir, a
+  WORLD direction, set in the building's local frame: installed front east the key pointed 90 deg
+  off, so the backs were lit. The key is now turned by the node's global basis (deferred, after
+  the open world turns the building). All four use MAN; rim RIM_MUL 2.3/1.7/1.15 -> 1.8/1.4/1.05,
+  RIM_ADD 0.26/.. -> 0.08/0.04/0.01, edge 0.25 -> 0.14. Painted floor shadows (gate.gd
+  _figure_shadows): a dark tapering strip from each figure's feet away from its light.
+- GRILLES: heavy stiles, bars in three groups of three, a mid-height band with a stepped boss, a
+  stepped crest over the leaf's middle, a warm lit edge on the free stile.
+
+- THE GLASS COLUMN: lit only its lower 11 m (gate.gd COLUMN_LIT), dark glass behind bronze bars
+  above; its source shrunk to the lit part.
+- Checks after the round: design views fx2 / fx4 inside check 0 magenta px, log 0; city renders
+  0 error / warning lines, "[buildings] club" 1942-2440 ms; lit share mid_front 0.57 %,
+  front_full 0.17 % (casino 2.70 / 1.26); tallest letter the Q, 5.6 m. Sheet:
+  C:/code/darkdeco/screenshots/citypass/street_club_03_gate.png (frames screenshots/club_work/fix/).
+
+Minors for the polish pass (pass 6), not done in this round:
+- The near figure (chauffeur) in door2 still shows a broad tan lit side toward the door: lower
+  RIM_MUL further or raise the key edge's sharpness if it still reads tan.
+- The apron's and the court floor's slab edge under L4 is still plain (no coves; the two stepped
+  brackets exist): step the underside back in two coves or align corbels with the pylons.
+- The loggia from the side view is now very dim (west strengths 0.6/0.3/0.15): if the owner wants
+  more warm depth round the corner, raise LOGGIA_WEST_K[0] to ~0.8; watch for "lit dots".
+- The pilaster edge strips and the portal's outer jamb strips run through the L5 band course
+  (they override it in the cell grid): cut them at the band if it shows close up.
+- The apron's front edge is a 0.35 m kerb collider: walk it with --nav-show (pass 6); the L4 lift
+  landing gets its route with the lift (pass 4).
+- Build time rose with the new strips (city 2.0-2.4 s, was 1.6-1.9): under 3 s, look at it in
+  pass 6 (the strips cut the middle slab's grid).
+- Not taken: "bring the glass column down into one continuous lit field with the door" (judge 1)
+  conflicts with judge 2's "no giant window"; the column now fades upward and the fan over the
+  door carries the light at eye level instead. The 4 m stone lintel between them stays.
+
+## Decisions taken where the brief was open or had to bend
+
+1. CORNICE 16 m (380..396), not 12: at 12 m the cap vanished at 600 m. Top stays 396.
+   Overhang 10 m from the block (+-50 to +-60), bed steps 3 / 6 m, its soffit DEEP and the 24 m
+   painted shadow under it at 85 % toward DEEP.
+2. NO SEPARATE CORBELS: five teeth a face read as machicolations (the rejected "castle"). A
+   continuous two-step bed instead. Later passes: do not bring back rows of teeth.
+3. NO CORNER PYLONS (fix round): proud light corner pylons parted from the box are BOURSE's
+   vocabulary; THE QUORUM keeps FLUSH corners with thin edge strips only (the brief's "edge
+   strips doing all the work"), and the face step (FACE_STEP 1.16 on E/W faces, after the teal
+   lerp) carries the depth. Do not add corner pylons or full-height reveals in later passes.
+4. LOGGIA (fix round): five openings 11 m wide (brief 4: belfry slots read as a campanile) on
+   5.25 m piers, corner pier to corner pier (+-38), on BOTH street faces (brief: 3 on the west;
+   five so the belt reads all round the corner from the Kreuzung place), symmetric about the gate.
+   A balcony course (1.5 proud, 2 m) at the loggia floor along both faces.
+5. GATE (fix round): a deco portal, not a church portal: reveal 0 square-headed 40 x 72 (L4 ..
+   the L5 band), reveal 1 square 34 x 66, ONE round inner arch 28 wide, crown L4 + 60 = the court
+   soffit (spring L4 + 46). The brief's 76 m arch became 72 to sit under the L5 band.
+6. BAND COURSE at L5 (316 .. 322, 1.5 proud) round all four faces: the gate's lintel line and the
+   one strong horizontal that stops the shaft reading as one belfry tower.
+7. GATE PYLONS: 8 m, 2.5 proud, from L3 (not L2, so the shop is free) up through the band to the
+   loggia sill.
+8. TOBACCONIST at x -38..-26 (12 m, brief 14), speakeasy door x -24..-21, ledge x -40..-20 at L2.
+9. LIFT on the east face at d -24..-16, L1 .. loggia floor + 8. Stops L1 (the trunk's 4.5 m top
+   ledge, reached from the dock round the north-east corner), L2, L4, the loggia floor, each on a
+   12 x 4 landing ledge. Inside routes are NAV NOTES only (L4: a staff corridor west along d -20
+   to a service door in the court's east wall at x +14).
+10. ROOF: four inward planes in two DEEP tones (N/S DEEP, E/W DEEP 12 % toward teal), thin lighter
+    hip lines, and a low flat-topped glass lantern 30 x 30 x 4 with dark mullions every 5 m (seen
+    only from above, e.g. from VALMONT's L6 terrace).
+11. FOOT: plinth +-58 (ground .. ground + 100), trunk +-56, buttresses 14 m wide, to +-60 up to
+    BUTTRESS_STEP_F, then half as proud to BUTTRESS_END_F. The dock deck projects 8 m from the
+    trunk face (to 64: 4 m into the canyon).
+
+## Open points (for the owner / the judges)
+
+- From the ground-to-top views THE QUORUM and BOURSE are both tall square shafts (the 450 m
+  trunk dominates both); they now differ in the cap (10 m cornice vs stepped lettered lid), the
+  lit belt, the band at L5, flush corners vs pylons, and the top (396 vs 480). In the open world
+  (fog below L1) the difference should be larger; not yet checked there. The exchange builder was
+  not contacted (no channel from this pass): decision 3 says THE QUORUM gave the pylons up.
+- The landing is the court (roofed, 28 wide inside the inner arch). Whether the speeder can fly
+  in is untested; fallback: the apron (44 x 8, exactly the minimum). Decide in pass 3 before the
+  grille leaves (folded within 1.5 m of the reveals, outside keepouts()["arch_approach"]).
+- (pass 2) The members' door is now DARK bronze (6 x 12) under a 4 m stone lintel, the lit glass
+  column (6 x 30) above it; pass 3 makes both real (bronze leaves, `b.window` glass).
+
+## What each later pass must do
+
+- PASS 2: done (see the pass-2 section above).
+- PASS 3 (entrance and signs): in the gate: the three reveals' fronts, two bronze grille leaves
+  24 m tall folded open against the reveals (thin bars, lit from behind), the coffered court
+  soffit, the members' door 6 x 12 and the glass column 6 x 30 as real glass (`b.window`), the
+  Q medallion 10 m in the keystone (uplit; no name anywhere), two torcheres 14 m on the apron's
+  corners, rails on the apron's side edges joined to the reveals (open front edge with a kerb
+  and two marker lamps). No lit name sign: this building has none by design.
+- PASS 4 (lower levels): tobacconist shop front (awning, lit window, `place_kit` shop() scale),
+  the unmarked speakeasy door with one wall lamp beside it; rails on the L2 ledge, a one-storey
+  stair; the coal dock (hooded bay door, coal chute, hoist beam, two ribbed tanks, caged lamp,
+  van) on the deck at L1 with rails; the lift's lit surrounds at L1, L2, L4 (court service
+  door), 338 (loggia); the trunk stays plain.
+- PASS 5 (light and figures): the loggia as glass doors behind the openings with balustrades
+  and members' silhouettes (rig figures in front of the glow); chauffeur, doorman, a car in the
+  court; the doorman at the speakeasy; lit share well UNDER the casino's (casino mid_front
+  2.71 %, front_full 1.27 %): run `python club/tools/lit_share.py --views mid_front,front_full`.
+- PASS 6 (polish): open-world tone check, build time (< 3 s), railings vs colliders, nav.

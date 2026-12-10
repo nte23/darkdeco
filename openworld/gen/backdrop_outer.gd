@@ -5,6 +5,7 @@ extends RefCounted
 ## Heights run from well below layer 0 to giants that out-top the grid. The main canyon line
 ## continues east and west (lot_rect keeps its 90 m gap for every column); out in rings 4-6 a
 ## few slim towers stand in it, so the long canyon view ends in layered towers, not a wall.
+## The three lots of the police headquarters (Plan.police_lot, east of column H) stay empty.
 
 const Plan = preload("res://openworld/plan.gd")
 const DK = preload("res://openworld/gen/deco_kit.gd")
@@ -37,6 +38,10 @@ static func emit(ctx: Dictionary) -> void:
 			var rng := RandomNumberGenerator.new()
 			rng.seed = Plan.lot_seed(c, r) ^ 0x68E31DA4
 			if rng.randf() < 0.05:
+				continue
+			# the police headquarters stands there (Plan.police_lot); every lot has its own seed, so
+			# skipping these re-rolls nothing else
+			if Plan.police_lot(c, r):
 				continue
 			stats["lots"] += 1
 			# the lot's top family: the grid quarter it lies off, never one its west, north-west, north

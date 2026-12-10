@@ -56,7 +56,7 @@ func _placements() -> Array:
 	var sz := -Plan.SPAWN_D
 	# spawn bridge at the spawn layer and the top layer: one facing south down the bridge, one
 	# looking east along the canyon
-	for li in [Plan.SPAWN_LAYER, Plan.LAYER_COUNT - 1]:
+	for li in ([Plan.SPAWN_LAYER, Plan.LAYER_COUNT - 1] if Plan.spawn_bridge_built() else []):
 		var y := Plan.layer_y(li)
 		out.append([Vector3(sx + 1.5, y, sz - 3.0), 0.0])
 		out.append([Vector3(sx - 1.5, y, sz + 6.0), PI * 0.5])

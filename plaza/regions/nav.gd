@@ -17,8 +17,11 @@ extends RefCounted
 ##   -54 there; no colliders of its own either). Blockers: the deck's and necks' parapets, the lift
 ##   tower, the parked cars, the canopy posts, the necks' pylon lamps, the casino recess's sides and doors, VALMONT's gate newels, parapet
 ##   runs, side ends and glass doors.
-## THE LIFT: the open world has no working lift or stair mechanism for the walker; the lift tower
-##   has its doors at both levels but carries nobody yet (blocked like a wall).
+## THE LIFT (openworld/lift/lift.gd, actor plaza/actors/lift.gd) carries the walker between the
+##   square and the deck: the tower stays a blocker at both levels (its slot's gates are shut to the
+##   walker; the ride moves him itself), its doors are reached on the square in front of the south
+##   face and, at L4, on the small LANDING in front of the same face (floor here, its parapets in
+##   Plan.deck_parapets(); the west arm's inner parapet opens onto it).
 ## Axes: x east, d north (world z = -d), y up.
 
 const Plan = preload("res://plaza/plan.gd")
@@ -105,6 +108,7 @@ func _deck() -> void:
 	# ---- floors
 	_floor(w[0], w[1], w[2], n[2])
 	_floor(n[0], n[1], n[2], n[3])
+	_floor(w[1], Plan.LANDING[0], Plan.LANDING[1], Plan.LIFT[2])     # the lift's upper landing
 	_floor(Plan.NECK_W_X0, w[0], -nh, nh)
 	_floor(-nh, nh, n[3], Plan.NECK_N_D1)
 	var st: Rect2 = TowerPlan.stub_rect()

@@ -6,7 +6,7 @@ extends RefCounted
 ##
 ## FORM (x = distance from the axis; this flank is all x > 0)
 ##   ROOT      x 90..210, ground .. L1: blind and plain (the ducts and outfall of _root_plant() on
-##             the east face are switched off: a viaduct of the open world lands on that wall).
+##             the east face are switched off: on lots H1-H3 a viaduct of the open world landed on that wall).
 ##   LOCK-UP   x 90..210, L1 .. L3 (the plinth): blind stone, the cell slits in groups of five with
 ##             one hood and one sill slab per group, in long horizontal RANKS (south one, east two,
 ##             north one, canyon face one); two shadow joints (L1, L2).
@@ -162,9 +162,10 @@ func build(p_b) -> void:
 	_yard()
 	_l3_roof()
 	_terrace()
-	# _root_plant() is not built: in the open world (lots H1-H3, front west) this flank's outer end
-	# stands on the main canyon and a city viaduct lands on it about 77 m below L1, so the end wall
-	# stays one plain closed face at x = DEPOT_X1 from the ground up to L1.
+	# _root_plant() is not built: in the open world (front west, rows 1-3 east of the grid) this
+	# flank's outer end stands on the main canyon line; on lots H1-H3 (until 2026-12-09) a city
+	# viaduct landed on it, so the end wall stays one plain closed face at x = DEPOT_X1 from the
+	# ground up to L1.
 
 
 # ---------------------------------------------------------------------------------------------

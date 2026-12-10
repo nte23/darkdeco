@@ -1,0 +1,747 @@
+extends Node3D
+## THE LIFT: a reusable working lift for hand-built buildings (first user: plaza/actors/lift.gd).
+## A building's plan provides a SPEC (a Dictionary, below); its thin actor extends this script and
+## calls setup_lift(world, opts, spec). The building's region draws the shaft's SLOT (a dark vertical
+## recess cut into one face) with draw_slot(); this node draws and runs everything that moves.
+##
+## THE MOTIF: a warm lit cab slides in the dark slot. The cab is open to the front with one thin bar;
+## its back wall glows (brighter low), its ceiling carries a lit strip, the rider stands in it as a
+## dark silhouette. The light travels WITH the cab: additive spill grids on the slot's two cheeks and
+## on the face either side of the slot (tower/paint.gd model), and a faint halo crossed in two planes
+## (it shows from the side). From far it reads as one small warm light moving up a dark tower. No
+## engine lights. Each stop has a pair of dark gate leaves in the slot's mouth: shut, they show a dim
+## amber slit and a small call lamp beside the door; when the cab stands at the stop they slide into
+## the cheeks and the doorway is lit (a painted spill on the floor in front).
+##
+## SPEC (building-local node coordinates: x, y, z; a plan's d is -z):
+##   "id"      String       unique name (game args below)
+##   "at"      Vector3      the slot's centre ON the face plane (y ignored)
+##   "normal"  Vector3      the face's outward normal (horizontal)
+##   "slot"    Vector2      the slot's width and depth
+##   "bottom", "top"  float the slot's foot and head (y)
+##   "face_top" float       (optional) where the face round the slot ends (no spill above it)
+##   "cab"     Vector3      the cab's width, height, depth (inside the slot)
+##   "speed"   float        cruise speed m/s;  "ramp": s from rest to cruise (sinusoidal, both ends)
+##   "home"    int          the stop the cab waits at first
+##   "stops"   Array of {"y": floor, "name": String, "stand": Vector3 (the standing spot in front of
+##             the door, on the authored floor), "look": Vector3 (the camera's view direction after
+##             arriving here), "zone": float (call radius round "stand", default 2.0),
+##             "next": int (the stop the key rides to, default: the other / the following stop)}
+##   "camera"  {"out": m from the face, "side": m to the right, "rise": m above the rider's eye,
+##             "lag": s the camera trails the cab}
+##
+## ON FOOT (the open world's speeder rig, openworld/speeder/vehicle.gd): standing in a stop's zone the
+## HUD prompt offers the lift (vehicle meta META_PROMPT, read by speeder/camera.gd), on the same key
+## as every interaction (F). F: if the cab is here the ride starts; else the cab is called (it comes
+## empty at CALL_SPEEDUP x speed) and the ride starts when it arrives while he is still in the zone.
+## THE RIDE: the walker is frozen (player._active = false) and carried: he walks into the cab, turns
+## round, the gates shut, the cab travels (sinusoidal acceleration and braking), the gates open, he
+## walks out onto the stop's standing spot (the authored floor) and is released. The vehicle's fall
+## guard is fed every frame (vehicle._last_floor). While riding the vehicle carries meta META_RIDE =
+## this node: speeder/camera.gd then asks camera_pose() for an outside travelling shot (level, lens
+## shift only) eased in from the walking boom and back onto it.
+## SAFETY (chosen behaviour):
+##   - speeder takes the key: in a zone where the speeder's own entry also applies, the lift neither
+##     prompts nor answers F (the speeder wins).
+##   - he boards the speeder, or something else moves him (R reset, a teleport, a test): the ride is
+##     dropped at once: he is not touched again, the camera goes back to its boom (meta removed), the
+##     cab finishes its trip empty.
+##   - a live rebuild (the building re-creates its actors) or any other removal of this node mid-ride:
+##     _exit_tree puts him on the destination stop's standing spot, feeds the fall guard and releases
+##     him; the new lift starts with its cab at its home stop. He is never left frozen or in the air.
+##
+## Game args: --lift-pos=<f>         the cab stands at fraction f between the first and last stop
+##            --lift-demo            the cab travels up and down for ever (design scene frames)
+##            --lift-ride=<id>:<a>:<b>  (shot mode, open world) the ride from stop a to stop b, at
+##                                   time Sim.t (tools/shot.py --time) since the key was pressed
+## Axes: the cab's frame is (right, up, normal) = the node's local x, y, z of its holders.
+
+const Sim = preload("res://scripts/sim.gd")
+const Paint = preload("res://tower/paint.gd")
+const Light = preload("res://tower/light.gd")
+
+const LIT := Color("#d08e4d")
+const LIT_HOT := Color("#f6c27a")
+const DEEP := Color("#10181d")
+const FRAME := Color("#0c1216")
+const LEAF := Color("#141c21")
+const SLIT := Color("#8a5834")
+const CAB_FLOOR := Color("#4a2f1c")
+const CAB_SIDE := Color("#a16f4d")
+const LIGHT_FOG := 0.45
+const RECESS := 0.15          ## the cab's front stands this far inside the face plane
+const FRAME_T := 0.12         ## the cab's front frame
+const HEADER := 0.35          ## the cab's header above its opening
+const SILL := 0.25            ## the cab's floor slab
+const WALK_SPEED := 1.25      ## boarding / leaving pace (m/s)
+const TURN_S := 0.9
+const PAUSE_S := 0.7
+const CALL_SPEEDUP := 2.0
+const BLEND_IN := 2.5         ## s after departure the outside shot is fully in
+const BLEND_OUT := 1.0        ## s before arrival it starts back to the boom
+const META_RIDE := "lift_ride"
+const META_PROMPT := "lift_prompt"
+const META_OWNER := "lift_prompt_owner"
+
+var spec: Dictionary = {}
+var lift_id := ""
+var stops: Array = []
+var nrm := Vector3(0, 0, 1)
+var right := Vector3(1, 0, 0)
+var mouth := Vector3.ZERO
+var cab := Vector3(2.6, 3.1, 2.3)
+var vmax := 10.0
+var ramp := 6.0
+var cam_cfg: Dictionary = {}
+var carriage: Node3D
+var gates: Array = []          ## per stop {"left", "right", "slit", "dim", "hot", "spill"}
+var cab_y := 0.0
+var cab_stop := 0              ## the stop the cab stands at (-1: between stops)
+var trip: Dictionary = {}      ## an empty trip: {"from", "to", "t", "speed"}
+var ride: Dictionary = {}      ## the ride with the walker (see _start_ride)
+var called := -1               ## the stop the walker called the cab to
+var vehicle: Node
+var walker: Node3D
+var _demo := false
+var _fixed := -1.0
+var _shot_ride: Array = []
+var _start_yaw = null
+var _expect := Vector3.INF
+
+
+func setup_lift(world, opts: Dictionary, p_spec: Dictionary) -> void:
+	spec = p_spec
+	lift_id = String(spec.get("id", "lift"))
+	stops = spec["stops"]
+	nrm = (spec["normal"] as Vector3).normalized()
+	right = Vector3.UP.cross(nrm).normalized()
+	mouth = spec["at"]
+	mouth.y = 0.0
+	cab = spec.get("cab", cab)
+	vmax = float(spec.get("speed", vmax))
+	ramp = float(spec.get("ramp", ramp))
+	cam_cfg = spec.get("camera", {})
+	cab_stop = clampi(int(spec.get("home", 0)), 0, stops.size() - 1)
+	cab_y = float(stops[cab_stop]["y"])
+	process_priority = 50
+	_build_carriage(world)
+	for i in stops.size():
+		gates.append(_build_gate(world, i))
+	_demo = opts.has("lift-demo")
+	if opts.has("lift-pos"):
+		_fixed = clampf(float(opts["lift-pos"]), 0.0, 1.0)
+	if opts.has("lift-ride"):
+		var parts := String(opts["lift-ride"]).split(":")
+		if parts.size() == 3 and parts[0] == lift_id:
+			_shot_ride = [clampi(int(parts[1]), 0, stops.size() - 1), clampi(int(parts[2]), 0, stops.size() - 1)]
+	_update_visuals()
+	print("[lift] %s: %d stops (y %s), cab %s, %.1f m/s" % [lift_id, stops.size(),
+		str(stops.map(func(s): return float(s["y"]))), str(cab), vmax])
+
+
+# =====================================================================================
+# the static slot (called by the building's region with its DecoBuilder)
+# =====================================================================================
+
+## The slot's lining: two cheeks (cheek_shade: Callable(p, n) -> Color, the face's light edge), the
+## dark back, the soffit at the top and the floor of the pit. The building leaves the slot's volume
+## out of its own mass (at - normal * depth .. at, width either side, bottom .. top).
+static func draw_slot(b, p_spec: Dictionary, cheek_shade, back_col := DEEP, step := 8.0) -> void:
+	var n: Vector3 = (p_spec["normal"] as Vector3).normalized()
+	var r := Vector3.UP.cross(n).normalized()
+	var m: Vector3 = p_spec["at"]
+	m.y = 0.0
+	var hw: float = (p_spec["slot"] as Vector2).x * 0.5
+	var sd: float = (p_spec["slot"] as Vector2).y
+	var y0: float = p_spec["bottom"]
+	var y1: float = p_spec["top"]
+	var cuts := maxi(1, int(ceil((y1 - y0) / step)))
+	for i in cuts:
+		var ya := lerpf(y0, y1, float(i) / cuts)
+		var yb := lerpf(y0, y1, float(i + 1) / cuts)
+		for s in [-1.0, 1.0]:
+			var e: Vector3 = m + r * (s * hw)
+			b.quad(Vector3(e.x, ya, e.z), Vector3(e.x, ya, e.z) - n * sd, Vector3(e.x, yb, e.z) - n * sd,
+				Vector3(e.x, yb, e.z), cheek_shade, -r * s)
+		var k: Vector3 = m - n * sd
+		b.quad(Vector3(k.x, ya, k.z) - r * hw, Vector3(k.x, ya, k.z) + r * hw, Vector3(k.x, yb, k.z) + r * hw,
+			Vector3(k.x, yb, k.z) - r * hw, back_col, n)
+	for yy in [[y1, Vector3.DOWN], [y0, Vector3.UP]]:
+		var c: Vector3 = m
+		c.y = float(yy[0])
+		b.quad(c - r * hw, c + r * hw, c + r * hw - n * sd, c - r * hw - n * sd, DEEP, yy[1])
+
+
+# =====================================================================================
+# the moving parts
+# =====================================================================================
+
+func _frame() -> Basis:
+	return Basis(right, Vector3.UP, nrm)
+
+
+func _builder(world, holder: Node3D, tag: String):
+	var b = world.new_builder(holder, "lift_" + tag)
+	b.light = 0.0
+	b.fog = LIGHT_FOG
+	return b
+
+
+## The cab and the light that travels with it, in the cab's frame: x right, y up from its floor,
+## z out of the face (its open front at z = -RECESS).
+func _build_carriage(world) -> void:
+	carriage = Node3D.new()
+	carriage.name = "cab"
+	add_child(carriage)
+	carriage.basis = _frame()
+	var b = _builder(world, carriage, "cab")
+	var hw := cab.x * 0.5
+	var h := cab.y
+	var z0 := -RECESS
+	var z1 := -RECESS - cab.z
+	var ft := FRAME_T
+	# inside: the back wall (glowing, brighter low), the side walls, the ceiling with its lamp strip, the floor
+	var back := func(p: Vector3, _n: Vector3) -> Color:
+		return LIT_HOT.lerp(LIT.darkened(0.3), clampf(p.y / h, 0.0, 1.0))
+	var side := func(p: Vector3, _n: Vector3) -> Color:
+		var t := clampf((p.z - z1) / (z0 - z1), 0.0, 1.0)
+		return CAB_SIDE.lerp(CAB_SIDE.darkened(0.55), t).lerp(LIT_HOT, 0.25 * (1.0 - clampf(p.y / h, 0.0, 1.0)))
+	_grid(b, Vector3(-hw + ft, 0, z1), Vector3(2.0 * (hw - ft), 0, 0), Vector3(0, h, 0), 1, 4, back, Vector3(0, 0, 1))
+	for s in [-1.0, 1.0]:
+		_grid(b, Vector3(s * (hw - ft), 0, z1), Vector3(0, 0, cab.z), Vector3(0, h, 0), 3, 4, side, Vector3(-s, 0, 0))
+	b.quad(Vector3(-hw + ft, 0.01, z1), Vector3(hw - ft, 0.01, z1), Vector3(hw - ft, 0.01, z0), Vector3(-hw + ft, 0.01, z0), CAB_FLOOR, Vector3.UP)
+	b.quad(Vector3(-hw + ft, h, z1), Vector3(hw - ft, h, z1), Vector3(hw - ft, h, z0), Vector3(-hw + ft, h, z0), CAB_SIDE.darkened(0.45), Vector3.DOWN)
+	b.quad(Vector3(-hw * 0.7, h - 0.01, z1 + 0.5), Vector3(hw * 0.7, h - 0.01, z1 + 0.5), Vector3(hw * 0.7, h - 0.01, z0 - 0.3),
+		Vector3(-hw * 0.7, h - 0.01, z0 - 0.3), LIT_HOT, Vector3.DOWN)
+	# the shell (jambs, header, sill, back), closed boxes standing 2 cm clear of the inner faces
+	b.fog = 1.0
+	var e := 0.02
+	for s in [-1.0, 1.0]:
+		_box(b, minf(s * hw, s * (hw - ft + e)), maxf(s * hw, s * (hw - ft + e)), -SILL, h + HEADER, z1 - 0.12, z0, FRAME)
+	_box(b, -hw + ft - e, hw - ft + e, h + e, h + HEADER, z1 - 0.12, z0, FRAME)
+	_box(b, -hw + ft - e, hw - ft + e, -SILL, -e, z1 - 0.12, z0, FRAME)
+	_box(b, -hw + ft - e, hw - ft + e, -e, h + e, z1 - 0.12, z1 - e, FRAME)
+	# one thin bar across the opening
+	_box(b, -hw + ft, hw - ft, 1.04, 1.1, z0 - 0.09, z0 - 0.03, FRAME)
+	b.fog = LIGHT_FOG
+	# the light it throws: the slot's cheeks, the face either side, a faint crossed halo
+	var srcs := [Paint.point(Vector3(0, h * 0.5, z0 + 0.3), 7.0, 1.5, Light.WARM, 0.5),
+		Paint.segment(Vector3(-hw, h, z0 + 0.1), Vector3(hw, h, z0 + 0.1), 6.0, 0.8, Light.WARM, 0.5)]
+	var sw: float = (spec["slot"] as Vector2).x * 0.5
+	var sd: float = (spec["slot"] as Vector2).y
+	var below := 6.0
+	var above := 8.5
+	var top_stop := float(stops[stops.size() - 1]["y"])
+	if spec.has("face_top"):
+		above = clampf(float(spec["face_top"]) - top_stop - 0.1, 1.0, above)
+	for s in [-1.0, 1.0]:
+		Paint.spill(b, Vector3(s * sw, -below, -sd), Vector3(0, 0, sd), Vector3(0, below + above, 0), 4, 24,
+			Vector3(-s, 0, 0), srcs, 0.04, LIGHT_FOG, 0.45)
+		Paint.spill(b, Vector3(s * sw, -below, 0.0), Vector3(s * 7.5, 0, 0), Vector3(0, below + above, 0), 14, 28,
+			Vector3(0, 0, 1), srcs, 0.06, LIGHT_FOG, 0.8)
+	b.glow(Vector3(0, h * 0.5, z0 + 0.6), 3.6, LIT, 0.55, 2.0, LIGHT_FOG, 0.8, 1.2)
+	b.commit()
+	var side_halo := Node3D.new()
+	carriage.add_child(side_halo)
+	side_halo.position = Vector3(0, h * 0.5, z0 + 0.6)
+	side_halo.rotation.y = PI * 0.5
+	var b2 = _builder(world, side_halo, "halo")
+	b2.glow(Vector3.ZERO, 3.6, LIT, 0.3, 2.0, LIGHT_FOG, 0.55, 1.2)
+	b2.commit()
+
+
+## Gate leaves, slit, call lamp and doorway spill of stop i, in the stop's frame (origin: the slot's
+## centre on the face at the stop's floor).
+func _build_gate(world, i: int) -> Dictionary:
+	var stop: Dictionary = stops[i]
+	var g := {}
+	var root := Node3D.new()
+	root.name = "stop_%d" % i
+	add_child(root)
+	root.transform = Transform3D(_frame(), mouth + Vector3.UP * float(stop["y"]))
+	var sw: float = (spec["slot"] as Vector2).x * 0.5
+	var dh: float = float(stop.get("door_h", cab.y + HEADER))
+	for s in [-1.0, 1.0]:
+		var leaf := Node3D.new()
+		root.add_child(leaf)
+		var b = _builder(world, leaf, "leaf")
+		b.fog = 1.0
+		_box(b, minf(s * 0.03, s * sw), maxf(s * 0.03, s * sw), 0.0, dh, -0.1, -0.05, LEAF)
+		b.commit()
+		g["left" if s < 0.0 else "right"] = leaf
+	var slit := Node3D.new()
+	root.add_child(slit)
+	var bs = _builder(world, slit, "slit")
+	bs.quad(Vector3(-0.12, 0.05, -0.2), Vector3(0.12, 0.05, -0.2), Vector3(0.12, dh - 0.05, -0.2), Vector3(-0.12, dh - 0.05, -0.2), SLIT, Vector3(0, 0, 1))
+	bs.commit()
+	g["slit"] = slit
+	# the call lamp: a small lit square on the face right of the door (dim: waiting; hot: called)
+	var lamp_at := Vector3(sw + 0.55, 1.45, 0.03)
+	for kind in ["dim", "hot"]:
+		var ln := Node3D.new()
+		root.add_child(ln)
+		var bl = _builder(world, ln, "lamp")
+		var col: Color = SLIT if kind == "dim" else LIT_HOT
+		bl.quad(lamp_at + Vector3(-0.11, -0.11, 0), lamp_at + Vector3(0.11, -0.11, 0), lamp_at + Vector3(0.11, 0.11, 0),
+			lamp_at + Vector3(-0.11, 0.11, 0), col, Vector3(0, 0, 1))
+		bl.glow(lamp_at + Vector3(0, 0, 0.02), 0.55 if kind == "dim" else 0.8, LIT, 0.35 if kind == "dim" else 0.8, 2.0, LIGHT_FOG)
+		bl.commit()
+		g[kind] = ln
+	# the lit doorway's spill on the floor in front (visible while the cab stands here)
+	var sp := Node3D.new()
+	root.add_child(sp)
+	var bf = _builder(world, sp, "door")
+	Paint.spill(bf, Vector3(-sw - 2.0, 0.03, 0.0), Vector3(2.0 * sw + 4.0, 0, 0), Vector3(0, 0, 5.5), 12, 10, Vector3.UP,
+		[Paint.point(Vector3(0, 1.7, -0.9), 6.5, 0.45, Light.WARM, 0.5)], 0.0, LIGHT_FOG)
+	bf.commit()
+	g["spill"] = sp
+	return g
+
+
+## A closed box in a holder's frame (faces looking up or down DEEP).
+func _box(b, x0: float, x1: float, y0: float, y1: float, z0: float, z1: float, col) -> void:
+	var p := [Vector3(x0, y0, z0), Vector3(x1, y0, z0), Vector3(x1, y1, z0), Vector3(x0, y1, z0),
+		Vector3(x0, y0, z1), Vector3(x1, y0, z1), Vector3(x1, y1, z1), Vector3(x0, y1, z1)]
+	b.quad(p[4], p[5], p[6], p[7], col, Vector3(0, 0, 1))
+	b.quad(p[0], p[1], p[2], p[3], col, Vector3(0, 0, -1))
+	b.quad(p[0], p[3], p[7], p[4], col, Vector3(-1, 0, 0))
+	b.quad(p[1], p[2], p[6], p[5], col, Vector3(1, 0, 0))
+	b.quad(p[3], p[2], p[6], p[7], DEEP, Vector3.UP)
+	b.quad(p[0], p[1], p[5], p[4], DEEP, Vector3.DOWN)
+
+
+## A flat face cut into nu x nv cells (so a per-vertex shade shows its gradient).
+func _grid(b, o: Vector3, u: Vector3, v: Vector3, nu: int, nv: int, shade, n: Vector3) -> void:
+	for j in nv:
+		for i in nu:
+			var a := o + u * (float(i) / nu) + v * (float(j) / nv)
+			b.quad(a, a + u / nu, a + u / nu + v / nv, a + v / nv, shade, n)
+
+
+# =====================================================================================
+# motion
+# =====================================================================================
+
+## Travel time over dist at speed factor k: sinusoidal ramps of `ramp` s at both ends.
+func travel_time(dist: float, k := 1.0) -> float:
+	if dist <= 0.0:
+		return 0.0
+	var v := vmax * k
+	if dist < v * ramp:
+		v = dist / ramp
+	return dist / v + ramp
+
+
+## Distance covered t s into a trip of dist.
+func travel_s(dist: float, t: float, k := 1.0) -> float:
+	if dist <= 0.0:
+		return 0.0
+	var v := vmax * k
+	if dist < v * ramp:
+		v = dist / ramp
+	var total := dist / v + ramp
+	t = clampf(t, 0.0, total)
+	if t < ramp:
+		return v * (t * 0.5 - ramp / TAU * sin(PI * t / ramp))
+	if t > total - ramp:
+		var r := total - t
+		return dist - v * (r * 0.5 - ramp / TAU * sin(PI * r / ramp))
+	return v * ramp * 0.5 + v * (t - ramp)
+
+
+func _trip_y(a: int, b: int, t: float, k := 1.0) -> float:
+	var ya := float(stops[a]["y"])
+	var yb := float(stops[b]["y"])
+	return ya + signf(yb - ya) * travel_s(absf(yb - ya), t, k)
+
+
+func next_stop(i: int) -> int:
+	var st: Dictionary = stops[i]
+	if st.has("next"):
+		return int(st["next"])
+	if stops.size() == 2:
+		return 1 - i
+	return (i + 1) % stops.size()
+
+
+## The walker's spot inside the cab at height y (local).
+func cab_spot(y: float) -> Vector3:
+	return mouth - nrm * (RECESS + cab.z * 0.5) + Vector3.UP * y
+
+
+func _stand(i: int) -> Vector3:
+	return stops[i]["stand"]
+
+
+# =====================================================================================
+# the ride
+# =====================================================================================
+
+func _start_ride(from: int, to: int, p0_local: Vector3, start_yaw: float) -> void:
+	var spot_a := cab_spot(float(stops[from]["y"]))
+	var spot_b := cab_spot(float(stops[to]["y"]))
+	var t_in := clampf(Vector2(p0_local.x - spot_a.x, p0_local.z - spot_a.z).length() / WALK_SPEED, 0.6, 4.0)
+	var t1 := t_in + TURN_S + PAUSE_S
+	var t2 := t1 + travel_time(absf(float(stops[to]["y"]) - float(stops[from]["y"])))
+	var t3 := t2 + PAUSE_S
+	var stand_b := _stand(to)
+	var t_out := clampf(Vector2(stand_b.x - spot_b.x, stand_b.z - spot_b.z).length() / WALK_SPEED, 0.6, 4.0)
+	ride = {"from": from, "to": to, "tau": 0.0, "p0": p0_local, "yaw0": start_yaw, "active": walker._active,
+		"t_in": t_in, "t1": t1, "t2": t2, "t3": t3, "t4": t3 + t_out}
+	_start_yaw = null
+	cab_stop = from
+	trip.clear()
+	called = -1
+	walker._active = false
+	walker.velocity = Vector3.ZERO
+	vehicle.set_meta(META_RIDE, self)
+	print("[lift] %s: ride %s -> %s, %.1f s (travel %.1f s)" % [lift_id, stops[from]["name"], stops[to]["name"], ride["t4"], t2 - t1])
+
+
+## The ride's cab height at tau.
+func _ride_cab_y(tau: float) -> float:
+	var t1: float = ride["t1"]
+	return _trip_y(int(ride["from"]), int(ride["to"]), tau - t1)
+
+
+## Walker pose at tau: [local position, global yaw, gait, walked distance].
+func _ride_walker(tau: float) -> Array:
+	var from := int(ride["from"])
+	var to := int(ride["to"])
+	var p0: Vector3 = ride["p0"]
+	var spot_a := cab_spot(float(stops[from]["y"]))
+	var t_in: float = ride["t_in"]
+	var out_yaw := _yaw_of(nrm)
+	if tau < t_in:
+		var f := clampf(tau / t_in, 0.0, 1.0)
+		var p := p0.lerp(spot_a, f)
+		p.y = float(stops[from]["y"])
+		return [p, _yaw_of(spot_a - p0), 1.0, p0.distance_to(spot_a) * f]
+	var walked_in := Vector2(p0.x - spot_a.x, p0.z - spot_a.z).length()
+	if tau < t_in + TURN_S:
+		var f2 := smoothstep(0.0, 1.0, (tau - t_in) / TURN_S)
+		return [spot_a, lerp_angle(_yaw_of(spot_a - p0), out_yaw, f2), 0.35, walked_in + 0.25 * f2]
+	var t3: float = ride["t3"]
+	if tau < t3:
+		return [cab_spot(_ride_cab_y(tau)), out_yaw, 0.0, walked_in + 0.25]
+	var spot_b := cab_spot(float(stops[to]["y"]))
+	var stand_b := _stand(to)
+	var f3 := clampf((tau - t3) / (float(ride["t4"]) - t3), 0.0, 1.0)
+	var q := spot_b.lerp(stand_b, f3)
+	q.y = float(stops[to]["y"])
+	return [q, _yaw_of(stand_b - spot_b), 1.0 if f3 < 1.0 else 0.0, walked_in + 0.25 + spot_b.distance_to(stand_b) * f3]
+
+
+## The player's yaw (rig forward = (sin yaw, 0, cos yaw)) for a local direction.
+func _yaw_of(dir_local: Vector3) -> float:
+	var d := global_basis * dir_local
+	return atan2(d.x, d.z)
+
+
+func _pose_walker(tau: float) -> void:
+	var w: Array = _ride_walker(tau)
+	var gp := to_global(w[0])
+	walker.global_position = gp
+	walker.yaw = float(w[1])
+	var stride: float = walker.stride_world
+	if walker.rig != null and walker.rig.has_method("stride_m"):
+		stride = walker.rig.stride_m(1.0)
+	walker.gait = float(w[2])
+	walker.phase = 0.25 + float(w[3]) / maxf(stride, 0.3)
+	walker._apply_pose(WALK_SPEED * float(w[2]))
+	walker.velocity = Vector3.ZERO
+	_expect = gp
+	if "_last_floor" in vehicle:
+		vehicle._last_floor = gp
+
+
+func _finish_ride(place: bool) -> void:
+	var to := int(ride.get("to", cab_stop))
+	if is_instance_valid(vehicle):
+		if vehicle.has_meta(META_RIDE) and vehicle.get_meta(META_RIDE) == self:
+			vehicle.remove_meta(META_RIDE)
+		if place and is_instance_valid(walker) and vehicle.is_walking():
+			var gp := to_global(_stand(to))
+			walker.global_position = gp + Vector3.UP * 0.02
+			walker.velocity = Vector3.ZERO
+			walker.reset_motion()
+			walker.yaw = _yaw_of(_stand(to) - cab_spot(float(stops[to]["y"])))
+			walker._apply_pose(0.0)
+			if "_last_floor" in vehicle:
+				vehicle._last_floor = gp
+		if is_instance_valid(walker) and vehicle.is_walking() and vehicle.pilot.active and not ride.is_empty():
+			walker._active = bool(ride.get("active", not Sim.shot_mode))
+	ride.clear()
+	_expect = Vector3.INF
+
+
+## Drop the ride without touching the walker; the cab completes its trip empty.
+func _drop_ride(why: String) -> void:
+	var tau: float = ride["tau"]
+	var t1: float = ride["t1"]
+	var t2: float = ride["t2"]
+	var from := int(ride["from"])
+	var to := int(ride["to"])
+	if tau > t1 and tau < t2:
+		trip = {"from": from, "to": to, "t": tau - t1, "speed": 1.0}
+		cab_stop = -1
+	elif tau >= t2:
+		cab_stop = to
+	print("[lift] %s: ride dropped (%s)" % [lift_id, why])
+	_finish_ride(false)
+
+
+# =====================================================================================
+# the camera (speeder/camera.gd asks while META_RIDE is set)
+# =====================================================================================
+
+## The walking boom's yaw during the ride: the yaw it had when the ride began, then the arrival's.
+func boom_yaw(current: float) -> float:
+	if ride.is_empty():
+		return current
+	if _start_yaw == null:
+		# a shot (--lift-ride) starts from the boom looking at the door
+		_start_yaw = current if _shot_ride.is_empty() else _cam_yaw_of(-nrm)
+	var tau: float = ride["tau"]
+	if tau < (float(ride["t1"]) + float(ride["t2"])) * 0.5:
+		return float(_start_yaw)
+	return _cam_yaw_of(stops[int(ride["to"])].get("look", -nrm) as Vector3)
+
+
+## The camera's yaw (its view along -z) looking along a local direction.
+func _cam_yaw_of(dir_local: Vector3) -> float:
+	var look := global_basis * dir_local
+	return atan2(-look.x, -look.z)
+
+
+## Blend of the boom's pose with the outside travelling shot: [position, basis, aim point].
+func camera_pose(boom_pos: Vector3, boom_basis: Basis, boom_aim: Vector3) -> Array:
+	if ride.is_empty():
+		return [boom_pos, boom_basis, boom_aim]
+	var tau: float = ride["tau"]
+	var t1: float = ride["t1"]
+	var t2: float = ride["t2"]
+	var w := smoothstep(0.3, t1 + BLEND_IN, tau) * (1.0 - smoothstep(t2 - BLEND_OUT, float(ride["t4"]), tau))
+	if w <= 0.0:
+		return [boom_pos, boom_basis, boom_aim]
+	var lag := float(cam_cfg.get("lag", 0.8))
+	var y_cam := _ride_cab_y(tau - lag) + 1.6 + float(cam_cfg.get("rise", 0.8))
+	var pc := mouth + nrm * float(cam_cfg.get("out", 24.0)) + right * float(cam_cfg.get("side", 7.0))
+	pc.y = y_cam
+	var aim_l := cab_spot(_ride_cab_y(tau)) + Vector3.UP * 1.45
+	var cam_g := to_global(pc)
+	var aim_g := to_global(aim_l)
+	var dir := aim_g - cam_g
+	var ride_yaw := atan2(-dir.x, -dir.z)
+	var boom_yaw_v := boom_basis.get_euler().y
+	var yaw := lerp_angle(boom_yaw_v, ride_yaw, w)
+	return [boom_pos.lerp(cam_g, w), Basis(Vector3.UP, yaw), boom_aim.lerp(aim_g, w)]
+
+
+# =====================================================================================
+# frame loop
+# =====================================================================================
+
+func _find_vehicle() -> void:
+	if is_instance_valid(vehicle):
+		return
+	vehicle = get_tree().get_first_node_in_group("speeder_vehicle")
+	walker = null
+	if vehicle != null and "pilot" in vehicle and is_instance_valid(vehicle.pilot):
+		walker = vehicle.pilot.walker
+
+
+func _process(delta: float) -> void:
+	_find_vehicle()
+	if not ride.is_empty():
+		_step_ride(delta)
+	elif not _shot_ride.is_empty() and is_instance_valid(walker) and vehicle.is_walking():
+		var from: int = _shot_ride[0]
+		_start_ride(from, int(_shot_ride[1]), _stand(from), _yaw_of(-nrm))
+		_step_ride(0.0)
+	else:
+		_step_cab(delta)
+		_offer()
+	_update_visuals()
+
+
+func _step_ride(delta: float) -> void:
+	if not is_instance_valid(vehicle) or not is_instance_valid(walker) or not vehicle.is_walking() or not vehicle.pilot.active:
+		_drop_ride("he left on foot or boarded the speeder")
+		return
+	if _expect.is_finite() and walker.global_position.distance_to(_expect) > 0.5:
+		_drop_ride("he was moved")
+		return
+	ride["tau"] = Sim.t if not _shot_ride.is_empty() else float(ride["tau"]) + delta
+	var tau: float = ride["tau"]
+	cab_y = _ride_cab_y(tau)
+	cab_stop = -1 if tau > float(ride["t1"]) and tau < float(ride["t2"]) else (int(ride["from"]) if tau <= float(ride["t1"]) else int(ride["to"]))
+	_pose_walker(minf(tau, float(ride["t4"])))
+	var dest := String(stops[int(ride["to"])]["name"])
+	_set_prompt(("F · Aufzug nach " if tau < 0.0 else "AUFZUG · nach ") + dest)
+	if tau >= float(ride["t4"]) and _shot_ride.is_empty():
+		cab_stop = int(ride["to"])
+		cab_y = float(stops[cab_stop]["y"])
+		_finish_ride(true)
+		_set_prompt("")
+
+
+## The cab without a rider: fixed (--lift-pos), demo loop, or a trip (called / finishing a dropped ride).
+func _step_cab(delta: float) -> void:
+	if _fixed >= 0.0:
+		cab_y = lerpf(float(stops[0]["y"]), float(stops[stops.size() - 1]["y"]), _fixed)
+		cab_stop = -1 if _fixed > 0.001 and _fixed < 0.999 else (0 if _fixed <= 0.001 else stops.size() - 1)
+		return
+	if _demo:
+		var a := 0
+		var b := stops.size() - 1
+		var dur := travel_time(absf(float(stops[b]["y"]) - float(stops[a]["y"])))
+		var dwell := 5.0
+		var t := fposmod(Sim.t if Sim.shot_mode else float(Time.get_ticks_msec()) * 0.001, 2.0 * (dur + dwell))
+		if t < dwell:
+			cab_y = float(stops[a]["y"])
+			cab_stop = a
+		elif t < dwell + dur:
+			cab_y = _trip_y(a, b, t - dwell)
+			cab_stop = -1
+		elif t < 2.0 * dwell + dur:
+			cab_y = float(stops[b]["y"])
+			cab_stop = b
+		else:
+			cab_y = _trip_y(b, a, t - 2.0 * dwell - dur)
+			cab_stop = -1
+		return
+	if trip.is_empty():
+		if cab_stop >= 0:
+			cab_y = float(stops[cab_stop]["y"])
+		return
+	trip["t"] = float(trip["t"]) + delta
+	var k := float(trip["speed"])
+	var a2 := int(trip["from"])
+	var b2 := int(trip["to"])
+	cab_y = _trip_y(a2, b2, float(trip["t"]), k)
+	if float(trip["t"]) >= travel_time(absf(float(stops[b2]["y"]) - float(stops[a2]["y"])), k):
+		cab_stop = b2
+		cab_y = float(stops[b2]["y"])
+		trip.clear()
+
+
+## The stop whose zone the walker stands in (-1: none).
+func zone_of_walker() -> int:
+	if not is_instance_valid(walker) or not is_instance_valid(vehicle) or not vehicle.is_walking() or not vehicle.pilot.active:
+		return -1
+	var p := to_local(walker.global_position)
+	for i in stops.size():
+		var st: Dictionary = stops[i]
+		var s: Vector3 = st["stand"]
+		if absf(p.y - float(st["y"])) < 1.2 and Vector2(p.x - s.x, p.z - s.z).length() < float(st.get("zone", 2.0)):
+			return i
+	return -1
+
+
+## The speeder's own entry wins where both apply.
+func _speeder_first() -> bool:
+	return vehicle.has_method("_near_entry") and vehicle._near_entry()
+
+
+func _offer() -> void:
+	var i := zone_of_walker()
+	if i < 0 or _speeder_first():
+		_set_prompt("")
+		called = -1 if i < 0 else called
+		return
+	var to := next_stop(i)
+	if called == i:
+		if cab_stop == i and trip.is_empty():
+			_start_ride(i, to, to_local(walker.global_position), _walker_cam_yaw())
+			return
+		_set_prompt("Der Aufzug kommt …")
+		return
+	if cab_stop == i and trip.is_empty():
+		_set_prompt("F · Aufzug nach " + String(stops[to]["name"]))
+	else:
+		_set_prompt("F · Aufzug rufen")
+
+
+func _walker_cam_yaw() -> float:
+	var cam := get_viewport().get_camera_3d()
+	return cam.global_rotation.y if cam != null else 0.0
+
+
+## The key: ride from here, or call the cab here.
+func use() -> bool:
+	_find_vehicle()
+	if not ride.is_empty():
+		return false
+	var i := zone_of_walker()
+	if i < 0 or _speeder_first():
+		return false
+	if cab_stop == i and trip.is_empty():
+		_start_ride(i, next_stop(i), to_local(walker.global_position), _walker_cam_yaw())
+		return true
+	called = i
+	if trip.is_empty():
+		var from := cab_stop
+		if from < 0:
+			from = _nearest_stop(cab_y)
+		trip = {"from": from, "to": i, "t": 0.0, "speed": CALL_SPEEDUP}
+		cab_stop = -1
+	print("[lift] %s: called to %s" % [lift_id, stops[i]["name"]])
+	return true
+
+
+func _nearest_stop(y: float) -> int:
+	var best := 0
+	for i in stops.size():
+		if absf(float(stops[i]["y"]) - y) < absf(float(stops[best]["y"]) - y):
+			best = i
+	return best
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if Sim.shot_mode or not (event is InputEventKey) or not event.pressed or event.echo:
+		return
+	if event.physical_keycode != KEY_F or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		return
+	use()
+
+
+func _set_prompt(text: String) -> void:
+	if not is_instance_valid(vehicle):
+		return
+	var mine: bool = vehicle.has_meta(META_OWNER) and int(vehicle.get_meta(META_OWNER)) == get_instance_id()
+	if text == "":
+		if mine:
+			vehicle.remove_meta(META_PROMPT)
+			vehicle.remove_meta(META_OWNER)
+		return
+	vehicle.set_meta(META_PROMPT, text)
+	vehicle.set_meta(META_OWNER, get_instance_id())
+
+
+func _update_visuals() -> void:
+	if not is_instance_valid(carriage):
+		return
+	carriage.position = mouth + Vector3.UP * cab_y
+	var sw: float = (spec["slot"] as Vector2).x * 0.5
+	for i in gates.size():
+		var g: Dictionary = gates[i]
+		var open := 1.0 - smoothstep(0.03, 0.6, absf(cab_y - float(stops[i]["y"])))
+		(g["left"] as Node3D).position.x = -sw * open
+		(g["right"] as Node3D).position.x = sw * open
+		(g["left"] as Node3D).visible = open < 0.98
+		(g["right"] as Node3D).visible = open < 0.98
+		(g["slit"] as Node3D).visible = open < 0.02
+		var coming := called == i or (not trip.is_empty() and int(trip["to"]) == i)
+		(g["hot"] as Node3D).visible = coming and open < 0.5
+		(g["dim"] as Node3D).visible = not coming and open < 0.5
+		(g["spill"] as Node3D).visible = open > 0.5
+
+
+func _exit_tree() -> void:
+	# a quit (not in the tree any more) or a shot needs nothing; a rebuild sets the rider down
+	if not ride.is_empty() and _shot_ride.is_empty() and is_inside_tree():
+		print("[lift] %s: removed mid-ride - the rider is set down at %s" % [lift_id, stops[int(ride["to"])]["name"]])
+		_finish_ride(true)
+	elif is_instance_valid(vehicle):
+		_set_prompt("")

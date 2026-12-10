@@ -15,7 +15,7 @@ const OPTIONAL_REGIONS := []
 const LOOK := "res://tower/look_params.gd"   ## the tower scene's fog-free look and red sky
 
 const ACTOR_DIR := "res://plaza/actors/"
-const ACTORS := ["square_people"]           ## the game's own rig only
+const ACTORS := ["square_people", "lift"]   ## the game's own rig only; the lift (openworld/lift/)
 
 const CONCEPT := ""   ## no reference picture (F1/F2 compare off)
 
