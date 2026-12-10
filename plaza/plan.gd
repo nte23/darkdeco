@@ -104,6 +104,9 @@ const LIFT_STAND := 1.6        ## the standing spot in front of each door (m out
 const LIFT_ARRIVE := 7.0       ## at L2 the walk-out ends this far out (the boom behind him stays outside the face and its halo)
 const LIFT_SIGN := "AUFZUG"    ## the lit word on the tower's top band over the slot
 const LIFT_SIGN_H := 1.3
+## the lift's far mark: the word as a lit column on the tower's face east of the slot: [margin from
+## the slot's cheek and from the tower's corner (m), the largest letter height, its top under the deck]
+const LIFT_BLADE := [0.3, 4.5, 3.0]
 
 ## The necks at L4 (contract above).
 const NECK_HALF := 8.0
@@ -250,8 +253,11 @@ static func lift_spec() -> Dictionary:
 				"apron": Vector3(4.5, LANDING[0] - t - ROUTE_X, face - (LANDING[1] + t))},
 		],
 		# close and low at the square, wider and further out as he rises (the square, then the city
-		# over the garage's edge)
-		"camera": {"out": 15.0, "side": 14.0, "out_top": 30.0, "side_top": 18.0, "rise": 1.6, "lag": 0.8},
+		# over the garage's edge); low on the ride the cab stands high in the frame over the lit
+		# square, high on it low under the sky; the camera's sweep starts past the landing's south
+		# parapet (LANDING[1], 3.4 m out from the face, its cap 3.45 m), or it collapses the shot
+		"camera": {"out": 15.0, "side": 14.0, "out_top": 38.0, "side_top": 18.0, "rise": 1.6, "lag": 0.8,
+			"clear_from": face - float(LANDING[1]) + CAP_O + 0.75, "frame": Vector2(0.42, -0.42)},
 	}
 
 
