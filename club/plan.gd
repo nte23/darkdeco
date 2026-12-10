@@ -192,7 +192,7 @@ const COURT_W := 28.0          ## = ARCH_W - 2 x (REVEALS - 1) x REVEAL_STEP = t
 const COURT_D := 24.0          ## behind the inner arch
 const COURT_H := 60.0          ## the court soffit at L4 + 60 = the inner arch's crown
 const BAY := Vector2(16.0, 10.0)   ## the clear landing bay on the court floor (x, d)
-const DOOR := Vector2(6.0, 12.0)   ## the members' door at the court's back wall ...
+const DOOR := Vector2(6.0, 9.5)    ## the members' door at the court's back wall (pass 3: 12 -> 9.5, human scale) ...
 const COLUMN := Vector2(6.0, 30.0) ## ... and the lit glass column above it ...
 const COLUMN_GAP := 4.0        ## ... over a stone lintel this tall (door and column are two things)
 const PYLON_W := 8.0           ## two pylons flanking the portal, L3 .. loggia_y0()
@@ -206,6 +206,30 @@ const APRON_OUT := 8.0
 const APRON_T := 3.0           ## its thickness; two stepped brackets under it
 const BRACKET_A := 9.0         ## every stepped bracket under a slab: the upper step this tall ...
 const BRACKET_B := 18.0        ## ... the lower step ending this far under the slab's underside
+
+## PASS 3: THE RICH DOOR (regions/gate.gd), the landing's rails (gate.gd + regions/nav.gd), the
+## medallion, the lift's door at L4. Local x along the face, d out (negative = in front of the court's back wall).
+const LEAF_H := 6.2            ## the members' door: two dark bronze leaves 6 x 6.2 ...
+const TRANSOM := Vector2(6.5, 9.5)  ## ... under a lit transom (y over gate_y()) ...
+const SIDELIGHT := Vector2(3.3, 4.3) ## ... and two narrow lit sidelights (|x| range), up to DOOR.y
+const DOOR_FRAME := Vector4(4.3, 5.0, 7.0, 46.5)  ## the stepped frame: inner step |x| 4.3..5 (0.8 proud), outer pilaster 5..7 (1.6 proud), to y + 46.5
+const FRAME_OUT := Vector2(0.8, 1.6)
+const CANOPY := Vector3(6.5, 5.0, 10.7)   ## the members' canopy: half width, depth out, underside y over gate_y()
+const CANOPY_T := 0.8
+const DOOR_LAMP := Vector3(9.5, 2.5, 5.2)  ## the pair of door lamps: |x|, out from the back wall, lantern foot y
+const TORCH := Vector3(19.4, 2.0, 11.6)    ## the two torcheres: |x|, in from the apron's front edge, lantern foot y
+const MARKER_X := 14.0         ## the two marker lamps (bollards) on the apron's front edge, at |x| ...
+const KERB_H := 0.35           ## ... the low kerb between them: the car's way in
+const RAIL_H := 1.1            ## every rail (apron, lift landing): top
+const RAIL_IN := 0.15          ## the rails' line, this far inside the walkable edge
+const GRILLE := Vector4(1.0, 12.0, 24.0, 0.35)  ## the folded grille leaves on the court's side walls: d from court_d0() + x .. + y, height z, off the wall w
+const MEDALLION_R := 5.2       ## the bronze Q medallion on the band course over the gate (10.4 m) ...
+const MEDALLION_T := 1.5       ## ... standing this proud of the band
+const Q_H := 5.6               ## the Q's letter height (the building's only letter; no name anywhere)
+const LIFT_FRAME := Vector3(2.0, 0.8, 9.2)  ## the lift door's surround at L4: jamb width, proud, height
+## The figures at the door and on the landing (actors/gate_people.gd): [x, d, yaw] (yaw 0 = facing
+## out of the front, world +z in the design frame), all at gate_y().
+const FIGURES := [[-5.6, -19.4, 0.25], [1.2, -22.2, PI], [10.6, -31.0, -1.35], [-9.0, -54.6, 0.5]]
 
 ## THE TOBACCONIST (front, L2), west of the gate, clear of the pylons (which start at L3).
 const SHOP_X := Vector2(-38.0, -26.0)  ## the shop recess (x range)
@@ -452,8 +476,11 @@ static func keepouts() -> Dictionary:
 	var lift := [sl]
 	for y in ys:
 		lift.append(AABB(Vector3(HALF_A, y, dc - 3.0), Vector3(3.0, 3.0, 6.0)))
+	# pass 3: the approach ends at the inner arch; the court's side strips hold the folded grilles,
+	# its back 7 m the door's furniture (canopy, lamps, the doorman), the bay stays clear
 	return {
-		"arch_approach": AABB(Vector3(-ri, g, ao - 12.0), Vector3(ri * 2.0, reveal_head_y(1) - g, court_d1() - ao + 12.0)),
+		"arch_approach": AABB(Vector3(-ri, g, ao - 12.0), Vector3(ri * 2.0, reveal_head_y(1) - g, court_d0() - ao + 12.0)),
+		"court_lane": AABB(Vector3(-cb.size.x * 0.5, g, court_d0()), Vector3(cb.size.x, 12.0, cb.position.y + cb.size.y - court_d0())),
 		"court_bay": AABB(Vector3(cb.position.x, g, cb.position.y), Vector3(cb.size.x, 8.0, cb.size.y)),
 		"apron_edge": AABB(Vector3(-APRON_W * 0.5, g, ao), Vector3(APRON_W, 4.0, 1.5)),
 		"dock": AABB(Vector3(-dk, dock_y(), HALF_A - DOCK_BAY_DEPTH), Vector3(dk * 2.0, DOCK_BAY_H, DOCK_BAY_DEPTH + DOCK_DECK_OUT)),

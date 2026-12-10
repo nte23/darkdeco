@@ -23,6 +23,7 @@ var _xs := {}
 var _ys := {}
 var _ds := {}
 var _zones: Array = []
+var _cuts: Array = []
 
 
 func add(x0: float, x1: float, y0: float, y1: float, d0: float, d1: float, mat: int) -> void:
@@ -39,6 +40,24 @@ func add(x0: float, x1: float, y0: float, y1: float, d0: float, d1: float, mat: 
 
 func cut_y(y: float) -> void:
 	_ys[snappedf(y, 0.001)] = true
+	_cuts.append(y)
+
+
+## A copy holding only what lies in d0 .. d1 (every box clipped to it; light zones and cuts kept).
+## Emitting a part as a few such slabs keeps each cell grid small (the grid is the product of ALL
+## the part's x, y and d breaks): a slab's faces on the cut planes lie inside the stone and never show.
+func clipped_d(d0: float, d1: float):
+	var o = get_script().new()
+	for op in _ops:
+		var a := maxf(float(op[4]), d0)
+		var c := minf(float(op[5]), d1)
+		if c - a < 0.001:
+			continue
+		o.add(op[0], op[1], op[2], op[3], a, c, op[6])
+	for y in _cuts:
+		o.cut_y(y)
+	o._zones = _zones
+	return o
 
 
 ## Faces whose centre lies inside min..max (x, y, d) are split into tiles about `tile` m.

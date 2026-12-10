@@ -28,6 +28,9 @@ const SHOP := 13       ## the tobacconist's lit back wall (L2)
 const GALLERY := 14    ## the loggia's unlit inner stone (soffit, end walls): DEEP, lit by the glow
 const COLUMN := 15     ## the loggia's columns: dark silhouettes before the glow
 const LIP := 16        ## the cornice's top lip: the thin light line that draws the cap
+const BRONZE := 17     ## pass 3: dark bronze (door leaves, grilles, rails, lamp standards, the medallion)
+const FLOOR := 18      ## pass 3: the court's and the apron's floor (faces looking up)
+const BRONZE_COL := Color("#1a1815")
 
 const EDGE_W := 0.9
 const EDGE_O := 0.08
@@ -55,14 +58,43 @@ func _sources() -> void:
 		else:
 			srcs.append(Light.area(Vector3(back, y0 + gh * 0.5, -(float(sp[1]) + float(sp[2])) * 0.5), Vector3(-1, 0, 0),
 				Vector3(0, 0, (float(sp[2]) - float(sp[1])) * 0.5), Vector3(0, gh * 0.5, 0), 1.9, 8.0, Vector2(1, 0)))
-	# the court: the members' door (6 x 12) and, above it, the glass column (6 x 30)
+	# THE RICH DOOR (pass 3, regions/gate.gd): the lobby's light through the transom and the two
+	# sidelights (the leaves are dark), the canopy's lit soffit over the threshold, the pair of
+	# door lamps, the glass column above; the grilles' glow on the court's side walls; the two
+	# torcheres on the apron; the medallion's uplight; the lift door's fanlight at L4.
 	var g := Plan.gate_y()
 	var cd1 := Plan.court_d1()
-	srcs.append(Light.area(Vector3(0, g + Plan.DOOR.y * 0.5, -cd1), Vector3(0, 0, 1),
-		Vector3(Plan.DOOR.x * 0.5, 0, 0), Vector3(0, Plan.DOOR.y * 0.5, 0), 0.5, 9.0))
+	var tr := Plan.TRANSOM
+	srcs.append(Light.area(Vector3(0, g + (tr.x + tr.y) * 0.5, -(cd1 - 0.1)), Vector3(0, 0, 1),
+		Vector3(Plan.DOOR.x * 0.5, 0, 0), Vector3(0, (tr.y - tr.x) * 0.5, 0), 0.85, 8.0))
+	for sx in [-1.0, 1.0]:
+		var sl := Plan.SIDELIGHT
+		srcs.append(Light.area(Vector3(sx * (sl.x + sl.y) * 0.5, g + Plan.DOOR.y * 0.5, -(cd1 - 0.1)), Vector3(0, 0, 1),
+			Vector3((sl.y - sl.x) * 0.5, 0, 0), Vector3(0, Plan.DOOR.y * 0.5, 0), 0.9, 7.0, Vector2(0, 0.7)))
+		srcs.append(Light.area(Vector3(sx * Plan.DOOR_LAMP.x, g + Plan.DOOR_LAMP.z + 0.8, -(cd1 - Plan.DOOR_LAMP.y)), Vector3(0, 0, 1),
+			Vector3(0.45, 0, 0), Vector3(0, 0.8, 0), 0.8, 4.5, Vector2.ZERO, 0.15))
+		# the grille's glow behind the bars on the court's side wall (it shines across the court)
+		var gr := Plan.GRILLE
+		var cw := Plan.COURT_W * 0.5
+		srcs.append(Light.area(Vector3(sx * (cw - 0.1), g + 5.0, -(Plan.court_d0() + (gr.x + gr.y) * 0.5)), Vector3(-sx, 0, 0),
+			Vector3(0, 0, (gr.y - gr.x) * 0.5), Vector3(0, 5.0, 0), 0.3, 5.0, Vector2(0.6, 0)))
+		# the torchere on the apron's front corner, shining back onto the portal and the apron
+		var tc := Plan.TORCH
+		srcs.append(Light.area(Vector3(sx * tc.x, g + tc.z + 1.3, -(-Plan.HALF_A - Plan.APRON_OUT + tc.y)), Vector3(0, 0, -1),
+			Vector3(0.7, 0, 0), Vector3(0, 1.3, 0), 1.0, 7.0, Vector2.ZERO, 0.12))
+	var cp := Plan.CANOPY
+	srcs.append(Light.area(Vector3(0, g + cp.z - 0.05, -(cd1 - cp.y * 0.5)), Vector3(0, -1, 0),
+		Vector3(cp.x - 0.5, 0, 0), Vector3(0, 0, cp.y * 0.5 - 0.4), 0.9, 6.0))
 	var cy := Plan.column_y0()
-	srcs.append(Light.area(Vector3(0, cy + Plan.COLUMN.y * 0.5, -cd1), Vector3(0, 0, 1),
-		Vector3(Plan.COLUMN.x * 0.5, 0, 0), Vector3(0, Plan.COLUMN.y * 0.5, 0), 1.4, 12.0, Vector2(0, 0.6)))
+	srcs.append(Light.area(Vector3(0, cy + Plan.COLUMN.y * 0.5, -(cd1 - 0.1)), Vector3(0, 0, 1),
+		Vector3(Plan.COLUMN.x * 0.5, 0, 0), Vector3(0, Plan.COLUMN.y * 0.5, 0), 1.0, 8.0, Vector2(0, 0.6)))
+	# the medallion's uplight: a small hidden lamp on the band's lower edge, shining up
+	srcs.append(Light.area(Vector3(0, Plan.band_y0() - 2.6, -(-Plan.HALF_A - Plan.BAND_OUT - Plan.MEDALLION_T - 1.2)), Vector3(0, 1, 0),
+		Vector3(2.0, 0, 0), Vector3(0, 0, 0.6), 0.9, 5.0, Vector2.ZERO, 0.3))
+	# the lift's door at L4 (east face): its fanlight under the lintel
+	var dc := (Plan.LIFT_D.x + Plan.LIFT_D.y) * 0.5
+	srcs.append(Light.area(Vector3(Plan.HALF_A + Plan.LIFT_FRAME.y + 0.1, g + Plan.LIFT_FRAME.z - 1.4, -dc), Vector3(1, 0, 0),
+		Vector3(0, 0, (Plan.LIFT_D.y - Plan.LIFT_D.x) * 0.5 - 1.0), Vector3(0, 0.6, 0), 0.8, 4.5))
 	# the tobacconist's lit shop front (L2)
 	var s := Plan.shop_y()
 	srcs.append(Light.area(Vector3((Plan.SHOP_X.x + Plan.SHOP_X.y) * 0.5, s + Plan.SHOP_H * 0.5, Plan.HALF_A - Plan.SHOP_DEPTH),
@@ -72,6 +104,30 @@ func _sources() -> void:
 	var o := Plan.HALF_A - Plan.LIB_DEPTH
 	srcs.append(Light.area(Vector3(o, lr.position.y + lr.size.y * 0.5, -(lr.position.x + lr.size.x * 0.5)), Vector3(1, 0, 0),
 		Vector3(0, 0, lr.size.x * 0.5), Vector3(0, lr.size.y * 0.5, 0), 0.8, 4.0, Vector2(0, 1)))
+	# cull spheres: a source's light ends by Light.CUT_B reaches from its nearest point
+	_sc = []
+	_sr2 = []
+	for sd: Dictionary in srcs:
+		var hu: Vector3 = sd["u"]
+		var hv: Vector3 = sd["v"]
+		var r: float = Light.CUT_B * float(sd["r"]) + hu.length() + hv.length()
+		_sc.append(sd["c"])
+		_sr2.append(r * r)
+
+
+var _sc: Array = []
+var _sr2: Array = []
+
+
+## Light.lit with only the sources whose light can reach p (the rest cost nothing).
+func _lit(base: Color, p: Vector3, n: Vector3, gain := 1.0) -> Color:
+	var near: Array = []
+	for i in _sc.size():
+		if p.distance_squared_to(_sc[i]) < float(_sr2[i]):
+			near.append(srcs[i])
+	if near.is_empty():
+		return base
+	return Light.lit(base, p, n, near, gain)
 
 
 ## Edge strips on the four corners of a square of half width h.
@@ -142,13 +198,19 @@ func col(p: Vector3, n: Vector3, mat: int) -> Color:
 			var tg := clampf((p.y - Plan.library_lit().position.y) / Plan.library_lit().size.y, 0.0, 1.0)
 			return Plan.LIT.lerp(Plan.GLASS_DARK, 0.15 + 0.55 * tg)
 		GALLERY:
-			return Light.lit(Plan.DEEP.lerp(Plan.WALL, 0.25), p, n, srcs)
+			return _lit(Plan.DEEP.lerp(Plan.WALL, 0.25), p, n)
 		COLUMN:
-			return Light.lit(Plan.DEEP.lerp(Plan.PIER, 0.35), p, n, srcs, 0.6)
+			return _lit(Plan.DEEP.lerp(Plan.PIER, 0.35), p, n, 0.6)
+		BRONZE:
+			# dark bronze: near-black, a breath warmer than the stone; it shows only where light falls
+			return _lit(BRONZE_COL, p, n, 1.15)
+		FLOOR:
+			# the walked floors of the court and the apron: DEEP, lit by the door, lamps, torcheres
+			return _lit(Plan.DEEP.lerp(Plan.WALL, 0.35), p, n, 1.1)
 		PIER:
-			return Light.lit(_shadow(Plan.stone_col(Plan.PIER, p, n), p, n, 0.6), p, n, srcs)
+			return _lit(_shadow(Plan.stone_col(Plan.PIER, p, n), p, n, 0.6), p, n)
 		_:
-			return Light.lit(_shadow(_recess(Plan.stone_col(Plan.wall_base(n), p, n), p, n), p, n, 0.85), p, n, srcs)
+			return _lit(_shadow(_recess(Plan.stone_col(Plan.wall_base(n), p, n), p, n), p, n, 0.85), p, n)
 
 
 ## The cornice's painted shadow: the stone just under the cornice darkens toward it, so the

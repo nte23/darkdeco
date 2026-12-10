@@ -47,17 +47,24 @@ func build(p_b) -> void:
 	_back(s, h, y0, y1)
 	# light: subdivide only round the sources
 	var cd1 := Plan.court_d1()
-	s.light_zone(Vector3(-24, g - 2.0, -h - Plan.APRON_OUT - 1.0), Vector3(24, Plan.reveal_head_y(0) + 1.0, cd1 + 1.0), 4.0)
+	s.light_zone(Vector3(-32, g - 2.0, -h - Plan.APRON_OUT - 3.0), Vector3(32, g + 22.0, cd1 + 1.0), 2.0)
+	s.light_zone(Vector3(-24, g + 22.0, -h - Plan.APRON_OUT - 1.0), Vector3(24, Plan.band_y1() + 1.0, cd1 + 1.0), 4.0)
+	var dc := (Plan.LIFT_D.x + Plan.LIFT_D.y) * 0.5
+	s.light_zone(Vector3(h - 1.0, g - 3.0, dc - 9.0), Vector3(h + Plan.LIFT_LANDING.y + 1.0, g + 12.0, dc + 9.0), 1.5)
 	var sy := Plan.shop_y()
 	s.light_zone(Vector3(Plan.LEDGE_X.x - 2.0, sy - 4.0, -h - Plan.LEDGE_OUT - 1.0), Vector3(Plan.LEDGE_X.y + 2.0, sy + Plan.SHOP_H + 3.0, -h + Plan.SHOP_DEPTH + 1.0), 2.0)
 	var lr: Rect2 = Plan.library_lit()
 	s.light_zone(Vector3(h - Plan.LIB_DEPTH - 1.0, lr.position.y - 8.0, Plan.LIB_D.x - 1.0), Vector3(h + 1.0, lr.end.y + 4.0, Plan.LIB_D.y + 1.0), 2.0)
+	# gradient stops inside this part only (the cornice's shadow starts above the seam 332)
 	for st in Plan.stone_lift():
-		s.cut_y(st[0])
+		if float(st[0]) > y0 and float(st[0]) < y1:
+			s.cut_y(st[0])
 	s.cut_y(Plan.arch_spring_y())
-	for f in [1.0, 0.75, 0.5, 0.25]:
-		s.cut_y(Plan.cornice_y0() - SHADOW_H * f)
-	s.emit(b, Callable(self, "col"))
+	# emitted as three slabs along d (front with the gate and court, middle, back with the dock), so
+	# no slab's cell grid carries the others' breaks (build time)
+	var cuts := [-h - 20.0, -12.0, h - 8.0, h + 20.0]
+	for i in cuts.size() - 1:
+		s.clipped_d(cuts[i], cuts[i + 1]).emit(b, Callable(self, "col"))
 	_arch()
 
 
@@ -82,10 +89,9 @@ func _front(s, h: float, g: float, y1: float) -> void:
 	s.add(-r2[0], r2[0], g, Plan.arch_crown_y(), r2[1], r2[2], Solid.KEEP)
 	var cw := Plan.COURT_W * 0.5
 	s.add(-cw, cw, g, Plan.court_top_y(), cd0, cd1, 0)
-	# the members' door (dark bronze) and, above it with a stone lintel between, the lit glass column
-	s.add(-Plan.DOOR.x * 0.5, Plan.DOOR.x * 0.5, g, g + Plan.DOOR.y, cd1, cd1 + 0.3, DARK)
-	s.add(-Plan.COLUMN.x * 0.5, Plan.COLUMN.x * 0.5, Plan.column_y0(), Plan.column_y0() + Plan.COLUMN.y, cd1, cd1 + 0.3, HOT)
-	# the apron: an 8 m slab in front of the portal at L4, two stepped brackets, kerbs on its sides
+	# the members' door, its frame, canopy and the glass column stand on the court's back wall:
+	# regions/gate.gd (pass 3), as are the thin light edge strips on the reveals' outer corners.
+	# the apron: an 8 m slab in front of the portal at L4, two stepped brackets (its rails: gate.gd)
 	var aw := Plan.APRON_W * 0.5
 	var ao := -h - Plan.APRON_OUT
 	var at := Plan.APRON_T
@@ -95,9 +101,6 @@ func _front(s, h: float, g: float, y1: float) -> void:
 		var xb: float = sx * (aw - 8.0)
 		s.add(minf(xa, xb), maxf(xa, xb), g - at - Plan.BRACKET_A, g - at, ao + 2.0, -h, PIER)
 		s.add(minf(xa, xb), maxf(xa, xb), g - at - Plan.BRACKET_B, g - at - Plan.BRACKET_A, -h - 3.0, -h, PIER)
-		var ka: float = sx * aw
-		var kb: float = sx * (aw - 0.5)
-		s.add(minf(ka, kb), maxf(ka, kb), g, g + 1.1, ao, -h, PIER)
 	# the tobacconist (L2): a lit shop recess, the speakeasy door beside it, the ledge on corbels
 	var sy := Plan.shop_y()
 	s.add(Plan.SHOP_X.x, Plan.SHOP_X.y, sy, sy + Plan.SHOP_H, -h - 2.0, -h + Plan.SHOP_DEPTH, 0)

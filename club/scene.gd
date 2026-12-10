@@ -10,13 +10,13 @@ extends RefCounted
 const TITLE := "CLUB"
 
 const REGION_DIR := "res://club/regions/"
-const REGIONS := ["env", "foot", "block", "top"]
+const REGIONS := ["env", "foot", "block", "top", "gate", "nav"]
 const OPTIONAL_REGIONS := []
 
 const LOOK := "res://tower/look_params.gd"   ## the tower scene's fog-free look and red sky
 
 const ACTOR_DIR := "res://club/actors/"
-const ACTORS := []                           ## e.g. ["entry_people"] (the game's own rig only)
+const ACTORS := ["gate_people"]              ## the game's own rig only (pass 3: the rich door)
 
 const CONCEPT := ""   ## no reference picture (F1/F2 compare off)
 

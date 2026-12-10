@@ -67,12 +67,16 @@ func build(p_b) -> void:
 	s.light_zone(Vector3(-h - 2.0, fl - 3.0, -h - 2.0), Vector3(h, oy + 0.5, back + 1.0), 3.2)
 	s.light_zone(Vector3(-h - 2.0, fl - 3.0, -h - 2.0), Vector3(back + 1.0, oy + 0.5, h), 3.2)
 	for st in Plan.stone_lift():
-		s.cut_y(st[0])
+		if float(st[0]) > y0 and float(st[0]) < cy1:
+			s.cut_y(st[0])
 	for f in [1.0, 0.75, 0.5, 0.25]:
 		s.cut_y(y1 - SHADOW_H * f)
 	s.cut_y(fl + Plan.LOGGIA_GLOW_H)
 	s.cut_y(fl + Plan.LOGGIA_GLOW_H * 1.7)
-	s.emit(b, Callable(self, "col"))
+	# two slabs along d (the front loggia's x breaks stay out of the rest's grid: build time)
+	var cut := -h + Plan.LOGGIA_DEPTH + 2.0
+	s.clipped_d(-h - 20.0, cut).emit(b, Callable(self, "col"))
+	s.clipped_d(cut, h + 20.0).emit(b, Callable(self, "col"))
 	_roof(hc, ry, cy1)
 	_stack(ry, cy1)
 
