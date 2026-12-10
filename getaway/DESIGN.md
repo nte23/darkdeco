@@ -681,8 +681,81 @@ that, and nothing else.
     y 272 or higher (nothing of the line will stand above y 268 there), east at y 272..276 to
     the hand-over. Its train will run on a timetable that is a pure function of `Sim.t`, both
     ways, and no longer appears whole; until it exists the getaway hides today's pop-in itself.
-    STATUS: `path.gd` does NOT have this climb yet (today it passes N2 at about y 263 and is at
-    y 264.5 near x 104). The path gets it in the next round, and only the stretch after the
-    viaduct opening changes (story s 34.6 to the hand-over; the hand-over point and velocity
-    stay). Shots owner: key the cameras of that stretch relative to the car, and compose the
-    scene-1 frame so that it also holds when the car leaves it climbing about twice as steeply.
+    STATUS (2026-12-10): DONE in `path.gd` (`notes/path.md` A.8). Only the stretch after the
+    viaduct opening changed (story s 34.607 to the hand-over; the hand-over point, velocity and
+    time are the same). The car climbs 25 m in a hard banked turn (peak 6.1 g at s 35.40, nose up
+    35 degrees, bank -70 then +70 degrees between s 35.6 and 36.3), crosses the planned line at
+    x 87..115 at y 275..276 and is level again by s 37.3. The city-pass session accepted: nothing
+    above y 268 and no mast, signal, gantry or wire over x 80..125; the first span east of pier 2
+    built as today's arcade continued. The last scripted shot must be re-fitted to this climb
+    (section 13).
+
+## 13. State on 2026-12-10 and round 3 (lead; this section wins over older text where they differ)
+**Built and committed on branch `casino-getaway`:** the spine (director, stage, clock, the real play
+path, the opening), the route with its new last stretch (decision 12), the hall set and its great
+window (the night city in depth behind translucent glass, `hall/night_city.gd`), the people, the
+glass break, 27 shots, the hero car (a 1930s teardrop roadster; `notes/car.md`), the small effects
+(cards, sparks, streaks, spill; all five listed in `fx/fx.gd`), the prompts. The module `ext`
+(`getaway/ext/ext.gd`) does not exist yet.
+
+**More calls of the lead, not confirmed by the user:** the car is the teardrop roadster (the three
+concept files stay until the user has seen it); the title THE GETAWAY shows twice (small on the
+opening picture, and in the sky of the wide painting S18); the driver's face is dark in every
+frame; there is no sound; the opening picture stands for as long as the city builds.
+
+**The dive was cut again.** Three treatments competed, two blind judges scored them, and the cut
+merged from them is `getaway/lab/dive_final.gd` (+ `dive_final_paint.gd`, notes `dive_final.md`,
+board `C:/code/darkdeco/screenshots/getaway/dive_01.png`). Round 3 ports it into the real cameras
+and then the lab folder goes. The shot ids from t 32.0 on are from now on:
+
+| id | name | t0 | what | was |
+|---|---|---|---|---|
+| S19 | BRINK | 32.00 | side-on from the west: over the rail, it tips, the broken arch window | S19 |
+| S20 | DROP | 33.30 | held over the terrace edge: it falls away down the face | S20 |
+| S21 | NOSE1 | 34.25 | from ahead of the nose back up at him: the lamps, the red sky | new |
+| S22 | FALL1 | 35.20 | over his shoulder straight down the fall, tooth 1 under the nose; T2 | S21 |
+| S23 | LEDGE | 37.85 | the stepped pier heads in profile, the clock tower, the red sky | S22 |
+| S24 | FALL2 | 39.30 | down the fall again, tooth 2; T3 | S23 |
+| S25 | NOSE2 | 40.92 | from the nose: dodge 2, T4, the pull-out begins | S24 |
+| S26 | the pull-up chase | 43.30 | the world swings round the car | S25 |
+| S27 | scene 1 | 45.60 | the reference painting: the car through opening 2 under the train | S26 |
+| S28 | the hand-over | 47.10 | into the speeder's own chase camera | S27 |
+
+**What the two judges still missed in every treatment** (their words, shortened):
+- No frame shows a ledge coming and then the car jinking past it. "The quick-time cause and effect
+  (the threat, the tap, the near miss with a scrape of sparks) is never on screen, and the second
+  dodge is the weakest beat on every board."
+- "None shows which way to dodge": the ledge plainly in the car's path with a clear open side.
+- "None shows the ground rushing up: the street and the viaduct below never grow over the 230 m,
+  so the fall has speed but no end, and the pull-out does not yet show the viaduct it threads."
+- No frame holds the whole tower, the car and the street or viaduct below at once.
+- "None keeps the casino tower's own face identifiable on the way down (all three show generic
+  piers)"; "the ledges are never drawn as readable deco forms, so they do not look dangerous".
+- Painting and speed are never in one frame (red sky, signs and lit strips with the car big,
+  nose down and streaking). The down-the-fall frames are "one teal radial burst with two or three
+  depths, not five to seven".
+- "No board shows what a missed tap looks like."
+- The prompt needs "a fixed calm band that the cameras compose around" (frame px u 466..1206,
+  v 740..800): no car, beam or figure under it while a line is up.
+- The car from the belly side is "a black lozenge with a flame, not a car"; close up its grille
+  and lamp bloom "lean toward a model on a backdrop"; the driver close up goes "glossy and
+  pale-faced".
+
+**Round 3 owners** (this table replaces section 8's for this round; one owner per file or per
+named part of a file):
+
+| owner | files | task in one line |
+|---|---|---|
+| port | `shots.gd` (S19 on), `timeline.gd` (SHOTS from S19), `mood.gd` (grade, haze and frame of S19..S25), `getaway/ext/*` (new), the label rows of `tools/shots_board.py`; runs FIRST and alone on these | the lab's cut moved into the real cameras under the ids above, pixel for pixel |
+| cam-out | after the port: `shots.gd` (S19 on), `timeline.gd` (SHOTS from S19, RATE from t 32, T2..T4), `mood.gd` (its shots' entries), `notes/shots.md` (its part) | the dive, the pull-out and the hand-over as cameras: the judges' list, the new last stretch |
+| outside | after the port: `getaway/ext/*`, `fx/sparks.gd`, `fx/streaks*.gd`, `fx/spill.gd`, `notes/fx_out.md` | what stands and flies outside: depth below the fall, the teeth as deco forms, the viaduct and its train, sparks and streaks |
+| cam-in | `shots.gd` (S01..S18), `timeline.gd` (SHOTS to S18, RATE before t 32, G1 G2 T1), `mood.gd` (S01's surround, the title, S01..S18), `notes/shots.md` (its part) | the hall and the glass beat as cameras |
+| inside | `getaway/hall/*`, `fx/cards.gd`, `fx/glass*` (the hall side only), `notes/fx_hall.md` | the hall set's defects, the cards |
+| cast | `getaway/cast/*` | the people: hard points on the final car, one driver, a dark face, the dodges in his body |
+| car | `getaway/car/*`, `notes/car.md` | the car from every side the cameras now see it; its light |
+| spine | `director.gd`, `stage.gd`, `cam.gd`, `ctx.gd`, `clock.gd`, `selftest*.gd`, `tools/*`, `ui/*`, sections 5 and 6 of this file, `notes/spine.md` | the film mode and the preview tool, every module in the opening picture, the open nits |
+
+**Files with two owners** (`shots.gd`, `timeline.gd`, `mood.gd`): change them only with small
+exact replacements (the Edit tool), never by writing the whole file, and only inside your own
+rows and branches; the other owner is editing the same file at the same time. A helper both
+need is added once, at the end of the file, by whoever needs it first.
