@@ -36,21 +36,33 @@ extends RefCounted
 ##                              reveals: fewer, stronger verticals).
 ##                            4 THE DUCT BUNDLE on the north face: three 3.5 m ducts rising from the
 ##                              L1 tube works to the head band, the north face's one composition.
-##   human-scale places ..... THE RICH DOOR, L4, south (street) face: a 64 m wide RECESS (back
-##                              wall at d -44, 10 m behind the wall plane; L4 .. L6 - 12) between
-##                              two broad full-height JAMB PIERS (x +-(32 .. 44.5)); at its back a
-##                              SQUARE-HEADED portal 26 x 40 (four stepped reveals later), a small
-##                              BOURSE (letters <= 1.6 m) at the door (pass 3; the 9 m lintel letters
-##                              of pass 1 went), a lit glass column 10 x 14 m above
-##                              the lintel running up into the board's frame, two 20 m lamp pylons
-##                              at the recess edges. Square on purpose: the row's other doors are arches.
+##   human-scale places ..... THE RICH DOOR, L4, south (street) face (pass 3, regions/door.gd): a 64 m
+##                              wide RECESS (back wall at d -44, 10 m behind the walls; L4 .. L6 - 12)
+##                              between two broad full-height JAMB PIERS (x +-(32 .. 44.5)); at its
+##                              back a SQUARE-HEADED portal, opening 22 x 42 (doors at d -40), framed by
+##                              FOUR STEPPED REVEALS (2 m wide, each 1 m prouder than the next inner
+##                              one: outer step x +-19, head L4 + 50, front d -48); THREE BRONZE DOORS
+##                              6 x 10 (the middle one open, its lobby light falling out on the floor;
+##                              the side ones shut with a lit slit and transom); a CANOPY x +-12.5 out
+##                              to d -51 at L4 + 12 .. + 14.4 on two bronze posts, warm soffit with
+##                              three lit strips, BOURSE 1.5 m on its fascia (the small name, once);
+##                              THE GLASS COLUMN x +-5 from the canopy's top up through the portal into
+##                              THE BOARD's frame (L4 + 14.4 .. + 70, glass at d -45); a dark bronze
+##                              screen with two fins each side in the portal over the canopy; TWO 20 m
+##                              LAMP PYLONS at the recess mouth (x +-29, d -57). Square on purpose: the
+##                              row's other doors are arches.
 ##                            THE BROKERS' APRON, L4, south: a walk 89 x 8 m along the front at L4
 ##                              (x +-44.5, d -62 .. -54), joining the recess floor, the dock and the
 ##                              lift's L4 stop at the east jamb. Rails on its open edge (nav pass).
 ##                            THE LANDING, L4, south: the BROKERS' DOCK off the apron's middle into
 ##                              the main canyon (to d -70), 32 m wide, 5 m deck edge, on ONE heavy
-##                              sloped corbel on the axis (x +-10, 34 m drop); a clear 18 x 10 m car
-##                              bay on the axis.
+##                              corbel on the axis (x +-10: a 9 m vertical nose, then a slope 34 m
+##                              down to the wall); a clear 18 x 10 m car bay on the axis (x +-9,
+##                              d -70 .. -60); two 14 m lamp standards on the dock's outer corners;
+##                              RAILS on the landing's whole open edge (landing_edge(), rail_line():
+##                              one run from the west jamb's face round the dock to the east jamb's
+##                              face, kerb + bronze bars + posts; open to the recess); walk colliders
+##                              in regions/nav.gd. Figures: actors/door_people.gd (four).
 ##                            THE L2 DOOR, south: the TELEGRAPH AND TUBE OFFICE, a public counter in
 ##                              a 24 x 20 m framed opening (lit shopfront 16 x 8, TELEGRAMS 3 m,
 ##                              doorway, awning) on a railed LEDGE (x -12 .. 44.5, 8 m out) that
@@ -61,7 +73,8 @@ extends RefCounted
 ##                              stepped keel; the three ducts rise from the hood.
 ##   the lift ............... ONE dark slot 8 m wide, 4 m deep, cut into the EAST JAMB PIER of the
 ##                              front (centre x 38.25, face d -55.5), from L2 - 4 to the recess head
-##                              (400). Stops: L2 (the office ledge) and L4 (the apron). No roof stop,
+##                              (400). Stops: L2 (the office ledge) and L4 (the apron; its lit
+##                              surround on the jamb face is door.gd's, pass 3). No roof stop,
 ##                              no lift head on the lid. lift_spec() returns the shared module's SPEC
 ##                              (openworld/lift/lift.gd); the lift pass only wires it up.
 ##   the trunk .............. below L1 (the base course at L1 - 6 .. L1, +-59) a calm core +-52
@@ -88,23 +101,35 @@ extends RefCounted
 ##                              finial, pylon heads standing up as teeth, an oversailing cornice
 ##                              (THE QUORUM's), a free-standing lift head or any box on the skirt.
 ##
-## PARTS AND SEAMS (pass 2 split the massing; scene.gd REGIONS = env, block, front, lid; shared
+## PARTS AND SEAMS (pass 2 split the massing; scene.gd REGIONS = env, block, front, door, landing,
+## nav, lid; shared
 ## helpers in exchange/solid.gd, which every part extends):
 ##   block (regions/block.gd)  ground_y() .. block_y1(): trunk, base course, core, reveals, pylons,
 ##                             piers, head band, the west channel, the east niche, the north works,
 ##                             hood, deck, keel and duct bundle. Everything but the front's carved
 ##                             pieces (x +-44.5, d < -FRONT_BACK).
 ##   front (regions/front.gd)  works_y() .. block_y1() on the south face between the jambs' outer
-##                             edges: office opening and ledge, recess, portal, jambs + lift slot,
-##                             THE BOARD; the apron and the brokers' dock on its one corbel; kerbs.
-##                             Pass 3 adds the door, glass column, lamp pylons, dock furniture.
+##                             edges: office opening and ledge, recess head, the back wall from the
+##                             board's foot up, jambs + lift slot, THE BOARD; the apron and the
+##                             brokers' dock on its one corbel (nose + slope).
+##   door  (regions/door.gd)   pass 3: entry_y() .. board_y0() inside the recess: the back wall below
+##                             the board, the four portal steps, the doors, the bronze screen, the
+##                             glass column, the canopy + small BOURSE, the two lamp pylons, the lift's
+##                             L4 surround, and the painted light of all of it (area sources: Light
+##                             model A; solids lit per vertex, flat faces + floors by wash grids).
+##   landing (regions/landing.gd) pass 3: on the L4 apron + dock: the rails on rail_line(), the two
+##                             dock lamp standards (lit by door.gd's sources).
+##   nav   (regions/nav.gd)    pass 3: walk colliders at L4 (floors: apron, dock, recess, portal;
+##                             blockers: rails, jambs, recess walls, steps, doors, leaves, posts,
+##                             lamps). Later: the office ledge (L2) and the works deck (L1).
 ##   lid   (regions/lid.gd)    block_y1() .. the ridge vent (480 + 12 + 8.2): joint, rim, skirt +
 ##                             seams, attic + letters + their painted falloff, hipped roof + seams,
 ##                             ridge vent.
-##   nav   (regions/nav.gd)    later: walkable floors and their rails (apron + dock, office ledge, works deck)
+##   actor (actors/door_people.gd) pass 3: four figures at the door and on the dock (FIGURES in door.gd)
 ##   actor (actors/board.gd)   later: the three moving lines of THE BOARD
 ##   actor (actors/lift.gd)    later: the lift (extends openworld/lift/lift.gd) with lift_spec()
-## Seam: block_y1() (412, block | lid). Each part closes its own top and bottom.
+## Seams: block_y1() (412, block | lid); board_y0() (L4 + 70, door | front on the recess's back wall).
+## Each part closes its own top and bottom.
 ## Face keep-outs (x or d range, y range) for every later pass: entry_clear(), lift_clear(),
 ## office_clear(), west_windows_rect(), east_panel_rect(), north_bundle_rect(). Nothing else may be
 ## placed inside them except the part that owns them.
@@ -169,20 +194,42 @@ const LID_LETTER := 10.0       ## BOURSE on the attic's SOUTH and WEST faces onl
 const RECESS_HW := 32.0        ## = JAMB_X0
 const RECESS_BACK := 44.0      ## the recess back wall at d = -44 (10 behind the walls)
 const RECESS_TOP_BELOW := 12.0 ## the recess head at L6 - 12 = 400; above it the head band
-const PORTAL_HW := 13.0        ## the square portal 26 x 40, 5 m deep into the back wall
-const PORTAL_H := 40.0
-const PORTAL_DEPTH := 5.0
-const LINTEL_Y := 44.0         ## BOURSE 9 m on the lintel band (L4 + 44 .. + 53)
+const PORTAL_HW := 11.0        ## pass 3: the portal's inner opening 22 x 42, 4 m deep (doors at d -40)
+const PORTAL_H := 42.0
+const PORTAL_DEPTH := 4.0
+const STEP_N := 4              ## ... framed by four stepped reveals, each 2 m wide in the face and
+const STEP_W := 2.0            ##   1 m prouder than the next inner one: the outer step x +-19,
+const STEP_PROUD := 1.0        ##   head L4 + 50, front at d -48 (4 m proud of the back wall)
+const DOOR_W := 6.0            ## three bronze doors 6 x 10 (the middle one stands open, lit)
+const DOOR_H := 10.0
+const DOOR_XS := [-7.0, 0.0, 7.0]
+const CANOPY_HW := 12.5        ## the canopy: x +-12.5, from the doors out to d -51, L4 + 12 .. + 14.4,
+const CANOPY_D := 51.0         ##   carried by two bronze posts at its front corners
+const CANOPY_Y := 12.0
+const CANOPY_H := 2.4
+const CANOPY_POST_X := 12.0
+const CANOPY_POST_D := 50.3
+const DOOR_LETTER := 1.5       ## the small BOURSE on the canopy's fascia (owner: <= 1.6 m)
+const LINTEL_Y := 44.0         ## (unused since pass 2: the 9 m lintel letters went)
 const LINTEL_LETTER := 9.0
-const GLASS_HW := 5.0          ## the lit glass column above the lintel (L4 + 56 .. + 70)
-const GLASS_Y0 := 56.0
+const GLASS_HW := 5.0          ## the lit glass column: x +-5, from the canopy top up into the board's
+const GLASS_Y0 := 14.4         ##   frame (L4 + 14.4 .. + 70), its glass at d -45 (flush with the inner
+const GLASS_D := 45.0          ##   step, 1 m proud of the back wall above the steps)
+const LAMP_X := 29.0           ## two 20 m lamp pylons at the recess mouth: x +-29, d -57, base 3 x 3
+const LAMP_D := 57.0
+const LAMP_BASE := 3.0
+const STANDARD_X := 14.0       ## two 14 m lamp standards on the dock's outer corners
+const STANDARD_D := 68.0
+const STANDARD_H := 14.0
+const RAIL_H := 1.1            ## the landing's rails (regions/landing.gd draws, nav.gd blocks)
+const RAIL_IN := 0.3
 const BOARD_HW := 30.0         ## THE BOARD: 60 x 56 at L4 + 70 .. + 126, frame 3 m, 2 proud
 const BOARD_Y0 := 70.0
 const BOARD_H := 56.0
 const BOARD_FRAME := 3.0
 const BOARD_LINE_H := 4.0      ## three dot lines 4 m tall, baselines 16 m apart
 const BOARD_LINE_GAP := 16.0
-const LAMP_PYLON_H := 20.0     ## two lamp pylons at the recess edges (later pass)
+const LAMP_PYLON_H := 20.0     ## the two lamp pylons at the recess mouth (pass 3, door.gd)
 
 ## THE APRON and THE LANDING at L4.
 const APRON_HW := 44.5         ## the apron x +-44.5 (jamb to jamb outer edge) ...
@@ -350,9 +397,40 @@ static func lift_spec() -> Dictionary:
 
 ## Keep-outs: (x_min, y_min, x_size, y_size) on the FRONT face, or (d_min, y_min, d_size, y_size)
 ## on a side face. The part named owns the rectangle; nothing else goes there.
-## front.gd: the recess, the jambs' inner faces, the board, the dock's corbels.
+## front.gd + door.gd: the recess, the jambs' inner faces, the board, the dock's corbel. Inside it the
+## car bay (x +-9, d -70 .. -60) stays clear of furniture, and nothing may stand on the door's axis
+## between the dock and the doors (x +-11).
 static func entry_clear() -> Rect2:
 	return Rect2(-RECESS_HW, entry_y() - 30.0, 2.0 * RECESS_HW, recess_y1() - entry_y() + 30.0)
+
+
+## Portal step k (0 = outer .. STEP_N - 1 = inner): [inner half width, outer half width, inner
+## head, outer head (above entry_y), front plane d]. The inner step's inner edge is the opening.
+static func portal_step(k: int) -> Array:
+	var wo := PORTAL_HW + STEP_W * float(STEP_N - k)
+	var ho := PORTAL_H + STEP_W * float(STEP_N - k)
+	return [wo - STEP_W, wo, ho - STEP_W, ho, -RECESS_BACK - STEP_PROUD * float(STEP_N - k)]
+
+
+## The landing's open edge at entry_y() (x, d), west to east: the apron's west end from the jamb
+## face, its south edge to the dock, round the dock, back along the apron to its east end. The rails
+## run on this line (RAIL_IN inside it); the dock and the apron meet the recess openly.
+static func landing_edge() -> Array:
+	var ahw := APRON_HW
+	var dhw := DOCK_HW
+	return [Vector2(-ahw, -HALF_PIER), Vector2(-ahw, -APRON_D), Vector2(-dhw, -APRON_D), Vector2(-dhw, -DOCK_D),
+		Vector2(dhw, -DOCK_D), Vector2(dhw, -APRON_D), Vector2(ahw, -APRON_D), Vector2(ahw, -HALF_PIER)]
+
+
+## The landing's edge pulled RAIL_IN inward (the rails' centre line).
+static func rail_line() -> Array:
+	var e := landing_edge()
+	var out: Array = []
+	for p: Vector2 in e:
+		var sx := -signf(p.x) * RAIL_IN
+		var sd := RAIL_IN if p.y < -HALF_PIER - 0.1 else 0.0
+		out.append(Vector2(p.x + sx, p.y + sd))
+	return out
 
 
 ## the lift (front, east jamb): the slot and 2 m round it.

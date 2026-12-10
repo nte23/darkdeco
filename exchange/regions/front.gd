@@ -20,6 +20,7 @@ const BOARD_TEXT := ["GOLD 112 VALM 88", "AUREL 41 HALC 77", "STEEL 9  AIRL 63"]
 const CORBEL_HW := 10.0       ## the dock's one corbel: x +-10 ...
 const CORBEL_DROP := 34.0     ## ... its sloped underside meets the wall 34 m below the deck ...
 const CORBEL_BACK := 4.0      ## ... and it runs 4 m into the wall
+const CORBEL_NOSE := 9.0      ## its vertical nose under the deck (pass 3)
 
 
 func build(p_b) -> void:
@@ -40,8 +41,6 @@ func _front() -> void:
 	var rhw := Plan.RECESS_HW
 	var ry1 := Plan.recess_y1()
 	var rb := Plan.RECESS_BACK
-	var phw := Plan.PORTAL_HW
-	var py1 := ey + Plan.PORTAL_H
 	var back := Plan.FRONT_BACK
 
 	# below the recess, carved round the office (L2)
@@ -61,12 +60,10 @@ func _front() -> void:
 		wedge_south(c - 4.0, c + 4.0, oy - Plan.LEDGE_THICK - 16.0, oy - Plan.LEDGE_THICK, -lo + 1.0, -hc, 2.0, _sh("pier_col"))
 	_kerbs(lx0, lx1, oy, -lo, -hp)
 
-	# the recess: head (at the pier plane between the jambs), back wall round the portal, doors
+	# the recess: head (at the pier plane between the jambs) and the back wall behind THE BOARD;
+	# below the board's foot the back wall, the portal and the glass column are regions/door.gd's
 	box(-rhw, rhw, ry1, y1, -hp, -back, _sh("pier_col"))
-	box(-rhw, -phw, ey, ry1, -rb, -back, _sh("recess_col"))
-	box(phw, rhw, ey, ry1, -rb, -back, _sh("recess_col"))
-	box(-phw, phw, py1, ry1, -rb, -back, _sh("recess_col"))
-	box(-phw, phw, ey, py1, -(rb - Plan.PORTAL_DEPTH), -back, Plan.DEEP)
+	box(-rhw, rhw, Plan.board_y0(), ry1, -rb, -back, _sh("recess_col"))
 
 	# the jamb piers, full height, their inner faces the recess's outer reveal; the east one
 	# holds the lift slot (8 x 4, lift_y0 .. lift_y1)
@@ -108,7 +105,6 @@ func _front() -> void:
 ## dock off its middle with a 5 m deck edge, carried by ONE heavy corbel on the axis.
 func _dock() -> void:
 	var hc := Plan.HALF_CORE
-	var hp := Plan.HALF_PIER
 	var ey := Plan.entry_y()
 	var ahw := Plan.APRON_HW
 	var ad := Plan.APRON_D
@@ -117,17 +113,12 @@ func _dock() -> void:
 	var dd := Plan.DOCK_D
 	box(-dhw, dhw, ey - Plan.DOCK_THICK, ey, -dd, -ad, _sh("pier_col"))
 	box(-dhw, dhw, ey - Plan.DOCK_THICK, ey - Plan.APRON_THICK, -ad, -hc, _sh("pier_col"))
+	# the one heavy corbel: a vertical NOSE (CORBEL_NOSE tall, 3 m in from the deck edge) under the
+	# deck, then the sloped underside back to the wall (pass 3: it read as a thin blade from the side)
 	var top := ey - Plan.DOCK_THICK
-	wedge_south(-CORBEL_HW, CORBEL_HW, top - CORBEL_DROP, top, -dd + 3.0, -hc, CORBEL_BACK, _sh("corbel_col"))
-	# kerbs: the dock's three open edges, the apron's open edge either side of the dock, its ends
-	var kh := Plan.KERB_H
-	var t := 0.4
-	box(-dhw, -dhw + t, ey, ey + kh, -dd, -ad, _sh("pier_col"))
-	box(dhw - t, dhw, ey, ey + kh, -dd, -ad, _sh("pier_col"))
-	box(-dhw, dhw, ey, ey + kh, -dd, -dd + t, _sh("pier_col"))
-	for s in [-1.0, 1.0]:
-		box(minf(s * dhw, s * ahw), maxf(s * dhw, s * ahw), ey, ey + kh, -ad, -ad + t, _sh("pier_col"))
-		box(minf(s * ahw, s * (ahw - t)), maxf(s * ahw, s * (ahw - t)), ey, ey + kh, -ad + t, -hp, _sh("pier_col"))
+	box(-CORBEL_HW, CORBEL_HW, top - CORBEL_NOSE, top, -dd + 3.0, -hc + CORBEL_BACK, _sh("corbel_col"))
+	wedge_south(-CORBEL_HW, CORBEL_HW, top - CORBEL_DROP, top - CORBEL_NOSE, -dd + 3.0, -hc, CORBEL_BACK, _sh("corbel_col"))
+	# the rails on the open edges are regions/landing.gd's (pass 3 replaced the kerbs)
 
 
 ## Kerbs on the three open edges of a floor x0..x1 at y, from its outer edge d_out (south) to the

@@ -86,7 +86,59 @@ The views are in `tools/views.py` (full views, mid_front, top, foot, down, up, a
 - City views: `screenshots/citypass/_data/street/VIEWS_exchange.md` (main checkout). BEFORE frames:
   `screenshots/exchange_work/city/b_*.png`; after this pass: `a_*.png`.
 
-## What pass 3 must know
+## Pass 3 (the rich door, the landing and the name), 2026-12-10
+- NEW PARTS (scene.gd REGIONS = env, block, front, door, landing, nav, lid; ACTORS = door_people):
+  - `regions/door.gd`: inside the recess from L4 to the board's foot (board_y0, the new seam with
+    front.gd on the back wall). The portal's opening is now 22 x 42 (PORTAL_HW 11, PORTAL_H 42, doors at
+    d -40), framed by FOUR STEPPED REVEALS 2 m wide, each 1 m prouder than the next (outer step x +-19,
+    head L4 + 50, front d -48; Plan.portal_step(k)). THREE DOORS 6 x 10: the middle one OPEN (two dark
+    leaves swung out against the reveal, the lobby's warm pane), the side ones SHUT (dark leaves, a lit
+    slit, a lit transom). A CANOPY x +-12.5 out to d -51 (L4 + 12 .. + 14.4) on TWO BRONZE POSTS, a warm
+    soffit with three lit strips, a stepped crest, BOURSE 1.5 m on its fascia. THE GLASS COLUMN x +-5,
+    glass at d -45, from the canopy's top (L4 + 14.4) through the portal and the steps' heads up into the
+    board's frame (L4 + 70); two bars, seven transoms (a first try with a 3 x 16 grid read as a stack
+    of windows). A dark bronze SCREEN with two fins each side in the portal above the canopy. TWO 20 m
+    LAMP PYLONS at the recess mouth (x +-29, d -57): stepped base, shaft, a lantern with dark corner
+    posts, a cap, a small crossed halo. THE LIFT'S L4 DOOR: a bronze surround on the east jamb round the
+    slot's mouth (8 x 4.35, the module's gate height), the east post only 0.35 wide so the module's call
+    lamp (0.55 m right of the slot, 1.45 up) stays clear; a lit underside strip; LIFT in 0.9 m letters.
+  - LIGHT: door.gd `_sources()` = Light.area sources (the open door, two transoms, two slits, the column
+    as a long slot, the canopy soffit facing down, four faces per lantern (pylons and dock standards),
+    the lift lintel). Solids in door.gd take Light.lit per vertex; the region adds y cuts every 2 m from
+    L4 to the board so the falloff shows. The flat faces (the back wall either side and over the steps,
+    the jambs' inner and front faces) and the floors (recess, portal, apron, dock) take additive wash
+    grids of the same sources (`_wash`, glow_poly, fog weight 0.5).
+  - `regions/landing.gd`: THE RAILS on Plan.rail_line() (landing_edge() pulled 0.3 m in): one run from
+    the west jamb's face along the apron's south edge, round the dock, back to the east jamb's face; a
+    0.3 m stone kerb, bronze bars at 0.62 and 1.1 m, posts every ~2.4 m; corners joined (bars run past
+    the corner by half their width), both ends die into the jamb faces (no floating ends); open to the
+    recess (the routes). TWO 14 m LAMP STANDARDS on the dock's outer corners (x +-14, d -68), outside the
+    car bay (x +-9, d -70 .. -60, kept clear). It reuses door.gd's sources so the rails warm near lamps.
+  - `regions/nav.gd`: walk colliders (b.solid_box) at L4: floors apron, dock, recess, portal; blockers
+    on the rail line (1.3 m), the jambs' fronts (also closes the lift slot's mouth: the module carries
+    the walker), the recess's side walls, the back wall beside the steps, the four steps, the doors, the
+    open door's two leaves, the canopy posts, the lamp pylons and standards. `--nav-show` draws them.
+  - `actors/door_people.gd`: four figures from the rig (door.gd FIGURES): one coming out of the open door
+    (in front of the lit pane, not behind glass), two talking under the canopy, one on the dock by the
+    east standard; each rimmed by the light behind it.
+- front.gd: the portal pieces and the kerbs are gone (door.gd / landing.gd); the recess back wall there
+  now starts at the board's foot. THE CORBEL got a 9 m vertical NOSE under the deck (3 m in from the edge)
+  before its slope (pass 2: "a thin blade from the side").
+- LETTERS: large BOURSE 10 m on the attic (south and west, pass 2), small BOURSE 1.5 m on the canopy's
+  fascia, LIFT 0.9 m. Tallest letter: 10 m. Board dot lines 4 m (dots, not letters).
+- views.py: new views `door` (eye height on the dock) and `lift_door`; `landing` moved back to 110 m.
+- City door pose re-aimed (VIEWS_exchange.md): 381,245.7,-37,335,-22.
+
+## What pass 4 must know
+- The L2 door, the L1 service face and the lift are yours. The lift's L4 surround is door.gd
+  `_lift_door()`: when the module draws the gates (lift.gd `_build_gate`: leaves 8 x 4.35 in the slot's
+  mouth, call lamp at x +4.55, y 1.45 on the face) check the lamp against the surround's east post
+  (x 42.25 .. 42.6) in a frame. front.gd still builds the slot as boxes; replace with lift.draw_slot().
+- nav.gd blocks the L4 slot mouth with the jamb wall; the lift module carries the walker. The L2 ledge
+  and the works deck need floors and rails in nav.gd / landing-style rails (same rail_line idea).
+- The two L2 office corbels are still the pass-2 wedges.
+
+## What pass 3 had to know (kept for the record)
 - The front's lit share has to come up (door, glass column 10 x 14, lamp pylons, kiosk). Do not add
   windows to the front to fix it.
 - The door view (dock tip) is filled by the recess; give the portal its reveals and light, and re-aim
