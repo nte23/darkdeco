@@ -1,8 +1,8 @@
 extends Node3D
-## Four static figures at BOURSE's rich door and on its landing (L4), from the game's own rig
+## Five static figures at BOURSE's rich door and on its landing (L4), from the game's own rig
 ## (scripts/actors/person_rig.gd), as press/actors/entry_people.gd: a broker coming out of the open
-## middle door (a silhouette against the lobby's light), two talking under the canopy, one waiting
-## on the dock by the east lamp standard. Feet and yaw from regions/door.gd FIGURES ([x, d, yaw]).
+## middle door (a silhouette against the lobby's light), two talking by the west torch, one waiting
+## on the dock by the east lamp standard, and (pass 5) THE DOORMAN beside the open bay. Feet and yaw from regions/door.gd FIGURES ([x, d, yaw]).
 ## LIGHT: the rig's painted two-tone light as a warm RIM from the door / canopy / lantern behind
 ## each figure; each figure gets its own copy of the people material with its own key direction.
 ## Never behind glass. Actor module contract (scripts/actors/actors.gd): setup(world, opts).
@@ -24,14 +24,15 @@ const SHADOW_COL := Color("#141a1b")
 const SHADOW_A := 0.8
 const SHADOW_MAX := 7.0
 ## the light each figure is rimmed by: [x, height above L4, d]
-const KEYS := [[0.0, 4.0, -39.5], [0.0, 9.0, -44.0], [0.0, 9.0, -44.0], [14.0, 12.5, -68.0]]
+## (pass 5: the canopy went; the two talkers are rimmed by the west torch, the doorman by the door)
+const KEYS := [[0.0, 2.2, -39.5], [-18.0, 6.75, -49.85], [-18.0, 6.75, -49.85], [14.0, 12.5, -68.0], [0.0, 2.2, -39.5]]
 
 
 func setup(world, opts: Dictionary) -> void:
 	if opts.has("no-figures"):
 		return
 	var y := Plan.entry_y()
-	var cfgs := [MAN, MAN_LIGHT, MAN, MAN]
+	var cfgs := [MAN, MAN_LIGHT, MAN, MAN, MAN]
 	# gate fix: each figure casts a painted shadow on the floor, away from the light behind it
 	var shadows := Node3D.new()
 	shadows.name = "door_shadows"

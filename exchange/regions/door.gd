@@ -1,28 +1,34 @@
 extends "res://exchange/solid.gd"
 ## Part "door" of BOURSE (pass 3): THE RICH DOOR at L4 in the front recess, from the recess floor
 ## (entry_y) to THE BOARD's foot (board_y0), between the recess's side walls (x +-32), d -48 .. -40.
-## Plan: exchange/plan.gd (PORTAL_*, STEP_*, DOOR_*, CANOPY_*, GLASS_*, LAMP_*).
+## Plan: exchange/plan.gd (PORTAL_*, STEP_*, DOOR_*, LEAF_*, LINTEL_*, TORCH_*, GLASS_*, LAMP_*).
 ##
 ## FORM, one giant composition on the axis:
 ##   the recess's BACK WALL (d -44) below the board, round the portal and the column;
 ##   THE PORTAL: a square opening 22 x 42 (doors at d -40) framed by FOUR STEPPED REVEALS, each 2 m
 ##     wide and 1 m prouder than the next inner one (the outer step x +-19, head L4 + 50, d -48);
-##   THREE BRONZE DOORS 6 x 10: the middle one stands open (its two dark leaves swung out flat
-##     against the reveal, the lobby's warm light in the opening), the two side doors shut but lit
-##     through (warm glass in bronze stiles, push rail, kick plate; a lit transom behind a grille);
-##   THE CANOPY over the doors, out to d -51, carried by two bronze posts at its front corners, a
-##     warm soffit with three lit strips, BOURSE in 1.5 m letters on its fascia (the small name);
-##   THE GLASS COLUMN: one lit pane 10 m wide on the axis, from the canopy's top up through the
-##     portal and the stepped heads into THE BOARD's frame (L4 + 14.4 .. + 70), a few bars;
+##   THREE BRONZE DOOR BAYS 6 x 10 (pass 5: at human scale inside): each two LEAVES 2.4 x 4.4 with a
+##     push bar at 1.05 m, a bronze TRANSOM over them and a lit GRILLE (fan light behind bronze bars)
+##     up to the bay's head; the middle bay stands open (its leaves swung out, the lobby's warm light
+##     in the 4.4 m opening, a doorman beside it), the side bays shut but lit through their glass;
+##   THE STONE LINTEL over the bays (pass 5, replacing the flat lettered canopy: the row's three doors
+##     must not share one formula): a heavy beam across the opening, L4 + 12 .. + 18, 1.5 m proud of
+##     the inner step, the small BOURSE (1.5 m) on a bronze plate on its face;
+##   TWO BRONZE TORCH BRACKETS on the outer step's fronts (x +-18), the door's lamps (no lantern posts);
+##   THE CLOSING SLATE (pass 5 lore): an easel by the open door with the day's closing prices chalked;
+##   THE GLASS COLUMN: one lit pane 10 m wide on the axis, from the lintel's top up through the
+##     portal and the stepped heads into THE BOARD's frame (L4 + 18 .. + 70), a few bars;
 ##   a dark bronze SCREEN in the portal either side of the column, two fins each side;
 ##   TWO LAMP PYLONS 20 m at the recess mouth (x +-29, d -57), a lit lantern and a small halo each;
-##   a LANTERN on each canopy post; ONE TALL LIT SLOT on each jamb's inner face (framed, its falloff
+##   ONE TALL LIT SLOT on each jamb's inner face (framed, its falloff
 ##     painted on the jamb), the recess's two strong verticals beside the glass column;
 ##   THE LIFT'S DOOR at L4: a lit surround on the east jamb round the slot's mouth (pass 4 wires
 ##     the lift itself: openworld/lift/lift.gd draws the gate leaves, 8 x 4.35, and the call lamp
 ##     0.55 m right of the slot, which the surround leaves clear).
-## LIGHT (painted, tower/light.gd model A): area sources for the open door, the transoms, the
-##   column, the canopy's soffit, the lanterns and the lift's lintel. Solids here take Light.lit()
+## LIGHT (painted, tower/light.gd model A): area sources for the open door, the grilles, the
+##   column, the torches, the lanterns and the lift's lintel. BUILD TIME (pass 5, as police/regions/
+##   foot.gd): every box and wash grid is shaded only with the sources that reach it (box() below
+##   culls them by distance), and a box is cut every 2 m only where a source reaches it. Solids here take Light.lit()
 ##   per vertex (the region cuts its boxes every 2 m in height so the falloff shows); the big flat
 ##   faces round it (back wall, the jambs' inner and front faces, the floor of the recess, apron
 ##   and dock) take additive wash grids of the same sources (_wash).
@@ -55,19 +61,31 @@ const SLOT_GLOW_K := 0.6
 ## the side doors' lit glass (shut, but lit through: warm panes, bronze bars), dimmer than the open door
 const SIDE_GLASS_LO := Color("#a9703d")
 const SIDE_GLASS_HI := Color("#6a462a")
-## the canopy posts carry a lantern each (light brought down to the floor in the door view)
-const POST_LANTERN_Y := 6.2
-const POST_LANTERN_H := 2.1
-const POST_LANTERN_HALF := 0.6
+## the torch brackets (pass 5): a bronze back plate on the outer step's front, an arm, a lit bowl
+const TORCH_BOWL_HALF := 0.55
+const TORCH_BOWL_H := 1.5
+const TORCH_ARM := 1.3
 ## the floor washes fall off from the open door (dist m where they are half way down), edges darker
-const FLOOR_FOCUS_R := 16.0
-const FLOOR_EDGE := 0.4
+## (pass 5: the edge factor 0.4 made the whole floor one even orange; now the light is gone in ~10 m)
+const FLOOR_FOCUS_R := 7.0
+const FLOOR_EDGE := 0.0
+## the wall grazers' troughs: x +-GRAZE_X (half length GRAZE_HW) at the back wall's foot
+const GRAZE_X := 25.5
+const GRAZE_HW := 5.8
+const CHALK := Color("#9c9a8e")
+const SLATE := Color("#141b1f")
+## the closing slate: [x, d] of the easel's foot (by the open door, west of the axis, out of the route)
+const SLATE_AT := Vector2(-6.2, -43.2)
 
 ## figures at the door and on the landing: [x, d, yaw] (yaw 0 faces south, out of the door)
-const FIGURES := [[-1.2, -41.6, 0.15], [-8.2, -47.6, 1.25], [-6.9, -48.4, -1.85], [10.8, -66.4, 0.0]]
+## pass 5: [0] a broker stepping out of the open door; [1] [2] two brokers talking by the west torch;
+## [3] on the dock by the east standard; [4] THE DOORMAN beside the open bay (east leaf), facing out.
+const FIGURES := [[-1.2, -41.6, 0.15], [-15.2, -49.6, 1.25], [-13.9, -50.4, -1.85], [10.8, -66.4, 0.0], [3.9, -42.4, 0.0]]
 
 var Y := 244.0
 var srcs: Array = []
+var srcs_now: Array = []      ## the sources that reach the box being built (box() sets it)
+var fine_cuts: Array = []     ## the 2 m cuts, used only where a source reaches
 
 
 func build(p_b) -> void:
@@ -76,15 +94,19 @@ func build(p_b) -> void:
 	var by := Plan.board_y0()
 	var yy := Y
 	while yy < by + 1.0:
-		cuts.append(yy)
+		fine_cuts.append(yy)
 		yy += 2.0
 	_sources()
+	srcs_now = srcs
 	_back_wall()
 	_steps()
 	_doors()
 	_screen()
 	_column()
-	_canopy()
+	_lintel()
+	_torches()
+	_slate()
+	_grazers()
 	for s in [-1.0, 1.0]:
 		_lamp_pylon(s * Plan.LAMP_X, -Plan.LAMP_D)
 	_lift_door()
@@ -104,37 +126,88 @@ func _sources() -> void:
 	srcs = []
 	var od := -Plan.RECESS_BACK + Plan.PORTAL_DEPTH   # the doors' plane, d -40
 	var s := Vector3(0, 0, 1)
-	# the open middle door: the lobby's light
-	srcs.append(Light.area(P(0.0, Y + 5.0, od - 0.1), s, Vector3(3.0, 0, 0), Vector3(0, 5.0, 0), 1.5, 9.0))
-	# the two transoms and the lit glass of the shut side doors
+	var lh := Plan.LEAF_H
+	var gy := lh + Plan.TRANSOM_H
+	var gh := Plan.DOOR_H - gy
+	# the open middle bay: the lobby's light through the 4.4 m opening (hot, short reach) and its grille
+	srcs.append(Light.area(P(0.0, Y + lh * 0.5, od - 0.1), s, Vector3(2.4, 0, 0), Vector3(0, lh * 0.5, 0), 1.5, 5.5))
+	srcs.append(Light.area(P(0.0, Y + gy + gh * 0.5, od - 0.1), s, Vector3(2.6, 0, 0), Vector3(0, gh * 0.5, 0), 0.45, 4.0))
+	# the shut side bays: lit through their glass, dimmer, and their grilles
 	for x in [-7.0, 7.0]:
-		srcs.append(Light.area(P(x, Y + 11.0, od - 0.1), s, Vector3(2.7, 0, 0), Vector3(0, 0.6, 0), 0.5, 5.0))
-		srcs.append(Light.area(P(x, Y + 5.0, od - 0.1), s, Vector3(2.5, 0, 0), Vector3(0, 4.5, 0), 0.75, 6.0))
+		srcs.append(Light.area(P(x, Y + gy + gh * 0.5, od - 0.1), s, Vector3(2.6, 0, 0), Vector3(0, gh * 0.5, 0), 0.3, 3.5))
+		srcs.append(Light.area(P(x, Y + lh * 0.5, od - 0.1), s, Vector3(2.4, 0, 0), Vector3(0, lh * 0.5, 0), 0.6, 4.0))
 	# the two jamb slots (long slots: each point lights its own neighbourhood), shining into the recess
 	for sx in [-1.0, 1.0]:
 		srcs.append(Light.area(P(sx * (Plan.RECESS_HW - 0.05), Y + 0.5 * (SLOT_Y0 + SLOT_Y1), -SLOT_D), Vector3(-sx, 0, 0),
 			Vector3(0, 0, SLOT_HW), Vector3(0, 0.5 * (SLOT_Y1 - SLOT_Y0), 0), 0.85, 5.0, Vector2(0, 1), 0.35))
-	# the lanterns on the canopy posts
+	# the two torch brackets on the outer step's fronts (the door's lamps)
 	for sx in [-1.0, 1.0]:
-		_lantern_srcs(P(sx * Plan.CANOPY_POST_X, Y + POST_LANTERN_Y + POST_LANTERN_H * 0.5, -Plan.CANOPY_POST_D),
-			POST_LANTERN_HALF, POST_LANTERN_H * 0.5, 0.85, 4.5)
+		_lantern_srcs(_torch_c(sx), TORCH_BOWL_HALF, TORCH_BOWL_H * 0.5, 0.9, 4.0)
 	# the glass column (a long slot: each point lights its own neighbourhood)
 	var gy0 := Y + Plan.GLASS_Y0
 	var gy1 := Plan.board_y0()
 	srcs.append(Light.area(P(0.0, 0.5 * (gy0 + gy1), -Plan.GLASS_D - 0.1), s, Vector3(Plan.GLASS_HW, 0, 0),
 		Vector3(0, 0.5 * (gy1 - gy0), 0), 1.0, 6.0, Vector2(0, 1)))
-	# the canopy's soffit, shining down
-	var cd0 := od
-	var cd1 := -Plan.CANOPY_D
-	srcs.append(Light.area(P(0.0, Y + Plan.CANOPY_Y - 0.1, 0.5 * (cd0 + cd1)), Vector3.DOWN, Vector3(Plan.CANOPY_HW - 1.0, 0, 0),
-		Vector3(0, 0, 0.5 * (cd0 - cd1) - 0.5), 0.75, 5.5))
 	# the lanterns: four faces each (pylons at the mouth, standards on the dock)
 	for sx in [-1.0, 1.0]:
 		_lantern_srcs(P(sx * Plan.LAMP_X, Y + 16.5, -Plan.LAMP_D), 1.3, 2.0, 0.8, 5.0)
 		_lantern_srcs(P(sx * Plan.STANDARD_X, Y + Plan.STANDARD_H - 1.5, -Plan.STANDARD_D), 0.7, 1.0, 0.6, 3.5)
+	# the WALL GRAZERS (pass 5): a lamp trough at the foot of the recess's back wall either side of the
+	# portal, throwing a warm wash up the low wall that is gone within a few metres
+	for sx in [-1.0, 1.0]:
+		srcs.append(Light.area(P(sx * GRAZE_X, Y + 0.5, -Plan.RECESS_BACK - 0.7), Vector3(0, 0.75, 0.66), Vector3(GRAZE_HW, 0, 0),
+			Vector3(0, 0, 0.25), 1.1, 3.2))
+	# the quotation kiosk on the dock (pass 5): four lit glass faces
+	_lantern_srcs(P(Plan.KIOSK_X, Y + 1.85, -Plan.KIOSK_D), Plan.KIOSK_HALF, 0.85, 0.7, 3.5)
 	# the lift's lit lintel, shining down on its threshold
 	srcs.append(Light.area(P(Plan.LIFT_X, Y + 4.3, -Plan.HALF_PIER - 0.5), Vector3.DOWN, Vector3(Plan.LIFT_HW, 0, 0),
 		Vector3(0, 0, 0.3), 0.55, 3.5))
+
+
+## The torch bowl's centre (node space) on side sx.
+func _torch_c(sx: float) -> Vector3:
+	return P(sx * Plan.TORCH_X, Y + Plan.TORCH_Y + TORCH_BOWL_H * 0.5, -48.0 - TORCH_ARM - TORCH_BOWL_HALF)
+
+
+## How far source s can reach (its extent plus the falloff's cut).
+static func _src_reach(s: Dictionary) -> float:
+	return (s["u"] as Vector3).length() + (s["v"] as Vector3).length() + Light.CUT_B * float(s["r"])
+
+
+## The sources whose cut sphere touches the box lo..hi (node space).
+func _srcs_for(lo: Vector3, hi: Vector3) -> Array:
+	var out: Array = []
+	for s: Dictionary in srcs:
+		var c: Vector3 = s["c"]
+		var q := Vector3(clampf(c.x, lo.x, hi.x), clampf(c.y, lo.y, hi.y), clampf(c.z, lo.z, hi.z))
+		if (q - c).length() < _src_reach(s):
+			out.append(s)
+	return out
+
+
+## BUILD TIME (pass 5): the box takes only the sources that reach it, and the fine 2 m cuts only
+## where one does (a box no source reaches keeps the stone's few height cuts).
+func box(x0: float, x1: float, y0: float, y1: float, d0: float, d1: float, sh, top := true, bottom := true) -> void:
+	var lo := Vector3(minf(x0, x1), minf(y0, y1), minf(-d0, -d1))
+	var hi := Vector3(maxf(x0, x1), maxf(y0, y1), maxf(-d0, -d1))
+	srcs_now = _srcs_for(lo, hi)
+	var keep := cuts
+	if not srcs_now.is_empty():
+		# fine cuts only over the height band the sources reach
+		var ya := INF
+		var yb := -INF
+		for s: Dictionary in srcs_now:
+			var r := _src_reach(s)
+			ya = minf(ya, (s["c"] as Vector3).y - r)
+			yb = maxf(yb, (s["c"] as Vector3).y + r)
+		var cc: Array = cuts.duplicate()
+		for c in fine_cuts:
+			if c >= ya and c <= yb:
+				cc.append(c)
+		cuts = cc
+	super.box(x0, x1, y0, y1, d0, d1, sh, top, bottom)
+	cuts = keep
+	srcs_now = srcs
 
 
 func _lantern_srcs(c: Vector3, half: float, half_h: float, inten: float, reach: float) -> void:
@@ -149,7 +222,7 @@ func _lit(f: String, gain := 1.0) -> Callable:
 
 
 func lit_col(p: Vector3, n: Vector3, f: String, gain: float) -> Color:
-	return Light.lit(call(f, p, n), p, n, srcs, gain)
+	return Light.lit(call(f, p, n), p, n, srcs_now, gain)
 
 
 func bronze_col(p: Vector3, n: Vector3) -> Color:
@@ -174,16 +247,25 @@ func _wash(origin: Vector3, u: Vector3, v: Vector3, nu: int, nv: int, n: Vector3
 	var lift := 0.06
 	var grid: Array = []
 	var foot := P(0.0, Y, -Plan.RECESS_BACK + Plan.PORTAL_DEPTH)
+	var ext := origin + u + v
+	var ss := _srcs_for(Vector3(minf(origin.x, ext.x), minf(origin.y, ext.y), minf(origin.z, ext.z)), Vector3(maxf(origin.x, ext.x), maxf(origin.y, ext.y), maxf(origin.z, ext.z)))
+	if ss.is_empty():
+		return
 	for j in nv + 1:
 		var row: Array = []
 		for i in nu + 1:
 			var p := origin + u * (float(i) / nu) + v * (float(j) / nv)
 			var g := gain
 			if focus:
-				# the floor's light falls off from the open door; the edges stay darker
+				# the floor's light falls off from the open door and the torches' feet; beyond, slate
 				var fd := (p - foot).length() / FLOOR_FOCUS_R
-				g *= FLOOR_EDGE + (1.15 - FLOOR_EDGE) / (1.0 + fd * fd)
-			var k := clampf(Light.k_at(srcs, p, n) * g, 0.0, 1.0)
+				var gg := 1.15 / (1.0 + fd * fd)
+				for sx in [-1.0, 1.0]:
+					var tf := P(sx * Plan.TORCH_X, Y, -49.0)
+					var td := (p - tf).length() / 4.5
+					gg = maxf(gg, 1.0 / (1.0 + td * td))
+				g *= FLOOR_EDGE + (1.0 - FLOOR_EDGE) * minf(gg, 1.15)
+			var k := clampf(Light.k_at(ss, p, n) * g, 0.0, 1.0)
 			row.append([p + n * lift, k])
 		grid.append(row)
 	for j in nv:
@@ -354,50 +436,100 @@ func _doors() -> void:
 	var phw := Plan.PORTAL_HW
 	var dh := Plan.DOOR_H
 	var hw := Plan.DOOR_W * 0.5
+	var lh := Plan.LEAF_H
+	var lw := Plan.LEAF_W
+	var gy := lh + Plan.TRANSOM_H
 	# the portal's back: a dark bronze slab the doors are set in (d -40 .. -39)
 	box(-phw, phw, Y, Y + Plan.PORTAL_H, od, od + 1.0, _lit("door_col", 0.6))
 	var f := od - 0.05
+	var bz0 := od - 0.22
+	var bz1 := od - 0.06
+	var bsh := _lit("bronze_col", 0.8)
 	for x: float in Plan.DOOR_XS:
-		if absf(x) < 0.1:
-			# the open door: the lobby's warm light, brighter low
+		var open := absf(x) < 0.1
+		# THE LEAVES (pass 5: 2.4 x 4.4, human scale; the giant part is the portal round them)
+		if open:
+			# the open bay: the lobby's warm light in the 4.4 m opening, brighter low
 			var gl := func(p: Vector3, _n: Vector3) -> Color:
-				var t := clampf((p.y - Y) / dh, 0.0, 1.0)
-				return GLASS_HOT.lerp(GLASS_MID, t).lerp(GLASS_TOP, maxf(0.0, t - 0.6))
-			_quad_grid(P(x - hw, Y, f), Vector3(2.0 * hw, 0, 0), Vector3(0, dh, 0), 1, 5, gl, Vector3(0, 0, 1))
-			# its two leaves swung out flat against the opening's sides
-			for s in [-1.0, 1.0]:
-				var lx: float = x + s * hw
-				box(minf(lx, lx - s * 0.25), maxf(lx, lx - s * 0.25), Y, Y + dh, od - 3.0, od, _lit("door_col", 1.3))
+				var t := clampf((p.y - Y) / lh, 0.0, 1.0)
+				return GLASS_HOT.lerp(GLASS_MID, t)
+			_quad_grid(P(x - hw + 0.6, Y, f), Vector3(2.0 * hw - 1.2, 0, 0), Vector3(0, lh, 0), 1, 3, gl, Vector3(0, 0, 1))
+			# its two leaves swung out, each 2.4 x 4.4 (bronze, a push bar at 1.05 m)
+			for sd in [-1.0, 1.0]:
+				var lx: float = x + sd * (hw - 0.6)
+				box(minf(lx, lx + sd * 0.12), maxf(lx, lx + sd * 0.12), Y, Y + lh, od - lw, od, _lit("door_col", 1.3))
+				box(minf(lx + sd * 0.12, lx + sd * 0.2), maxf(lx + sd * 0.12, lx + sd * 0.2), Y + Plan.PUSH_BAR_Y - 0.05, Y + Plan.PUSH_BAR_Y + 0.05,
+					od - lw + 0.3, od - 0.3, _lit("bronze_col", 1.3))
+			# the bronze side panels either side of the opening
+			for sd in [-1.0, 1.0]:
+				var px0: float = x + sd * hw
+				var px1: float = x + sd * (hw - 0.6)
+				box(minf(px0, px1), maxf(px0, px1), Y, Y + lh, bz0, bz1, bsh)
 		else:
-			# a shut door, lit through (gate fix): two leaves of warm glass in bronze (stiles, a meeting
-			# stile, a push rail, a kick plate), dimmer than the open door, and a lit transom behind
-			# a bronze grille
+			# a shut bay, lit through: two leaves of warm glass in bronze stiles, a meeting stile, a push
+			# bar at 1.05 m, a kick plate; bronze side panels fill the bay beside them
 			var gl := func(p: Vector3, _n: Vector3) -> Color:
-				var t := clampf((p.y - Y) / dh, 0.0, 1.0)
+				var t := clampf((p.y - Y) / lh, 0.0, 1.0)
 				return SIDE_GLASS_LO.lerp(SIDE_GLASS_HI, t)
-			_quad_grid(P(x - hw, Y, f), Vector3(2.0 * hw, 0, 0), Vector3(0, dh, 0), 1, 5, gl, Vector3(0, 0, 1))
-			var bz0 := od - 0.22
-			var bz1 := od - 0.06
-			var bsh := _lit("bronze_col", 0.8)
-			box(x - 0.3, x + 0.3, Y, Y + dh, bz0, bz1, bsh)                     # meeting stile
-			for s in [-1.0, 1.0]:
-				var ex: float = x + s * (hw - 0.25)
-				box(minf(ex, ex - s * 0.5), maxf(ex, ex - s * 0.5), Y, Y + dh, bz0, bz1, bsh)   # outer stiles
-			box(x - hw, x + hw, Y, Y + 1.1, bz0, bz1, bsh)                      # kick plate
-			box(x - hw, x + hw, Y + 3.6, Y + 3.9, bz0, bz1, bsh)                # push rail
-			box(x - hw, x + hw, Y + dh - 0.35, Y + dh, bz0, bz1, bsh)           # head rail
-			var tr := func(p: Vector3, _n: Vector3) -> Color:
-				return GLASS_MID.lerp(GLASS_TOP, clampf((p.y - Y - dh) / 2.0, 0.0, 1.0))
-			b.quad(P(x - hw + 0.3, Y + dh + 0.35, f), P(x + hw - 0.3, Y + dh + 0.35, f), P(x + hw - 0.3, Y + dh + 1.65, f),
-				P(x - hw + 0.3, Y + dh + 1.65, f), tr, Vector3(0, 0, 1))
-			for gx in [-2.0, -1.0, 0.0, 1.0, 2.0]:
+			_quad_grid(P(x - lw, Y, f), Vector3(2.0 * lw, 0, 0), Vector3(0, lh, 0), 1, 3, gl, Vector3(0, 0, 1))
+			box(x - 0.12, x + 0.12, Y, Y + lh, bz0, bz1, bsh)                    # meeting stile
+			for sd in [-1.0, 1.0]:
+				var ex: float = x + sd * lw
+				box(minf(ex, ex - sd * 0.22), maxf(ex, ex - sd * 0.22), Y, Y + lh, bz0, bz1, bsh)   # outer stiles
+				var px0: float = x + sd * hw
+				box(minf(px0, ex), maxf(px0, ex), Y, Y + lh, bz0, bz1, bsh)        # side panel
+			box(x - lw, x + lw, Y, Y + 0.45, bz0, bz1, bsh)                      # kick plate
+			box(x - lw, x + lw, Y + Plan.PUSH_BAR_Y - 0.06, Y + Plan.PUSH_BAR_Y + 0.06, bz0 - 0.15, bz1, bsh)   # push bar
+		# THE TRANSOM: a solid bronze band over the leaves (4.4 .. 5.1)
+		box(x - hw, x + hw, Y + lh, Y + gy, od - 0.35, od, _lit("bronze_col"))
+		# THE GRILLE over it, up to the bay's head: lit glass behind bronze bars (a fan light)
+		var gk := 1.0 if open else 0.7
+		var tr := func(p: Vector3, _n: Vector3) -> Color:
+			var t := clampf((p.y - Y - gy) / (dh - gy), 0.0, 1.0)
+			return GLASS_MID.lerp(GLASS_TOP, t).darkened(1.0 - gk)
+		_quad_grid(P(x - hw + 0.3, Y + gy, f), Vector3(2.0 * hw - 0.6, 0, 0), Vector3(0, dh - gy, 0), 1, 3, tr, Vector3(0, 0, 1))
+		if open:
+			# the open bay's grille is a FAN: bronze rays from a half hub on the transom
+			_fan(x, Y + gy, hw - 0.3, dh - gy, od - 0.12)
+		else:
+			# the shut bays' grilles: upright bronze bars only (no cross bars: never a grid of panes)
+			for gx in [-1.8, -0.9, 0.0, 0.9, 1.8]:
 				var bx: float = x + float(gx)
-				box(bx - 0.09, bx + 0.09, Y + dh + 0.35, Y + dh + 1.65, bz0, bz1, bsh)
-		# the door's bronze frame: two jamb strips and a head, 0.3 proud
-		for s in [-1.0, 1.0]:
-			var jx: float = x + s * hw
-			box(minf(jx, jx + s * 0.6), maxf(jx, jx + s * 0.6), Y, Y + dh + 2.0, od - 0.3, od, _lit("bronze_col"))
-		box(x - hw, x + hw, Y + dh, Y + dh + 0.35, od - 0.3, od, _lit("bronze_col"))
+				box(bx - 0.1, bx + 0.1, Y + gy, Y + dh, bz0, bz1, bsh)
+		# the bay's bronze frame: two jamb strips and a head, 0.3 proud
+		for sd in [-1.0, 1.0]:
+			var jx: float = x + sd * hw
+			box(minf(jx, jx + sd * 0.5), maxf(jx, jx + sd * 0.5), Y, Y + dh + 0.4, od - 0.3, od, _lit("bronze_col"))
+		box(x - hw, x + hw, Y + dh, Y + dh + 0.4, od - 0.3, od, _lit("bronze_col"))
+
+
+## A bronze fan in the plane d = fd: N rays from (x, y0) to the rectangle x +-hw, y0 .. y0 + h, and a
+## half hub. Thin quads facing south (the grille's glass is behind them).
+func _fan(x: float, y0: float, hw: float, h: float, fd: float) -> void:
+	var sh := _lit("bronze_col", 0.9)
+	var n := Vector3(0, 0, 1)
+	var rays := 9
+	for i in rays:
+		var a := PI * (float(i) + 0.5) / float(rays)
+		var dir := Vector2(cos(a), sin(a))
+		var t := INF
+		if absf(dir.x) > 1e-4:
+			t = minf(t, hw / absf(dir.x))
+		if dir.y > 1e-4:
+			t = minf(t, h / dir.y)
+		var side := Vector2(-dir.y, dir.x) * 0.07
+		var p0 := Vector2(x, y0) + dir * 0.9
+		var p1 := Vector2(x, y0) + dir * t
+		b.quad(P(p0.x - side.x, p0.y - side.y, fd), P(p0.x + side.x, p0.y + side.y, fd), P(p1.x + side.x, p1.y + side.y, fd),
+			P(p1.x - side.x, p1.y - side.y, fd), sh, n)
+	var hub := PackedVector3Array()
+	var seg := 10
+	for k in range(seg, -1, -1):
+		var a2 := PI * float(seg - k) / float(seg)
+		hub.append(P(x + 1.1 * cos(a2), y0 + 1.1 * sin(a2), fd))
+	b.poly(hub, sh, n)
+	# the fan's frame: a bronze line along the grille's head
+	b.quad(P(x - hw, y0 + h - 0.18, fd), P(x + hw, y0 + h - 0.18, fd), P(x + hw, y0 + h, fd), P(x - hw, y0 + h, fd), sh, n)
 
 
 func _screen() -> void:
@@ -433,47 +565,85 @@ func _column() -> void:
 
 
 # ===========================================================================================
-# the canopy
+# the stone lintel, the torch brackets and the closing slate (pass 5: THE STONE PORTAL)
 
-func _canopy() -> void:
-	var od := -Plan.RECESS_BACK + Plan.PORTAL_DEPTH
-	var cd := -Plan.CANOPY_D
-	var hw := Plan.CANOPY_HW
-	var y0 := Y + Plan.CANOPY_Y
-	var y1 := y0 + Plan.CANOPY_H
-	box(-hw, hw, y0 + 0.6, y1, cd, od, _lit("fascia_col"), true, false)
-	# the soffit: a warm field, brightest near the doors, with three lit strips along the face
-	var sof := func(p: Vector3, _n: Vector3) -> Color:
-		var u := Vector2(p.x / hw, (-p.z - od) / (cd - od)).length()
-		return SOFFIT_LIT.lerp(SOFFIT_EDGE, clampf(u, 0.0, 1.0))
-	b.quad(P(-hw, y0 + 0.6, cd), P(hw, y0 + 0.6, cd), P(hw, y0 + 0.6, od), P(-hw, y0 + 0.6, od), Plan.DEEP, Vector3.DOWN)
-	# a fascia lip 0.6 deep round the open edge, the soffit inside it
-	box(-hw, hw, y0, y0 + 0.6, cd, cd + 0.6, _lit("fascia_col"))
-	for s in [-1.0, 1.0]:
-		box(minf(s * hw, s * (hw - 0.6)), maxf(s * hw, s * (hw - 0.6)), y0, y0 + 0.6, cd + 0.6, od, _lit("fascia_col"))
-	_quad_grid(P(-hw + 0.6, y0 + 0.58, od), Vector3(2.0 * hw - 1.2, 0, 0), Vector3(0, 0, -(cd + 0.6 - od)), 8, 4, sof, Vector3.DOWN, true)
-	for dd in [od - 2.5, 0.5 * (od + cd), cd + 2.5]:
-		var dz: float = dd
-		b.quad(P(-hw + 2.0, y0 + 0.56, dz - 0.3), P(hw - 2.0, y0 + 0.56, dz - 0.3), P(hw - 2.0, y0 + 0.56, dz + 0.3),
-			P(-hw + 2.0, y0 + 0.56, dz + 0.3), Plan.LIT_HOT, Vector3.DOWN)
-	# a low stepped crest on its top, set back
-	box(-hw + 1.2, hw - 1.2, y1, y1 + 0.8, cd + 1.2, od, _lit("fascia_col"))
-	# the name, small, on the fascia
-	Letters.emit(b, Plan.NAME, P(0.0, y0 + (Plan.CANOPY_H - Plan.DOOR_LETTER) * 0.5, cd - 0.04), Vector3(0, 0, 1),
+func _lintel() -> void:
+	var od := -Plan.RECESS_BACK + Plan.PORTAL_DEPTH        # -40
+	var phw := Plan.PORTAL_HW
+	var y0 := Y + Plan.LINTEL_Y0
+	var y1 := Y + Plan.LINTEL_Y1
+	var inner: Array = Plan.portal_step(Plan.STEP_N - 1)   # the inner step: x +-(11 .. 13), front d -45
+	var ifr: float = inner[4]
+	var sh := _lit("pier_col")
+	# the beam in the opening (x +-11, from the doors to the inner step's front) ...
+	box(-phw, phw, y0, y1, ifr, od, sh)
+	# ... and its face slab, 1.5 m proud, resting over the inner step on both sides
+	box(-float(inner[1]), float(inner[1]), y0 - 0.6, y1, -Plan.LINTEL_D, ifr, sh)
+	# a lighter edge on its lower arris (the beam's weight reads against the lit grilles)
+	_edge_post(-float(inner[1]), -Plan.LINTEL_D, -1.0, -1.0, y0 - 0.6, y1, EDGE_MIX * 0.6)
+	_edge_post(float(inner[1]), -Plan.LINTEL_D, 1.0, -1.0, y0 - 0.6, y1, EDGE_MIX * 0.6)
+	# the small name on a bronze plate on the lintel's face (letters 1.5 m: the door's one name)
+	var pw := Letters.width(Plan.NAME, Plan.DOOR_LETTER, {"wide": 1.2, "track": 0.3}) * 0.5 + 1.2
+	var py0 := y0 + 0.9
+	var py1 := py0 + Plan.DOOR_LETTER + 1.4
+	box(-pw, pw, py0, py1, -Plan.LINTEL_D - 0.25, -Plan.LINTEL_D + 0.2, _lit("bronze_col", 1.2))
+	Letters.emit(b, Plan.NAME, P(0.0, py0 + 0.7, -Plan.LINTEL_D - 0.29), Vector3(0, 0, 1),
 		Plan.DOOR_LETTER, Plan.LIT_HOT, {"wide": 1.2, "track": 0.3})
-	# the two bronze posts that carry it, on plinths
-	for s in [-1.0, 1.0]:
-		var px: float = s * Plan.CANOPY_POST_X
-		var pd := -Plan.CANOPY_POST_D
-		box(px - 0.75, px + 0.75, Y, Y + 1.2, pd - 0.75, pd + 0.75, _lit("pier_col"))
-		box(px - 0.4, px + 0.4, Y + 1.2, y0, pd - 0.4, pd + 0.4, _lit("bronze_col", 1.2))
-		# a lantern on the post (gate fix: the door view's light down at the floor), bronze cap and foot
-		var ly := Y + POST_LANTERN_Y
-		var lh := POST_LANTERN_HALF
-		_lantern(Vector3(px, ly, Plan.CANOPY_POST_D), lh, POST_LANTERN_H)
-		box(px - lh - 0.25, px + lh + 0.25, ly + POST_LANTERN_H, ly + POST_LANTERN_H + 0.4, pd - lh - 0.25, pd + lh + 0.25, _lit("bronze_col"))
-		box(px - lh - 0.1, px + lh + 0.1, ly - 0.35, ly, pd - lh - 0.1, pd + lh + 0.1, _lit("bronze_col"))
-		_halo(Vector3(px, ly + POST_LANTERN_H * 0.5, Plan.CANOPY_POST_D), 2.6, Plan.LIT, 0.28)
+
+
+func _torches() -> void:
+	for sx in [-1.0, 1.0]:
+		var x: float = sx * Plan.TORCH_X
+		var face := -48.0
+		var ty := Y + Plan.TORCH_Y
+		var sh := _lit("bronze_col", 1.2)
+		# the back plate on the step's front, a stepped bracket arm under the bowl
+		box(x - 0.7, x + 0.7, ty - 2.6, ty + 0.6, face - 0.3, face + 0.1, sh)
+		box(x - 0.3, x + 0.3, ty - 0.9, ty - 0.2, face - TORCH_ARM - 0.3, face - 0.3, sh)
+		box(x - 0.2, x + 0.2, ty - 2.0, ty - 0.9, face - 0.9, face - 0.3, sh)
+		# the bowl: a lit lantern with dark posts, a bronze foot and cap, a small halo
+		var c := _torch_c(sx)
+		var h := TORCH_BOWL_HALF
+		_lantern(Vector3(c.x, ty, c.z), h, TORCH_BOWL_H)
+		box(x - h - 0.2, x + h + 0.2, ty - 0.25, ty, -c.z - h - 0.2, -c.z + h + 0.2, sh)
+		box(x - h - 0.15, x + h + 0.15, ty + TORCH_BOWL_H, ty + TORCH_BOWL_H + 0.3, -c.z - h - 0.15, -c.z + h + 0.15, sh)
+		_halo(c, 2.2, Plan.LIT, 0.3)
+
+
+## THE CLOSING SLATE (lore): a dark slate on a bronze easel by the open door, the day's closing prices
+## chalked on it (letters 0.42 m). The exchange posts the close for the street before the presses run.
+func _slate() -> void:
+	var x := SLATE_AT.x
+	var d := SLATE_AT.y
+	var sh := _lit("bronze_col", 1.3)
+	# two legs and a back strut
+	for sx in [-0.75, 0.75]:
+		box(x + sx - 0.06, x + sx + 0.06, Y, Y + 2.4, d - 0.06, d + 0.06, sh)
+	box(x - 0.06, x + 0.06, Y, Y + 2.2, d + 0.5, d + 0.62, sh)
+	# the slate: 1.9 x 1.4, its frame
+	box(x - 0.95, x + 0.95, Y + 0.95, Y + 2.35, d - 0.14, d - 0.06, _lit("slate_col", 0.6))
+	var lines := ["CLOSE", "GOLD 112", "AUREL 41", "STEEL 9"]
+	var hh := [0.26, 0.2, 0.2, 0.2]
+	var yy := Y + 2.0
+	for i in lines.size():
+		Letters.emit(b, lines[i], P(x, yy, d - 0.16), Vector3(0, 0, 1), hh[i], CHALK, {"wide": 1.0, "track": 0.25})
+		yy -= 0.3
+
+
+## The wall grazers' bronze troughs (their light: _sources()) with a thin lit lip.
+func _grazers() -> void:
+	for sx in [-1.0, 1.0]:
+		var x: float = sx * GRAZE_X
+		var d0 := -Plan.RECESS_BACK - 1.2
+		box(x - GRAZE_HW, x + GRAZE_HW, Y, Y + 0.7, d0, -Plan.RECESS_BACK, _lit("bronze_col"))
+		b.quad(P(x - GRAZE_HW + 0.2, Y + 0.72, d0 + 0.85), P(x + GRAZE_HW - 0.2, Y + 0.72, d0 + 0.85), P(x + GRAZE_HW - 0.2, Y + 0.72, -Plan.RECESS_BACK - 0.05),
+			P(x - GRAZE_HW + 0.2, Y + 0.72, -Plan.RECESS_BACK - 0.05), Plan.LIT_HOT, Vector3.UP)
+
+
+func slate_col(_p: Vector3, n: Vector3) -> Color:
+	if absf(n.y) > 0.5:
+		return Plan.DEEP
+	return SLATE
 
 
 ## A flat face cut into nu x nv quads (origin + u * i / nu + v * j / nv) so a shade's gradient shows.

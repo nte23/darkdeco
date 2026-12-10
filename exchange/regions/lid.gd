@@ -65,13 +65,13 @@ func _lid() -> void:
 			_edge_post(sx * ax, sd * ad, sx, sd, Plan.skirt_y1(), Plan.attic_y1(), EDGE_MIX)
 
 
-## The attic: pier stone. Only the two LETTERED faces (south, west) lean toward the haze teal (they
-## stand against the sky as the name's ground); the unlettered east and north faces stay a darker
-## stone, so they read as stone with a framed panel, not as a blank sign (gate fix).
+## The attic: pier stone. Only the LETTERED face (south, pass 5: the west BOURSE went) leans toward
+## the haze teal (it stands against the sky as the name's ground); the unlettered east, west and north
+## faces stay a darker stone, so they read as stone with a framed panel, not as a blank sign.
 func attic_col(p: Vector3, n: Vector3) -> Color:
 	if absf(n.y) > 0.5:
 		return Plan.DEEP
-	if n.z > 0.5 or n.x < -0.5:
+	if n.z > 0.5:
 		return pier_col(p, n).lerp(Plan.TEAL, 0.12)
 	return Plan.stone_col(Plan.PIER, p, n).lerp(Plan.DEEP, ATTIC_BACK_DARK)
 
@@ -158,14 +158,13 @@ func _letters() -> void:
 	var ly := Plan.skirt_y1() + 0.5 * (Plan.attic_y1() - Plan.skirt_y1()) - h * 0.5
 	var o := 0.15
 	Letters.emit(b, Plan.NAME, Vector3(0.0, ly, ad + o), Vector3(0, 0, 1), h, Plan.LIT_HOT)
-	Letters.emit(b, Plan.NAME, Vector3(-ax - o, ly, 0.0), Vector3(-1, 0, 0), h, Plan.LIT_HOT)
 	# the letters' warm falloff on the attic stone: an opaque skin 6 cm in front of the face,
 	# subdivided and shaded with an area source on the letter line (vertex colours, so the
 	# open world fogs it like the stone round it)
 	var w := Letters.width(Plan.NAME, h) * 0.5
 	var y0 := Plan.skirt_y1()
 	var y1 := Plan.attic_y1()
-	for face in [[Vector3(0, 0, ad + 0.06), Vector3(1, 0, 0), Vector3(0, 0, 1), ax], [Vector3(-ax - 0.06, 0, 0), Vector3(0, 0, -1), Vector3(-1, 0, 0), ad]]:
+	for face in [[Vector3(0, 0, ad + 0.06), Vector3(1, 0, 0), Vector3(0, 0, 1), ax]]:
 		var c: Vector3 = face[0]
 		var t: Vector3 = face[1]
 		var n: Vector3 = face[2]
@@ -206,12 +205,14 @@ func _attic_panels() -> void:
 	var fw := PANEL_FRAME
 	var fo := PANEL_PROUD
 	# [face, outer half length of the frame along the face]
-	for face in [["east", ad - PANEL_INSET], ["north", ax - PANEL_INSET]]:
+	# pass 5: the west face lost its large BOURSE (one large name only, on the south) and takes a calm
+	# framed panel like the east one, without letters and without slits
+	for face in [["east", ad - PANEL_INSET], ["north", ax - PANEL_INSET], ["west", ad - PANEL_INSET]]:
 		var nm: String = face[0]
 		var hl: float = face[1]
-		var east := nm == "east"
+		var east: String = nm
 		var slits: Array = []
-		if east:
+		if east == "east":
 			for dc: float in ATTIC_SLIT_D:
 				slits.append([dc, fy0 + fw + ATTIC_SLIT_PAD, fy1 - fw - ATTIC_SLIT_PAD])
 		var fsh := Callable(self, "attic_frame_col")
@@ -226,8 +227,8 @@ func _attic_panels() -> void:
 		var u1 := hl - fw
 		var v0 := fy0 + fw
 		var v1 := fy1 - fw
-		var nu := 28 if east else 8
-		var nv := 8 if east else 2
+		var nu := 28 if east == "east" else 8
+		var nv := 8 if east == "east" else 2
 		for i in nu:
 			for k in nv:
 				var ua := lerpf(u0, u1, float(i) / nu)
@@ -248,20 +249,25 @@ func _attic_panels() -> void:
 				"bottom_boost": 0.3, "top_dim": 0.15, "mullion": 0.25, "fog": 0.0})
 
 
-## A box proud of the east (x = +ATTIC_HX) or north (d = +ATTIC_HD) attic face: u along the face
-## (d on the east face, x on the north face), o0 .. o1 out from the face.
-func _face_box(east: bool, u0: float, u1: float, y0: float, y1: float, o0: float, o1: float, sh) -> void:
-	if east:
+## A box proud of the east (x = +ATTIC_HX), west (x = -ATTIC_HX) or north (d = +ATTIC_HD) attic face:
+## u along the face (d on the east / west faces, x on the north face), o0 .. o1 out from the face.
+func _face_box(east: String, u0: float, u1: float, y0: float, y1: float, o0: float, o1: float, sh) -> void:
+	if east == "east":
 		box(Plan.ATTIC_HX + o0 - 0.3, Plan.ATTIC_HX + o1, y0, y1, u0, u1, sh)
+	elif east == "west":
+		box(-Plan.ATTIC_HX - o1, -Plan.ATTIC_HX - o0 + 0.3, y0, y1, u0, u1, sh)
 	else:
 		box(u0, u1, y0, y1, Plan.ATTIC_HD + o0 - 0.3, Plan.ATTIC_HD + o1, sh)
 
 
-## A flat quad o metres off the east or north attic face, facing out.
-func _face_quad(east: bool, u0: float, u1: float, y0: float, y1: float, o: float, sh) -> void:
-	if east:
+## A flat quad o metres off the east, west or north attic face, facing out.
+func _face_quad(east: String, u0: float, u1: float, y0: float, y1: float, o: float, sh) -> void:
+	if east == "east":
 		var x := Plan.ATTIC_HX + o
 		b.quad(Vector3(x, y0, -u0), Vector3(x, y0, -u1), Vector3(x, y1, -u1), Vector3(x, y1, -u0), sh, Vector3(1, 0, 0))
+	elif east == "west":
+		var xw := -Plan.ATTIC_HX - o
+		b.quad(Vector3(xw, y0, -u1), Vector3(xw, y0, -u0), Vector3(xw, y1, -u0), Vector3(xw, y1, -u1), sh, Vector3(-1, 0, 0))
 	else:
 		var d := Plan.ATTIC_HD + o
 		b.quad(Vector3(u1, y0, -d), Vector3(u0, y0, -d), Vector3(u0, y1, -d), Vector3(u1, y1, -d), sh, Vector3(0, 0, -1))
@@ -274,9 +280,9 @@ func attic_frame_col(p: Vector3, n: Vector3) -> Color:
 
 
 ## The panel's darker field with the slits' warm falloff (in the face's plane, as glow_col).
-func field_col(p: Vector3, n: Vector3, east: bool, slits: Array) -> Color:
+func field_col(p: Vector3, n: Vector3, east: String, slits: Array) -> Color:
 	var base := attic_col(p, n).lerp(Plan.DEEP, FIELD_DARK)
-	var u := -p.z if east else p.x
+	var u := -p.z if east != "north" else p.x
 	var k := 0.0
 	for s: Array in slits:
 		var du := maxf(absf(u - float(s[0])) - ATTIC_SLIT_HW, 0.0)

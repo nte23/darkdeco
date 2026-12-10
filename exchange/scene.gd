@@ -4,7 +4,7 @@ extends RefCounted
 ## Under the tower scene's red sky with no fog on the geometry; flown with blank/fly_cam.gd.
 ## Regions: env (sky and backdrop only; the open world skips it) + the parts: block (ground .. L6,
 ## all but the front's carved pieces), front (the south face's recess, board, jambs, dock), lid
-## (L6 .. the ridge vent), and pass 3's door (the portal, doors, canopy, glass column, lamp pylons,
+## (L6 .. the ridge vent), and pass 3's door (the portal, doors, lintel and torches (pass 5), glass column, lamp pylons,
 ## the lift's L4 door), landing (rails, dock lamp standards) and nav (walk colliders).
 ## Shared helpers: exchange/solid.gd (not a region).
 
@@ -17,7 +17,7 @@ const OPTIONAL_REGIONS := []
 const LOOK := "res://tower/look_params.gd"   ## the tower scene's fog-free look and red sky
 
 const ACTOR_DIR := "res://exchange/actors/"
-const ACTORS := ["door_people"]             ## the figures at the door (the game's own rig only)
+const ACTORS := ["door_people", "board"]    ## the figures at the door (the game's own rig only), THE BOARD's moving quotes
 
 const CONCEPT := ""   ## no reference picture (F1/F2 compare off)
 

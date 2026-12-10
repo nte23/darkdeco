@@ -7,8 +7,8 @@ extends "res://exchange/solid.gd"
 ## FORM: two broad full-height JAMB PIERS (x +-(32 .. 44.5), the east one holding the lift slot)
 ##   frame a 64 m RECESS from L4 to L6 - 12 (back wall 10 m behind the walls) under a plain head
 ##   band; in it the square PORTAL (26 x 40, 5 deep) and above it THE BOARD: a dark field in a
-##   lighter 3 m frame, 2 m proud, three dot lines of quotes (static here; the moving actor is
-##   pass 5). Below L4: the calm wall with the L2 office opening and its ledge (pass 4 dresses it).
+##   lighter 3 m frame, 2 m proud, three dot lines of quotes (pass 5: the lit dots move,
+##   actors/board.gd; this part draws the unlit dot windows). Below L4: the calm wall with the L2 office opening and its ledge (pass 4 dresses it).
 ##   THE BROKERS' DOCK rests on ONE heavy corbel on the axis (a sloped wedge running back into the
 ##   wall), not on stepped legs; the apron joins the recess floor, the dock and the lift stop.
 ## LETTERS: none large here. The second BOURSE (the 9 m lintel letters of pass 1) went at the
@@ -16,9 +16,9 @@ extends "res://exchange/solid.gd"
 ## KEEP-OUTS: Plan.entry_clear() (the recess, the portal, the board: pass 3 builds the door in
 ##   it), Plan.lift_clear(), Plan.office_clear(), the car bay on the dock's axis.
 
-const BOARD_TEXT := ["GOLD 112 VALM 88", "AUREL 41 HALC 77", "STEEL 9  AIRL 63"]
+const Board = preload("res://exchange/actors/board.gd")
 const CORBEL_HW := 10.0       ## the dock's one corbel: x +-10 ...
-const CORBEL_DROP := 34.0     ## ... its sloped underside meets the wall 34 m below the deck ...
+const CORBEL_DROP := 20.0     ## ... its sloped underside meets the wall 20 m below the deck (pass 5: 34 read as a dagger) ...
 const CORBEL_BACK := 4.0      ## ... and it runs 4 m into the wall
 const CORBEL_NOSE := 9.0      ## its vertical nose under the deck (pass 3)
 
@@ -95,10 +95,13 @@ func _front() -> void:
 	box(bhw - fr, bhw, by0, by1, -rb - 2.0, -rb + 0.2, fsh)
 	box(-bhw + fr, bhw - fr, by0, by0 + fr, -rb - 2.0, -rb + 0.2, fsh)
 	box(-bhw + fr, bhw - fr, by1 - fr, by1, -rb - 2.0, -rb + 0.2, fsh)
+	# pass 5: only the UNLIT dots of the three lines' windows (Board.WINDOW_CHARS cells, 3 m inside the
+	# frame each side); actors/board.gd scrolls the lit quotes in them (the field stays dark)
 	var pitch := Plan.BOARD_LINE_H / 7.0
+	var blank := " ".repeat(Board.WINDOW_CHARS)
 	for i in 3:
-		Letters.dots(b, BOARD_TEXT[i], Vector3(0.0, Plan.board_line_y(i) + pitch * 0.5, rb + 0.55), Vector3(0, 0, 1),
-			pitch, Plan.LIT if i != 1 else Plan.LIT_HOT, {"align": "center", "off": Plan.DOT_OFF})
+		Letters.dots(b, blank, Vector3(0.0, Plan.board_line_y(i) + pitch * 0.5, rb + 0.55), Vector3(0, 0, 1),
+			pitch, Plan.DOT_OFF, {"align": "center", "off": Plan.DOT_OFF})
 
 
 ## THE APRON along the front at L4 (recess floor, lift stop, dock), and THE LANDING: the brokers'
@@ -118,6 +121,8 @@ func _dock() -> void:
 	var top := ey - Plan.DOCK_THICK
 	box(-CORBEL_HW, CORBEL_HW, top - CORBEL_NOSE, top, -dd + 3.0, -hc + CORBEL_BACK, _sh("corbel_col"))
 	wedge_south(-CORBEL_HW, CORBEL_HW, top - CORBEL_DROP, top - CORBEL_NOSE, -dd + 3.0, -hc, CORBEL_BACK, _sh("corbel_col"))
+	# pass 5: the slope ends on a short broad COURSE against the wall (a bracket's foot, not a point)
+	box(-CORBEL_HW - 1.5, CORBEL_HW + 1.5, top - CORBEL_DROP - 3.0, top - CORBEL_DROP + 0.5, -hc - 2.5, -hc + CORBEL_BACK, _sh("corbel_col"))
 	# the rails on the open edges are regions/landing.gd's (pass 3 replaced the kerbs)
 
 

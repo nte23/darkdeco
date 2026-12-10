@@ -32,6 +32,7 @@ func build(p_b) -> void:
 	_rails()
 	for s in [-1.0, 1.0]:
 		_standard(s * Plan.STANDARD_X, -Plan.STANDARD_D)
+	_kiosk()
 
 
 func rail_col(p: Vector3, n: Vector3) -> Color:
@@ -94,3 +95,22 @@ func _standard(x: float, d: float) -> void:
 	box(x - 0.95, x + 0.95, ly + 2.0, ly + 2.5, d - 0.95, d + 0.95, Callable(self, "rail_col"))
 	door.b = b
 	door._halo(Vector3(x, ly + 1.0, -d), 2.8, Plan.LIT, 0.3)
+
+
+## THE QUOTATION KIOSK (pass 5, lore): a small lit glass booth on the dock west of the car bay, where
+## a clerk chalks the board's prices for the brokers coming off the cars. Stone base, lit glass on four
+## sides (door._lantern: dark corner posts), a mid mullion per face, a bronze roof with a low crest.
+func _kiosk() -> void:
+	var x := Plan.KIOSK_X
+	var d := -Plan.KIOSK_D
+	var h := Plan.KIOSK_HALF
+	var sh := Callable(self, "kerb_col")
+	var rc := Callable(self, "rail_col")
+	box(x - h - 0.15, x + h + 0.15, Y, Y + 1.0, d - h - 0.15, d + h + 0.15, sh)
+	door.b = b
+	door._lantern(Vector3(x, Y + 1.0, -d), h, 1.7)
+	for m in [[x, d - h, 0.08, 0.1], [x, d + h, 0.08, 0.1], [x - h, d, 0.1, 0.08], [x + h, d, 0.1, 0.08]]:
+		box(float(m[0]) - float(m[2]), float(m[0]) + float(m[2]), Y + 1.0, Y + 2.7, float(m[1]) - float(m[3]), float(m[1]) + float(m[3]), rc)
+	box(x - h - 0.4, x + h + 0.4, Y + 2.7, Y + 3.1, d - h - 0.4, d + h + 0.4, rc)
+	box(x - h + 0.3, x + h - 0.3, Y + 3.1, Y + 3.5, d - h + 0.3, d + h - 0.3, rc)
+	door._halo(Vector3(x, Y + 1.9, -d), 2.4, Plan.LIT, 0.22)

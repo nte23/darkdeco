@@ -15,6 +15,7 @@ extends RefCounted
 ## Axes: x east, d north (world z = -d), y up.
 
 const Plan = preload("res://exchange/plan.gd")
+const Door = preload("res://exchange/regions/door.gd")
 
 const FLOOR_T := 1.0
 const RAIL_H := 1.3
@@ -51,21 +52,22 @@ func build(p_b) -> void:
 		_wall(minf(s * Plan.RECESS_HW, s * (Plan.RECESS_HW + 1.0)), maxf(s * Plan.RECESS_HW, s * (Plan.RECESS_HW + 1.0)), -hp, -rb, WALL_H)
 		# the back wall beside the steps
 		var wo: float = Plan.portal_step(0)[1]
-		_wall(minf(s * wo, s * Plan.RECESS_HW), maxf(s * wo, s * Plan.RECESS_HW), -rb, -rb + 1.0, WALL_H)
+		_wall(minf(s * wo, s * Plan.RECESS_HW), maxf(s * wo, s * Plan.RECESS_HW), -rb - 1.3, -rb + 1.0, WALL_H)   # pass 5: includes the grazer trough
 		# the steps (each from its front plane back to the wall)
 		for k in Plan.STEP_N:
 			var st: Array = Plan.portal_step(k)
 			_wall(minf(s * float(st[0]), s * float(st[1])), maxf(s * float(st[0]), s * float(st[1])), float(st[4]), -rb, WALL_H)
-		# the open door's leaves (x +-3 .. 3.25, d -43 .. -40)
-		var hw := Plan.DOOR_W * 0.5
-		_wall(minf(s * hw, s * (hw - 0.25)), maxf(s * hw, s * (hw - 0.25)), -od - 3.0, -od, WALL_H)
-		# the canopy's posts (plinths 1.5 x 1.5)
-		var px: float = s * Plan.CANOPY_POST_X
-		_wall(px - 0.75, px + 0.75, -Plan.CANOPY_POST_D - 0.75, -Plan.CANOPY_POST_D + 0.75, WALL_H)
+		# the open bay's leaves (pass 5: 2.4 m leaves swung out at x +-(2.4 .. 2.6), d -42.4 .. -40)
+		var hw := Plan.DOOR_W * 0.5 - 0.6
+		_wall(minf(s * hw, s * (hw + 0.2)), maxf(s * hw, s * (hw + 0.2)), -od - Plan.LEAF_W, -od, WALL_H)
 		# the lamp pylons and the standards
 		var lb := Plan.LAMP_BASE * 0.5 + 0.2
 		_wall(s * Plan.LAMP_X - lb, s * Plan.LAMP_X + lb, -Plan.LAMP_D - lb, -Plan.LAMP_D + lb, WALL_H)
 		_wall(s * Plan.STANDARD_X - 0.8, s * Plan.STANDARD_X + 0.8, -Plan.STANDARD_D - 0.8, -Plan.STANDARD_D + 0.8, WALL_H)
+	# the quotation kiosk on the dock (pass 5)
+	_wall(Plan.KIOSK_X - Plan.KIOSK_HALF - 0.2, Plan.KIOSK_X + Plan.KIOSK_HALF + 0.2, -Plan.KIOSK_D - Plan.KIOSK_HALF - 0.2, -Plan.KIOSK_D + Plan.KIOSK_HALF + 0.2, WALL_H)
+	# the closing slate's easel by the open door (pass 5)
+	_wall(Door.SLATE_AT.x - 1.0, Door.SLATE_AT.x + 1.0, Door.SLATE_AT.y - 0.3, Door.SLATE_AT.y + 0.7, WALL_H)
 	# the doors
 	_wall(-Plan.PORTAL_HW, Plan.PORTAL_HW, -od - 0.3, -od + 1.0, WALL_H)
 	if OS.get_cmdline_user_args().has("--nav-show"):
