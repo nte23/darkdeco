@@ -44,21 +44,38 @@ func build(p_b) -> void:
 		var upper := y > S.deck_y() + 100.0
 		# the doorway (the cab's glow and the gates' slit behind it)
 		_dsrcs.append(Light.area(Vector3(S.LIFT_X, y + 1.8, face + 0.05), Vector3(0, 0, 1),
-			Vector3(1.3, 0, 0), Vector3(0, 1.7, 0), 0.75 if upper else 0.6, 4.0, Vector2(0.5, 0.5), 0.5))
-		# the strip on the shaft line
+			Vector3(1.3, 0, 0), Vector3(0, 1.7, 0), 0.95 if upper else 0.6, 5.5 if upper else 4.0, Vector2(0.5, 0.5), 0.5))
+		# the strip on the shaft line; at L4 (the forecourt: the brightest vertical there, LIFT_STRIP_L4)
+		# it is hotter and wider and throws its light out onto the reveals of the two outer layers
 		var ya: float = y + float(S.LIFT_STRIP[1])
 		var yb: float = y + float(S.LIFT_STRIP[2])
+		var sw: float = float(S.LIFT_STRIP_L4[0]) if upper else st_w
 		_dsrcs.append(Light.area(Vector3(S.LIFT_X, (ya + yb) * 0.5, face + 0.08), Vector3(0, 0, 1),
-			Vector3(st_w * 0.5, 0, 0), Vector3(0, (yb - ya) * 0.5, 0), 0.85, 4.5, Vector2(0.5, 0.85), 0.5))
-	_dlow = _dsrcs.slice(0, 2)
-	_dhigh = _dsrcs.slice(2, 4)
+			Vector3(sw * 0.5, 0, 0), Vector3(0, (yb - ya) * 0.5, 0), float(S.LIFT_STRIP_L4[1]) if upper else 0.85,
+			float(S.LIFT_STRIP_L4[2]) if upper else 4.5, Vector2(0.5, 0.85), 0.5))
+		if upper:
+			# L4: the door's glow washed out onto the fronts of the two outer layers, low and warm
+			# (strongest at the door's height, gone by ~10 m): from the forecourt the portal is the
+			# brightest vertical in the walking camera's frame, which shows ~7 m up at 30 m
+			var wl: Array = S.LIFT_WASH_L4
+			_dsrcs.append(Light.area(Vector3(S.LIFT_X, y + float(wl[0]), face + float(wl[1])), Vector3(0, 0, -1),
+				Vector3(float(S.LIFT_FRAME[2][1]), 0, 0), Vector3(0, float(wl[2]), 0), float(wl[3]), float(wl[4]), Vector2(0.3, 0.4), 0.5))
+	_dlow = []
+	_dhigh = []
+	for src in _dsrcs:
+		if float(src["c"].y) < (S.plat_y() + S.store_y()) * 0.5:
+			_dlow.append(src)
+		else:
+			_dhigh.append(src)
 	Lift.draw_slot(b, spec, Callable(self, "cheek_col"))
 	_mouth_seal(spec)
 	var i := 0
 	for st in spec["stops"]:
 		_portal(float(st["y"]), String(S.LIFT_PLATES[i]), i == 0)
 		i += 1
-	_waymark()
+	if S.waymark_on():
+		_waymark()
+	nofly_finish()
 	print("[station liftway] slot x %.2f, y %.1f..%.1f, portals at y %s" % [S.LIFT_X, float(spec["bottom"]), float(spec["top"]),
 		str(spec["stops"].map(func(s): return float(s["y"])))])
 
@@ -162,7 +179,8 @@ func _portal(y: float, plate: String, up: bool) -> void:
 	var y_band: float = y + float(S.LIFT_FRAME[n_l - 1][3])
 	obox(x - float(cr[0]), x + float(cr[0]), y_band, y_band + float(cr[1]), face - 0.05, face + float(cr[2]), sh, 2.0)
 	# the strip: a lit slit on the axis in a shallow dark recess panel between the middle jambs
-	var st_w: float = S.LIFT_STRIP[0]
+	# (at L4 wider and hot: S.LIFT_STRIP_L4)
+	var st_w: float = S.LIFT_STRIP[0] if up else S.LIFT_STRIP_L4[0]
 	var ya: float = y + float(S.LIFT_STRIP[1])
 	var yb: float = y + float(S.LIFT_STRIP[2])
 	var pa: float = S.LIFT_FRAME[1][0]
@@ -172,10 +190,10 @@ func _portal(y: float, plate: String, up: bool) -> void:
 	var zs := face + 0.14
 	b.view_origin = Vector3(x, (ya + yb) * 0.5, zs + 1000.0)
 	b.window(Vector3(x - st_w * 0.5, ya, zs), Vector3(x + st_w * 0.5, ya, zs), Vector3(x + st_w * 0.5, yb, zs),
-		Vector3(x - st_w * 0.5, yb, zs), {"color": Plan.LIT, "cols": 1, "rows": 1, "bar": 0.0, "intensity": 1.0,
-		"bottom_boost": 0.6, "top_dim": 0.3, "mullion": 0.0, "fog": 0.0})
+		Vector3(x - st_w * 0.5, yb, zs), {"color": Plan.LIT if up else STRIP_COL, "cols": 1, "rows": 1, "bar": 0.0,
+		"intensity": 1.0 if up else 1.25, "bottom_boost": 0.6, "top_dim": 0.3 if up else 0.12, "mullion": 0.0, "fog": 0.0})
 	# a soft warm glow on the panel round the strip
-	var warm := Color(Plan.LIT.r, Plan.LIT.g, Plan.LIT.b, 0.28)
+	var warm := Color(Plan.LIT.r, Plan.LIT.g, Plan.LIT.b, 0.28 if up else 0.42)
 	var clear := Color(Plan.LIT.r, Plan.LIT.g, Plan.LIT.b, 0.0)
 	var zg := zs - 0.01
 	var m := minf(1.4, pa - st_w * 0.5 - 0.05)
@@ -250,7 +268,12 @@ func _waymark() -> void:
 			Vector3(0, float(ch[1]), 0), 0.5, 2.6, Vector2(0.3, 0.3), 0.5))
 	var sh := Callable(self, "waymark_col")
 	# plinth, shaft, the crown in two blunt steps
-	obox(x - hw - pm, x + hw + pm, y - 0.05, y + 0.7, o - hd - pm, o + hd + pm, sh, 0.6)
+	# the plinth runs out to the rail's inner side (no sliver behind it); low: no flight copy, so
+	# the walking camera passes over it (kit.gd NO FLIGHT COPY)
+	var pl: Array = S.waymark_plinth()
+	nofly_begin()
+	obox(pl[0], pl[1], y - 0.05, y + 0.7, pl[2], pl[3], sh, 0.6)
+	nofly_end()
 	obox(x - hw, x + hw, y + 0.7, y + h, o - hd, o + hd, sh, 0.7)
 	obox(x - hw - 0.2, x + hw + 0.2, y + h, y + h + 0.55, o - hd - 0.2, o + hd + 0.2, sh, 1.2)
 	obox(x - hw * 0.62, x + hw * 0.62, y + h + 0.55, y + h + 1.5, o - hd * 0.62, o + hd * 0.62, sh, 1.2)
@@ -287,7 +310,7 @@ func _waymark() -> void:
 	var ox0 := x - hw - pm
 	var ox1 := x + hw + pm
 	var oo0 := o - hd - pm
-	var oo1 := o + hd + pm
+	var oo1: float = S.waymark_plinth()[3]
 	var m_n := maxf(0.5, S.PLAZA_OUT - 0.1 - oo1)   # north: up to the rail's foot
 	var ri := [Vector3(ox0, yf, oo0), Vector3(ox1, yf, oo0), Vector3(ox1, yf, oo1), Vector3(ox0, yf, oo1)]
 	var ro := [Vector3(ox0 - 1.6, yf, oo0 - 1.6), Vector3(ox1 + 3.8, yf, oo0 - 1.6),

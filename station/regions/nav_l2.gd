@@ -51,6 +51,9 @@ func _terrace() -> void:
 	var lx: float = S.TERRACE_LANTERN[0]
 	var lo: float = S.TERRACE_LANTERN[1]
 	_wall_box(lx - 0.55, lx + 0.55, lo - 0.55, lo + 0.55, FURN_H)
+	# the bench along the parapet (regions/terrace.gd _bench)
+	var bh: float = S.TERRACE_BENCH_D * 0.5
+	_wall_box(float(S.TERRACE_BENCH[0]), float(S.TERRACE_BENCH[1]), float(S.TERRACE_BENCH[2]) - bh, float(S.TERRACE_BENCH[2]) + bh, FURN_H)
 	# the walls behind it: the tower's front (the lift's slot mouth included), the notch's core
 	# wall, the pylon (from the colonnade's inner face to its front)
 	var tx := S.TOWER_X
@@ -135,9 +138,10 @@ func _l4_frame() -> void:
 				_wall_box(minf(a, e), maxf(a, e), face, face + float(fr[2]), WALL_H)
 	# the waymark on the plaza (its plinth)
 	ys = S.store_y()
-	var wm: Array = S.WAYMARK
-	var wx: float = wm[0]
-	var wo: float = wm[1]
-	var pm := float(S.WAYMARK_PLINTH)
-	_wall_box(wx - float(wm[2]) - pm, wx + float(wm[2]) + pm, wo - float(wm[3]) - pm, wo + float(wm[3]) + pm, WALL_H)
+	if S.waymark_on():
+		# the plinth out to the rail (low) and the shaft over it (tall)
+		var pl: Array = S.waymark_plinth()
+		_wall_box(pl[0], pl[1], pl[2], pl[3], FURN_H)
+		var wm: Array = S.WAYMARK
+		_wall_box(float(wm[0]) - float(wm[2]), float(wm[0]) + float(wm[2]), float(wm[1]) - float(wm[3]), float(wm[1]) + float(wm[3]), WALL_H)
 	ys = y_keep

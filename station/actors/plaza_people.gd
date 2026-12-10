@@ -65,7 +65,8 @@ func setup(world, opts: Dictionary) -> void:
 		var rig: Node3D = PersonRig.new()
 		rig.name = "walkin_figure_%d" % i
 		var at_door := k < 2
-		rig.setup(world, (MAN if at_door else cfgs[i % cfgs.size()] as Dictionary).duplicate())
+		var dark: bool = at_door or (f.size() > 5 and bool(f[5]))
+		rig.setup(world, (MAN if dark else cfgs[i % cfgs.size()] as Dictionary).duplicate())
 		rig.position = feet
 		rig.rotation.y = float(f[3])
 		if float(f[4]) >= 0.0:
