@@ -72,6 +72,9 @@ static func kind(k: String) -> Dictionary:
 		"H":
 			types = ["power", "coach", "power_rev"]
 			total = Plan.H_SET_LEN
+		"H2":                    # an alternative for build step 7 (not used): two 15 m coaches, for the R 55 curve
+			types = ["power", "coach", "coach", "power_rev"]
+			total = Plan.H_SET_LEN
 		_:
 			types = ["power", "coach", "coach", "coach", "power_rev"]
 			total = Plan.U_SET_LEN
@@ -150,8 +153,11 @@ static func touches_built(tr: Dictionary, on: PackedByteArray = PackedByteArray(
 
 ## The placement of every car of a train: fills `out` (one entry per car of its kind, reused
 ## between calls): {vis (bool), f (Vector3 front point), r (Vector3 rear point), ft / fc, rt / rc
-## (track and chainage of the two points), win (window index or -1)}.
+## (track and chainage of the two points), df / dr (their route distances), win (window index or -1)}.
 ## A car is visible only when both points are inside the SAME built window.
+## Each car is RIGID: its rear point is where the track is exactly the car's length (a chord) behind
+## its front point; the next car's front point follows one gangway behind. On straight track that is
+## the nominal offset (car "off"); in a curve the set reaches a few centimetres further back.
 static func place(tr: Dictionary, out: Array, on: PackedByteArray = PackedByteArray(), force_all: bool = false) -> void:
 	var kd := kind(kind_of(tr))
 	var cars: Array = kd["cars"]
@@ -159,27 +165,103 @@ static func place(tr: Dictionary, out: Array, on: PackedByteArray = PackedByteAr
 	var d: float = tr["d"]
 	var touch := force_all or touches_built(tr, on)
 	while out.size() < cars.size():
-		out.append({"vis": false, "f": Vector3.ZERO, "r": Vector3.ZERO, "ft": "", "fc": 0.0, "rt": "", "rc": 0.0, "win": -1})
+		out.append({"vis": false, "f": Vector3.ZERO, "r": Vector3.ZERO, "ft": "", "fc": 0.0, "rt": "", "rc": 0.0, "df": 0.0, "dr": 0.0, "win": -1})
+	if not touch:
+		for i in cars.size():
+			out[i]["vis"] = false
+			out[i]["win"] = -1
+		return
+	if _place_straight(route, d, cars, out, on, force_all):
+		return
+	var df := d
 	for i in cars.size():
 		var o: Dictionary = out[i]
-		if not touch:
-			o["vis"] = false
-			o["win"] = -1
-			continue
-		var car: Dictionary = cars[i]
-		var a := Timetable.route_point(route, d - float(car["off"]))
-		var b := Timetable.route_point(route, d - float(car["off"]) - float(car["len"]))
+		var L: float = cars[i]["len"]
+		var a := Timetable.route_point(route, df)
+		var pa := p3(String(a[0]), float(a[1]))
+		var dr := df - L
+		var b := Timetable.route_point(route, dr)
+		var pb := p3(String(b[0]), float(b[1]))
+		for it in 6:
+			var ch := pa.distance_to(pb)
+			if absf(ch - L) < 1e-5:
+				break
+			dr -= L - ch
+			b = Timetable.route_point(route, dr)
+			pb = p3(String(b[0]), float(b[1]))
 		var wa := window_of(String(a[0]), float(a[1]), on)
 		var wb := window_of(String(b[0]), float(b[1]), on)
 		o["ft"] = a[0]
 		o["fc"] = a[1]
 		o["rt"] = b[0]
 		o["rc"] = b[1]
+		o["df"] = df
+		o["dr"] = dr
+		o["f"] = pa
+		o["r"] = pb
 		o["win"] = wa if wa == wb else -1
 		o["vis"] = force_all or (wa >= 0 and wa == wb)
-		if o["vis"]:
-			o["f"] = p3(String(a[0]), float(a[1]))
-			o["r"] = p3(String(b[0]), float(b[1]))
+		df = dr - GAP
+
+
+## The fast path of place() (the common case on built track): the whole set on one straight
+## element of one route leg. The same points, by plain arithmetic, nothing allocated. Returns false
+## when the set is not on one straight (place() then walks the route).
+static func _place_straight(route: Array, d: float, cars: Array, out: Array, on: PackedByteArray, force_all: bool) -> bool:
+	var last: Dictionary = cars[cars.size() - 1]
+	var d_tail: float = d - float(last["off"]) - float(last["len"])
+	var acc := 0.0
+	for leg in route:
+		var c_from: float = leg[1]
+		var c_to: float = leg[2]
+		var L := absf(c_to - c_from)
+		if d <= acc + L + 1e-9:
+			if d_tail < acc - 1e-9:
+				return false
+			var sg := 1.0 if c_to >= c_from else -1.0
+			var tn: String = leg[0]
+			var c_nose := c_from + sg * (d - acc)
+			var c_tail := c_from + sg * (d_tail - acc)
+			var tr: Dictionary = Plan.track(tn)
+			if tr["derived"]:
+				return false
+			var els: Array = tr["els"]
+			var c0: PackedFloat64Array = tr["c0"]
+			var lo := minf(c_nose, c_tail)
+			var hi := maxf(c_nose, c_tail)
+			for k in els.size():
+				var e: Dictionary = els[k]
+				if lo >= c0[k] - 1e-9 and hi <= c0[k] + float(e["len"]) + 1e-9:
+					if e["k"] != "S":
+						return false
+					var p0: Vector2 = e["p0"]
+					var h: float = e["h"]
+					var u := Vector2(cos(h), sin(h))
+					var y: float = tr["y"]
+					var ce: float = c0[k]
+					for i in cars.size():
+						var o: Dictionary = out[i]
+						var car: Dictionary = cars[i]
+						var cf: float = c_nose - sg * float(car["off"])
+						var cr: float = cf - sg * float(car["len"])
+						var pf := p0 + u * (cf - ce)
+						var pr := p0 + u * (cr - ce)
+						var wa := window_of(tn, cf, on)
+						var wb := window_of(tn, cr, on)
+						o["ft"] = tn
+						o["fc"] = cf
+						o["rt"] = tn
+						o["rc"] = cr
+						o["df"] = d - float(car["off"])
+						o["dr"] = d - float(car["off"]) - float(car["len"])
+						o["f"] = Vector3(pf.x, y, -pf.y)
+						o["r"] = Vector3(pr.x, y, -pr.y)
+						o["win"] = wa if wa == wb else -1
+						o["vis"] = force_all or (wa >= 0 and wa == wb)
+					return true
+			return false
+		acc += L
+	return false
 
 
 ## The car's transform from its two points: origin on the front point, +X toward the front

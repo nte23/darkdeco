@@ -103,7 +103,8 @@ func _build_set(builder, id: String, k: String) -> void:
 		root.add_child(car)
 		cars.append(car)
 		boxes.append(car.get_node("camera_box"))
-	sets[id] = {"node": root, "kind": k, "cars": cars, "boxes": boxes, "slots": [], "shown": false, "tr": {}}
+	sets[id] = {"node": root, "kind": k, "cars": cars, "boxes": boxes, "slots": [], "shown": false, "tr": {}, "n": 0,
+		"key": Vector3.INF, "key_track": "", "info": {"id": id, "kind": k, "node": root}}
 
 
 func _process(delta: float) -> void:
@@ -139,35 +140,45 @@ func _update(force: bool = false) -> void:
 			continue                # H sets (not built yet) and anything unknown
 		var s: Dictionary = sets[id]
 		s["seen"] = true
-		_place_set(s, tr)
+		_place_set(s, tr, force)
 	for id in sets:
 		var s: Dictionary = sets[id]
 		if not s["seen"] and s["shown"]:
 			_hide_set(s)
+			s["key"] = Vector3.INF
 
 
-func _place_set(s: Dictionary, tr: Dictionary) -> void:
-	var slots: Array = s["slots"]
-	Consist.place(tr, slots, on)
-	var cars: Array = s["cars"]
-	var boxes: Array = s["boxes"]
-	var n := 0
-	for i in cars.size():
-		var o: Dictionary = slots[i]
-		var car: Node3D = cars[i]
-		var vis: bool = o["vis"]
-		if vis:
-			car.transform = Consist.car_xf(o["f"], o["r"])
-			n += 1
-		if car.visible != vis:
-			car.visible = vis
-			(boxes[i] as AnimatableBody3D).collision_layer = Sets.CAM_LAYER if vis else 0
-	s["shown"] = n > 0
+func _place_set(s: Dictionary, tr: Dictionary, force: bool) -> void:
+	# a set that has not moved (standing, stabled) since the last frame keeps its cars as they are
+	var key := Vector3(float(tr["c"]), float(tr["d"]), float(tr["dir"]))
+	if force or key != s["key"] or String(tr["track"]) != String(s["key_track"]):
+		s["key"] = key
+		s["key_track"] = String(tr["track"])
+		var slots: Array = s["slots"]
+		Consist.place(tr, slots, on)
+		var cars: Array = s["cars"]
+		var boxes: Array = s["boxes"]
+		var n := 0
+		for i in cars.size():
+			var o: Dictionary = slots[i]
+			var car: Node3D = cars[i]
+			var vis: bool = o["vis"]
+			if vis:
+				car.transform = Consist.car_xf(o["f"], o["r"])
+				n += 1
+			if car.visible != vis:
+				car.visible = vis
+				(boxes[i] as AnimatableBody3D).collision_layer = Sets.CAM_LAYER if vis else 0
+		s["n"] = n
+	var nn: int = s["n"]
+	s["shown"] = nn > 0
 	s["tr"] = tr
-	if n > 0:
-		_shown.append({"id": tr["id"], "kind": s["kind"], "label": tr["label"], "line": tr["line"], "track": tr["track"],
-			"c": tr["c"], "dir": tr["dir"], "speed": tr["speed"], "state": tr["state"], "station": tr["station"],
-			"doors": tr["doors"], "dest": tr["dest"], "node": s["node"], "cars_shown": n})
+	if nn > 0:
+		var info: Dictionary = s["info"]
+		for k in ["label", "line", "track", "c", "dir", "speed", "state", "station", "doors", "dest"]:
+			info[k] = tr[k]
+		info["cars_shown"] = nn
+		_shown.append(info)
 
 
 func _hide_set(s: Dictionary) -> void:

@@ -24,6 +24,7 @@ const Station = preload("res://station/plan.gd")
 
 const FOG := 0.6                       ## fog weight of the window band, the slits and the halos
 const H_SCALE := 5.27 / 5.7            ## the H power car's vertical scale (cowl top 5.27 <= 5.30)
+const GW_REACH := 0.45                 ## the gangway reaches this far into the car ahead (covers the outer side in curves)
 const CAM_LAYER := 1 << 3              ## openworld/speeder/collisions.gd FLIGHT_LAYER (station/actors/train.gd)
 const CAM_BOX_H := 4.7                 ## the camera box: rail top .. 4.7 m, half width 1.7 (as the adapter)
 const CAM_BOX_HW := 1.7
@@ -83,7 +84,7 @@ func build_car(type: String, length: float, kind: String, lead: bool, tail: bool
 		car.add_child(gw)
 		b = Builder.new(gw, "rail_train", mats, {})
 		b.view_origin = Vector3(0.0, 3.0, -1000.0)
-		gangway(Consist.GAP + 0.05, -0.05)
+		gangway(Consist.GAP + GW_REACH, -0.05)
 		b.commit()
 		b = null
 	var ky := H_SCALE if (h_low and type.begins_with("power")) else 1.0
