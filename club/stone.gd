@@ -31,6 +31,7 @@ const LIP := 16        ## the cornice's top lip: the thin light line that draws 
 const BRONZE := 17     ## pass 3: dark bronze (door leaves, grilles, rails, lamp standards, the medallion)
 const FLOOR := 18      ## pass 3: the court's and the apron's floor (faces looking up)
 const LOBBY := 19      ## pass 5 fix round: the lit lobby pocket behind the ajar leaf
+const LPIER := 20      ## pass 5 fix round 2: the loggia's piers between the openings (shadowed, one dark band with the slots)
 const BRONZE_COL := Color("#1a1815")
 const FLOOR_COL := Color("#1b262c")   ## pass 5: the walked L4 floors' unlit slate (between DEEP and WALL)
 
@@ -229,8 +230,10 @@ func col(p: Vector3, n: Vector3, mat: int) -> Color:
 			var t := clampf((p.y - Plan.loggia_floor_y()) / Plan.LOGGIA_GLOW_H, 0.0, 4.0)
 			var black := Plan.DEEP.darkened(0.3)
 			var c := Plan.LIT_HOT.lerp(Plan.LIT, 0.3 + 0.5 * minf(t, 1.0))
-			c = c.lerp(Plan.GLOW_DARK, smoothstep(0.3, 1.4, t))
-			c = c.lerp(black, smoothstep(1.1, 1.9, t))   # fix round: near-black by ~21 m (was 29)
+			# fix round 2: the warm base holds over the lowest ~6.5 m (0.3 -> 0.6), so it clears the sill
+			# seen from below at 375 m as one soft low band per opening, not a glint at its foot
+			c = c.lerp(Plan.GLOW_DARK, smoothstep(0.6, 1.6, t))
+			c = c.lerp(black, smoothstep(1.3, 2.0, t))   # fix round: near-black by ~21 m (was 29)
 			return c.lerp(black, (1.0 - _glow_k(p)) * 0.8)
 		SHOP:
 			var ts := clampf((p.y - Plan.shop_y()) / Plan.SHOP_H, 0.0, 1.0)
@@ -271,6 +274,13 @@ func col(p: Vector3, n: Vector3, mat: int) -> Color:
 			return _lit(Plan.DEEP.lerp(Plan.WALL, 0.35), p, n, 1.1)
 		PIER:
 			return _lit(_shadow(Plan.stone_col(Plan.PIER, p, n), p, n, 0.9), p, n)
+		LPIER:
+			# fix round 2: the piers between the loggia's openings stand in the cornice's shadow over
+			# their whole height (they read as a row of pale columns, a temple front, at 375 m): about
+			# half the wall's value, still a clear step over the slots, so the gallery is ONE dark band
+			var cl := Plan.stone_col(Plan.PIER, p, n)
+			cl = cl.lerp(Plan.DEEP, 0.5 + 0.2 * smoothstep(Plan.loggia_floor_y(), Plan.cornice_y0(), p.y))
+			return _lit(cl, p, n)
 		_:
 			# pass 5: the walked floors at L4 (court, reveals, apron) are dark SLATE, not DEEP: where no
 			# source reaches they read as stone at eye height, not as a black hole
@@ -353,6 +363,8 @@ func _fogw(p: Vector3, n: Vector3, mat: int) -> float:
 			return 0.4
 		GALLERY, COLUMN:
 			return 0.5
+		LPIER:
+			return 0.62
 		STONE:
 			var back := _depth(p, n)
 			if back > 1.0:

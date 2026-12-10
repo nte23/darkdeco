@@ -303,6 +303,39 @@ REQUESTS: plaza/car.gd is preloaded read-only from the plaza's folder (gate.gd);
 builder changes or moves it, THE QUORUM's court car changes with it. A shared place for the car
 (e.g. scripts/actors/) would remove the cross-folder dependency. No shared file touched.
 
+## Fix round 2 after the pass-5 gate, 2026-12-10
+
+The judges' frames (club_judge5/, club_work/judge5/) predate fix round 1; each finding was checked
+again on fresh city renders of the round-1 state (fx5/) and the new state (club_work/fx6/).
+- LOGGIA FROM 375 M (both majors): after round 1 the openings were dark, but the PIERS between them
+  still read as a row of pale columns (G 67-74, a temple front). New material LPIER (stone.gd) for
+  the loggia piers (top.gd): the whole pier in the cornice's shadow, 0.5 .. 0.7 toward DEEP with
+  height, fog weight 0.62. Far pose along y 310: piers G 56-60, openings G 42-49, block face 66-70:
+  the gallery reads as one dark band under the cornice (fx6/far_crop.png vs far_crop_before.png).
+  The warm base on the back wall holds over its lowest ~6.5 m (GLOW smoothstep 0.3/1.4 -> 0.6/1.6,
+  black 1.1/1.9 -> 1.3/2.0), so it clears the sill seen from below: one soft low band per opening.
+- THE DARK ONE: stone_lift L5 -0.06 -> -0.1, cornice_y0 0.03 -> -0.03, top 0.08 -> 0.02. 7x7 at the far
+  pose: world-south face (420,400) (47,69,80), front (560,400) (45,65,75), loggia zone (40,59,68);
+  casino (47,66,75) / (44,66,75). The world-south face (the FACE_STEP plane) is still 3-5 levels
+  above the casino in G/B at that one sample point (kept: FACE_STEP 1.3 stays, as the judges asked).
+- Already fixed in round 1 and checked again on fx6 frames: push bar (brass, reads in door12), grille
+  glow (foot only, door2), glass column lit only low, door ajar with the doorman in it, blind portal
+  inner steps dark (side), roof hips.
+- Light at eye height (door2, club_sample.py), floor / court wall at 1.5 m, 2, 6, 12 m from the door:
+  floor (125,89,59) (85,63,47) (21,30,35); wall (29,38,41) (22,29,32) (20,18,16 the bronze grille);
+  20 / 30 m behind the camera in that pose (door40 of pass 5: slate (21,30,35)).
+- Checks: inside check 0 magenta px (fx6, 22 views), log 0; city "[buildings] club" 1087 / 1196 /
+  1089 / 1098 / 1057 ms (median 1089); lit share mid_front 0.95 %, front_full 0.23 % (casino 2.70 /
+  1.26); court_apron WALK PASS falls 0 (nav unchanged, push tests of pass 5 stand).
+
+Rejected again (reasons as in round 1): the canyon pose sees the members' door only as a slit (40
+degree rake into a 10 m deep court behind a 3 m reveal; it is a pose limit, the torcheres are the
+warm focus there); the pylon strip (camera side offset, geometry symmetric); the car (6.3 m across
+its rings in a 6.0 m strip).
+
+Minors for pass 6: the grille from the canyon still reads a little as bars (warm foot behind three
+groups of two); the world-south face a few levels above the casino at the far pose.
+
 ## Decisions taken where the brief was open or had to bend
 
 1. CORNICE 16 m (380..396), not 12: at 12 m the cap vanished at 600 m. Top stays 396.

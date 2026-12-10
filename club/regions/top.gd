@@ -112,9 +112,9 @@ func _loggia(s, h: float, fl: float, oy: float) -> void:
 			s.add(back, back + li, fl, gy1, t0, t1, GLOW)
 	# the piers between the openings
 	for i in fo.size() - 1:
-		s.add(float(fo[i][1]), float(fo[i + 1][0]), fl, oy, -h - 0.4, -h + Plan.LOGGIA_PIER_D, PIER)
+		s.add(float(fo[i][1]), float(fo[i + 1][0]), fl, oy, -h - 0.4, -h + Plan.LOGGIA_PIER_D, LPIER)
 	for i in wo.size() - 1:
-		s.add(-h - 0.4, -h + Plan.LOGGIA_PIER_D, fl, oy, float(wo[i][1]), float(wo[i + 1][0]), PIER)
+		s.add(-h - 0.4, -h + Plan.LOGGIA_PIER_D, fl, oy, float(wo[i][1]), float(wo[i + 1][0]), LPIER)
 	# one dark column in each opening, set back
 	var cw := Plan.LOGGIA_COL_W * 0.5
 	var ca := -h + Plan.LOGGIA_COL_BACK

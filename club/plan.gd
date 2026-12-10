@@ -534,7 +534,9 @@ static func stone_lift() -> Array:
 	# about the same mean, so the dark house still has the row's clearest gradient
 	# pass 5 fix round: the upper end pulled back (L5 0 -> -0.06, cornice_y0 0.24 -> 0.03, top 0.3 -> 0.08): at 375 m
 	# the block's top sampled LIGHTER than the casino and VALMONT; the dark one of the row again
-	return [[ground_y(), -0.4], [foot_y1(), -0.3], [gate_y(), -0.22], [band_y0(), -0.06], [cornice_y0(), 0.03], [cornice_y1(), 0.08]]
+	# fix round 2: L5 -0.06 -> -0.1, cornice_y0 0.03 -> -0.03, top 0.08 -> 0.02: the world-south face (the
+	# FACE_STEP plane) sampled 2-4 levels above the casino at the far pose
+	return [[ground_y(), -0.4], [foot_y1(), -0.3], [gate_y(), -0.22], [band_y0(), -0.1], [cornice_y0(), -0.03], [cornice_y1(), 0.02]]
 
 
 ## The unlit stone at point p with outward normal n, for a base colour (WALL / WALL_X / PIER).
