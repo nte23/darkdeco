@@ -18,9 +18,18 @@ extends Node3D
 ##   valmont E2  scene "valmont" (a billionaire's party tower)  front south, onto THE PLAZA
 ##   plaza   E3  scene "plaza" (THE PLAZA: the square at L4, its walk colliders and the bridges
 ##           to the casino's and VALMONT's doorsteps)            front south, onto the main canyon
-##   police  H2  scene "police" (CENTRAL, the police headquarters): ONE scene over THREE lots, the
-##           tower in H2, the motor pool in H1, the holding house in H3   front west, onto the G|H
-##           canyon; --police-depot=0 builds the tower alone (its flank lots then stay empty)
+##   police  off the grid (Plan.POLICE_AT): scene "police" (CENTRAL, the police headquarters): ONE
+##           scene over THREE lots of the outer city east of column H (Plan.POLICE_COL, rows 1-3),
+##           the tower in the middle one, the motor pool north, the holding house south   front
+##           west, onto the side canyon; --police-depot=0 builds the tower alone (its flank lots
+##           then stay empty)
+##   the high-society street (2026-12-09, a proposal, not signed off; see Plan.HANDBUILT_LOTS):
+##   hotel   C4  scene "hotel"       front north, onto the main canyon (the opera across it)
+##   opera   C3  scene "opera"       front south, onto the main canyon (THE PROMENADE at L4 to the hotel)
+##   exchange G3 scene "exchange"    front south, onto the main canyon
+##   auction F2  scene "auction"     front west, onto the E|F side canyon
+##   club    D2  scene "club"        front east, onto the D|E side canyon (the Kreuzung avenue)
+##   apartments B2 scene "apartments"  front south, onto the side canyon north of row 3
 ## MOVABLE buildings (none at the moment; the code stays for later use): an entry with a list of
 ##   lots ("lots") stands in one of them. In game, key O moves it to the next lot of its list (the
 ##   city is regenerated: the lot it leaves gets its generated tower back, the one it takes is left
@@ -60,14 +69,27 @@ const BUILDINGS := [
 	{"name": "store", "scene": "res://station/scene.gd", "lot": "F4", "front": "north"},
 	{"name": "valmont", "scene": "res://valmont/scene.gd", "lot": "E2", "front": "south"},
 	{"name": "plaza", "scene": "res://plaza/scene.gd", "lot": "E3", "front": "south"},
-	# CENTRAL, three lots in column H north of the main canyon (H1-H2-H3, see Plan.HANDBUILT_LOTS);
-	# "lot" is the middle one, the tower's. Front west: the door faces the G|H canyon, the scene's
-	# east flank (the holding house) turns south and ends on the main canyon
-	{"name": "police", "scene": "res://police/scene.gd", "lot": "H2", "front": "west"},
+	# CENTRAL, three lots of the outer city east of the grid, north of the main canyon (see
+	# Plan.POLICE_COL; user decision 2026-12-09, it stood on H1-H2-H3 before); "at" is the middle
+	# lot's centre, the tower's. Front west: the door faces the side canyon, the scene's east flank
+	# (the holding house) turns south and ends on the main canyon line. City fog (Plan.outskirts is
+	# 0 there), so the default TONE
+	{"name": "police", "scene": "res://police/scene.gd", "at": Plan.POLICE_AT, "front": "west"},
 	# the Mail Yard, off the grid west of the city (see YARD_*). tone 1.0: it stands in the clearer
 	# outskirts air (Plan.outskirts), which no longer lifts its dark colours the way the city fog
 	# does (TONE 0.7 made it too dark there)
 	{"name": "mailyard", "scene": "res://mailyard/scene.gd", "at": YARD_AT, "front": "south", "tone": 1.0},
+	# THE GARDENS, off the grid north of the city (Plan.GARDENS_CENTRE); front south, toward the city.
+	# tone 1.0: the Gardens tone their own few colours once (gardens/plan.gd tone()), which saves the
+	# per-vertex tone loop over their 140,000 shell vertices at the start
+	{"name": "gardens", "scene": "res://gardens/scene.gd", "at": Plan.GARDENS_AT, "front": "south", "tone": 1.0},
+	# the high-society street (2026-12-09, a proposal, not signed off; Plan.HANDBUILT_LOTS)
+	{"name": "hotel", "scene": "res://hotel/scene.gd", "lot": "C4", "front": "north"},
+	{"name": "opera", "scene": "res://opera/scene.gd", "lot": "C3", "front": "south"},
+	{"name": "exchange", "scene": "res://exchange/scene.gd", "lot": "G3", "front": "south"},
+	{"name": "auction", "scene": "res://auction/scene.gd", "lot": "F2", "front": "west"},
+	{"name": "club", "scene": "res://club/scene.gd", "lot": "D2", "front": "east"},
+	{"name": "apartments", "scene": "res://apartments/scene.gd", "lot": "B2", "front": "south"},
 	# a movable building (keys O / P) adds "lots": [...] (where it may stand; "lot" is where it starts)
 ]
 const FRONT_ORDER := ["south", "west", "north", "east"]

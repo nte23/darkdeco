@@ -1,0 +1,6 @@
+# push test: the L4 lift landing (east face), along its rail and through the outer rail: must be held
+-55 306
+-50 306
+-61 306
+-55 307
+-55 313

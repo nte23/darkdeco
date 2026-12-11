@@ -1,0 +1,3 @@
+# push test: over the open kerb between the marker lamps (local x 0, d -63): held by the kerb or the fall guard
+-21 255
+-11 255

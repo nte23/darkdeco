@@ -16,9 +16,13 @@ extends "res://backdrop/base.gd"
 const S = preload("res://station/plan.gd")
 const Light = preload("res://tower/light.gd")
 
-const FILL := 0.04           ## warm fill everywhere inside the hall
+## the gate's sides (hall_k): [k at the inner edge, falloff scale outward (m), height over the
+## platform up to which it holds, falloff scale upward (m)]
+const GATE_FALL := [0.55, 1.3, 1.4, 2.6]
+const FILL := 0.008         ## warm fill everywhere inside the hall (tiny: slate stays slate, dark fittings do not turn brown)
 
 static var _srcs: Array = []
+static var _lsrcs: Array = []
 static var _fsrcs: Array = []
 
 
@@ -28,6 +32,66 @@ func start(p_b, seed_value: int, extra_cuts: Array = []) -> void:
 	ys.append_array([S.deck_y(), S.plat_y(), S.tunnel_top(), S.hall_top(), S.sill_y(), S.head_y()])
 	begin(p_b, S.roof_y(), seed_value, ys)
 	b.light = 0.0
+	_nofly = null
+
+
+# -------------------------------------------------------------------------------------------
+# NO FLIGHT COPY: thin rails and the top of low parapets
+#
+# The open world gives every region's "surfaces" mesh a flight-layer (layer 8) copy
+# (openworld/speeder/collisions.gd), and the walking camera's 0.30 m sweep (speeder/camera.gd)
+# starts at his focus, about 1.05 m over the floor: a rail or parapet top at 1.1 m stops the boom
+# at once and the camera collapses into his coat. Geometry drawn between nofly_begin() and
+# nofly_end() goes into a second buffer with the same material ("custom_N", no flight copy); the
+# walker's blockers are nav_l2.gd's layer-1 boxes, so nothing changes for him. Call
+# nofly_finish() at the end of build(): the installer tones only b.surf, so this buffer gets the
+# same toning here.
+
+const Bld = preload("res://openworld/lots/buildings/building.gd")
+const NOFLY_Y := 0.5            ## parapets keep a flight copy up to this height over the floor
+
+var _nofly = null
+
+
+func nofly_begin() -> void:
+	if _nofly == null:
+		_nofly = b.custom_buffer(b.mats.get("surface"))
+	b.target = _nofly
+
+
+func nofly_end() -> void:
+	b.target = b.surf
+
+
+## The installer's tone (openworld/lots/buildings/building.gd _tone) on the no-flight buffer, in
+## the open world only (the design scene shows the scene's own colours).
+func nofly_finish() -> void:
+	b.target = b.surf
+	if _nofly == null:
+		return
+	var tone := open_world_tone()
+	if is_equal_approx(tone, 1.0):
+		return
+	var cols: PackedColorArray = _nofly.colors
+	for i in cols.size():
+		var cc: Color = cols[i]
+		var l := cc.srgb_to_linear()
+		var luma := 0.2126 * l.r + 0.7152 * l.g + 0.0722 * l.b
+		var warm := smoothstep(Bld.WARM_LO, Bld.WARM_HI, l.r - l.b)
+		var k := lerpf(tone, 1.0, maxf(smoothstep(Bld.TONE_LO, Bld.TONE_HI, luma), warm))
+		var o := Color(l.r * k, l.g * k, l.b * k).linear_to_srgb()
+		cols[i] = Color(o.r, o.g, o.b, cc.a)
+	_nofly.colors = cols
+
+
+static func open_world_tone() -> float:
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree == null or tree.get_first_node_in_group("openworld_city") == null:
+		return 1.0
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--store-tone="):
+			return float(a.substr(13))
+	return Bld.TONE
 
 
 # -------------------------------------------------------------------------------------------
@@ -37,9 +101,27 @@ static func hall_srcs() -> Array:
 	if _srcs.is_empty():
 		var y0 := S.plat_y() + 0.5
 		var y1 := S.hall_top() - 4.0
+		# the back wall (dark glass with a few lit strips since 2026-12-09: a weaker, shorter source)
 		_srcs = [Light.area(Vector3(0.0, (y0 + y1) * 0.5, -S.HALL_N + 0.1), Vector3(0, 0, 1),
-			Vector3(S.HALL_HX, 0, 0), Vector3(0, (y1 - y0) * 0.5, 0), 1.35, 15.0, Vector2(0.75, 0.6), 0.6)]
+			Vector3(S.HALL_HX, 0, 0), Vector3(0, (y1 - y0) * 0.5, 0), 0.75, 11.0, Vector2(0.75, 0.6), 0.6)]
 	return _srcs
+
+
+## The hall's lanterns (regions/hall.gd): a warm pool on the floor round each, and from the one by
+## the colonnade light on the pier behind it and the gate's reveal. Only near the platform's floor
+## (hall_k asks them low down only: cost).
+static func lantern_srcs() -> Array:
+	if _lsrcs.is_empty():
+		for l in S.HALL_LANTERNS:
+			var c := Vector3(float(l[0]), S.plat_y() + 3.0, -float(l[1]))
+			# a long low source along the platform (x): the floor light is a stretched band along
+			# the platform, not a round pool round the base
+			_lsrcs.append(Light.area(c, Vector3(0, -1, 0), Vector3(1.8, 0, 0), Vector3(0, 0, 0.3), 0.36, 3.5, Vector2(1.0, 0.0), 0.5))
+			if absf(float(l[1]) - S.FRONT_IN) > 8.0:
+				continue
+			_lsrcs.append(Light.area(c + Vector3(0, 0.6, 0.3), Vector3(0, 0, 1), Vector3(0.3, 0, 0), Vector3(0, 0.5, 0),
+				0.3, 3.5, Vector2.ZERO, 0.6))
+	return _lsrcs
 
 
 ## Painted light k (0..~1.5) at a point p with normal n.
@@ -48,17 +130,35 @@ static func hall_k(p: Vector3, n: Vector3) -> float:
 	var c := S.core_x() + 0.6
 	if absf(p.x) > c or p.y < S.deck_y() - 0.6 or p.y > S.hall_top() + 0.6 or d > S.HALL_N + 0.6 or d < S.FRONT_OUT - 0.6:
 		return 0.0
+	# outside the hall, in front of the colonnade: side faces beyond the pylons' inner faces (the
+	# pylons' outer sides, the tower's side in the notch by the terrace) look away from the hall
+	if d < S.FRONT_IN - 0.05 and absf(p.x) > S.HALL_HX + 0.1 and absf(n.x) > 0.5:
+		return 0.0
 	var k := Light.k_at(hall_srcs(), p, n)
+	if p.y < S.plat_y() + 7.0 and d < S.TRACK_DS[0] and absf(p.x) <= S.HALL_HX + 1.0 and (n.y > 0.5 or d < S.FRONT_IN + 5.0):
+		k += Light.k_at(lantern_srcs(), p, n)
 	var in_hall := absf(p.x) <= S.HALL_HX + 0.05 and d >= S.FRONT_IN - 0.05
 	if in_hall:
 		k += FILL if n.y <= 0.5 else FILL * 0.3   # floors take almost no fill: no lit decks
+	# THE GATE's two sides (the walk-in's way into the hall, seen close): the hall's light graded
+	# from the inner edge, half gone ~1 m out and ~2 m up, stone again at the outer edge (round 6:
+	# the even term below read as two flat warm slabs left and right of the gate)
+	if absf(n.x) > 0.5 and d <= S.FRONT_IN + 0.1 and d >= S.FRONT_OUT - 0.1 \
+			and p.y >= S.plat_y() - 0.05 and p.y <= S.head_y() + 0.1:
+		var g: Vector2 = S.openings()[S.GATE]
+		if (absf(p.x - g.x) < 0.1 and n.x > 0.0) or (absf(p.x - g.y) < 0.1 and n.x < 0.0):
+			var din := maxf(S.FRONT_IN - d, 0.0) / float(GATE_FALL[1])
+			var fa := 1.0 / (1.0 + din * din)
+			var hh := maxf(p.y - S.plat_y() - float(GATE_FALL[2]), 0.0) / float(GATE_FALL[3])
+			var fh := 1.0 / (1.0 + hh * hh)
+			return k + float(GATE_FALL[0]) * fa * fa * fh * fh
 	# the colonnade's reveals, sills and heads: warmer toward the inside
 	if absf(p.x) <= S.HALL_HX + 0.1 and d <= S.FRONT_IN + 0.1 and d >= S.FRONT_OUT - 0.1 \
 			and p.y >= S.sill_y() - 0.1 and p.y <= S.head_y() + 0.1:
 		var dep := clampf((d - S.FRONT_PIER) / (S.FRONT_IN - S.FRONT_PIER), 0.0, 1.0)
 		var yk := 1.0 - 0.45 * clampf((p.y - S.sill_y()) / (S.head_y() - S.sill_y()), 0.0, 1.0)
 		if absf(n.x) > 0.5:
-			k += (0.12 + 0.6 * pow(dep, 1.3)) * yk
+			k += (0.07 + 0.42 * pow(dep, 1.3)) * yk   # (softer since the glass wall is mostly dark)
 		elif n.y > 0.5:
 			k += 0.15 + 0.55 * dep
 		elif n.y < -0.5:
@@ -76,11 +176,10 @@ static func front_srcs() -> Array:
 			var y0: float = bay[2]
 			var y1: float = bay[3]
 			var xm := (x0 + x1) * 0.5
-			var hu := Vector3((x1 - x0) * 0.5, 0, 0)
-			_fsrcs.append(Light.area(Vector3(xm, (y0 + y1) * 0.5, z), Vector3(0, 0, 1), hu, Vector3(0, (y1 - y0) * 0.5, 0),
-				0.9, 7.0, Vector2(0.5, 0.9), 0.6))
-			_fsrcs.append(Light.area(Vector3(xm, y0 + 4.0, z), Vector3(0, 0, 1), hu, Vector3(0, 4.0, 0),
-				0.8, 6.0, Vector2(0.5, 0.8), 0.6))
+			# the bays are dark glass with ONE narrow lit strip each (station.gd _upper): a weak narrow source
+			var hu := Vector3(S.UPPER_STRIP_W * 0.5, 0, 0)
+			_fsrcs.append(Light.area(Vector3(xm, (y0 + y1) * 0.5, z), Vector3(0, 0, 1), hu, Vector3(0, (y1 - y0) * 0.5 - 2.5, 0),
+				0.45, 6.0, Vector2(0.5, 0.9), 0.6))
 	return _fsrcs
 
 
@@ -153,11 +252,14 @@ func _steps(a: float, c2: float, step: float, extra: Array = []) -> Array:
 
 ## Closed box x0..x1, y0..y1, d0..d1 (world plan coordinates), every face cut into cells of
 ## about `step` m (the y cuts also at `cuts`).
-func sbox(x0: float, x1: float, y0: float, y1: float, d0: float, d1: float, sh, step := 4.0, top := true, bottom := true) -> void:
+## back = false leaves out the face at d1 (the one looking north), for boxes whose back is buried
+## in a mass (it is never seen, and on big walls it is half the cells and their light).
+func sbox(x0: float, x1: float, y0: float, y1: float, d0: float, d1: float, sh, step := 4.0, top := true, bottom := true, back := true) -> void:
 	var xs := _steps(x0, x1, step)
 	var ds := _steps(d0, d1, step)
 	var ys := _steps(y0, y1, step, cuts)
-	_grid(func(u, v): return Vector3(u, v, -d1), xs, ys, sh, Kit.N_NORTH)
+	if back:
+		_grid(func(u, v): return Vector3(u, v, -d1), xs, ys, sh, Kit.N_NORTH)
 	_grid(func(u, v): return Vector3(u, v, -d0), xs, ys, sh, Kit.N_SOUTH)
 	_grid(func(u, v): return Vector3(x1, v, -u), ds, ys, sh, Kit.N_EAST)
 	_grid(func(u, v): return Vector3(x0, v, -u), ds, ys, sh, Kit.N_WEST)

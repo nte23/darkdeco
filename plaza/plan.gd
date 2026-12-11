@@ -90,7 +90,23 @@ const SIGN_H := 7.0            ## the letters' height
 ## the lift tower at the inner corner [x0, x1, d0, d1]; it rises LIFT_TOP above the deck
 const LIFT := [-33.0, -22.0, 19.0, 33.0]
 const LIFT_TOP := 7.0
-const LIFT_DOOR := [2.2, 3.4]  ## half width, height of its doors (plaza: south face; deck: north face)
+## THE LIFT (openworld/lift/lift.gd, actor plaza/actors/lift.gd): a cab rides a vertical SLOT cut
+## into the lift tower's south face on the square's main axis (x ROUTE_X), from the square (L2) to
+## the deck (L4). Its upper door opens onto a small LANDING at deck level in front of the tower's
+## south face, joined to the west arm's deck (its inner parapet opens there; the canopy's west run
+## ends at it).
+const SLOT := [3.4, 2.8]       ## the slot's width and depth
+const SLOT_TOP := 4.6          ## the slot's head above the deck
+const CAB := [2.6, 3.1, 2.3]   ## the cab's width, height, depth
+const LANDING := [-24.4, 15.6] ## the upper landing (L4): its east edge x and south edge d (it runs
+                               ## from the west arm's deck edge x W_ARM[1] to the tower's face d LIFT[2])
+const LIFT_STAND := 1.6        ## the standing spot in front of each door (m out from the face)
+const LIFT_ARRIVE := 7.0       ## at L2 the walk-out ends this far out (the boom behind him stays outside the face and its halo)
+const LIFT_SIGN := "LIFT"      ## the small lit door word over the slot's head at the deck (English, as
+                               ## every sign of the city; read walking to the door, not from far)
+const LIFT_SIGN_H := 1.2
+## the lift's far mark is the shaft itself: two thin lit lines up the slot's cheeks (lift spec "edge",
+## openworld/lift/lift.gd), no letters
 
 ## The necks at L4 (contract above).
 const NECK_HALF := 8.0
@@ -110,7 +126,8 @@ const PARKED := [
 const BAY_LINES := [[-43.0, -29.0, -15.0], 45.5]   ## x of the north row's bay dividers, their d0
 const ARRIVING := [-47.0, 6.0, 6.5, 0.0]       ## a car hovering over the pad: x, d, height, yaw deg (along the arm)
 ## THE CANOPY: a long flat covered drop-off along the route between the necks, in two runs that
-## meet the lift tower (its deck door is under it): [x0, x1, d0, d1] each; slab at CANOPY_Y over the
+## meet the lift tower (the west run ends at the lift's landing, the north run covers the walk
+## from the north neck along the tower's back): [x0, x1, d0, d1] each; slab at CANOPY_Y over the
 ## deck, CANOPY_T thick; slim posts along the open side every CANOPY_POST m.
 const CANOPY := [[-39.0, -30.7, -6.0, 19.0], [-33.0, -3.0, 33.0, 41.0]]
 const CANOPY_Y := 5.5
@@ -146,6 +163,21 @@ const CLOCK_H := 11.0
 ## parapet here, x WALKWAY_SPOT[0] .. [1] at d -HALF. Not open yet; keep furniture off this corner
 ## (x > WALKWAY_SPOT[0] - 6, d < -HALF + 16).
 const WALKWAY_SPOT := [42.0, 57.3]
+## THE TWO FOOTBRIDGES at L2 (the foot kit's street/bridge part, built by the neighbours' feet: a thin
+## band on one flat arch, 3.4-3.5 m clear between its rails). The square's parapet opens exactly the
+## bridge's clear width (its rails stand on the opening's two ends); local d0 .. d1 of each opening:
+##   EAST: from THE COURIER's west walk (world x 159.5) straight west over the E|F canyon's mouth to the
+##         east parapet (x HALF), world d 50 .. 53.5 (press/regions/foot_shared.gd, west face t -55 ..
+##         -51.5). Straight, not from the WALKWAY SPOT: THE COURIER's walk turns its SW corner at world
+##         d 44.5, south of this podium (d 47), so a bridge from the south parapet needs a landing and a
+##         turn in the main canyon; the WALKWAY SPOT stays reserved and closed.
+##   WEST: from the casino's east walk (world x -9) straight east over the D|E avenue to the west
+##         parapet (x -HALF), world d 75.53 .. 79.02 (tower/regions/foot_shared.gd, east face t 25.98 ..
+##         29.47: Plan.FOOT_BRIDGE_T snapped by street.gd to the walk's 0.4987 m outline step).
+const EAST_BRIDGE := [-55.0, -51.5]
+const WEST_BRIDGE := [-29.472, -25.981]
+## Each bridge lands on the square's own paving (no separate deck); the square's furniture keeps at
+## least 8 m clear of both openings (nearest today: the kiosk, 10.5 m from the west one).
 
 
 static func ground_y() -> float:
@@ -195,18 +227,80 @@ static func deck_parapets() -> Array:
 		[n[0], -h, n[3] - t, n[3]], [h, n[1], n[3] - t, n[3]],          # north edge, either side of the north neck
 		[n[1] - t, n[1], n[2], n[3] - t],                               # the north arm's east end
 		[w[0] + t, w[1], w[2], w[2] + t],                               # the west arm's south end
-		[w[1] - t, w[1], w[2] + t, l[2]],                               # the west arm's inner edge, to the lift tower
+		[w[1] - t, w[1], w[2] + t, LANDING[1]],                         # the west arm's inner edge, to the lift's landing
+		[w[1] - t, LANDING[0], LANDING[1], LANDING[1] + t],             # the landing's south edge
+		[LANDING[0] - t, LANDING[0], LANDING[1] + t, l[2]],             # the landing's east edge, to the lift tower
 		[l[1], n[1] - t, n[2], n[2] + t],                               # the north arm's inner edge, from the lift tower
 	]
 
 
-## The plaza's open edges at plaza_y() (the garage closes the rest): parapet runs [x0, x1, d0, d1].
+## The lift's spec for openworld/lift/lift.gd (node coordinates: x, y, z = -d).
+static func lift_spec() -> Dictionary:
+	var face := float(LIFT[2])
+	var out := face - LIFT_STAND
+	var sw := float(SLOT[0]) * 0.5
+	var t := PARAPET_T
+	return {
+		"id": "plaza",
+		"at": Vector3(ROUTE_X, 0.0, -face),
+		"normal": Vector3(0, 0, 1),
+		"slot": Vector2(SLOT[0], SLOT[1]),
+		"bottom": plaza_y() - 0.6,
+		"top": deck_y() + SLOT_TOP,
+		"face_top": deck_y() + LIFT_TOP,
+		# the tower's south face either side of the slot (x LIFT[0] .. LIFT[1]); west of x W_ARM[1]
+		# below the deck the arm's mass hides that spill
+		"face_w": Vector2(ROUTE_X - sw - float(LIFT[0]), float(LIFT[1]) - (ROUTE_X + sw)),
+		# east of the slot no face stands at right angles to catch the cab's light (west: the arm's east
+		# face below): the tower's own face there takes a stronger spill, so the slot's edge glows on
+		# both sides as the cab passes (1.2: more washes the faces by the doors pale)
+		"face_gain": Vector2(0.8, 1.2),
+		# the west arm's east face beside the slot (x W_ARM[1], looking east), up to the deck's edge
+		"side_faces": [{"x": float(W_ARM[1]) - ROUTE_X, "facing": 1.0, "reach": 8.0, "top": deck_y()}],
+		# the far mark: the module's lit lines at the cheeks with their narrow fall (a little
+		# wider and brighter than the defaults so they still read from 230 m, still under the lit cab)
+		"edge": {"w": 0.55, "peak": 0.75},
+		# rail and edge are alternatives (the rail strip showed as a brown band out of the L2 door's head)
+		"rail": null,
+		# the tower's flight copy has a hole where the slot is cut (the ride check found the mouth open
+		# on the flight layer at both stops and mid-shaft): the module's box over the mouth keeps the
+		# walking camera's boom and the speeder out of it, off during rides
+		"camera_stop": true,
+		"cab": Vector3(CAB[0], CAB[1], CAB[2]),
+		"speed": 10.0,
+		"ramp": 6.0,
+		"home": 0,
+		"stops": [
+			# L2: he walks out onto the avenue and looks south down it (camera behind him); the doorway's
+			# light stops at the west arm's face (x W_ARM[1])
+			{"y": plaza_y(), "name": "PLATZ", "stand": Vector3(ROUTE_X, plaza_y(), -out),
+				"arrive": Vector3(ROUTE_X, plaza_y(), -(face - LIFT_ARRIVE)), "look": Vector3(0, 0, 1),
+				"apron": Vector3(ROUTE_X - float(W_ARM[1]), 4.5, 7.0)},
+			# L4: he looks west along the landing to the deck; the light stays inside its parapets
+			{"y": deck_y(), "name": "FLUGDECK", "stand": Vector3(ROUTE_X, deck_y(), -out), "look": Vector3(-1, 0, 0),
+				"apron": Vector3(4.5, LANDING[0] - t - ROUTE_X, face - (LANDING[1] + t))},
+		],
+		# close and low at the square, wider and further out as he rises (the square, then the city
+		# over the garage's edge); low on the ride the cab stands high in the frame over the lit
+		# square, high on it low under the sky; the camera's sweep starts past the landing's south
+		# parapet (LANDING[1], 3.4 m out from the face, its cap 3.45 m), or it collapses the shot
+		"camera": {"out": 15.0, "side": 14.0, "out_top": 38.0, "side_top": 18.0, "rise": 1.6, "lag": 0.8,
+			"clear_from": face - float(LANDING[1]) + CAP_O + 0.75, "frame": Vector2(0.42, -0.42)},
+	}
+
+
+## The plaza's open edges at plaza_y() (the garage closes the rest): parapet runs [x0, x1, d0, d1],
+## opened where the two footbridges land (EAST_BRIDGE, WEST_BRIDGE).
 static func plaza_parapets() -> Array:
 	var t := PARAPET_T
 	var h := HALF
+	var e: Array = EAST_BRIDGE
+	var w: Array = WEST_BRIDGE
 	return [
 		[-h, h, -h, -h + t],                         # south
-		[h - t, h, -h + t, h],                       # east
-		[-h, -h + t, -h + t, float(W_ARM[2])],       # west, south of the garage
+		[h - t, h, -h + t, float(e[0])],             # east, south of THE COURIER's bridge
+		[h - t, h, float(e[1]), h],                  # east, north of it
+		[-h, -h + t, -h + t, float(w[0])],           # west, south of the casino's bridge
+		[-h, -h + t, float(w[1]), float(W_ARM[2])],  # west, north of it to the garage
 		[float(N_ARM[1]), h - t, h - t, h],          # north, east of the garage
 	]

@@ -109,8 +109,10 @@ func _towers() -> void:
 		# the shaft round its archway: below the walk, the front wall beside it, above it
 		var ys := S.store_y()
 		var ya_t := ys + S.TOWER_ARCH_H
-		box(tb[0], tb[1], y_lo, ys - 0.5, tb[2], tb[3], psh)
-		box(tb[0], tb[1], ys - 0.5, ya_t, tb[2], -S.WALK_OUT, psh)
+		# the west tower carries the lift: its slot (S.lift_void()) is left out of the shaft
+		var lv: Array = S.lift_void() if sx < 0 else []
+		_box_cut(tb[0], tb[1], y_lo, ys - 0.5, tb[2], tb[3], psh, lv)
+		_box_cut(tb[0], tb[1], ys - 0.5, ya_t, tb[2], -S.WALK_OUT, psh, lv)
 		box(tb[0], tb[1], ya_t, y_hi, tb[2], tb[3], psh)
 		# lighter edges on the outer corner, a slim dark slot down the front and the outer face
 		var xo: float = tb[1] if sx > 0 else tb[0]
@@ -120,7 +122,8 @@ func _towers() -> void:
 		box(minf(xo - sx * 0.06, xo + sx * 0.06), maxf(xo - sx * 0.06, xo + sx * 0.06), y_lo, y_hi, dfr, dfr + w, Callable(self, "edge_col"))
 		var xm: float = (float(tb[0]) + float(tb[1])) * 0.5
 		var dm: float = (float(tb[2]) + float(tb[3])) * 0.5
-		var ya := S.shop_y0()
+		# the west tower's slim slot continues the lift's slot above its L4 door frame
+		var ya := S.shop_y0() if sx > 0 else S.lift_frame_top()
 		var yb := y_hi - S.CORNICE_H - 6.0
 		# the front slot, dark with a few lit pieces (S.TOWER_LIT)
 		var lit: Array = []
@@ -151,6 +154,37 @@ func _towers() -> void:
 	for sx in [-1.0, 1.0]:
 		for e in _corner_edge_boxes(sx):
 			box(e[0], e[1], y_lo, y_hi, e[2], e[3], Callable(self, "edge_col"))
+
+
+## A closed box with an axis-aligned void left out (v: [x0, x1, y0, y1, o0, o1], o = -d; empty:
+## the whole box): up to six closed boxes round it.
+func _box_cut(x0: float, x1: float, y0: float, y1: float, d0: float, d1: float, sh, v: Array) -> void:
+	if v.is_empty():
+		box(x0, x1, y0, y1, d0, d1, sh)
+		return
+	var vd0: float = -float(v[5])
+	var vd1: float = -float(v[4])
+	if float(v[1]) <= x0 or float(v[0]) >= x1 or float(v[3]) <= y0 or float(v[2]) >= y1 or vd1 <= d0 or vd0 >= d1:
+		box(x0, x1, y0, y1, d0, d1, sh)
+		return
+	var ya := maxf(y0, float(v[2]))
+	var yb := minf(y1, float(v[3]))
+	if ya > y0:
+		box(x0, x1, y0, ya, d0, d1, sh)
+	if yb < y1:
+		box(x0, x1, yb, y1, d0, d1, sh)
+	var xa := maxf(x0, float(v[0]))
+	var xb := minf(x1, float(v[1]))
+	if xa > x0:
+		box(x0, xa, ya, yb, d0, d1, sh)
+	if xb < x1:
+		box(xb, x1, ya, yb, d0, d1, sh)
+	var da := maxf(d0, vd0)
+	var db := minf(d1, vd1)
+	if da > d0:
+		box(xa, xb, ya, yb, d0, da, sh)
+	if db < d1:
+		box(xa, xb, ya, yb, db, d1, sh)
 
 
 ## The lighter edge strips on a back corner pier's outer corner.

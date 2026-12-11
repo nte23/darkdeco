@@ -1,14 +1,18 @@
 extends CanvasLayer
-## The scene overview menu: every scene of scripts/main.gd SCENES, grouped (main.gd SCENE_GROUPS,
-## SCENE_INFO), with its title (the config's TITLE), a one-line description and its key.
-## Created by main.gd in every scene; closed it draws nothing.
+## The scene overview menu. On top the main scenes, one row each, in main.gd SCENE_KEYS order
+## (the open world as THE CITY, the lineup of all buildings, the getaway), each with its digit;
+## a scene of SCENE_KEYS that is not registered in SCENES is left out. Below them one row MORE
+## that unfolds every other scene of SCENES, grouped (main.gd SCENE_GROUPS, SCENE_INFO), with its
+## title (the config's TITLE), a one-line description and a quick letter. MORE is folded when the
+## menu opens, unless the current scene is one of its rows. Created by main.gd in every scene;
+## closed it draws nothing.
 ##
 ## M opens and closes it (free in every scene and camera rig; Tab is the fly camera's mouse
 ## toggle). While it is open: Esc closes it (instead of quitting), W / S or the arrows move the
-## selection, Enter or Space switches to the selected scene, a click on a row switches, hovering
-## selects. Every row has a quick key, shown at the row: the scene's own digit if it has one
-## (main.gd SCENE_KEYS, the same key that switches without the menu), otherwise a letter.
-## Choosing the current scene only closes the menu.
+## selection (over the rows that show: folded rows are skipped), Enter or Space switches to the
+## selected scene (on MORE: folds / unfolds), a click on a row does the same, hovering selects.
+## Quick keys, shown at the row: the digit (the same key that switches without the menu) or a
+## letter; a letter of a folded row does nothing. Choosing the current scene only closes the menu.
 ##
 ## The pause: opening pauses the scene tree (get_tree().paused) and this layer runs with
 ## PROCESS_MODE_ALWAYS, so nothing underneath reacts: the walker, the camera rigs, the fly camera,
@@ -26,6 +30,7 @@ const OPEN_KEY := KEY_M
 const LETTERS := "ABCDEFGHIJKLNOPQRTUVXYZ"   ## quick keys after the digits (no M, S, W: menu keys)
 const PANEL_W := 620.0
 const LIST_MAX_H := 700.0   ## the list scrolls beyond this (canvas px; the canvas is 1672 x 941)
+const TOP_TITLES := {"openworld": "THE CITY"}   ## top rows: this title, else the config's TITLE in capitals
 
 # palette (.agents/skills/darkdeco-style): near-black teal, haze teal, cool grey-teal text, amber
 const C_DIM := Color(0.012, 0.02, 0.026, 0.66)
@@ -47,9 +52,12 @@ var is_open := false
 var _main: Node
 var _opts: Dictionary = {}
 var _built := false
-var _rows: Array = []        ## [{name, row, title, desc, cap, cap_label, now}]
+var _rows: Array = []        ## [{name, row, title, desc, cap, cap_label, now, more, toggle}]
 var _quick := {}             ## physical keycode -> row index
 var _sel := 0
+var _more_open := false      ## MORE unfolded
+var _more_nodes: Array = []  ## the group headings under MORE (shown only while unfolded)
+var _list: VBoxContainer
 var _saved_mouse := Input.MOUSE_MODE_VISIBLE
 var _paused_by_us := false
 var _scroll: ScrollContainer
@@ -74,6 +82,14 @@ func setup(main: Node, opts: Dictionary) -> void:
 		print("[menu-test] %s Enter switched the scene (Sim.scene after the reload: %s, wanted %s)" % [
 			"PASS" if ok else "FAIL", Sim.scene, _pending_target])
 		_pending_target = ""
+		var was_open := is_open
+		open()
+		var r := _row_of(Sim.scene)
+		var unf := _more_open and r >= 0 and bool(_rows[r]["more"]) and (_rows[r]["row"] as Control).visible and _sel == r
+		print("[menu-test] %s in %s (a MORE scene) the menu opens unfolded with %s selected" % [
+			"PASS" if unf else "FAIL", Sim.scene, Sim.scene])
+		if not was_open:
+			close()
 	if opts.has("menu-selftest") and not _selftest_done:
 		_selftest_done = true
 		_run_selftest.call_deferred()
@@ -90,7 +106,9 @@ func open() -> void:
 		_build()
 	is_open = true
 	visible = true
-	_select(_current_index(), false)
+	var cur := _current_index()
+	_set_more(cur >= 0 and bool(_rows[cur]["more"]))
+	_select(maxi(cur, 0), false)
 	_saved_mouse = Input.mouse_mode
 	if not Sim.shot_mode:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -110,8 +128,13 @@ func close() -> void:
 		Input.mouse_mode = _saved_mouse
 
 
+## Row i chosen (Enter, Space, click, quick key): switch to its scene; the MORE row folds / unfolds.
 func choose(i: int) -> void:
 	if i < 0 or i >= _rows.size():
+		return
+	if bool(_rows[i]["toggle"]):
+		_set_more(not _more_open)
+		_select(i)
 		return
 	var to: String = _rows[i]["name"]
 	close()
@@ -142,10 +165,10 @@ func _input(event: InputEvent) -> void:
 	var k := key.physical_keycode
 	match k:
 		KEY_UP, KEY_W:
-			_select(_sel - 1)
+			_step(-1)
 			return
 		KEY_DOWN, KEY_S:
-			_select(_sel + 1)
+			_step(1)
 			return
 	if key.echo:
 		return
@@ -155,7 +178,7 @@ func _input(event: InputEvent) -> void:
 		KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
 			choose(_sel)
 		_:
-			if _quick.has(k):
+			if _quick.has(k) and _shown(int(_quick[k])):
 				choose(int(_quick[k]))
 
 
@@ -169,20 +192,78 @@ func _select(i: int, scroll := true) -> void:
 		_scroll.ensure_control_visible(_rows[_sel]["row"])
 
 
+## Move the selection to the next shown row in direction dir (+1 down, -1 up), wrapping round.
+func _step(dir: int) -> void:
+	for k in range(1, _rows.size() + 1):
+		var j := posmod(_sel + dir * k, _rows.size())
+		if _shown(j):
+			_select(j)
+			return
+
+
+## Row i shows: a top row or MORE, or a row under MORE while it is unfolded.
+func _shown(i: int) -> bool:
+	return i >= 0 and i < _rows.size() and (_more_open or not bool(_rows[i]["more"]))
+
+
+## The current scene's row, -1 if it has none.
 func _current_index() -> int:
 	for i in _rows.size():
-		if _rows[i]["name"] == Sim.scene:
+		if _rows[i]["name"] == Sim.scene and not bool(_rows[i]["toggle"]):
+			return i
+	return -1
+
+
+## Fold (false) or unfold (true) the rows under MORE.
+func _set_more(on: bool) -> void:
+	_more_open = on
+	for n in _more_nodes:
+		(n as Control).visible = on
+	for r in _rows:
+		if bool(r["more"]):
+			(r["row"] as Control).visible = on
+		if bool(r["toggle"]):
+			(r["cap_label"] as Label).text = "-" if on else "+"
+			(r["desc"] as Label).text = "Fold the list" if on else "Every other scene, grouped"
+			(r["desc"] as Label).visible = true
+	if not _shown(_sel):
+		_sel = _toggle_index()
+	_fit_list()
+
+
+func _toggle_index() -> int:
+	for i in _rows.size():
+		if bool(_rows[i]["toggle"]):
 			return i
 	return 0
+
+
+## The list's height: its content, up to LIST_MAX_H (then it scrolls).
+func _fit_list() -> void:
+	if _scroll == null or _list == null:
+		return
+	_scroll.custom_minimum_size = Vector2(0, minf(_list.get_combined_minimum_size().y, LIST_MAX_H))
 
 
 # =====================================================================================
 # content: SCENES + SCENE_INFO / SCENE_GROUPS of main.gd
 # =====================================================================================
 
-## [[heading, [scene names]], ...]: the groups in SCENE_GROUPS order, each in SCENE_INFO order,
-## then every scene of SCENES that SCENE_INFO does not list, under "Other".
-func _groups() -> Array:
+## The top rows: the scenes of SCENE_KEYS that SCENES registers, in SCENE_KEYS order.
+func _top() -> Array:
+	var c: Dictionary = _main.get_script().get_script_constant_map()
+	var scenes: Dictionary = c.get("SCENES", {})
+	var out: Array = []
+	for n in c.get("SCENE_KEYS", []):
+		if scenes.has(n) and not out.has(n):
+			out.append(n)
+	return out
+
+
+## The rows under MORE, [[heading, [scene names]], ...]: the groups in SCENE_GROUPS order, each in
+## SCENE_INFO order, then every scene of SCENES that SCENE_INFO does not list, under "Other";
+## the top rows (skip) left out.
+func _groups(skip: Array) -> Array:
 	var c: Dictionary = _main.get_script().get_script_constant_map()
 	var scenes: Dictionary = c.get("SCENES", {})
 	var info: Dictionary = c.get("SCENE_INFO", {})
@@ -190,13 +271,13 @@ func _groups() -> Array:
 	for g in c.get("SCENE_GROUPS", []):
 		var names: Array = []
 		for n in info:
-			if scenes.has(n) and String(info[n][0]) == String(g[0]):
+			if scenes.has(n) and not skip.has(n) and String(info[n][0]) == String(g[0]):
 				names.append(n)
 		if not names.is_empty():
 			out.append([String(g[1]), names])
 	var rest: Array = []
 	for n in scenes:
-		var placed := false
+		var placed := skip.has(n)
 		for grp in out:
 			if (grp[1] as Array).has(n):
 				placed = true
@@ -280,31 +361,42 @@ func _build() -> void:
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	list.add_theme_constant_override("separation", 0)
 	_scroll.add_child(list)
+	_list = list
 
 	var c: Dictionary = _main.get_script().get_script_constant_map()
 	var scenes: Dictionary = c.get("SCENES", {})
 	var info: Dictionary = c.get("SCENE_INFO", {})
 	var keys: Array = c.get("SCENE_KEYS", [])
+	var desc_of := func(n: String) -> String:
+		return String(info[n][1]) if info.has(n) and (info[n] as Array).size() > 1 else ""
+	# the top rows, each with its digit
+	var top := _top()
+	for n in top:
+		var ki := keys.find(n)
+		var row_title: String = TOP_TITLES.get(n, _title_of(String(scenes[n]), String(n)).to_upper())
+		_add_row(list, String(n), row_title, desc_of.call(n), str(ki + 1) if ki < 9 else "")
+		if ki < 9:
+			_quick[KEY_1 + ki] = _rows.size() - 1
+	# MORE, then everything else (folded)
+	list.add_child(_gap(6))
+	_add_row(list, "", "MORE", "", "+", false, true)
 	var letter := 0
-	for grp in _groups():
-		list.add_child(_heading(String(grp[0])))
+	for grp in _groups(top):
+		var hd := _heading(String(grp[0]))
+		list.add_child(hd)
+		_more_nodes.append(hd)
 		for n in grp[1]:
 			var cap := ""
 			var code := 0
-			var ki := keys.find(n)
-			if ki >= 0 and ki < 9:
-				cap = str(ki + 1)
-				code = KEY_1 + ki
-			elif letter < LETTERS.length():
+			if letter < LETTERS.length():
 				cap = LETTERS[letter]
 				code = OS.find_keycode_from_string(cap)
 				letter += 1
-			var desc: String = String(info[n][1]) if info.has(n) and (info[n] as Array).size() > 1 else ""
-			_add_row(list, String(n), _title_of(String(scenes[n]), String(n)), desc, cap)
+			_add_row(list, String(n), _title_of(String(scenes[n]), String(n)), desc_of.call(n), cap, true)
 			if code != 0:
 				_quick[code] = _rows.size() - 1
 	list.add_child(_gap(4))
-	_scroll.custom_minimum_size = Vector2(0, minf(list.get_combined_minimum_size().y, LIST_MAX_H))
+	_set_more(false)
 
 	# footer
 	col.add_child(_gap(8))
@@ -313,12 +405,12 @@ func _build() -> void:
 	var help := _label("W S  CHOOSE      ENTER  OPEN      M  ESC  CLOSE", 12, C_SUB, true)
 	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(help)
-	var help2 := _label("the digit keys also switch scene without the menu", 12, C_FAINT)
+	var help2 := _label("the digit keys of the top rows also switch scene without the menu", 12, C_FAINT)
 	help2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(help2)
 
 
-func _add_row(list: Control, scene_name: String, title: String, desc: String, cap: String) -> void:
+func _add_row(list: Control, scene_name: String, title: String, desc: String, cap: String, more := false, toggle := false) -> void:
 	var idx := _rows.size()
 	var row := PanelContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -356,13 +448,14 @@ func _add_row(list: Control, scene_name: String, title: String, desc: String, ca
 	dl.visible = desc != ""
 	v.add_child(dl)
 
-	var now := _label("NOW" if scene_name == Sim.scene else "", 11, C_AMBER_SUB, true)
+	var now := _label("NOW" if scene_name == Sim.scene and not toggle else "", 11, C_AMBER_SUB, true)
 	now.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	now.custom_minimum_size = Vector2(44, 0)
 	now.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	h.add_child(now)
 
-	_rows.append({"name": scene_name, "row": row, "title": tl, "desc": dl, "cap": capbox, "cap_label": capl, "now": now})
+	_rows.append({"name": scene_name, "row": row, "title": tl, "desc": dl, "cap": capbox, "cap_label": capl, "now": now,
+		"more": more, "toggle": toggle})
 	_style_row(idx)
 
 
@@ -492,6 +585,36 @@ func _row_of(scene_name: String) -> int:
 	return -1
 
 
+## Hover the mouse over row i and (click) press and release the left button on it.
+func _mouse_on(i: int, click: bool) -> void:
+	var rc: Rect2 = (_rows[i]["row"] as Control).get_global_rect()
+	var mv := InputEventMouseMotion.new()
+	mv.position = rc.get_center()
+	mv.global_position = rc.get_center()
+	get_viewport().push_input(mv, true)
+	await _frames(1)
+	if not click:
+		return
+	for down in [true, false]:
+		var mb := InputEventMouseButton.new()
+		mb.button_index = MOUSE_BUTTON_LEFT
+		mb.pressed = down
+		mb.position = rc.get_center()
+		mb.global_position = rc.get_center()
+		get_viewport().push_input(mb, true)
+	await _frames(1)
+
+
+func _more_rows_shown(on: bool) -> bool:
+	for r in _rows:
+		if bool(r["more"]) and (r["row"] as Control).visible != on:
+			return false
+	for n in _more_nodes:
+		if (n as Control).visible != on:
+			return false
+	return true
+
+
 func _run_selftest() -> void:
 	await _frames(5)
 	var reqs: Array = []
@@ -501,7 +624,9 @@ func _run_selftest() -> void:
 	var pl := get_tree().get_first_node_in_group("player")
 	if pl != null and "_active" in pl:
 		pl.set("_active", true)
-	var keys: Array = _main.get_script().get_script_constant_map()["SCENE_KEYS"]
+	var c: Dictionary = _main.get_script().get_script_constant_map()
+	var keys: Array = c["SCENE_KEYS"]
+	var scenes: Dictionary = c["SCENES"]
 	print("[menu-test] scene %s, walker %s, camera rig %s" % [Sim.scene, "yes" if pl != null else "no",
 		_main.rig.get_script().resource_path if _main.rig != null else "none"])
 
@@ -516,15 +641,67 @@ func _run_selftest() -> void:
 	await _frames(1)
 	_check(is_open, "M opens it again")
 
-	var s0 := _sel
-	_tap(KEY_DOWN)
-	_check(_sel == posmod(s0 + 1, _rows.size()), "Down moves the selection down (%d -> %d)" % [s0, _sel])
+	# layout: the registered top scenes in SCENE_KEYS order, then MORE, then every other scene
+	var top := _top()
+	var tg := _toggle_index()
+	var first: Array = []
+	for i in tg:
+		first.append(String(_rows[i]["name"]))
+	_check(keys == ["openworld", "lineup", "getaway"], "SCENE_KEYS is openworld, lineup, getaway (digits 1 2 3): %s" % str(keys))
+	_check(first == top and not first.is_empty() and bool(_rows[tg]["toggle"]) and (_rows[tg]["title"] as Label).text == "MORE",
+		"top rows %s (the registered SCENE_KEYS; %s not registered here), then MORE" % [str(first),
+		str(keys.filter(func(n): return not scenes.has(n)))])
+	_check(not scenes.has("openworld") or (_rows[_row_of("openworld")]["title"] as Label).text == "THE CITY", "the open world's row reads THE CITY")
+	var bad_rows: Array = []
+	for n in scenes:
+		var cnt := 0
+		for r in _rows:
+			if r["name"] == n:
+				cnt += 1
+		if cnt != 1:
+			bad_rows.append("%s x%d" % [n, cnt])
+	_check(bad_rows.is_empty(), "every scene of SCENES has exactly one row (%d scenes) %s" % [scenes.size(), str(bad_rows)])
+	var ci := _current_index()
+	var in_more := ci >= 0 and bool(_rows[ci]["more"])
+	_check(_more_open == in_more and _more_rows_shown(in_more) and _sel == maxi(ci, 0),
+		"opens %s with the current scene %s selected (row %d)" % ["unfolded (a MORE scene)" if in_more else "folded", Sim.scene, _sel])
+
+	# folded: W / S and the arrows skip the folded rows
+	_set_more(false)
+	_check(_more_rows_shown(false), "folded: every row and heading under MORE is hidden")
+	_select(0, false)
+	var seen := {}
+	for k in _rows.size():
+		_tap(KEY_DOWN)
+		seen[_sel] = true
+	var only_shown := seen.size() == tg + 1
+	for i in seen:
+		only_shown = only_shown and _shown(i)
+	_check(only_shown and seen.has(tg), "folded: Down visits only the %d top rows and MORE, wrapping (%s)" % [tg, str(seen.keys())])
+	_select(0, false)
 	_tap(KEY_UP)
-	_check(_sel == s0, "Up moves it back (%d)" % _sel)
+	_check(_sel == tg, "folded: Up from the first row wraps to MORE (%d)" % _sel)
+	_select(0, false)
 	_tap(KEY_S)
-	_check(_sel == posmod(s0 + 1, _rows.size()), "S moves down")
+	var s1 := _sel
 	_tap(KEY_W)
-	_check(_sel == s0, "W moves up")
+	_check(s1 == mini(1, tg) and _sel == 0, "folded: S moves down (%d), W back up (%d)" % [s1, _sel])
+	reqs.clear()
+	_tap(KEY_A)
+	await _frames(1)
+	_check(reqs.is_empty() and is_open and not _more_open, "folded: the letter A (a folded row) does nothing (requests: %s)" % str(reqs))
+
+	# MORE: Enter unfolds, Down goes into the list, Space folds again
+	_select(tg, false)
+	_tap(KEY_ENTER)
+	await _frames(1)
+	_check(_more_open and _more_rows_shown(true) and is_open and reqs.is_empty(), "Enter on MORE unfolds it (no switch, still open)")
+	_tap(KEY_DOWN)
+	_check(_sel == tg + 1 and bool(_rows[_sel]["more"]), "unfolded: Down from MORE goes to the first row under it (%d)" % _sel)
+	_tap(KEY_UP)
+	_tap(KEY_SPACE)
+	await _frames(1)
+	_check(not _more_open and _more_rows_shown(false) and _sel == tg and is_open, "Space on MORE folds it again")
 
 	# frozen underneath: hold W (walker forward, fly camera forward) and Shift, move the mouse
 	var p0 := _probe()
@@ -540,28 +717,35 @@ func _run_selftest() -> void:
 	_hold(KEY_W, false)
 	_check((p1[0] as Vector3).is_equal_approx(p0[0]), "walker did not move while open (W held 0.6 s)")
 	_check((p1[1] as Transform3D).is_equal_approx(p0[1]), "camera did not move or turn while open (W + Shift held, mouse moved)")
-	_select(s0, false)
 
-	# digit keys while open: no scene switch behind the menu; a key without a row does nothing
+	# digit keys while open: 4 to 9 have no row; a top row's digit switches through the menu, once
 	reqs.clear()
-	_tap(KEY_8)
-	_tap(KEY_9)
+	for d in range(3, 9):
+		_tap(KEY_1 + d)
 	await _frames(1)
-	_check(reqs.is_empty() and is_open, "8 and 9 do nothing while open (requests: %s)" % str(reqs))
-	var other := "rooftops" if Sim.scene != "rooftops" else "city"
-	reqs.clear()
-	_tap(KEY_1 + keys.find(other))
-	await _frames(1)
-	_check(reqs == [other] and not is_open, "digit %d while open: the menu row switches, once, main.gd's key does not (requests: %s)" % [keys.find(other) + 1, str(reqs)])
-	_tap(OPEN_KEY)
+	_check(reqs.is_empty() and is_open, "4 to 9 do nothing while open (requests: %s)" % str(reqs))
+	var other: String = top[0] if top[0] != Sim.scene else (top[1] if top.size() > 1 else "")
+	if other != "":
+		reqs.clear()
+		_tap(KEY_1 + keys.find(other))
+		await _frames(1)
+		_check(reqs == [other] and not is_open, "digit %d while open: the menu row switches to %s, once, main.gd's key does not (requests: %s)" % [keys.find(other) + 1, other, str(reqs)])
+	# a letter while unfolded switches to its row
+	if not is_open:
+		_tap(OPEN_KEY)
+		await _frames(1)
+	if not _more_open:
+		choose(_toggle_index())
 	reqs.clear()
 	_tap(KEY_A)
 	await _frames(1)
 	var ra := String(_rows[int(_quick.get(KEY_A, 0))]["name"])
-	_check(reqs == ([] if ra == Sim.scene else [ra]), "letter A while open switches to its row %s (requests: %s)" % [ra, str(reqs)])
+	_check(reqs == ([] if ra == Sim.scene else [ra]), "unfolded: the letter A switches to its row %s (requests: %s)" % [ra, str(reqs)])
 
 	# mouse mode: released while open, restored on close (HIDDEN stands in for the fly camera's
 	# CAPTURED, which this hidden-desktop run does not take)
+	if is_open:
+		close()
 	var m_was := Input.mouse_mode
 	var stand_in := Input.MOUSE_MODE_HIDDEN
 	Input.mouse_mode = stand_in
@@ -574,58 +758,55 @@ func _run_selftest() -> void:
 	_check(m_open == Input.MOUSE_MODE_VISIBLE and m_closed == stand_in, "mouse visible while open (%d), the earlier mode back on close (%d)" % [m_open, m_closed])
 	Input.mouse_mode = m_was
 
-	# hover and click
+	# the mouse: a click on MORE unfolds, hover selects a row under it, a click switches to it
 	_tap(OPEN_KEY)
 	await _frames(1)
+	if _more_open:
+		choose(_toggle_index())
+		await _frames(2)
+	reqs.clear()
+	await _mouse_on(_toggle_index(), true)
+	await _frames(2)
+	_check(_more_open and is_open and reqs.is_empty(), "a click on MORE unfolds it (requests: %s)" % str(reqs))
 	var target := _row_of("interior" if Sim.scene != "interior" else "undercity")
-	var rc: Rect2 = (_rows[target]["row"] as Control).get_global_rect()
-	var mv := InputEventMouseMotion.new()
-	mv.position = rc.get_center()
-	mv.global_position = rc.get_center()
-	get_viewport().push_input(mv, true)
-	await _frames(1)
+	_scroll.ensure_control_visible(_rows[target]["row"])
+	await _frames(2)
+	await _mouse_on(target, false)
 	_check(_sel == target, "hover selects the row under the mouse (%d, wanted %d)" % [_sel, target])
 	reqs.clear()
-	for down in [true, false]:
-		var mb := InputEventMouseButton.new()
-		mb.button_index = MOUSE_BUTTON_LEFT
-		mb.pressed = down
-		mb.position = rc.get_center()
-		mb.global_position = rc.get_center()
-		get_viewport().push_input(mb, true)
-	await _frames(1)
+	await _mouse_on(target, true)
 	_check(reqs == [_rows[target]["name"]] and not is_open, "a click on the row switches to it (requests: %s)" % str(reqs))
 
-	# Enter on another scene, Enter on the current one
+	# Enter on another top scene, Space on the current one
 	_tap(OPEN_KEY)
 	await _frames(1)
-	var cur := _current_index()
-	_check(_sel == cur, "opens with the current scene selected (%s)" % Sim.scene)
-	reqs.clear()
-	_tap(KEY_DOWN)
-	var want := String(_rows[_sel]["name"])
-	_tap(KEY_ENTER)
-	await _frames(1)
-	_check(reqs == [want] and not is_open, "Enter switches to the selected scene %s (requests: %s)" % [want, str(reqs)])
-	_tap(OPEN_KEY)
+	ci = _current_index()
+	_check(_sel == maxi(ci, 0), "opens with the current scene selected (%s)" % Sim.scene)
+	if other != "":
+		reqs.clear()
+		_select(_row_of(other), false)
+		_tap(KEY_ENTER)
+		await _frames(1)
+		_check(reqs == [other] and not is_open, "Enter switches to the selected scene %s (requests: %s)" % [other, str(reqs)])
+		_tap(OPEN_KEY)
+		await _frames(1)
 	reqs.clear()
 	_tap(KEY_SPACE)
 	await _frames(1)
 	_check(reqs.is_empty() and not is_open and not get_tree().paused, "Space on the current scene only closes the menu")
 
-	# closed: digits 1..7 switch as before, 8 and 9 do nothing
+	# closed: 1 2 3 switch to the registered top scenes (main.gd), 4 to 9 do nothing
 	var bad: Array = []
 	for d in 9:
 		reqs.clear()
 		_tap(KEY_1 + d)
 		await _frames(1)
 		var wanted: Array = []
-		if d < keys.size() and keys[d] != Sim.scene:
+		if d < keys.size() and scenes.has(keys[d]) and keys[d] != Sim.scene:
 			wanted = [keys[d]]
 		if reqs != wanted:
 			bad.append("%d: %s (wanted %s)" % [d + 1, str(reqs), str(wanted)])
-	_check(bad.is_empty(), "closed: keys 1-7 switch to %s, 8 and 9 nothing %s" % [str(keys), str(bad)])
-	_check(keys.size() == 7 and not keys.has("tower") and not keys.has("press"), "SCENE_KEYS has 7 keys, no tower / press")
+	_check(bad.is_empty(), "closed: digits 1-3 switch to the registered %s, 4-9 nothing %s" % [str(top), str(bad)])
 
 	# the control: with the menu closed the same held key does move things
 	var q0 := _probe()
@@ -638,11 +819,15 @@ func _run_selftest() -> void:
 		str(q0[0]), str(q1[0]), str((q0[1] as Transform3D).origin), str((q1[1] as Transform3D).origin)])
 
 	print("[menu-test] %s: %d failed before the real switch" % [Sim.scene, _fails])
-	# last step: a real switch through the menu, checked after the reload (setup above)
+	# last step: a real switch through MORE, checked after the reload (setup above)
 	_main.set("switch_log", null)
 	Sim.shot_mode = was_shot
 	var to := "interior" if Sim.scene != "interior" else "city"
 	_tap(OPEN_KEY)
+	if not _more_open:
+		choose(_toggle_index())
 	_select(_row_of(to), false)
 	_pending_target = to
 	_tap(KEY_ENTER)
+
+

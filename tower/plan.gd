@@ -201,3 +201,45 @@ static func entry_clear() -> Rect2:
 ## The doorstep stub in plan: (x_min, d_min, x_size, d_size).
 static func stub_rect() -> Rect2:
 	return Rect2(STUB_X0, -STUB_HW, STUB_X1 - STUB_X0, STUB_HW * 2.0)
+
+
+# =============================================================================================
+# THE FOOT (tower/regions/foot_shared.gd, built by the foot kit foot/foot.gd): the numbers other
+# files need. East face frame: t = -d (t 0 = the dock's centre), o = x. Open world: the casino
+# stands in D3 unturned, world x = x - 75, world d = d + 105.
+# =============================================================================================
+const FOOT_WALK_T := [18.5, 57.4]   ## the L2 walk on the east face (t; d = -t), FOOT_WALK_D deep
+const FOOT_WALK_D := 6.0            ## from the face (x 60) out to x 66
+## THE FOOTBRIDGE OPENING (next stage): a gate in the east walk's outer rail at x 66, t 26 .. 29.5
+## (d -29.5 .. -26; world x -9, world d 75.5 .. 79): a 3.4 m bridge at t 27.75 fits it exactly
+const FOOT_BRIDGE_T := [26.0, 29.5]
+## THE EAST LIFT (foot kit part "lift", actor tower/actors/lift.gd): the slot's centre along the
+## face, its housing's back and front (x), the slot (width, depth), foot and head (y)
+const FOOT_LIFT_T := 46.0           ## d -46 (world d 59)
+const FOOT_LIFT_BACK := 55.0
+const FOOT_LIFT_FRONT := 62.8       ## the housing stands 2.8 m out of the face (x 60)
+const FOOT_LIFT_SLOT := Vector2(3.8, 2.6)
+const FOOT_LIFT_LEDGE_T := [37.5, 51.2]   ## its L1 / L4 ledges along t (inside the arcade bay at L1)
+const FOOT_FRAME_W := 22.0          ## the stepped reveal round the lift housing (t 35 .. 57)
+## THE L4 GALLERY from the lift's ledge (x 62.5 .. 66.6, d -51.2 .. -37.5) north to the doorstep stub
+## (x 60 .. 66, d -8 .. 8; its south parapet at d -8 .. -7.3): wide where the face is plain, narrow
+## (x 62.6 ..) past the south lantern pylon (ENTRY_PYLON_D, front x ENTRY_PYLON_X)
+const FOOT_GALLERY := [[60.2, 66.0, -37.5, -28.0], [62.6, 66.0, -28.0, -21.0], [60.2, 66.0, -21.0, -8.0]]
+const FOOT_GALLERY_SOLID := [[59.6, 60.2, -37.5, -28.0], [60.2, 62.6, -28.0, -21.0], [59.6, 60.2, -21.0, -8.0],
+	[60.2, 66.0, -8.0, -7.3]]       ## the face, the pylon, the stub's parapet: no rail, blocked
+const FOOT_GALLERY_BRACKETS := [[60.2, 66.0, -36.0, -34.8, "x0"], [60.2, 66.0, -31.0, -29.8, "x0"],
+	[60.2, 66.0, -19.0, -17.8, "x0"], [60.2, 66.0, -13.0, -11.8, "x0"]]
+const FOOT_GALLERY_LAMP := [65.5, -24.5]   ## (x, d) a lamp post by the outer rail, mid gallery
+
+
+## The east face pipe at t 35 (shaft.gd PIPES, east [35, 120]) as a keep-out of the foot (t, y, w, h).
+static func foot_pipe_keepout() -> Rect2:
+	return Rect2(35.0 - 2.6, 50.0, 5.2, 120.0 + 9.0 - 50.0)
+
+
+static func foot_lift_y0() -> float:
+	return -20.0                     ## = shaft.gd ARC_SILL: the slot's foot on the arcade bay's sill
+
+
+static func foot_lift_top() -> float:
+	return entry_y() + 14.0

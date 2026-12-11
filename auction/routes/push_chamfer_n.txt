@@ -1,0 +1,8 @@
+# push: NW box chamfer parapet (local x -56 d -48): must be held
+172 255
+169.5 260
+169.1 279
+169 294.5
+177 300
+189 307
+177 311

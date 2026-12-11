@@ -8,13 +8,14 @@ extends RefCounted
 ##   north arm's south face) a few giant HANGAR BAYS (Plan.BAYS, BAY_DEPTH deep): dark mouths, two
 ##   of them dimly lit inside with a parked car half seen. A cornice band under the deck's edge all
 ##   round, lighter strips on the outer corners. At the inner corner the LIFT TOWER, from the plaza
-##   up through the deck LIFT_TOP m, its doors on the plaza (south face) and on the deck (north).
+##   up through the deck LIFT_TOP m; a dark SLOT up its south face carries the lift's cab (the cab,
+##   its gates and its light: plaza/actors/lift.gd); a small LANDING at deck level in front of it.
 ##   The deck: dark paving, bay lines and the landing pad painted in thin dull lines, low marker
 ##   lamps at the pad's corners (short lit lines), solid parapets on every open edge (openings at
 ##   the two necks; the lift tower closes the inner corner).
 ## LIGHT (painted, tower/paint.gd): the lit bays light their own floor, cheeks and back wall from a
-##   strip under their lintel, and spill a little onto the plaza in front; the lift doors light the
-##   floor in front of them; the marker lamps light the deck round them.
+##   strip under their lintel, and spill a little onto the plaza in front; the lift's light travels
+##   with its cab (openworld/lift/lift.gd); the marker lamps light the deck round them.
 ## Axes: x east, d north (world z = -d), y up.
 
 const Plan = preload("res://plaza/plan.gd")
@@ -24,11 +25,11 @@ const Paint = preload("res://tower/paint.gd")
 const Car = preload("res://plaza/car.gd")
 const Kit = preload("res://openworld/gen/kit.gd")
 const Letters = preload("res://press/letters.gd")
+const Lift = preload("res://openworld/lift/lift.gd")
 
 const LIGHT_FOG := 0.45
 const BAY_BACK := Color("#0b1215")
 const BAY_LAMP := Color("#e6a560")
-const DOOR := Color("#b9844d")
 const MARKER := Color("#f2b56c")
 const CORNER_W := 0.9
 
@@ -204,7 +205,9 @@ func _cornice() -> void:
 	var y0: float = y1 - float(Plan.CORNICE[0])
 	var w: Array = Plan.W_ARM
 	var n: Array = Plan.N_ARM
-	Solid.box(b, float(w[0]) - o, float(w[1]) + o, y0, y1, float(w[2]) - o, float(n[2]) - 0.01, esh)
+	# the west arm's band stops at the lift tower (its slot is cut beside the inner corner)
+	Solid.box(b, float(w[0]) - o, float(w[1]) + o, y0, y1, float(w[2]) - o, float(Plan.LIFT[2]), esh)
+	Solid.box(b, float(w[0]) - o, float(Plan.LIFT[0]), y0, y1, float(Plan.LIFT[2]), float(n[2]) - 0.01, esh)
 	Solid.box(b, float(w[0]) - o, float(n[1]) + o, y0, y1, float(n[2]) - o, float(n[3]) + o, esh)
 
 
@@ -212,41 +215,43 @@ func _cornice() -> void:
 # the lift tower
 # =====================================================================================
 
+## The tower, with the lift's SLOT cut into its south face (Plan.SLOT on x ROUTE_X; the cab, its gates
+## and its light are the actor plaza/actors/lift.gd = openworld/lift/lift.gd), and the small upper
+## LANDING at deck level in front of the slot.
 func _lift() -> void:
 	var l: Array = Plan.LIFT
 	var top: float = Y4 + Plan.LIFT_TOP
 	var psh := Callable(Solid, "pier_col")
 	var esh := Callable(Solid, "edge_col")
-	Solid.box(b, l[0], l[1], Y2, top, l[2], l[3], psh, false, false)
+	var spec: Dictionary = Plan.lift_spec()
+	var sx0: float = Plan.ROUTE_X - float(Plan.SLOT[0]) * 0.5
+	var sx1: float = Plan.ROUTE_X + float(Plan.SLOT[0]) * 0.5
+	var sd1: float = float(l[2]) + float(Plan.SLOT[1])
+	var st: float = spec["top"]
+	# the mass round the slot: west and east of it, behind it, above it
+	Solid.box(b, l[0], sx0, Y2, top, l[2], l[3], psh, false, false, 0.0, 0.0, "nsw")
+	Solid.box(b, sx1, l[1], Y2, top, l[2], l[3], psh, false, false, 0.0, 0.0, "nse")
+	Solid.box(b, sx0, sx1, Y2, top, sd1, l[3], psh, false, false, 0.0, 0.0, "n")
+	Solid.box(b, sx0, sx1, st, top, l[2], sd1, psh, false, false, 0.0, 0.0, "s")
+	# the cheeks a dark lining (the cab's amber spill on them stays amber, not grey on a light edge)
+	var cheek := func(p: Vector3, nn: Vector3) -> Color:
+		return Plan.stone_col(Plan.DEEP.lerp(Plan.PIER, 0.55), p, nn)
+	Lift.draw_slot(b, spec, cheek)
 	Solid.box(b, float(l[0]) - 0.4, float(l[1]) + 0.4, top, top + 0.8, float(l[2]) - 0.4, float(l[3]) + 0.4, esh)
-	# a broad shallow flute up its south face
-	Solid.box(b, -29.5, -25.5, Y2, top - 3.0, float(l[2]) - 0.5, float(l[2]), esh)
-	# the doors: on the plaza (south face, beside the flute) and on the deck (north face)
-	var dw: float = Plan.LIFT_DOOR[0]
-	var dh: float = Plan.LIFT_DOOR[1]
+	# the small lit door word over the slot's head (read walking to the upper door on the deck); the
+	# lift is found from far by the slot's own lit lines (the module's "edge")
+	var sy: float = st + 0.5
 	b.fog = LIGHT_FOG
-	var xd := -27.5
-	_door(Vector3(xd, Y2, -(float(l[2]) - 0.52)), Vector3(1, 0, 0), Kit.N_SOUTH, dw, dh)
-	_door(Vector3(xd, Y4, -(float(l[3]) + 0.02)), Vector3(-1, 0, 0), Kit.N_NORTH, dw, dh)
+	Letters.emit(b, Plan.LIFT_SIGN, Vector3(Plan.ROUTE_X, sy, -(float(l[2]) - 0.03)), Kit.N_SOUTH, Plan.LIFT_SIGN_H, Plan.LIT_HOT, {"wide": 0.85})
+	b.glow(Vector3(Plan.ROUTE_X, sy + Plan.LIFT_SIGN_H * 0.5, -(float(l[2]) - 0.4)), 3.5, Plan.LIT, 0.2, 2.0, LIGHT_FOG, 1.3, 0.5)
 	b.fog = 1.0
-	for f in [[Vector3(xd, Y2, -(float(l[2]) - 0.52)), Vector3(0, 0, 1)], [Vector3(xd, Y4, -(float(l[3]) + 0.02)), Vector3(0, 0, -1)]]:
-		var p: Vector3 = f[0]
-		var out: Vector3 = f[1]
-		Paint.spill(b, p - Vector3(5.0, 0, 0) + Vector3(0, 0.03, 0), Vector3(10.0, 0, 0), out * 7.0, 14, 10, Vector3.UP,
-			[Paint.point(p + out * 0.4 + Vector3(0, 2.0, 0), 7.0, 0.55, Light.WARM, 0.5)], 0.03, LIGHT_FOG)
-
-
-## A lift door: a dimly glowing panel, brighter low, in a dark frame.
-func _door(foot: Vector3, u: Vector3, nrm: Vector3, hw: float, h: float) -> void:
-	var a := foot - u * hw
-	var c := foot + u * hw
-	var f := nrm * 0.03
-	b.quad(a - u * 0.35 + f * 0.5, c + u * 0.35 + f * 0.5, c + u * 0.35 + Vector3(0, h + 0.35, 0) + f * 0.5, a - u * 0.35 + Vector3(0, h + 0.35, 0) + f * 0.5, Plan.DEEP, nrm)
-	b.quad(a + f, c + f, c + f + Vector3(0, h * 0.5, 0), a + f + Vector3(0, h * 0.5, 0), DOOR, nrm)
-	b.quad(a + f + Vector3(0, h * 0.5, 0), c + f + Vector3(0, h * 0.5, 0), c + f + Vector3(0, h, 0), a + f + Vector3(0, h, 0), DOOR.lerp(Plan.DEEP, 0.35), nrm)
-	# the gap between the two leaves
-	var m := foot + f * 1.5
-	b.quad(m - u * 0.04, m + u * 0.04, m + u * 0.04 + Vector3(0, h, 0), m - u * 0.04 + Vector3(0, h, 0), Plan.DEEP, nrm)
+	# the upper landing: a slab at deck level from the west arm's edge to the parapets (Plan.deck_parapets())
+	var lx0: float = Plan.W_ARM[1]
+	var lx1: float = Plan.LANDING[0]
+	var ld0: float = Plan.LANDING[1]
+	Solid.box(b, lx0, lx1, Y4 - 1.2, Y4, ld0, l[2], Callable(Solid, "wall_col"), false, true, 0.0, 0.0, "nse")
+	b.quad(Vector3(float(Plan.W_ARM[1]) - 0.01, Y4 + 0.01, -ld0), Vector3(lx1, Y4 + 0.01, -ld0), Vector3(lx1, Y4 + 0.01, -float(l[2])),
+		Vector3(float(Plan.W_ARM[1]) - 0.01, Y4 + 0.01, -float(l[2])), Plan.FLOOR, Kit.N_UP)
 
 
 # =====================================================================================

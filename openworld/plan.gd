@@ -46,29 +46,40 @@ const SPAWN_X := -225.0
 ## on a low podium, and on it an L-shaped flight garage whose roof at L4 is the flight deck shared
 ## by the casino (D3) and VALMONT (E2), with short necks to their entrances. E3's generated tower
 ## carried walkways at L2-L5 (stairs, doors, two docks, a shop) that no bridge reached.
-## H1, H2, H3 (2026-12-04): the police headquarters CENTRAL (scene "police", BUILDINGS "police"),
-## one scene over three lots of column H, north of the main canyon at the city's east edge: the
-## tower in H2, the depot's flanks in H1 and H3 (front west, onto the G|H canyon). Chosen by
-## sightline from the start on MERIDIAN's forecourt (F4): about 400 m north-east, its head and
-## POLICE letters stand free against the sky over the Courier's east shoulder, and its lit door
-## shows at L4 down the G|H canyon. The two side canyons inside it (H1|H2, H2|H3) stay empty by the
-## generator's own rules (no generated bridge, crossing or deck lands on a hand-built lot; free
-## towers stand only in the main canyon); its lid, prisoner bridge and dock are the scene's own.
-## G1-G3 simply lose any bridge to column H (their walkway runs are planned from the features
-## that remain, railed all round, as next to every other hand-built lot).
-const HANDBUILT_LOTS := ["D4", "E4", "D3", "F3", "F4", "E2", "E3", "H1", "H2", "H3"]
+## THE POLICE (user decision, 2026-12-09: "move the police station a bit further away since this is
+## more high society", and earlier: still visible from the starting area): the police headquarters
+## CENTRAL (scene "police", BUILDINGS "police") stands OUTSIDE the grid, in the outer city east of
+## column H, on three lots of column POLICE_COL in rows 1-3 (index POLICE_ROW - 1 .. POLICE_ROW + 1):
+## the tower in the middle lot, the depot's flanks north and south of it, front west onto the side
+## canyon, the south flank's end on the main canyon line (which runs on east through the outer
+## city). The outer city (gen/backdrop_outer.gd) leaves those three lots empty (police_lot()).
+## POLICE_COL 9 = two columns east of H, about 660 m from the start on MERIDIAN's forecourt (F4);
+## its head and POLICE letters stand against the sky over the east of the city. Change the column
+## here and only here. (2026-12-04 to 2026-12-09 it stood on H1-H2-H3, about 400 m from the start,
+## right behind the rich quarter; those lots are generated towers again, as before.)
+const POLICE_COL := 9
+const POLICE_ROW := 1
+## THE HIGH-SOCIETY STREET (2026-12-09, a proposal: the owner has not signed it off yet): six
+## single-building scenes on their lots (openworld/lots/handbuilt.gd BUILDINGS): C4 the hotel (front
+## north) and C3 the opera (front south) facing each other across the main canyon on the spawn axis,
+## G3 the exchange (front south, main canyon), F2 the auction house (front west), D2 the club (front
+## east, onto the Kreuzung avenue), B2 the apartments (front south; B2 keeps its name "Mordhaus").
+## With C3 and C4 both hand-built the spawn bridges are planned but not built (spawn_bridge_built()):
+## the opera's footbridge THE PROMENADE (opera/regions/promenade.gd) takes the L4 one's place.
+const HANDBUILT_LOTS := ["D4", "E4", "D3", "F3", "F4", "E2", "E3", "C4", "C3", "G3", "F2", "D2", "B2"]
 ## Hand-built lots the depth dressing still rolls as their generated towers for the main canyon's
-## viaducts and free towers (gen/backdrop_depth.gd by_gen), so adding them re-rolls nothing there:
-## H3 is the first hand-built lot in its column on the main canyon, and as an empty lot it made
-## the seed-1 viaduct H3-H4 (y about -77) and every later canyon tower roll differently. That
-## viaduct now lands on CENTRAL's south flank wall (its generated end is hidden inside the flank).
-const DEPTH_AS_GENERATED := ["H1", "H2", "H3"]
+## viaducts and free towers (gen/backdrop_depth.gd by_gen), so adding them re-rolls nothing there.
+## C3, C4, G3 (2026-12-09, the street above): a viaduct that would land on one of them is rolled but
+## not built, the free towers in front of their fronts are kept clear (TOWER_KEEP_CLEAR).
+const DEPTH_AS_GENERATED := ["C3", "C4", "G3"]
 ## CANYON KEEP-CLEAR (user decision, 2026-12-01): plan rectangles (x, d, width, depth) in which no
 ## free canyon tower (gen/backdrop_depth.gd _free_towers) may stand: the main canyon under the F3 /
 ## F4 bridge, where one looks down through the bridge's opening at STATION WEST's concourse (scene
 ## "station", regions/concourse.gd). A tower that would stand there is still rolled (same random
 ## draws, same place in the list), only not built, so the rest of the seed-1 city is unchanged.
-const TOWER_KEEP_CLEAR := [Rect2(190.0, -46.0, 70.0, 92.0)]
+## 2026-12-09 (the street, a proposal): the whole main canyon between the opera (C3) and the hotel
+## (C4), and its north half in front of the exchange (G3).
+const TOWER_KEEP_CLEAR := [Rect2(190.0, -46.0, 70.0, 92.0), Rect2(-285.0, -46.0, 120.0, 92.0), Rect2(315.0, 0.0, 120.0, 46.0)]
 
 
 ## True when a free canyon tower's footprint [x0, x1, d0, d1] touches a TOWER_KEEP_CLEAR rectangle.
@@ -76,6 +87,14 @@ const TOWER_KEEP_CLEAR := [Rect2(190.0, -46.0, 70.0, 92.0)]
 ## Mail Yard west of the city (openworld/lots/handbuilt.gd YARD_AT) with its short link stubs, and
 ## the corridor of its rail viaduct / tube trunk A from there to the outer city's edge.
 const FAR_KEEP_CLEAR := [Rect2(-4315.0, -380.0, 1715.0, 1280.0), Rect2(-2600.0, -120.0, 1200.0, 240.0)]
+## THE GARDENS (scene "gardens", openworld/lots/handbuilt.gd BUILDINGS "gardens"): the stepped garden
+## mountain off the grid north of the city. GARDENS_CENTRE = its axis (x, d); its foot at L2 is
+## GARDENS_BASE m square (gardens/plan.gd BASE). That square plus one side canyon all round is
+## GARDENS_RECT: the outer city leaves every lot that touches it empty (gen/backdrop_outer.gd).
+const GARDENS_CENTRE := Vector2(150.0, 795.0)
+const GARDENS_BASE := 570.0
+const GARDENS_RECT := Rect2(GARDENS_CENTRE - Vector2.ONE * (GARDENS_BASE * 0.5 + SIDE), Vector2.ONE * (GARDENS_BASE + 2.0 * SIDE))
+const GARDENS_AT := Vector3(GARDENS_CENTRE.x, 0.0, -GARDENS_CENTRE.y)   ## world z = -d
 
 
 static func tower_keep_clear(f: Array) -> bool:
@@ -108,8 +127,20 @@ const SETBACKS := {
 ## canyon widths unchanged): between and beside them E3 / G3, north of them C2-G2, across the main
 ## canyon F4. Left alone: C3 / C4 (the spawn bridge's lots always carry the spawn and the top
 ## layer), G4 ("Hangar" carries L8); E3 stops at L5 because "Kreuzung" carries L5 there.
+## H3 stops at L5 (2026-12-09, with the police's move out of the grid, see POLICE_COL): its tower
+## stood in the sightline from the start on MERIDIAN's forecourt to the police's watch head.
+## B3 stops at L4 (a PROPOSAL of 2026-12-10, street-lots study, not signed off; the owner's 2026-12-01
+## precedent "lower the neighbours"): its stepped tower (top about 843) stood right in front of THE
+## MONTFORT's south front (B2, the apartments), across the 30 m cross street, so the front was only
+## seen at a grazing angle. Cut in the L4-L5 gap (about 276, a plain crown to about 293), it is a low
+## block in front of THE MONTFORT the way THE PLAZA (E3) is in front of VALMONT. B3 carries L1-L4 only,
+## so its decks, stairs and bridges stay as generated; only the upper tower goes. The gain is for
+## FLYING players only (main canyon at x -375, y 330-470: the whole tower, door to lit head); on foot
+## the front is seen from B3's own L4 walkway on its north face (x -396..-364, d 150..156), which the
+## cap does not touch. A cap at L5 ("B3": 4, crown about 383) was tried: same picture at y 470, but at
+## y 330 it hides the lower half of THE MONTFORT, so L4.
 const LAYER_CAPS := {"D1": 5, "E1": 5,
-	"E3": 4, "G3": 3, "C2": 4, "D2": 4, "E2": 4, "F2": 4, "G2": 4, "F4": 3}
+	"E3": 4, "G3": 3, "C2": 4, "D2": 4, "E2": 4, "F2": 4, "G2": 4, "F4": 3, "H3": 4, "B3": 3}
 const SPAWN_D := 0.0
 ## START POSE (user decision, 2026-12-01: "make the start point be roughly near the first
 ## scene"): the game starts, and H returns, at scene 1's own camera inside the hand-built place
@@ -141,6 +172,10 @@ const PITCH := LOT + SIDE                                    # 150
 const X0 := -(COLS * LOT + (COLS - 1) * SIDE) * 0.5           # -585 (west edge)
 const D_TOP := (ROWS * LOT + (ROWS - 2) * SIDE + MAIN) * 0.5  # 465 (north edge)
 const LETTERS := "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+## The police tower lot's centre (POLICE_COL, POLICE_ROW) in world coordinates (x, 0, z = -d), for
+## openworld/lots/handbuilt.gd BUILDINGS (= lot_rect(POLICE_COL, POLICE_ROW)'s centre; row 2 lies
+## north of the main canyon, so no MAIN offset).
+const POLICE_AT := Vector3(X0 + POLICE_COL * PITCH + LOT * 0.5, 0.0, -(D_TOP - POLICE_ROW * PITCH - LOT * 0.5))
 
 ## layer_gap = base spacing of the walkable layers (m), depth = how far the towers run down
 ## below layer 0 to the ground, veil_up = how far above the top layer the upper veil sits,
@@ -253,10 +288,31 @@ static func layer_cap(c: int, r: int) -> int:
 static var extra_handbuilt: Array = []
 
 
+## True for the three outer-city lots the police takes (POLICE_COL, rows POLICE_ROW - 1 ..
+## POLICE_ROW + 1): gen/backdrop_outer.gd builds nothing there.
+static func police_lot(c: int, r: int) -> bool:
+	return c == POLICE_COL and absi(r - POLICE_ROW) <= 1
+
+
 ## True for the hand-built lots (HANDBUILT_LOTS, plus the run-time ones in extra_handbuilt).
 static func is_handbuilt(c: int, r: int) -> bool:
 	var n := lot_name(c, r)
 	return HANDBUILT_LOTS.has(n) or extra_handbuilt.has(n)
+
+
+## False when both lots of the spawn bridge (SPAWN_X's column, either side of the main canyon) are
+## hand-built: the generator still plans it (same decisions everywhere else) but builds no mesh,
+## pole or figure for it (gen/emit_decks.gd, actors/figures.gd).
+static func spawn_bridge_built() -> bool:
+	var c := int(floor((SPAWN_X - X0) / PITCH))
+	return not (is_handbuilt(c, MAIN_AFTER_ROW - 1) and is_handbuilt(c, MAIN_AFTER_ROW))
+
+
+## True for an outer-city lot that touches GARDENS_RECT (always false on the grid).
+static func gardens_lot(c: int, r: int) -> bool:
+	if c >= 0 and c < COLS and r >= 0 and r < ROWS:
+		return false
+	return lot_rect(c, r).intersects(GARDENS_RECT)
 
 
 ## District name of a grid lot, "" if none.

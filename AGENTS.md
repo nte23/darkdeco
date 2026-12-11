@@ -20,6 +20,7 @@ Read this file, then `docs/SCENES.md`, before changing anything.
 | press | `press/` | WIP: one building, the newspaper house (scene menu, M) |
 | blank | `blank/` | template: an empty building to copy for a new building (no key, `--scene=blank`; `docs/BUILDING_GUIDE.md`) |
 | bank | `bank/` | AUREL RESERVE: a broad rounded bank with a rooftop temple, terraces and an air dock (key 4; `bank/README.md`) |
+| lineup | `lineup/` | THE BUILDINGS (key 2): every hand-built single building in one row, built from the open world's own files; N / P step between them |
 | backdrop | `backdrop/` | five plain background buildings in a lineup (scene menu, M) |
 | station | `station/` | WIP: one building, the department store MERIDIAN with STATION WEST at its foot; installed in open-world lot F4 (scene menu, M) |
 | station_hall | `station_hall/` (notes: `station_hall/DESIGN.md`) | WIP: inside STATION WEST, walkable, a rail camera (scene menu, M) |
@@ -27,6 +28,7 @@ Read this file, then `docs/SCENES.md`, before changing anything.
 | valmont | `valmont/` | WIP: one building, VALMONT, a billionaire's party tower; installed in open-world lot E2 (scene menu, M) |
 | plaza | `plaza/` | WIP: THE PLAZA in open-world lot E3: a public square at L2 and a flight garage whose roof at L4 is the flight deck shared by the casino and VALMONT (scene menu, M) |
 | mailyard | `mailyard/` (plan drawing: `mailyard/BLUEPRINT.html`) | WIP: the Mail Yard, the air-mail complex (depot hall, air yard, sheds, fortified HQ, tube exchange); installed off the grid 2.5 km west of the city (scene menu, M; open world `--yard-start`) |
+| getaway | `getaway/` (notes: `getaway/DESIGN.md`) | WIP: THE GETAWAY, a scripted set piece with one-line prompts: the casino's poker table, a prize car, through the front window in slow motion, down the tower and into free flight (scene menu, M) |
 - **Shared framework** (be careful, both people depend on it): `scripts/*.gd`,
   `scripts/actors/*` (player, person_rig, people, mocap gait clips), `shaders/`.
 - **Docs:**

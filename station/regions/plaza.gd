@@ -187,16 +187,25 @@ func _support() -> void:
 	var bx1: float = S.BRACKET_X[1]
 	# the brackets: columns of the stepped profile, outermost first
 	var steps: Array = S.BRACKET_STEPS
+	var ch0: float = S.BRACKET_CHANNEL[0]
+	var ch1: float = S.BRACKET_CHANNEL[1]
+	var last: Array = steps[steps.size() - 1]
 	for sx in [-1.0, 1.0]:
-		var a: float = sx * bx0
-		var e: float = sx * bx1
-		for i in steps.size():
-			var o1: float = steps[i][0]
-			var o0: float = tf - 0.1 if i == steps.size() - 1 else float(steps[i + 1][0])
-			var dep: float = steps[i][1]
-			obox(minf(a, e), maxf(a, e), ys - dep, y_top, o0, o1, psh, 3.0)
-			# a lighter nose strip on each step's front edge
-			obox(minf(a, e) - 0.06, maxf(a, e) + 0.06, ys - dep, ys - dep + 0.6, o1 - 0.1, o1 + 0.06, Callable(self, "edge_col"), 3.0)
+		# two leaves either side of the channel, each with the full stepped profile
+		for leaf in [[bx0, ch0], [ch1, bx1]]:
+			var a: float = sx * float(leaf[0])
+			var e: float = sx * float(leaf[1])
+			for i in steps.size():
+				var o1: float = steps[i][0]
+				var o0: float = tf - 0.1 if i == steps.size() - 1 else float(steps[i + 1][0])
+				var dep: float = steps[i][1]
+				obox(minf(a, e), maxf(a, e), ys - dep, y_top, o0, o1, psh, 3.0)
+				# a lighter nose strip on each step's front edge
+				obox(minf(a, e) - 0.06, maxf(a, e) + 0.06, ys - dep, ys - dep + 0.6, o1 - 0.1, o1 + 0.06, Callable(self, "edge_col"), 3.0)
+		# the inner leaf's part off the tower (|x| bx0 .. TOWER_X) reaches back to the front wall
+		var ia: float = sx * bx0
+		var ie: float = sx * S.TOWER_X
+		obox(minf(ia, ie), maxf(ia, ie), ys - float(last[1]), y_top, S.core_d() + 0.8, tf - 0.1, psh, 3.0)
 	# the flat arch between the brackets: the front fascia, deep at the brackets, shallow mid-span
 	var n := 24
 	var o0f := S.PLAZA_OUT - S.ARCH_T
@@ -208,8 +217,8 @@ func _support() -> void:
 		var yb := ys - _arch_depth(xb)
 		hexa([Vector3(xa, ya, o0f), Vector3(xb, yb, o0f), Vector3(xb, y_top, o0f), Vector3(xa, y_top, o0f),
 			Vector3(xa, ya, o1f), Vector3(xb, yb, o1f), Vector3(xb, y_top, o1f), Vector3(xa, y_top, o1f)], psh)
-	print("[station plaza] slab |x| <= %.1f out to o %.1f at y %.1f; brackets |x| %.1f..%.1f down to y %.1f" % [
-		S.PLAZA_HX, S.PLAZA_OUT, ys, bx0, bx1, ys - float(steps[steps.size() - 1][1])])
+	print("[station plaza] slab |x| <= %.1f out to o %.1f at y %.1f; brackets |x| %.1f..%.1f (channel %.2f..%.2f) down to y %.1f" % [
+		S.PLAZA_HX, S.PLAZA_OUT, ys, bx0, bx1, ch0, ch1, ys - float(last[1])])
 
 
 func _arch_depth(x: float) -> float:

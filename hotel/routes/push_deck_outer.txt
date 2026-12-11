@@ -1,0 +1,4 @@
+# push test: the deck's outer edge rail east of the promenade opening (stuck = held)
+-225.0 -39.0
+-235.0 -36.0
+-235.0 -29.0

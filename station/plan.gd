@@ -39,8 +39,7 @@ extends RefCounted
 ##                               blade sign MERIDIAN;
 ##                            5. at the foot: the station colonnade, over it the TALL FRONT (up to
 ##                               upper_top()) with STATION WEST in big lit capitals and three tall
-##                               glowing bays, seen through the bridge's opening; out from it at L2
-##                               THE CONCOURSE under the bridge (glass roof, the name on its head);
+##                               glowing bays, seen through the bridge's opening;
 ##                               the tunnel (28 x 30 m) with its portals, the trains on 150 m of track.
 ##   human-scale places ..... the arcade walk at L4 (the city's walkway layer, like THE COURIER's
 ##                            entrance): the plaza, the inner portal, the tower archways and two
@@ -51,8 +50,7 @@ extends RefCounted
 ##                            centre arch, the blade sign, lit pier-front bays in loose groups
 ##                            (LIT_BAYS), a few strips in the towers' front slots (TOWER_LIT),
 ##                            the light columns; the station's glass back wall, its tall front's
-##                            bays and sign, the concourse's glass roof and name; a few
-##                            strips on the other faces (regions/body.gd LIT_PLAN); LIT_BUDGET a part.
+##                            bays and sign; a few strips on the other faces (regions/body.gd LIT_PLAN); LIT_BUDGET a part.
 ##
 ## AXES (as in the open world): x east, d = depth NORTH, world z = -d, y up. Axis x 0, d 0; the
 ## FRONT is the long SOUTH face. The tunnel runs along x; its mouths are on the west and east faces.
@@ -60,9 +58,8 @@ extends RefCounted
 ## ground -450, L1 0, L2 80, L3 144, L4 244, L5 316, L6 412, L7 480, L8 568.
 ## SIZE: one lot: every solid inside x +-LOT_X / 2 = 60 and d +-LOT_D / 2 = 60, except named
 ## add-ons: THE PLAZA (to o 86) with its brackets, the two walkway stub heads at L4 (into the
-## side canyons, for later bridges), THE BRIDGE across the main canyon, THE CONCOURSE at L2 under
-## it (to o 152, with its bracket and piers), the gargoyles' heads (about 3 m
-## past the lot) and the track STUBS, which carry the deck and its two tracks out of both mouths to
+## side canyons, for later bridges), THE BRIDGE across the main canyon, the gargoyles' heads (about
+## 3 m past the lot) and the track STUBS, which carry the deck and its two tracks out of both mouths to
 ## x = +-STUB_X on one slim pier each (STUB_PIER_X, mid canyon).
 ##
 ## PARTS (region files, flat seams):
@@ -75,8 +72,6 @@ extends RefCounted
 ##   station  the colonnade on the front at L2, the tall front over it with the sign and the tall
 ##            bays, the platforms, the hall's glass back wall, platform-end railings and the
 ##            hall's painted light (regions/station.gd)
-##   concourse THE CONCOURSE at L2 out under the bridge: deck, forecourt, hall with its glass
-##            roof, the stepped head with the name, bracket and piers (regions/concourse.gd)
 ##   store    the store front between the towers from the shop band to the cornice: the arcade
 ##            (arch wall, walk floor, inner wall with portal and show windows, painted light),
 ##            the stub heads, the centre pavilion, the sign, the string course
@@ -180,6 +175,11 @@ const UPPER_SILL := 1.5        ## the bays' glass starts this far above the sign
 const UPPER_HEAD := 7.0        ## stone over the side bays under the top; the middle bay rises into it
 const UPPER_CROWN := [[24.0, 4.0], [13.0, 4.0]]   ## steps on top: [half width, height]
 const UPPER_WALL_O := 58.0     ## the wall face round the bays (o); the glass sits on the core face
+const UPPER_STRIP_W := 1.4     ## the ONE lit strip in each bay (2026-12-09: the bays are dark glass round it)
+## THE GATE PLATE: the station's name, small, in dot-matrix on the west pylon's front at the gate,
+## facing the terrace (2026-12-09: the big STATION WEST letters on the sign band are gone; the view
+## down through THE BRIDGE's opening stays calm). [centre x, foot above the platform, dot pitch]
+const GATE_PLATE := [-39.0, 2.6, 0.038]
 
 ## THE PORTALS (west and east mouths): rings around the clear opening, [grow t, grow y, proud].
 const PORTAL_RINGS := [[6.0, 6.0, 1.5], [12.0, 13.0, 3.0], [19.0, 21.0, 4.5]]
@@ -223,7 +223,12 @@ const STUB_OPEN := [1.0]
 const PLAZA_HX := 62.0         ## half width (x): 3.5 m past the towers' outer faces (58.5)
 const PLAZA_OUT := 86.0        ## its open front edge (o): 28.5 m out of the arch wall
 const PLAZA_T := 2.5           ## slab thickness
-const BRACKET_X := [46.5, 61.5]   ## the brackets' x range (|x|), under the towers' fronts
+## The brackets' x range (|x|), centred under the towers' fronts on the tower axis (52.25); each is
+## split by a vertical CHANNEL (|x| BRACKET_CHANNEL, centred on the axis), so the lift slot on the
+## west tower and its travelling cab read from the canyon. The east bracket carries the same
+## channel without a lift (one symmetric form; reserved for a second lift).
+const BRACKET_X := [43.0, 61.5]
+const BRACKET_CHANNEL := [50.05, 54.45]
 const BRACKET_STEPS := [[86.0, 15.0], [79.0, 28.0], [72.0, 42.0], [65.0, 58.0]]   ## [out to o, depth below the plaza]
 const ARCH_DEPTH := [4.5, 15.0]    ## the flat arch (front fascia): depth below the plaza at the centre / at the brackets
 const ARCH_T := 4.0            ## its thickness (o), back from the front edge
@@ -246,29 +251,6 @@ const PARAPET := [0.5, 0.4]    ## the low parapet round it: height above the dec
 const BRIDGE_WIDE_HW := 10.0   ## the bridge's half width round the opening (x)
 const BRIDGE_WIDE_O := 149.0   ## the wide part runs from the plaza's front to here (o), then chamfers in
 const PAVE := 6.0              ## the paving squares (m), one pattern over plaza and bridge
-## THE CONCOURSE (user decision 2026-12-01, "b"; regions/concourse.gd): STATION WEST reaches out at
-## L2 (deck_y()) from the colonnade under the bridge, so that looking down through the opening one
-## sees the station's own roof: ONE long calm form on the axis, a deck with an open FORECOURT
-## before the colonnade (its light spills onto it), then the concourse hall under a long glowing
-## glass roof, and a stepped stone HEAD with a chamfered prow carrying STATION WEST on its roof,
-## lit, read from above, where the rays through the opening land (the overview: o ~120-160).
-## Carried by a stepped bracket off the store's foot and two pairs of slim piers into the haze.
-## In the open world the canyon under it is kept clear (openworld/plan.gd TOWER_KEEP_CLEAR). No
-## colliders (nobody walks there yet). In this design scene it simply ends in the air.
-const CONC_HW := 16.0          ## half width (x) of the hall and the head
-const CONC_O := [58.0, 152.0]  ## from the colonnade's parapet front to the prow's tip (o)
-const CONC_PROW := 8.0         ## the prow's 45 deg chamfers (m along x and o)
-const CONC_LIP := 1.0          ## the deck stands this far out round the hall
-const CONC_T := 3.0            ## deck thickness under deck_y()
-const CONC_FORE := 70.0        ## the forecourt runs from the colonnade to here (o), the hall from here
-const CONC_HALL_H := 8.0       ## the hall's stone mass above the deck
-const CONC_GLASS := [10.0, 1.5, 2.0]   ## the glass roof's lantern: half width, rise, inset from the hall's ends (o)
-const CONC_HEAD_O := 128.0     ## the stone head from here (o) to the prow
-const CONC_HEAD := [[10.0, 0.0], [2.5, 2.0]]   ## the head's steps: [height, inset]
-const CONC_NAME_H := 4.2       ## the letters on the head's roof
-const CONC_PIERS := [[11.0, 100.0], [11.0, 138.0]]   ## slim piers down to the ground: [|x|, o]
-const CONC_PIER_W := 3.0
-const CONC_BRACKET := [[72.0, 8.0], [65.0, 20.0]]   ## the bracket off the store's foot: [out to o, depth under the deck]
 ## The furniture: tall lanterns on plinths [x, o] (the same kind on the plaza and along the
 ## bridge; the last pair stands at the Courier's end), benches [x, o, yaw], the stand.
 const LANTERNS := [[-10.5, 84.4], [10.5, 84.4], [-36.0, 84.4], [36.0, 84.4],
@@ -316,6 +298,186 @@ const TOWER_LIT := [[-1.0, 58.0, 22.0], [-1.0, 118.0, 14.0], [1.0, 88.0, 18.0]]
 const LIT_BUDGET := 14
 
 ## Light budget: LIT_BUDGET lit strips a part (station/kit.gd lit_run).
+
+## THE LIFT (MERIDIAN <-> STATION WEST, the shared module openworld/lift/lift.gd, actor
+## station/actors/lift.gd, slot and door frames regions/liftway.gd): on the WEST tower's FRONT face
+## (o = HALF_D + TOWER_OUT, normal +o: into the main canyon), on the tower's own axis. Stops at the
+## platform level (the TERRACE in front of the station, L2) and at the plaza (L4). The cab waits at
+## L4 (home 1), so the door the player sees from the start is open and lit.
+const LIFT_X := -52.25                 ## the west tower's axis: -(TOWER_X + HALF_X + TOWER_OUT) / 2
+const LIFT_SLOT := [3.4, 2.8]          ## width, depth
+const LIFT_SLOT_TOP := 4.6             ## slot head above the upper stop
+const LIFT_CAB := [2.6, 3.1, 2.3]
+const LIFT_STAND := 1.6                ## the standing spot, m out from the face
+const LIFT_LOOK := Vector3(0.944, 0.0, -0.33)   ## after arriving: east along the front, a little in
+## THE LIFT PORTAL round the slot mouth at each stop (regions/liftway.gd), three nested stepped
+## layers at the tower's own scale (its front is 12.5 m wide): [|dx| inner, |dx| outer, proud,
+## height above the stop]. The inner layer's lintel sits over the slot head and carries a small
+## dot-matrix plate; the middle layer frames a tall narrow lit strip on the shaft line (LIFT_STRIP)
+## under its own head; the outer pylons rise to about the store's arch springing and carry a head
+## band and a crown block (LIFT_CROWN). Above it the tower's slim slot runs on (regions/body.gd).
+const LIFT_FRAME := [[2.6, 3.4, 0.9, 7.6], [3.4, 4.4, 0.6, 22.0], [4.4, 5.6, 0.35, 28.0]]
+const LIFT_HEADS := [[0.0, 7.6], [20.4, 22.0], [26.2, 28.0]]   ## per layer: [lintel foot (0: the slot head), top]
+const LIFT_CROWN := [3.0, 2.2, 0.25]   ## the crown block over the head band: |dx|, height, proud
+const LIFT_STRIP := [0.75, 8.6, 19.6]  ## the lit strip on the axis: width, foot, head above the stop
+## at L4 the strip is a little wider and hotter: width, its source's intensity and reach (the
+## light on the middle layer's reveals round it; short, so it stays on the stone next to it)
+const LIFT_STRIP_L4 := [1.05, 1.1, 4.0]
+## THE DOOR's LIGHT (round 6, the portal leads as a compact bright doorway, not by lit area): per
+## stop [L2, L4] the doorway's source, the slot's full width, on the inner reveals [intensity,
+## reach, centre y over the floor, half height, half width]: strongest on the reveals right beside
+## the door, half gone ~1.5 m higher, plain stone again ~4 m up
+const LIFT_DOOR_LIGHT := [[2.2, 1.05, 1.2, 0.9, 1.7], [2.4, 1.05, 1.2, 0.9, 1.7]]
+## and the light spilling out of the door sideways onto the inner layer's front, one small source
+## per side in front of the door's edge, facing the wall: [|dx| centre, centre y, m out from the
+## face, half width, half height, intensity, reach] per stop [L2, L4]. Falls off within ~1.5 m:
+## the middle layer takes a trace, the outer layer is stone
+const LIFT_SPILL := [[2.4, 1.3, 1.4, 0.4, 0.9, 0.8, 0.9], [2.4, 1.3, 1.4, 0.4, 0.9, 1.1, 0.9]]
+## the terrace lantern is a shorter standard than the plaza's (its lit head inside the step-out view)
+const TERRACE_LANTERN_H := 4.0
+const LIFT_PLATE_PITCH := 0.062        ## the plate's dot pitch (7 dots: 0.43 m letters)
+const LIFT_PLATES := ["MERIDIAN", "STATION WEST"]   ## per stop: where the lift goes from here
+## THE WAYMARK on the plaza (regions/liftway.gd, blocker nav_l2.gd): one broad stone pylon by
+## the plaza's front rail, east of the west lantern, in the right-middle third of the open world's
+## start frame (the berth looks out over the plaza's front, the lift door is behind the camera);
+## its west and north faces carry one broad lit strip and one large lit chevron pointing toward
+## the lift's door, a small dot-matrix STATION / WEST plate under it.
+## [x, o, half width (x), half depth (o), height to the crown]
+const WAYMARK := [-39.5, 83.0, 1.0, 1.5, 9.5]
+const WAYMARK_PLINTH := 0.3            ## the plinth's margin round the shaft (its blocker too)
+const WAYMARK_PLINTH_N := 85.8         ## the plinth runs north to here (o): the plaza front rail's inner side (no sliver behind it)
+
+
+## Game arg --waymark=0: build the plaza without the waymark (and without its blocker), for the
+## owner's comparison renders. Default: built.
+static func waymark_on() -> bool:
+	return not OS.get_cmdline_user_args().has("--waymark=0")
+
+
+## The waymark plinth's footprint (x0, x1, o0, o1), the same for the drawn plinth and its blocker.
+static func waymark_plinth() -> Array:
+	var wm: Array = WAYMARK
+	var pm := float(WAYMARK_PLINTH)
+	return [float(wm[0]) - float(wm[2]) - pm, float(wm[0]) + float(wm[2]) + pm, float(wm[1]) - float(wm[3]) - pm, WAYMARK_PLINTH_N]
+const WAYMARK_STRIP := [0.5, 4.4, 0.8] ## the lit strip: width, foot above the floor, gap under the crown
+const WAYMARK_CHEVRON := [2.9, 1.0, 0.55, 0.32]   ## centre y above the floor, half height, half depth, thickness
+## THE TERRACE at L2 (regions/terrace.gd, colliders regions/nav_l2.gd): a narrow stone ledge at the
+## platform's height along the west tower's foot, the pylon and colonnade opening GATE, from the
+## lift's lower door to the gate. Pieces [x0, x1, back o] (front at TERRACE_OUT).
+const TERRACE_OUT := 65.0
+const TERRACE_PIECES := [[-58.5, -46.0, 58.5], [-46.0, -42.0, 55.5], [-42.0, -36.0, 59.0], [-36.0, -24.4, 58.0]]
+const TERRACE_T := 2.5
+const TERRACE_CORBELS := [[65.0, 3.0], [63.0, 6.0], [61.0, 10.0]]   ## [out to o, depth below the top]
+const TERRACE_PARAPET := [1.1, 0.5]    ## height, thickness
+## THE GATE: colonnade opening GATE (S.openings(), the westmost in the scene = nearest the lift):
+## its parapet is cut down to the platform's top, a threshold flush with platform and terrace.
+const GATE := 0
+## The platform-edge railing along the south track (drawn and blocking), d of its line.
+const EDGE_RAIL_D := -6.35
+## The terrace's lantern stands in the arrival view, 3.25 m along from the lift's door axis (out of
+## the notch, where its plinth stopped the camera; under the bracket's inner leaf, hidden from the
+## bridge's opening), and a stone bench along the parapet just past it (x0, x1, o of its middle).
+const TERRACE_LANTERN := [-49.0, 63.6]
+const TERRACE_BENCH := [-46.8, -43.2, 63.75]
+const TERRACE_BENCH_D := 0.7       ## the bench's depth (its back almost at the parapet's inner face)
+const TERRACE_COPING := [0.24, 0.12]   ## the parapet's coping band: height, proud of the outer face
+## the slab's canyon face: ONE recessed band (regions/terrace.gd _slab): [its top below the floor,
+## its foot below the floor, depth, length of the full-depth end blocks at the terrace's two ends]
+const TERRACE_RECESS := [0.75, 2.3, 0.45, 0.8]
+## THE HALL's fittings on the south platform, ported from station_hall/ (plan.gd, regions/
+## fittings.gd, signs.gd) at this hall's heights (theirs + plat_y()): (x, d).
+## The lanterns: three along the track edge, one in front of the pier east of the gate (its light
+## falls on that pier and on the floor where one walks in).
+const HALL_LANTERNS := [[28.0, -15.0], [6.0, -15.0], [-14.0, -15.0], [-23.4, -48.4]]
+## two rows: by the colonnade (d -40) and a second, shorter row nearer the track (d -24), off the
+## walk-in route (x -22.5 and west); the west bench of the second row (x -16.5) stands in the view
+## from the gate toward the platform
+const HALL_BENCHES := [[24.0, -40.0], [0.0, -40.0], [-18.0, -40.0], [14.0, -24.0], [-16.5, -24.0]]
+const HALL_BENCH_L := 4.2
+const HALL_KIOSK := [14.0, -42.0]               ## the ticket booth's centre (x, d)
+const HALL_KIOSK_SIZE := [6.0, 3.6, 3.6]        ## x, height, d
+## THE FOCAL GROUP (as station_hall): the departure board STANDING on two posts, two-faced (south
+## toward the gate, north toward the track), with the clock hung about 1 m clear over its lid, ON
+## THE GATE's AXIS (x = the centre of opening GATE): the first thing one sees walking in. Low
+## enough for the walking camera (its lens shows up to ~6.5-7.5 m at 25-30 m).
+## Blocker: regions/nav_l2.gd _fittings().
+const HALL_CLOCK := [-31.2, 6.3, -30.0]         ## clock centre (x, y above the platform, d)
+const HALL_CLOCK_R := 0.9
+const HALL_BOARD := [-31.2, 0.6, -30.0]         ## the departure board's bottom edge centre (x, y above the platform, d)
+const HALL_BOARD_W := 8.0
+const HALL_BOARD_H := 3.3
+## The board: the header and three departure lines of 20 characters. Since rail build step 3 the
+## lines come from the timetable (station/actors/board.gd, station/rail_view.gd board_lines());
+## these three are only the fallback if the timetable is unavailable (the night's start, t = 0).
+const HALL_LINES := ["STATION WEST", "21:31  VESPER      1", "21:40  CENTRAL     2", "21:43  VESPER      1"]
+
+
+## The people of the walk-in (station/actors/plaza_people.gd, rig only, placed last):
+## [x, y, o, yaw (0 = facing +o), walk phase (-1 = standing)].
+static func walkin_figures() -> Array:
+	var y4 := store_y()
+	var y2 := plat_y()
+	return [
+		[-58.2, y4, 63.4, PI - 0.4, -1.0],    # waiting by the lift's L4 door (out of the arrival boom's line), facing the store
+		[-42.4, y2, 63.4, 0.15, -1.0],        # on the terrace at the parapet past the bench, looking out over the canyon (in the ride's arrival view)
+		[-6.0, y2, 7.2, PI, -1.0],            # waiting behind the edge railing, facing the track
+		[-14.0, y2, 7.6, PI + 0.3, -1.0],
+		[1.6, y2, 41.0, PI - 0.2, -1.0],      # by the benches
+		[8.0, y2, 30.0, PI * 0.5, 0.4],       # crossing the platform
+		# the second bench row and a walker toward the gate: dark coats, warm rim against the back wall
+		[-2.0, y2, 24.7, PI, -1.0, true],     # by the second bench row, facing the track
+		[20.0, y2, 12.5, -PI * 0.5, 0.75, true],   # walking along the platform toward the gate
+		# in the walk-in's own sightlines (gate -> platform, platform -> gate), off its route (x -22.5..-29)
+		[-20.5, y2, 37.5, PI + 0.4, -1.0, true],   # by the west bench of the first row, facing the track
+		[-15.5, y2, 30.0, -0.52, 0.3, true],       # walking from the platform toward the gate
+	]
+
+
+## The south platform's railing: from the west tunnel end along the platform's track edge to the
+## east tunnel end, one joined run as (x, d) points (the corner posts shared).
+static func edge_rail_path() -> Array:
+	var x := HALL_HX - 0.15
+	return [Vector2(-x, tun_d0()), Vector2(-x, EDGE_RAIL_D), Vector2(x, EDGE_RAIL_D), Vector2(x, tun_d0())]
+
+
+static func lift_face_o() -> float:
+	return HALF_D + TOWER_OUT
+
+
+## The lift's SPEC for openworld/lift/lift.gd (node coordinates x, y, z = o).
+static func lift_spec() -> Dictionary:
+	var face := lift_face_o()
+	var out := face + LIFT_STAND
+	return {
+		"id": "meridian",
+		"at": Vector3(LIFT_X, 0.0, face),
+		"normal": Vector3(0, 0, 1),
+		"slot": Vector2(LIFT_SLOT[0], LIFT_SLOT[1]),
+		"bottom": plat_y() - 0.6,
+		"top": store_y() + LIFT_SLOT_TOP,
+		"cab": Vector3(LIFT_CAB[0], LIFT_CAB[1], LIFT_CAB[2]),
+		"speed": 10.0, "ramp": 6.0,
+		"home": 1,
+		"stops": [
+			{"y": plat_y(), "name": "STATION WEST", "stand": Vector3(LIFT_X, plat_y(), out), "look": LIFT_LOOK, "zone": 2.0},
+			{"y": store_y(), "name": "MERIDIAN", "stand": Vector3(LIFT_X, store_y(), out), "look": LIFT_LOOK, "zone": 2.0},
+		],
+		"camera": {"out": 26.0, "side": 0.0, "rise": 1.0, "lag": 0.8},   # out <= 27.5: stays over the plaza at L4 (front edge PLAZA_OUT)
+	}
+
+
+## The slot's void in the west tower [x0, x1, y0, y1, o0, o1], a few cm larger than the slot so
+## the module's lining (draw_slot) stands in front of the tower's own faces.
+static func lift_void() -> Array:
+	var hw: float = float(LIFT_SLOT[0]) * 0.5 + 0.03
+	var face := lift_face_o()
+	return [LIFT_X - hw, LIFT_X + hw, plat_y() - 0.63, store_y() + LIFT_SLOT_TOP + 0.03,
+		face - float(LIFT_SLOT[1]) - 0.03, face]
+
+
+## The L4 frame's top (the tower's slim front slot starts above it).
+static func lift_frame_top() -> float:
+	return store_y() + float(LIFT_FRAME[LIFT_FRAME.size() - 1][3]) + float(LIFT_CROWN[1])
 
 
 static func ground_y() -> float:
@@ -454,18 +616,6 @@ static func upper_bays() -> Array:
 		var y1 := upper_top() - (UPPER_HEAD * 0.4 if absf(xc) < 0.1 else UPPER_HEAD)
 		r.append([xc - hw, xc + hw, sign_top() + UPPER_SILL, y1])
 	return r
-
-
-## THE CONCOURSE's plan outline (x, o), convex, counter-clockwise from above: the hall's sides,
-## the prow's chamfers, its tip; grown by `grow` m all round (the deck's lip).
-static func conc_outline(grow := 0.0) -> PackedVector2Array:
-	var h := CONC_HW + grow
-	var o0: float = CONC_O[0]
-	var o1: float = CONC_O[1] + grow
-	# the chamfer line x + o = const, moved out by grow * sqrt(2)
-	var k := CONC_HW + float(CONC_O[1]) - CONC_PROW + grow * sqrt(2.0)
-	return PackedVector2Array([Vector2(-h, o0), Vector2(h, o0), Vector2(h, k - h), Vector2(k - o1, o1),
-		Vector2(-(k - o1), o1), Vector2(-h, k - h)])
 
 
 ## The keep-out on the west and east faces round each mouth, in the face frame t (along the face)
