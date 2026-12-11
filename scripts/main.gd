@@ -103,7 +103,7 @@ const SCENE_INFO := {
 	"charsheet": ["dev", "The detective's character sheet"],
 	"speeder": ["dev", "Fly the speeder, dock at the test jetty and walk on the platform"],
 	"gardens_lab": ["dev", "Temporary: technique tests for THE GARDENS (plants, glass)"],
-	"getaway": ["game", "The casino getaway: a quick-time chase from the poker table through the window and down the tower into free flight"],
+	"getaway": ["game", "The prize car: out of the hall, through the window, down the tower"],
 }
 const SceneMenu = preload("res://scripts/scene_menu.gd")
 const FADE_TIME := 0.45
