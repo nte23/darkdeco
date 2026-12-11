@@ -63,6 +63,7 @@ const SCENES := {
 	"station_hall": "res://station_hall/scene.gd",   ## WIP: inside STATION WEST, walkable, a rail camera (menu, no key)
 	"gardens": "res://gardens/scene.gd",   ## WIP: THE GARDENS, a stepped garden mountain off the grid (stand-in massing), free fly (menu, no key)
 	"gardens_lab": "res://gardens/lab/scene.gd",   ## dev, temporary: technique tests for THE GARDENS (menu, no key)
+	"getaway": "res://getaway/scene.gd",
 }
 const SCENE_KEYS := ["speeder", "rooftops", "undercity", "bank", "casino", "cornertest", "openworld"]   ## keys 1-7; every scene is in the menu (M)
 ## The scene menu (scripts/scene_menu.gd): its headings, and per scene [group, one-line description].
@@ -100,6 +101,7 @@ const SCENE_INFO := {
 	"charsheet": ["dev", "The detective's character sheet"],
 	"speeder": ["dev", "Fly the speeder, dock at the test jetty and walk on the platform"],
 	"gardens_lab": ["dev", "Temporary: technique tests for THE GARDENS (plants, glass)"],
+	"getaway": ["game", "The casino getaway: a quick-time chase from the poker table through the window and down the tower into free flight"],
 }
 const SceneMenu = preload("res://scripts/scene_menu.gd")
 const FADE_TIME := 0.45
