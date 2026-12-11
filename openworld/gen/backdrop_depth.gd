@@ -269,6 +269,7 @@ static func _dress(b, specs: Array, base_top: Dictionary) -> void:
 		var r := int(spec["r"])
 		var key := Vector2i(c, r)
 		var obst: Array = _obstacles(spec) + (bands.get(key, []) as Array)
+		_ring_bays = []
 		var cut: Dictionary = spec.get("top_cut", {})
 		var bt: float = base_top.get(i, -1.0e9)
 		# the face composition of this tower (dressing only: its own generator, never a layout one)
@@ -305,7 +306,7 @@ static func _dress(b, specs: Array, base_top: Dictionary) -> void:
 				if big and fronts.has(face):
 					_compose(frng, motif, face, f, ya, yb, si, obst, pieces, runs, zones)
 				elif big and _outward(c, r, face):
-					_ring_face(frng, face, f, ya, yb, obst, pieces, runs)
+					_ring_face(frng, face, f, ya, yb, obst, pieces, runs, si)
 				else:
 					_calm(frng, face, f, ya, yb, obst, runs, big, pieces)
 			while heads.size() < pieces.size():
@@ -335,6 +336,11 @@ static func _dress(b, specs: Array, base_top: Dictionary) -> void:
 				srcs.append(g2["src"])
 				groups.append(g2)
 				used.append(g2["gap"])
+		# (pass 3, item 11) a faint tall strip in the bay of a face seen from the ring
+		var g3 := _ring_lit(spec, obst + _group_bands(groups))
+		if not g3.is_empty():
+			srcs.append(g3["src"])
+			groups.append(g3)
 		# the signs (gen/signs.gd) keep off the groups' channels too
 		obst.append_array(_group_bands(groups))
 		# 3. draw (the near stone of the lot tower: gen/paint.gd near_on)
@@ -529,7 +535,7 @@ static func _outward(c: int, r: int, face: int) -> bool:
 const RING_PIER := Vector2(6.0, 10.0)
 
 
-static func _ring_face(rng: RandomNumberGenerator, face: int, f: Array, ya: float, yb: float, obst: Array, pieces: Array, runs: Array) -> void:
+static func _ring_face(rng: RandomNumberGenerator, face: int, f: Array, ya: float, yb: float, obst: Array, pieces: Array, runs: Array, si := -1) -> void:
 	var fo := DK.face_of(f, face)
 	var plane: float = fo[0]
 	var lo: float = fo[1]
@@ -560,6 +566,7 @@ static func _ring_face(rng: RandomNumberGenerator, face: int, f: Array, ya: floa
 		_piece(pieces, obst, face, plane, x0, x0 + 1.0, pr + 0.05, ya, yp, "edge")
 		_piece(pieces, obst, face, plane, x0 + wp - 1.0, x0 + wp, pr + 0.05, ya, yp, "edge")
 	_piece(pieces, obst, face, plane, cm - cb * 0.5, cm + cb * 0.5, DEEP_O, ya, yp - 3.0, "deep")
+	_ring_bays.append([face, plane, cm - cb * 0.5, cm + cb * 0.5, ya, yp - 3.0, si])
 	for bb: Array in [[lo + wp, cm - cb * 0.5 - wp], [cm + cb * 0.5 + wp, hi - wp]]:
 		var bw: float = float(bb[1]) - float(bb[0])
 		if bw < 6.0:
@@ -567,6 +574,90 @@ static func _ring_face(rng: RandomNumberGenerator, face: int, f: Array, ya: floa
 		var mid := (float(bb[0]) + float(bb[1])) * 0.5
 		var gw := clampf(bw * 0.2, 1.6, 2.6)
 		_run(runs, obst, face, plane, mid - gw * 0.5, mid + gw * 0.5, ya, yb)
+
+
+## THE RING FACES' FEW WARM MARKS (pass 3, item 11: from the ring views, v5 and v6, the grid's
+## outward faces showed no warm light at all, "darker and deader than the concept's scatter of
+## faint warm windows"): a lot tower whose face looks out of the grid (_ring_face, the giant order
+## round a DEEP centre bay) takes, at RING_FACE_LIT_P, ONE tall bare strip (two at RING_FACE_PAIR_P,
+## the second shorter) in that bay, no frame and no wash, standing on the bay's panel, in a layer gap of RING_FACE_GAPS (high:
+## the ring views look across from 600 m up, the lower gaps are under their frames). Seen from the ring at 300-600 m the haze dims it to a faint slit. Its own generator (dressing).
+const RING_FACE_LIT_P := 0.85
+## its panes take more of the haze than a canyon group's (Paint.LIT_FW): faint at 300-600 m
+const RING_FACE_FW := 0.8
+const RING_FACE_PAIR_P := 0.3
+const RING_FACE_GAPS := {5: 1.0, 6: 1.0, 7: 0.7}
+static var _ring_bays: Array = []
+
+
+static func _ring_lit(spec: Dictionary, bands: Array) -> Dictionary:
+	if _ring_bays.is_empty():
+		_why("nobay")
+		return {}
+	var rng := _rng(int(spec["c"]), int(spec["r"]), 0x7A11E5C3)
+	if rng.randf() > RING_FACE_LIT_P:
+		_why("p")
+		return {}
+	var k := int(Tops.pick(rng, _str_keys(RING_FACE_GAPS), []))
+	var hh := rng.randf_range(30.0, 46.0)
+	var pair := rng.randf() < RING_FACE_PAIR_P
+	var sw := rng.randf_range(1.4, 1.8)
+	var lift := rng.randf_range(0.25, 0.45)
+	var pick := rng.randf()
+	var ty := rng.randf()
+	# the bays whose stretch holds the gap (from the gap picked, then the others up and down)
+	var fits: Array = []
+	for kk in [k, k + 1, k - 1, k + 2, k - 2]:
+		if not RING_FACE_GAPS.has(kk):
+			continue
+		for bay2 in _ring_bays:
+			var lo2 := maxf(Plan.layer_y(kk) + 20.0, float(bay2[4]) + Paint.CH_BELOW + 2.0)
+			var hi2 := minf((Plan.layer_y(kk + 1) if kk + 1 < Plan.LAYER_COUNT else Plan.layer_y(kk) + 100.0) - 8.0, float(bay2[5]) - Paint.CH_ABOVE - 2.0)
+			if hi2 - lo2 >= 26.0:
+				fits.append([bay2, lo2, hi2])
+		if not fits.is_empty():
+			break
+	if fits.is_empty():
+		_why("short")
+		return {}
+	var fit: Array = fits[mini(int(pick * fits.size()), fits.size() - 1)]
+	var bay: Array = fit[0]
+	var face := int(bay[0])
+	var g_lo: float = fit[1]
+	var g_hi: float = fit[2]
+	hh = minf(hh, g_hi - g_lo)
+	var y0 := g_lo + (g_hi - g_lo - hh) * ty
+	var y1 := y0 + hh
+	var n := 2 if pair else 1
+	var gap := sw * 0.9
+	var tot := n * sw + (n - 1) * gap
+	var fw := Paint.FRAME_W + Paint.CH_PAD + 0.3
+	if float(bay[3]) - float(bay[2]) < tot + 2.0 * fw + 4.0:
+		_why("narrow")
+		return {}
+	var t0 := (float(bay[2]) + float(bay[3]) - tot) * 0.5
+	var plane := float(bay[1]) + _out(face) * DEEP_O
+	if not _face_free(bands, face, plane, t0 - fw, t0 + tot + fw, y0 - Paint.CH_BELOW - 2.0, y1 + Paint.CH_ABOVE + 3.0):
+		_why("band")
+		return {}
+	var strips: Array = []
+	for i in n:
+		strips.append([t0 + i * (sw + gap), t0 + i * (sw + gap) + sw])
+	var s := Paint.group_src(face, plane, t0, t0 + tot, y0, y1)
+	if pair:
+		s["short"] = [1, lift * hh]
+	var g := {"src": s, "strips": strips, "zone": true, "gap": k, "bare": true, "head": Paint.face_heads(spec["solids"], int(bay[6]))[face] if int(bay[6]) >= 0 else NAN}
+	stats["ring_lit"] = int(stats.get("ring_lit", 0)) + 1
+	if not stats.has("lit_at"):
+		stats["lit_at"] = []
+	stats["lit_at"].append("%s f%d y%d-%d ring" % [String(spec["name"]), face, int(y0), int(y1)])
+	return g
+
+
+static func _why(k: String) -> void:
+	if not stats.has("ring_why"):
+		stats["ring_why"] = {}
+	stats["ring_why"][k] = int(stats["ring_why"].get(k, 0)) + 1
 
 
 ## A calm face: two broad corner piers (CALM_CORNER wide at most) framing the plain wall, and one
@@ -822,6 +913,10 @@ static func _face_free(bands: Array, face: int, plane: float, t0: float, t1: flo
 
 ## Draw a group: its frame (lit reveals and sill), the spill on the wall, the panes.
 static func _draw_group(b, g: Dictionary) -> void:
+	if g.get("bare", false):
+		# (pass 3, item 11) a ring face's faint strip: the panes in their dark glass, no frame, no wash
+		Paint.group(b, g["src"], g["strips"], DK.c_fw(LIT_COL, RING_FACE_FW), false, false)
+		return
 	Paint.group(b, g["src"], g["strips"], DK.c_fw(LIT_COL, Paint.LIT_FW))
 
 
