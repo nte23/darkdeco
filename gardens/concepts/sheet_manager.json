@@ -1,0 +1,114 @@
+{
+ "title": "THE GARDENS",
+ "subtitle_html": "Four concepts for a walkable garden megastructure (9 December 2026), your pick, and where the build of that pick stands on the morning of 10 December. Nothing is committed.",
+ "asked_html": "<p>You asked for a walkable megastructure: an Aztec temple pyramid in brutalist concrete with the feel of the Hanging Gardens of Babylon. It should have palms, perhaps a giant glass palm house, and other gardens. Shops and homes share the steps, for people who are well off but not the very top. It should be rich in detail, still fit the game's look with scene 1 as the guide, and let you walk between the levels in a natural way, perhaps with the lift another session is building. You asked for some concepts first, and then sent the picture below.</p><p>Here are four. They use the same ingredients and differ in one thing: the shape of the mountain, and so the way you climb it. Each has a far view from the city, a close view of its best place, a section and a plan, and the plain numbers. All of it is drawn from one 3D model per concept, so the pictures and the numbers agree.</p><p>One note on the look. Your picture loosens three of the city's rules, and I have applied that to this place only: plants are green, a little red appears outside the sky (awnings and flowers), and there is more warm light than on a city tower. Question 4 at the end asks whether I read that right.</p>",
+ "reference_caption": "Your reference picture. The close views below are painted to be held next to it.",
+ "overview_caption": "The four far views, each seen from a roof at the north edge of the city. Every concept has its own chapter below.",
+ "captions": {
+  "stair": {
+   "hero": "A from a city roof to the south-west: the stair band climbs the city face to the temple door, the palm house glows at the waist (L4), and the railway comes in on the right.",
+   "place": "A, close: THE GLASS GATE, the palm house standing across the great stair at L4, with the cafe terrace and the stair coming up on the left."
+  },
+  "cleft": {
+   "hero": "B from a city roof on the canyon axis: two finely stepped garden hills, the lit gorge between them with the palm market's glass, bridges across it, the Temple Gate slab on top. Revised after your pick; these are the steps you asked for on C.",
+   "place": "B, close: looking north down the gorge from above the BRIDGE CAFE at L4. The palm market's twin glass vaults lie on the gorge floor, the Gorge Promenade shops run along the right wall, and bridges cross above."
+  },
+  "spiral": {
+   "hero": "C from a city roof to the south-west, the version you picked but repainted: the three palm halls step up the city face, the street winds round the corners with lit flights, the guild hall and the sign stand on top. Its few huge blocks are what is being changed.",
+   "place": "C, close: the shop street at L4 beside the lowest palm hall, with the train at NORTH HILL halt on the left and a corner stair coming up on the right."
+  },
+  "crescent": {
+   "hero": "D from a city roof to the south-west: the horseshoe opens to the city and the palm house glows in its court.",
+   "place": "D, close: from a cafe on the west arm's Glass Promenade (L4), across the glass vaults to the lift tower (THE STEM) and the terraces at the back."
+  }
+ },
+ "recommendation_html": "<p><b>You picked C, THE SPIRAL</b>, and asked for its blocks and steps to be more like B's so that it feels larger (9 December, 23:35).</p><p>The first sections of this page show that C as it is being built in the game.</p>",
+ "questions_html": "<h3>Still open</h3><p>You have not said anything on these yet. I go on with the default named for each until you say otherwise. The build reads every size and position from the plan, so each of these can still change.</p><ol><li><b>Where?</b> This is the one that matters most; see the site section near the top of the page. I recommend B (on the avenue's axis) or C (north-east, the notch untouched). Site A is only the local test position.</li><li><b>How wide?</b> Default: <b>broad</b> (base 813 x 703 m in the new model, about 490 m high above its foot).</li><li><b>A railway?</b> Default: none. The session that plans the train network proposed a line that ends inside the lowest palm house. The model keeps it as a switch.</li><li><b>The look.</b> Default: green plants, maroon awnings, small red flowers and this much warm light, for this place only.</li><li><b>The name.</b> THE GARDENS is my working title. It is open.</li></ol><p>Nothing has been committed so far. A safety copy of the work folder is made every few hours.</p>",
+ "extra": [
+  {
+   "title": "How these pictures were made",
+   "html": "<p>Each concept is a 3D model in metres, with the city's own levels and the game's camera lens, written in Python. A small paint kit made for this job draws the model in the game's flat style: concrete tiers, stairs and the game's figures, plus the new things your picture needs (palms, ferns, vines, flowers, glass houses). The numbers in the tables are measured on the same models.</p><p>These are concept paintings, not game frames. The building still has to be made again with the game's own building kit, and details such as leaf shapes will change. What should carry over is the mass, the routes, the places and the light.</p><p>The paint kit was tested against your picture before the concepts were painted. The test scene below is not one of the four concepts.</p>",
+   "image": "C:/code/darkdeco/screenshots/gardens/_work/proof.png",
+   "caption": "The paint kit's test scene, built to sit next to your reference: the same kind of place with the same palette, light and planting."
+  }
+ ],
+ "footer_html": "Work folder: <code>gardens/concepts/</code> on branch <code>gardens</code> (nothing committed). Pictures and this page: <code>screenshots/gardens/</code>.",
+ "wip_note_html": "Your pick, 9 December: C, with its blocks and steps made finer like B's so that it feels larger. The first sections below show that C in the game and where it could stand. The rest of the page stays as the record of the four concepts; A and D were not taken further after the pick.",
+ "site_caption": "The four sites, to scale against the city grid. On site 1 the four concepts are drawn at their base size.",
+ "pick_title": "Your pick and what is still open",
+ "top": [
+  {
+   "title": "In the game: the first dressed stretch (10 December, 06:30, work in progress)",
+   "html": "<p>The Gardens now exist in the game. The whole mountain is built from the plan as plain stepped stone (157,000 vertices, built in about a tenth of a second). On top of that, <b>one stretch</b> has been dressed with the detail kits: the shopping street at flight-deck level (244 m) on the city face, the corner stair up to it, the garden ledges above it, and the fronts of the palm houses.</p><p>The first two frames show that stretch <b>inside the open world</b>, with the city's haze and skyline: this is what you would see in the game. The frames after them come from the bare test scene the builders work in, which shows the stone about 30 % lighter and without haze.</p><p><b>It is not good enough yet.</b> Two independent reviewers, judging the test-scene frames with your list of likes and dislikes, gave 3.5 and 4 out of 10: &ldquo;a big grey pyramid with a lamp-lit sunset glued on&rdquo;. Part of the grey was the test scene; the rest of their list is right, and I agree with it. Under each frame I say what is right and what is wrong. A fix round is running; from now on every look is judged in the open world.</p>",
+   "images": [
+    {
+     "path": "C:/code/darkdeco/screenshots/gardens/_work/game/views/ow1_roof_sw.png",
+     "caption": "Inside the open world, from a city roof about 150 m away. Right: the two palm houses glowing through the haze, the shop rows at the foot, the mountain as one calm teal mass among the city's towers. Wrong: the ledges carry an even sprinkle of small dark openings and thin vine fringes, the planting is too small to read as hanging gardens, and outside the glass there is almost no warm light."
+    },
+    {
+     "path": "C:/code/darkdeco/screenshots/gardens/_work/game/views/ow1_street_s4.png",
+     "caption": "Inside the open world, walking on the Gardens' shopping street, the city's towers beyond the planter. Wrong: the floor is one flat empty plane, the lamps stand in an even row, the light under them is a smear."
+    },
+    {
+     "path": "C:/code/darkdeco/screenshots/gardens/_work/game/m2/comp/post_roof_compare.png",
+     "max_w": 2144,
+     "caption": "From the bare test scene (lighter, no haze). Left: the concept painting. Right: the same stretch in the game, from a city roof 150 m away. Right so far: the palm house front with its sunburst, its steel and the palms behind the glass. Wrong: the ledges carry an even sprinkle of small dark openings (the repeated small relief you called a bit much), the planting is too thin to read as hanging gardens, there is almost no warm light (12 small lit windows), and the two upper palm houses are bare orange discs because only this one stretch was dressed for the test."
+    },
+    {
+     "path": "C:/code/darkdeco/screenshots/gardens/_work/game/m2/m2st7_shops.png",
+     "caption": "Walking on the shopping street: the arcade, shop names, maroon awnings, lit windows with dark shapes inside, a kiosk, figures, and the palm house closing the street. Wrong: the floor is one flat dark plane, the light on it is a long smear where it should be a short painted halo under each lamp, the lamps stand in an even row, and the wall at the right is blank."
+    },
+    {
+     "path": "C:/code/darkdeco/screenshots/gardens/_work/game/m2/comp/c5_hall13.png",
+     "caption": "The lowest palm house from the street: the door on the axis with its awning and lanterns, palms behind the glass. Wrong: the hub is a heavy black dome. It becomes the bright centre of the sunburst inside a steel rim, and the fan gets real steel rays and rings so that it reads as glazing and not as a flat orange field."
+    },
+    {
+     "path": "C:/code/darkdeco/screenshots/gardens/_work/game/m2/comp/g_plain.png",
+     "caption": "A first look at the whole mountain with the same kits switched on everywhere. Nobody has composed or judged this yet. It shows the direction (three palm houses, vines and palms on every ledge, the broad corner stair with people on it) and the same faults at full size."
+    }
+   ],
+   "html_after": "<h3>What happens next</h3><ul><li><b>The fix round for this stretch.</b> Fewer and larger openings, gathered into a few events per ledge with calm stone between them. Bigger palms in groups, with lit planter lips and uplight under them as in your reference. Warm light raised to the range you accepted on the casino, in a few tall shapes and never as a grid or a ribbon. The street floor paved and furnished. The palm house hub as the sun of its sunburst. Then a second review.</li><li><b>The model.</b> Its fourth round is being repaired now (every public ledge reachable on foot, the footbridge as one arch with no piers). The fifth round follows: <b>a great stair up the middle of the city face</b>, from the market to the lowest palm house and on to the top, and the crown moved to the front edge of the summit with a lit door 12 m wide and 24 m tall at the head of that stair. That is my answer to the crown being too small; you will see a before and after sheet before it goes into the game.</li><li><b>The game's side of the larger model.</b> Its data now loads in 30 ms. The stone shell and the invisible walls and floors are being rebuilt on it with real stairs. After that come the walking tests: from the street to the summit on foot.</li><li><b>The lift.</b> The other session's lift works and is one round from final. Then the Gardens' lift towers get their stops.</li></ul>"
+  },
+  {
+   "title": "Where it could stand: three sites with the real shape (your decision)",
+   "html": "<p>The plain mountain was placed on three sites in the open world and photographed from your start view, from the avenue, from the approaches and from the air. An independent check then measured the frames and corrected several of the first readings; the text here is the corrected one. These frames still use the older, slightly narrower model (777 m wide; the new one is 813 m). I will shoot them again after the model swap.</p><table><tr><th>Site</th><th>Your start view on the D|E avenue</th><th>What else changes</th></tr><tr><td><b>A</b>, north of the grid at the head of the E|F canyon</td><td>Covers about a tenth of the notch you tuned on 1 December (10.6 %). Almost no red sky is lost.</td><td><b>Correction to what I said earlier:</b> A does not leave the avenue alone. Seen from the avenue itself at flight-deck level, the mountain's flank closes the whole far end, off-centre.</td></tr><tr><td><b>B</b>, north of the grid on the avenue's own axis</td><td>Covers about half of the notch (49.7 %) and takes 58.5 % of its red sky. The sign tops out at 630 m.</td><td>The mountain becomes the avenue's end point, centred. From the air VALMONT stands in front of the middle of its city face.</td></tr><tr><td><b>C</b>, north-east, at the head of the G|H canyon</td><td>The notch stays open (0 % covered). One far tower is cleared, a faint change.</td><td>The view runs up the G|H canyon. The foot reaches about 260 m past the grid's east edge. The police headquarters stands in front of its foot on this branch (another branch moves it further east).</td></tr></table><p><b>My recommendation: B or C.</b> B if the Gardens should be where the avenue leads, which costs half of the open notch. C if the notch stays as you tuned it. A was my working default and I no longer recommend it: it is neither centred nor out of the way. It stays only as the local test position until you decide. Nothing in the shared city files is committed.</p>",
+   "images": [
+    {
+     "path": "C:/code/darkdeco/screenshots/gardens/game_site_09.png",
+     "max_w": 2149,
+     "caption": "The start view and the notch, per site and width. Where a label on these two sheets and the table above disagree, the table is right: the sheets were labelled before the independent check."
+    },
+    {
+     "path": "C:/code/darkdeco/screenshots/gardens/game_site_10.png",
+     "max_w": 2400,
+     "caption": "The approaches and the air views, per site."
+    }
+   ],
+   "html_after": ""
+  },
+  {
+   "title": "The concept pictures of the reworked C (9 to 10 December; superseded by the game frames above)",
+   "html": "<p>You picked C and asked for its blocks and steps to be more like B's. These concept paintings show that version: one street winding round the mountain and up, about 45 garden ledges on each face in place of the few huge blocks, three glass palm houses stacked up the city face, and a blunt hall with the sign on top.</p><p>They will not be repainted. From here on the game's own frames show the state, and these paintings stay as the target for how full and how warm the place should be. Under each one I say what the reviewers and I found wrong, because the same points steer the build.</p>",
+   "images": [
+    {
+     "path": "C:/code/darkdeco/screenshots/gardens/_work/spiral2_hero_broad.png",
+     "caption": "Far view from a city roof, broad width (base 777 x 703 m). Still to change: (1) the crown is too small to command the picture; the model is being changed so that it becomes a large, blunt temple block with a tall lit door, as in your reference. (2) The railway and the dark roof kiosk in front of it come out of the main picture. You never asked for a railway (the session that plans the train network proposed it), so it will be shown as an option in a picture of its own. (3) The three halls read as three separate fans; a lit stair will run up the middle so that they read as one cascade from the market to the crown's door."
+    },
+    {
+     "path": "C:/code/darkdeco/screenshots/gardens/_work/spiral2_hero_sheet.png",
+     "max_w": 2524,
+     "caption": "The same view in three widths. Compact is about the old footprint and the steepest. Broad has the gentlest slope and reads largest. Both reviewers and I would take broad."
+    },
+    {
+     "path": "C:/code/darkdeco/screenshots/gardens/_work/spiral2_place.png",
+     "caption": "Close view from a city roof south-west of the halls (mid width): the three palm houses as broad half-rounds, the promenade's shops and cafe below, the broad lit stair at the left. Still to change: (1) fewer and taller lit windows, gathered in a few groups; this many small ones drifts toward the sparkle you have rejected before. (2) The rays in the glass fronts cross like braces; they become a clean sunburst from the foot of each arch. (3) The pale train box across the lowest hall goes with the railway. (4) The top hall is cut by the frame, and the roof in the foreground needs more life."
+    },
+    {
+     "path": "C:/code/darkdeco/screenshots/gardens/_work/spiral2_place_fast_broad.png",
+     "caption": "The same roof on the broad width (a quick preview, not full quality). Only on this width do all three halls fit in whole."
+    }
+   ],
+   "html_after": ""
+  }
+ ]
+}

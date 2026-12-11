@@ -79,6 +79,10 @@ const BUILDINGS := [
 	# outskirts air (Plan.outskirts), which no longer lifts its dark colours the way the city fog
 	# does (TONE 0.7 made it too dark there)
 	{"name": "mailyard", "scene": "res://mailyard/scene.gd", "at": YARD_AT, "front": "south", "tone": 1.0},
+	# THE GARDENS, off the grid north of the city (Plan.GARDENS_CENTRE); front south, toward the city.
+	# tone 1.0: the Gardens tone their own few colours once (gardens/plan.gd tone()), which saves the
+	# per-vertex tone loop over their 140,000 shell vertices at the start
+	{"name": "gardens", "scene": "res://gardens/scene.gd", "at": Plan.GARDENS_AT, "front": "south", "tone": 1.0},
 	# the high-society street (2026-12-09, a proposal, not signed off; Plan.HANDBUILT_LOTS)
 	{"name": "hotel", "scene": "res://hotel/scene.gd", "lot": "C4", "front": "north"},
 	{"name": "opera", "scene": "res://opera/scene.gd", "lot": "C3", "front": "south"},
