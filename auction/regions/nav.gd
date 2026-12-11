@@ -57,6 +57,8 @@ func _terrace() -> void:
 		var xa: float = s * ow
 		var xb: float = s * (ow + Plan.NEWEL_W)
 		_box(minf(xa, xb), maxf(xa, xb), d0, d0 + Plan.NEWEL_W, Plan.NEWEL_H)
+	# (pass 5) the low kerb across the car's opening (door.gd draws it)
+	_box(-ow, ow, d0, d0 + pt, Plan.KERB_H)
 	# ---- the box's two front chamfer parapets and the two short side parapets
 	_seg(Vector2(hx, d0), Vector2(hb, d0 + Plan.CHAMF_BOX), RAIL_H, 1.2)
 	_seg(Vector2(-hb, d0 + Plan.CHAMF_BOX), Vector2(-hx, d0), RAIL_H, 1.2)
@@ -91,8 +93,19 @@ func _terrace() -> void:
 		var q0: float = s * float(Plan.PLANTER[0])
 		var q1: float = s * float(Plan.PLANTER[1])
 		_box(minf(q0, q1) - 0.15, maxf(q0, q1) + 0.15, float(Plan.PLANTER[2]) - 0.15, float(Plan.PLANTER[3]) + 0.15, Plan.HEDGE_H)
+		# (pass 5) the door vitrines on the old lamp spots
 		var lx: float = s * Plan.LAMP_X
-		_box(lx - 0.95, lx + 0.95, Plan.LAMP_D - 0.95, Plan.LAMP_D + 0.95, WALL_H)
+		_box(lx - Plan.CASE_HW - 0.1, lx + Plan.CASE_HW + 0.1, Plan.LAMP_D - Plan.CASE_HD - 0.1, Plan.LAMP_D + Plan.CASE_HD + 0.1, WALL_H)
+	# (pass-5 gate fix round 1) the marker bollards beside the landing (door.gd)
+	for s in [-1.0, 1.0]:
+		for bd2 in Plan.BOLLARD_D:
+			var bx: float = s * Plan.BOLLARD_X
+			var bh := Plan.BOLLARD_W * 0.5
+			_box(bx - bh, bx + bh, float(bd2) - bh, float(bd2) + bh, Plan.BOLLARD_H + 0.3)
+	# (pass 5) the sale easel on the threshold
+	var ex: float = Plan.EASEL[0]
+	var ed: float = Plan.EASEL[1]
+	_box(ex - Plan.EASEL_W * 0.5, ex + Plan.EASEL_W * 0.5, ed - 0.2, ed + 0.8, 2.6)
 
 
 ## A floor box (x0..x1, d0..d1), its top at Y.

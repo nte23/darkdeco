@@ -18,19 +18,22 @@ extends RefCounted
 ##                            from the ground to L6 (412) hold a DARKER BOX (walls at +-54) that is
 ##                            parted from each pylon by a full-height dark REVEAL 3.5 m wide and
 ##                            4 m deep (back plane +-50). The pylons and the box end flush at L6.
-##                            Above, THE LID, read from 600 m as one stepped cap: a dark SHADOW
-##                            JOINT (412 .. 420, the box stepped in to +-50: a notch in the outline
-##                            at every corner), a heavy dark RIM band (420 .. 432, +-59), a steep
-##                            DEEP SKIRT (432 .. 452, from +-59 up to the attic), and the lettered
-##                            ATTIC block (+-42 x, +-36 d, to L7 = 480). No spire, no dome, no
-##                            statue, no oversailing cornice (THE QUORUM's), no teeth.
+##                            Above, THE LID, read from 600 m as one heavy attic (pass 5 fix round):
+##                            a thin dark SHADOW JOINT (412 .. 415, the box stepped in to +-50), a
+##                            heavy RIM course (415 .. 432, +-58), a short DEEP CHAMFER (432 .. 438),
+##                            and the lettered ATTIC block (+-52 x, +-50 d, to L7 = 480) with a low
+##                            3 m PARAPET; the low hipped roof and its ridge vent sit behind it: two
+##                            stacked blocks, no hat. No spire, no dome, no statue, no oversailing
+##                            cornice (THE QUORUM's), no teeth.
 ##   signature features ..... 1 THE BOARD: a dark field 60 x 56 m in a lighter 3 m frame, in the
 ##                              front recess (L4 + 70 .. L4 + 126) with three dot-matrix lines of
-##                              quotes, 4 m tall, 16 m apart (moving later: an actor from
-##                              press/actors/ticker.gd); under 15 % of the dots lit. The only screen.
-##                            2 THE LID: BOURSE in 10 m lit capitals on the attic's SOUTH (front) and
-##                              WEST faces only (owner's letters rule: once large, front and west),
-##                              a low hipped roof with standing seams and one ridge vent on the attic.
+##                              QUOTES (never the name), 4 m tall, 16 m apart, moving at three speeds
+##                              inside a window 3 m inside the frame (pass 5: actors/board.gd). The
+##                              only screen.
+##                            2 THE LID: BOURSE in 10 m lit capitals on the attic's SOUTH (front) face
+##                              only (the street's letters rule, pass 5: the west BOURSE went; the
+##                              west face carries a calm framed panel like the east one), a low hipped
+##                              roof with standing seams and one ridge vent on the attic.
 ##                            3 THE FOUR CORNER PYLONS, full height, each parted from the box by
 ##                              its dark reveals (the brief's "one dark slot" per pylon became the
 ##                              reveals: fewer, stronger verticals).
@@ -41,17 +44,19 @@ extends RefCounted
 ##                              between two broad full-height JAMB PIERS (x +-(32 .. 44.5)); at its
 ##                              back a SQUARE-HEADED portal, opening 22 x 42 (doors at d -40), framed by
 ##                              FOUR STEPPED REVEALS (2 m wide, each 1 m prouder than the next inner
-##                              one: outer step x +-19, head L4 + 50, front d -48); THREE BRONZE DOORS
-##                              6 x 10 (the middle one open, its lobby light falling out on the floor;
-##                              the side ones shut but lit through their glass, bronze stiles, a lit
-##                              transom behind a bronze grille); a CANOPY x +-12.5 out
-##                              to d -51 at L4 + 12 .. + 14.4 on two bronze posts (a lantern on each),
-##                              warm soffit with
-##                              three lit strips, BOURSE 1.5 m on its fascia (the small name, once);
-##                              THE GLASS COLUMN x +-5 from the canopy's top up through the portal into
-##                              THE BOARD's frame (L4 + 14.4 .. + 70, glass at d -45); a dark bronze
-##                              screen with two fins each side in the portal over the canopy; TWO 20 m
-##                              LAMP PYLONS at the recess mouth (x +-29, d -57); ONE TALL LIT SLOT on
+##                              one: outer step x +-19, head L4 + 50, front d -48). THE STONE PORTAL
+##                              (pass 5): THREE BRONZE DOOR BAYS 6 x 10, each with two LEAVES 2.4 x 4.4
+##                              (push bar at 1.05 m) under a bronze TRANSOM and a lit GRILLE (a bronze
+##                              fan over the open middle bay, upright bars over the shut, lit-through
+##                              side bays); a heavy STONE LINTEL across the opening at L4 + 12 .. + 18
+##                              with the small BOURSE (1.5 m) on a bronze plate (the small name, once;
+##                              no flat lettered canopy, no lantern posts); two BRONZE TORCH BRACKETS
+##                              on the outer step's fronts (x +-18); a closing-prices SLATE and a
+##                              DOORMAN at the open bay; two WALL GRAZER troughs at the back wall's foot;
+##                              THE GLASS COLUMN x +-5 from the lintel's top up through the portal into
+##                              THE BOARD's frame (L4 + 18 .. + 70, glass at d -45); a dark bronze
+##                              screen with two fins each side in the portal over the lintel (the two
+##                              20 m lamp pylons went in the pass-5 fix round); ONE TALL LIT SLOT on
 ##                              each jamb's inner face (L4 + 23 .. + 66, framed). Square on purpose: the
 ##                              row's other doors are arches.
 ##                            THE BROKERS' APRON, L4, south: a walk 89 x 8 m along the front at L4
@@ -62,10 +67,11 @@ extends RefCounted
 ##                              corbel on the axis (x +-10: a 9 m vertical nose, then a slope 34 m
 ##                              down to the wall); a clear 18 x 10 m car bay on the axis (x +-9,
 ##                              d -70 .. -60); two 14 m lamp standards on the dock's outer corners;
+##                              the lit QUOTATION KIOSK (pass 5) west of the car bay;
 ##                              RAILS on the landing's whole open edge (landing_edge(), rail_line():
 ##                              one run from the west jamb's face round the dock to the east jamb's
 ##                              face, kerb + bronze bars + posts; open to the recess); walk colliders
-##                              in regions/nav.gd. Figures: actors/door_people.gd (four).
+##                              in regions/nav.gd. Figures: actors/door_people.gd (five).
 ##                            THE L2 DOOR, south: the TELEGRAPH AND TUBE OFFICE, a public counter in
 ##                              a 24 x 20 m framed opening (lit shopfront 16 x 8, TELEGRAMS 3 m,
 ##                              doorway, awning) on a railed LEDGE (x -12 .. 44.5, 8 m out) that
@@ -90,7 +96,8 @@ extends RefCounted
 ##                                spandrel at L5; one lit group high (west_windows_rect());
 ##                              east: THE STEPPED NICHE, the panel d +-10 sunk 2 m, a second step
 ##                                d +-5 sunk 2.5 m more, ONE tall slit of glass in its back with
-##                                one lit stretch high up to the head band (east_panel_rect()); no
+##                                one lit stretch high up to the head band (east_panel_rect()); pass 5: two
+##                                narrower lit strips either side of the niche (one loose group); no
 ##                                letters; on the attic's east face a framed panel with TWO TALL
 ##                                LIT SLITS (the warm mark seen from the east, lid.gd);
 ##                              north: the duct bundle over the tube works, collars every 40 m,
@@ -132,7 +139,7 @@ extends RefCounted
 ##                             seams, attic + letters + their painted falloff, hipped roof + seams,
 ##                             ridge vent.
 ##   actor (actors/door_people.gd) pass 3: four figures at the door and on the dock (FIGURES in door.gd)
-##   actor (actors/board.gd)   later: the three moving lines of THE BOARD
+##   actor (actors/board.gd)   pass 5: the three moving lines of THE BOARD (front.gd draws the unlit dots)
 ##   actor (actors/lift.gd)    later: the lift (extends openworld/lift/lift.gd) with lift_spec()
 ## Seams: block_y1() (412, block | lid); board_y0() (L4 + 70, door | front on the recess's back wall).
 ## Each part closes its own top and bottom.
@@ -188,13 +195,15 @@ const HEAD_H := 12.0           ## the plain head band under block_y1 on the face
 const FRONT_BACK := 40.0       ## the carved front pieces reach back to d = -40 inside the core
 
 ## THE LID (block_y1 .. attic_y1).
-const JOINT_H := 8.0           ## the shadow joint: the box stepped in to HALF_REVEAL ...
-const RIM_H := 12.0            ## ... the heavy dark rim band at HALF_RIM ...
-const HALF_RIM := 59.0
-const SKIRT_H := 20.0          ## ... the steep DEEP skirt from the rim up to the attic ...
-const ATTIC_HX := 42.0         ## ... and the attic block to layer_y(ATTIC_LAYER)
-const ATTIC_HD := 36.0
-const LID_LETTER := 10.0       ## BOURSE on the attic's SOUTH and WEST faces only (owner: <= 10 m)
+const JOINT_H := 3.0           ## the shadow joint: the box stepped in to HALF_REVEAL (pass 5: 8 -> 3 m, it read as a hat's shadow) ...
+const RIM_H := 17.0            ## ... the heavy rim course at HALF_RIM (pass 5: 12 -> 17 m, the lid sits as a heavy attic) ...
+const HALF_RIM := 58.0
+const SKIRT_H := 6.0           ## ... a short DEEP CHAMFER from the rim up to the attic (pass 5 fix round: 20 -> 6 m,
+                               ##   the sloped skirt read as a hat's eaves; now rim and attic are two stacked blocks) ...
+const ATTIC_HX := 52.0         ## ... and the attic block to layer_y(ATTIC_LAYER) (fix round: 48 x 42 -> 52 x 50,
+const ATTIC_HD := 50.0         ##   taller by the skirt's 14 m: a heavy attic standing on the rim, not a pavilion)
+const PARAPET_H := 3.0         ## the attic's low parapet; the low hipped roof and the ridge vent sit behind it
+const LID_LETTER := 10.0       ## BOURSE on the attic's SOUTH face only (owner: <= 10 m; pass 5: the west one went)
 
 ## THE RICH DOOR (front, south), measured from entry_y().
 const RECESS_HW := 32.0        ## = JAMB_X0
@@ -206,27 +215,35 @@ const PORTAL_DEPTH := 4.0
 const STEP_N := 4              ## ... framed by four stepped reveals, each 2 m wide in the face and
 const STEP_W := 2.0            ##   1 m prouder than the next inner one: the outer step x +-19,
 const STEP_PROUD := 1.0        ##   head L4 + 50, front at d -48 (4 m proud of the back wall)
-const DOOR_W := 6.0            ## three bronze doors 6 x 10 (the middle one stands open, lit)
-const DOOR_H := 10.0
+const DOOR_W := 6.0            ## three bronze door BAYS 6 x 10 in the portal (the middle one open, lit) ...
+const DOOR_H := 10.0           ##   ... each: two LEAVES 2.4 x 4.4 (human scale, as the casino's 4.6 m),
+const LEAF_W := 2.4            ##   a push bar at 1.05 m, a bronze TRANSOM 4.4 .. 5.1 and over it a lit
+const LEAF_H := 4.4            ##   GRILLE (fan light behind bronze bars) up to the bay's head at 10 m
+const PUSH_BAR_Y := 1.05
 const DOOR_XS := [-7.0, 0.0, 7.0]
-const CANOPY_HW := 12.5        ## the canopy: x +-12.5, from the doors out to d -51, L4 + 12 .. + 14.4,
-const CANOPY_D := 51.0         ##   carried by two bronze posts at its front corners
-const CANOPY_Y := 12.0
-const CANOPY_H := 2.4
-const CANOPY_POST_X := 12.0
-const CANOPY_POST_D := 50.3
-const DOOR_LETTER := 1.5       ## the small BOURSE on the canopy's fascia (owner: <= 1.6 m)
-const LINTEL_Y := 44.0         ## (unused since pass 2: the 9 m lintel letters went)
-const LINTEL_LETTER := 9.0
+const TRANSOM_H := 0.7
+## pass 5: THE STONE PORTAL replaces the flat lettered canopy: a heavy stone LINTEL across the portal
+## opening over the bays (x +-11, L4 + 12 .. + 18, from the doors out to d -46.5, 1.5 m proud of the
+## inner step), the small BOURSE on a bronze plate on its face; BRONZE TORCH BRACKETS on the outer
+## step's fronts (x +-18, d -48) instead of two lantern posts.
+const LINTEL_Y0 := 12.0
+const LINTEL_Y1 := 18.0
+const LINTEL_D := 46.5
+const DOOR_LETTER := 1.5       ## the small BOURSE on the lintel's bronze plate (owner: <= 1.6 m)
+const TORCH_X := 18.0
+const TORCH_Y := 6.0           ## the torch bowl's foot above L4
 const GLASS_HW := 5.0          ## the lit glass column: x +-5, from the canopy top up into the board's
-const GLASS_Y0 := 14.4         ##   frame (L4 + 14.4 .. + 70), its glass at d -45 (flush with the inner
+const GLASS_Y0 := 18.0         ##   frame (L4 + 18 .. + 70, from the lintel's top), glass at d -45 (flush with the inner
 const GLASS_D := 45.0          ##   step, 1 m proud of the back wall above the steps)
-const LAMP_X := 29.0           ## two 20 m lamp pylons at the recess mouth: x +-29, d -57, base 3 x 3
+const LAMP_X := 29.0           ## UNUSED since the pass-5 fix round (the lamp pylons went; housekeeping pass 6)
 const LAMP_D := 57.0
 const LAMP_BASE := 3.0
 const STANDARD_X := 14.0       ## two 14 m lamp standards on the dock's outer corners
 const STANDARD_D := 68.0
 const STANDARD_H := 14.0
+const KIOSK_X := -12.5          ## pass 5: the QUOTATION KIOSK on the dock, west of the car bay: centre x, d,
+const KIOSK_D := 64.1           ##   3 x 3 m, a stone base 1 m, a lit glass booth to 2.7 m, a bronze roof
+const KIOSK_HALF := 1.5
 const RAIL_H := 1.1            ## the landing's rails (regions/landing.gd draws, nav.gd blocks)
 const RAIL_IN := 0.3
 const BOARD_HW := 30.0         ## THE BOARD: 60 x 56 at L4 + 70 .. + 126, frame 3 m, 2 proud

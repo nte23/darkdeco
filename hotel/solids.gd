@@ -88,7 +88,10 @@ func core_col(p: Vector3, n: Vector3, ins: Dictionary) -> Color:
 ## The wedge roof: the slope painted dark (a roof, standing seams later), its ends wall stone.
 func roof_col(p: Vector3, n: Vector3) -> Color:
 	if n.y > 0.2:
-		return Plan.stone_col(Plan.WALL, p, Vector3(n.x, 0.0, n.z).normalized()).lerp(Plan.DEEP, 0.55)
+		# fix round 1 (pass-5 gate): a clear value ramp on the sloped roofs, darker low, lighter high
+		# (the wedge read as one flat dark plane from the side)
+		var t := clampf((p.y - Plan.base_y1()) / (Plan.back_roof_y1() - Plan.base_y1()), 0.0, 1.0)
+		return Plan.stone_col(Plan.WALL, p, Vector3(n.x, 0.0, n.z).normalized()).lerp(Plan.DEEP, lerpf(0.75, 0.18, t))
 	return wall_col(p, n)
 
 
@@ -128,8 +131,11 @@ func hole_col(p: Vector3, n: Vector3) -> Color:
 	var k := clampf((p.y - Plan.hole_y0()) / Plan.HOLE_H, 0.0, 1.0)
 	if n.y > 0.5:
 		return c.lerp(Plan.LIT.lerp(Plan.DEEP, 0.35), 0.45)
-	k = k * k
-	return c.lerp(Plan.LIT, 0.8 * k).lerp(Plan.LIT_HOT, maxf(0.0, k - 0.75) * 1.6)
+	# fix round 1: warm only near the lit lip under the room (the top ~8 m), slate below: from the far
+	# slant the whole reveal read as one big glowing panel beside VESPER
+	var kt := clampf(1.0 - (Plan.hole_y1() - p.y) / 8.0, 0.0, 1.0)
+	kt = kt * kt
+	return c.lerp(Plan.LIT, 0.8 * kt).lerp(Plan.LIT_HOT, maxf(0.0, kt - 0.6) * 1.2)
 
 
 ## The glowing soffit of the room: hot in the middle, warm toward the edges.

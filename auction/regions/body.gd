@@ -54,7 +54,7 @@ func build(p_b) -> void:
 		fbox(f0, t0 - Plan.BODY_PIER_W * 0.5, t0 + Plan.BODY_PIER_W * 0.5, -0.3, Plan.BODY_PIER_OUT, y0, yc, sh("pier"), true, false)
 	# the piers of the north and west faces and the lift's cheeks go on from box.gd
 	var sq := Plan.box_outline()
-	for e in [4, 6]:
+	for e in [2, 4, 6]:      ## (pass 5) + the east face's two piers framing the lift
 		var fr := frame(sq[e], sq[(e + 1) % 8])
 		var tc: float = fr[3] * 0.5
 		for s in [-1.0, 1.0]:
@@ -73,10 +73,10 @@ func build(p_b) -> void:
 	# (gate fix) the salon's glow: rises from the low lit strip at its sill and fades into the dark
 	# glass by SALON_GLOW (a painted gradient, no hard top)
 	var zs := -Plan.BODY_D0 - Plan.REVEAL * Plan.REVEALS + 0.07
-	var gy0 := y0 + Plan.SALON_Y0 + 2.2
+	var gy0 := y0 + Plan.SALON_Y0 + 1.3   ## (gate fix round 1: the glow held to the lowest ~3.6 m)
 	var gy1 := y0 + Plan.SALON_Y0 + Plan.SALON_GLOW
 	var sw := Plan.SALON_W * 0.5
-	var warm := Color(Plan.LIT.r, Plan.LIT.g, Plan.LIT.b, 0.5)
+	var warm := Color(Plan.LIT.r, Plan.LIT.g, Plan.LIT.b, 0.2)   ## (pass 5: 0.5 -> 0.24, the salon mostly dark)
 	var clear := Color(Plan.LIT.r, Plan.LIT.g, Plan.LIT.b, 0.0)
 	b.view_origin = Vector3(0, gy0, zs + 1000.0)
 	b.overlay_poly(PackedVector3Array([Vector3(-sw, gy0, zs), Vector3(sw, gy0, zs), Vector3(sw, gy1, zs), Vector3(-sw, gy1, zs)]), [warm, warm, clear, clear], 1.0, 0.0)
@@ -103,7 +103,7 @@ func _door_frame(y0: float) -> Dictionary:
 	var back_panes := [
 		# the salon: dark glass; its glow rises from the sill and fades out by SALON_GLOW (no hard top)
 		[0.0, Plan.SALON_W, sy0, sy0 + Plan.SALON_H, {"dark": true}],
-		[0.0, Plan.SALON_W, sy0, sy0 + 2.2, {"color": Plan.LIT, "cols": 3, "rows": 1, "bar": 0.0, "intensity": 0.55, "bottom_boost": 0.3, "top_dim": 0.3, "mullion": 0.25}],
+		[0.0, Plan.SALON_W, sy0, sy0 + 1.3, {"color": Plan.LIT, "cols": 3, "rows": 1, "bar": 0.0, "intensity": 0.4, "bottom_boost": 0.3, "top_dim": 0.3, "mullion": 0.25}],
 	]
 	var h: Dictionary = {}
 	for k in range(Plan.REVEALS - 1, -1, -1):

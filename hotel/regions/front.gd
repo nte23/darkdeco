@@ -15,8 +15,7 @@ extends "res://hotel/solids.gd"
 ##   walls, pylons or the corbel; free ends only at the promenade opening, with a heavier post).
 ##   The small name HOTEL VESPER (Plan.SMALL_NAME_H, 1.5 m) on the canopy's front fascia.
 ## LIGHT: the canopy's soffit edge (a lit strip under its front and end edges), the COFFERED
-##   SOFFIT (a grid of small lit squares under the canopy, hottest on the axis toward the door, as
-##   THE COURIER's marquee), the pylon lanterns (halos), the pylons' lit strips, the name. The floor and soffit light is regions/door.gd's.
+##   SOFFIT (unlit bronze coffers round ONE LAYLIGHT along the axis, hottest toward the door), the pylon lanterns (halos), the pylons' lit strips, the name. The floor and soffit light is regions/door.gd's.
 ## KEEP-OUTS: Plan.landing_clear() (the deck's clear bay: nothing stands there), the promenade
 ##   opening Plan.promenade_gap() in the deck's outer edge.
 
@@ -30,6 +29,8 @@ const POST_GAP := 2.2
 const BAR_T := 0.1
 const BAR_W := 0.08
 const STRIP := 0.45          ## the canopy's lit soffit edge strip
+const LAY_HALF := 2.0        ## the soffit's one LAYLIGHT along the axis (fix round 1): half width
+const BRONZE_D := Color("#1a1613")
 
 var door_srcs: Array = []
 
@@ -82,10 +83,56 @@ func build(p_b) -> void:
 			else:
 				box(minf(xa, xb), maxf(xa, xb), y0, y1, dout, face + 0.5, psh)
 			_corner(xb, dout, s, -1.0, y0, y1, true)
+	_corbel_spill(l4, cy, ch, face, steps, pd, ph)
+	_fascia_step(cy1, ch, c0)
 	_coffers(cy, ch, c0)
 	_pylons(l4, cy1)
 	_rails(l4)
 	_name(cy1, c0)
+
+
+## Pass 5: warm spill on the corbels' OUTER faces (the face the canyon sees), thrown by the wing's
+## nearest lit arcade opening beside it and by the canopy's lit end edge above; strongest at the
+## top step under the canopy, gone two steps down. The west corbel's passage is left open.
+func _corbel_spill(l4: float, cy: float, ch: float, face: float, steps: Array, pd: float, ph: float) -> void:
+	for s in [-1.0, 1.0]:
+		var ax: float = s * 31.0
+		# fix round 1 (pass-5 gate): the canopy end and the corbels read as the hottest, most even warm
+		# faces from the canyon (a lit copper slab). Only the arcade's spill is left, short (gone within
+		# ~5 m of the wing's inner edge) and weak: never hotter than the court; the canopy end's own
+		# soffit strip faces down and throws nothing onto the end face.
+		var srcs: Array = [
+			Paint.segment(Vector3(ax, l4 + 2.0, -(Plan.WING_D0 - 0.6)), Vector3(ax, l4 + 16.0, -(Plan.WING_D0 - 0.6)), 7.0, 0.32, Plan.LIT, 0.6),
+		]
+		var x: float = s * ch
+		var nrm := Vector3(s, 0, 0)
+		Paint.spill(b, Vector3(x, cy, -Plan.CANOPY_D0), Vector3(0, 0, -(face - Plan.CANOPY_D0)), Vector3(0, Plan.CANOPY_T + Plan.CANOPY_FASCIA, 0), 8, 2, nrm, srcs, 0.05, 0.55, 0.8)
+		for st in steps:
+			var y0: float = st[0]
+			var y1: float = st[1]
+			var dout: float = st[2]
+			if s < 0.0 and y0 <= l4 + 0.01 and y1 > l4:
+				Paint.spill(b, Vector3(x, y0, -dout), Vector3(0, 0, -(pd - dout)), Vector3(0, y1 - y0, 0), 3, 10, nrm, srcs, 0.05, 0.55, 0.8)
+				Paint.spill(b, Vector3(x, ph, -pd), Vector3(0, 0, -(face - pd)), Vector3(0, y1 - ph, 0), 3, 6, nrm, srcs, 0.05, 0.55, 0.8)
+			else:
+				Paint.spill(b, Vector3(x, y0, -dout), Vector3(0, 0, -(face - dout)), Vector3(0, y1 - y0, 0), 4, 10, nrm, srcs, 0.05, 0.55, 0.8)
+
+
+## Pass 5: THE STEPPED FASCIA: a second, set-back course on the canopy's front fascia (the canyon
+## reads two steps, not one band), its top edge a lighter stone line; the pylon lanterns' light
+## paints both courses near the pylons (spill), none in the middle.
+func _fascia_step(cy1: float, ch: float, c0: float) -> void:
+	var psh := Callable(self, "pier_col").bind(Kit.N_SOUTH)
+	var y0 := cy1 + Plan.CANOPY_FASCIA
+	box(-ch + 1.2, ch - 1.2, y0, y0 + 1.4, c0 + 0.6, c0 + 2.2, psh)
+	box(-ch + 1.2, ch - 1.2, y0 + 1.4, y0 + 1.6, c0 + 0.5, c0 + 2.2, Callable(self, "edge_col"))
+	box(-ch, ch, cy1 - 0.4, cy1, c0 - 0.35, c0 + 0.6, Callable(self, "edge_col"))
+	var lan: Array = []
+	for s in [-1.0, 1.0]:
+		var px: float = s * (float(Plan.PYLON_X[0]) + float(Plan.PYLON_X[1])) * 0.5
+		lan.append(Paint.point(Vector3(px, Plan.door_y() + Plan.PYLON_TOP - 3.3, -(Plan.DECK_D0 - 0.2)), 10.0, 1.0, Plan.LIT))
+	Paint.spill(b, Vector3(-ch, cy1 - Plan.CANOPY_T, -c0), Vector3(2.0 * ch, 0, 0), Vector3(0, Plan.CANOPY_T + Plan.CANOPY_FASCIA, 0), 28, 3, Kit.N_SOUTH, lan, 0.06, 0.55, 1.1)
+	Paint.spill(b, Vector3(-ch + 1.2, y0, -(c0 + 0.6)), Vector3(2.0 * ch - 2.4, 0, 0), Vector3(0, 1.4, 0), 26, 1, Kit.N_SOUTH, lan, 0.06, 0.55, 1.1)
 
 
 ## The canopy's lit soffit edge: a warm strip under its front edge and its two end edges, and the
@@ -142,8 +189,10 @@ func _pylons(l4: float, cy1: float) -> void:
 		_corner(lo if s < 0.0 else hi, d0, s, -1.0, l4, lan0 - 1.2)
 
 
-## The coffered soffit: small lit squares on a grid under the canopy, between the corbels, hottest
-## on the axis toward the door and fading to warm at the edges; the stone between stays the soffit.
+## The coffered soffit (fix round 1 of the pass-5 gate: the lit squares read as rows of lit dots):
+## the coffers are UNLIT relief now (dark bronze squares on the soffit's warm spill), and the light
+## is ONE LAYLIGHT along the axis: a long panel of warm glass in a bronze frame from the door court
+## to the canopy's front, brightest toward the door and falling dim toward the canyon.
 func _coffers(cy: float, ch: float, c0: float) -> void:
 	var y := cy - 0.04
 	var hx := Plan.CORBEL_X0 - 1.6
@@ -151,19 +200,40 @@ func _coffers(cy: float, ch: float, c0: float) -> void:
 	b.view_origin = Vector3(0, y - 1000.0, -(c0 + d1) * 0.5)
 	var nx := int(floor(2.0 * hx / COFFER_PITCH))
 	var x0 := -float(nx) * COFFER_PITCH * 0.5
+	var dark := BRONZE_D.lerp(Plan.DEEP, 0.35)
 	var d := c0 + 1.8
 	while d <= d1:
 		for i in nx + 1:
 			var x := x0 + COFFER_PITCH * i
+			if absf(x) < LAY_HALF + 1.0:
+				continue
 			if d < Plan.DECK_D0 + Plan.PYLON_D + 0.8 and absf(x) > float(Plan.PYLON_X[0]) - 0.8 and absf(x) < float(Plan.PYLON_X[1]) + 0.8:
 				continue
-			var u := absf(x) / hx
-			var v := (d - c0) / (d1 - c0)
-			var k := clampf(1.0 - u * u * 0.8 - absf(v - 0.55) * 0.5, 0.0, 1.0)
-			var col := Plan.LIT.lerp(Plan.LIT_HOT, k).lerp(Plan.DEEP, (1.0 - k) * 0.35)
 			var q := COFFER_SQ
-			b.quad(Vector3(x - q, y, -(d - q)), Vector3(x + q, y, -(d - q)), Vector3(x + q, y, -(d + q)), Vector3(x - q, y, -(d + q)), col, Vector3.DOWN)
+			b.quad(Vector3(x - q, y, -(d - q)), Vector3(x + q, y, -(d - q)), Vector3(x + q, y, -(d + q)), Vector3(x - q, y, -(d + q)), dark, Vector3.DOWN)
 		d += COFFER_PITCH
+	# the laylight: a bronze frame and the warm glass in it, cut in a few long quads so the ramp shows
+	var la := c0 + 2.2
+	var lb := d1
+	var yl := cy - 0.06
+	var fr := 0.35
+	b.quad(Vector3(-LAY_HALF - fr, y, -la + fr), Vector3(LAY_HALF + fr, y, -la + fr), Vector3(LAY_HALF + fr, y, -lb - fr), Vector3(-LAY_HALF - fr, y, -lb - fr), BRONZE_D, Vector3.DOWN)
+	var n := 8
+	var lsh := Callable(self, "_laylight_col").bind(la, lb)
+	for k in n:
+		var da := lerpf(la, lb, float(k) / n)
+		var db := lerpf(la, lb, float(k + 1) / n)
+		b.quad(Vector3(-LAY_HALF, yl, -da), Vector3(LAY_HALF, yl, -da), Vector3(LAY_HALF, yl, -db), Vector3(-LAY_HALF, yl, -db), lsh, Vector3.DOWN)
+	# two bronze cross bars only (no lattice)
+	for t in [0.36, 0.68]:
+		var dc := lerpf(la, lb, t)
+		b.quad(Vector3(-LAY_HALF, yl - 0.02, -(dc - 0.18)), Vector3(LAY_HALF, yl - 0.02, -(dc - 0.18)), Vector3(LAY_HALF, yl - 0.02, -(dc + 0.18)), Vector3(-LAY_HALF, yl - 0.02, -(dc + 0.18)), BRONZE_D, Vector3.DOWN)
+
+
+## The laylight's glass: hot toward the door (d lb), dim warm toward the canopy's front (d la).
+func _laylight_col(p: Vector3, _n: Vector3, la: float, lb: float) -> Color:
+	var t := clampf((-p.z - la) / (lb - la), 0.0, 1.0)
+	return Plan.LIT.lerp(Plan.DEEP, 0.55).lerp(Plan.LIT, smoothstep(0.0, 0.6, t)).lerp(Plan.LIT_HOT, smoothstep(0.6, 1.0, t) * 0.45)
 
 
 func pylon_col(p: Vector3, n: Vector3) -> Color:

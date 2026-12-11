@@ -149,9 +149,15 @@ extends RefCounted
 ##                               lobby slot up into the arch head, the glass column lit (block.gd's
 ##                               slot), two court lamps, the painted floor of deck / court / arch and
 ##                               the spill on reveals, wings and soffit (door_sources()), the lift's
-##                               lit door surrounds at stops 2 (L4) and 3 (sky balcony, 628)
+##                               lit door surrounds at stops 2 (L4) and 3 (sky balcony, 628).
+##                               Pass 5: THE PORTAL (two nested stepped frames in the court above
+##                               the canopy, PORTAL_STEPS; the lit bronze rim round the arch), door
+##                               leaves LEAF_H 4.2 m with push bars, one leaf open, drums 3.6 m,
+##                               short-reach light (hot threshold, lamp pools, slate beyond ~10 m),
+##                               figure shadows, the lore (TAXIS cab rank 0.5 m, a luggage cart), the
+##                               sky balcony's rails (balcony_rails())
 ##   nav    (regions/nav.gd)     walk colliders at L4 (pass 3): l4_floors(), l4_rails() and the solids
-##                               bounding the walk; L1 / L2 / balcony and the staff ledge: pass 4/5
+##                               bounding the walk; the sky balcony (pass 5); L1 / L2 and the staff ledge: later
 ##   actors/entry_people.gd      four rig figures at the door and on the deck (pass 3)
 
 const OpenPlan = preload("res://openworld/plan.gd")
@@ -258,8 +264,11 @@ const PROMENADE_HALF := 7.0    ## THE PROMENADE (opera's footbridge, 14 m) meets
 const DOOR_HALF := 8.5         ## the door frame at the back of the innermost reveal (d door_d()): x +-8.5
 const DOOR_H := 7.5            ## its opening above L4: drums, side doors, the lit transom on top
 const DOOR_FRAME := 1.4        ## the stone frame round it (jambs and head), proud of the back plane
-const DRUM_R := 1.6            ## three revolving drums, 3.2 m across, 4.5 m tall
-const DRUM_H := 4.5
+const DRUM_R := 1.6            ## three revolving drums, 3.2 m across, 3.6 m tall (pass 5: human scale)
+const DRUM_H := 3.6
+const LEAF_H := 4.2            ## the door leaves in the outer bays (pass 5: was 5 m); push bar at PUSH_Y
+const PUSH_Y := 1.05
+const PORTAL_STEPS := [[21.5, 332.0, -55.0], [19.5, 324.0, -52.0]]   ## pass 5: THE PORTAL, two nested frames in the court above the canopy: [inner |x|, head underside (y at L4 = 244), front d]
 const DRUM_X := [-4.8, 0.0, 4.8]
 const LOBBY_HALF := 1.6        ## the narrow lobby slot over the fan-light (heavy bronze transoms, light low)
 const FAN_R := 7.0             ## the FAN-LIGHT: a half disc of lit glass with bronze rays on the door head
@@ -581,6 +590,24 @@ static func l4_rail_posts() -> Array:
 	return [Vector2(-PROMENADE_HALF, d0), Vector2(PROMENADE_HALF, d0)]
 
 
+## Pass 5: the SKY BALCONY's rails (lift stop 3, lift_stop_rect(3), at hole_y1()): derived from its
+## walkable boundary, RAIL_IN inside: from the lift surround's front jamb along the front end (d0),
+## round the outer edge (x0) and back along the back end (d1) to the back jamb. Open only at the
+## wall (the lift's door is in the face). [[a, b], ...] plan points (x, d).
+static func balcony_rails() -> Array:
+	var r := lift_stop_rect(3)
+	var ri := RAIL_IN
+	var ls := lift_span()
+	var fx := lift_face_x() - LIFT_JAMB_OUT
+	var x0 := r.position.x + ri
+	var da := r.position.y + ri
+	var db := r.end.y - ri
+	# the rails run into the jambs where the jambs stand inside the balcony's ends, else to the face
+	var xa := fx if ls.x - LIFT_JAMB_GAP - LIFT_JAMB < da else lift_face_x()
+	var xb := fx if ls.y + LIFT_JAMB_GAP + LIFT_JAMB > db else lift_face_x()
+	return [[Vector2(xa, da), Vector2(x0, da)], [Vector2(x0, da), Vector2(x0, db)], [Vector2(x0, db), Vector2(xb, db)]]
+
+
 ## The lift's lit door surround at its L4 stop (local west face x -56): jambs d [s.x - 3.2, s.x - 1.2]
 ## and [s.y + 1.2, s.y + 3.2], 0.8 m proud, up to door_y() + LIFT_SURROUND_H; the slot stays open above (the cab
 ## runs on up). Kept under rail_keep_high()'s 258.
@@ -603,14 +630,20 @@ static func glass_col() -> Array:
 
 ## The unlit stone's soft height gradient (Light.stone): [y, extra brightness] stops.
 static func stone_lift() -> Array:
-	return [[ground_y(), -0.35], [dock_y(), -0.05], [door_y(), 0.12], [block_y1(), 0.35], [cap_y1(), 0.75]]
+	# fix round 1 (pass-5 gate, STONE): a steeper ramp so it survives the fog: darker low, lighter high
+	return [[ground_y(), -0.4], [dock_y(), -0.12], [door_y(), 0.02], [block_y1(), 0.5], [cap_y1(), 1.3]]
+const SKY_K := 0.30
 
 
 ## The unlit stone at p with outward normal n (DEEP on faces looking up or down).
+## Pass 5 (STONE): the sky-side lift is stronger (SKY_K 0.30, was 0.22), so planes that face
+## different ways step in value. It stays in the building's own frame (front = the lit side, as the
+## casino's), not turned with the install: turned, the canyon front would lose its lift and read as
+## the dark wall the row judge named.
 static func stone_col(base: Color, p: Vector3, n: Vector3) -> Color:
 	if absf(n.y) > 0.5:
 		return DEEP
-	return Light.stone(base, n, p.y, stone_lift(), 1.0)
+	return Light.stone(base, n, p.y, stone_lift(), 1.0, SKY_K)
 
 
 ## WALL looking north / south, WALL_X looking east / west.
@@ -622,4 +655,4 @@ static func wall_base(n: Vector3) -> Color:
 static func soffit_source() -> Dictionary:
 	var dc := (BLADE_D0 + BLADE_D1) * 0.5
 	return Light.area(Vector3(0.0, hole_y1() - 0.2, -dc), Vector3.DOWN,
-		Vector3(HOLE_HALF, 0, 0), Vector3(0, 0, (BLADE_D1 - BLADE_D0) * 0.5), 1.1, 30.0)
+		Vector3(HOLE_HALF, 0, 0), Vector3(0, 0, (BLADE_D1 - BLADE_D0) * 0.5), 1.1, 12.0)   # fix round 1: reach 30 -> 12 (the reveals read as a glowing panel from the far slant)

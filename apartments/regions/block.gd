@@ -136,9 +136,8 @@ func _wings() -> void:
 		for t in [REV_X.x + 2.5, REV_X.y - 2.5]:
 			var x: float = sx * t
 			k.glass(1, x - RUN_W * 0.5, x + RUN_W * 0.5, o, y0, y1)
-	# lit: the west wing's outer run (a flat lit late), the east wing's inner run, lower
-	k.lit_pane(1, -(REV_X.y - 2.5) - RUN_W * 0.5, -(REV_X.y - 2.5) + RUN_W * 0.5, o, y0 + 14.0, y0 + 30.0, Plan.LIT, 0.9, 3, 2.0, FRONT_T - 0.05)
-	k.lit_pane(1, (REV_X.x + 2.5) - RUN_W * 0.5, (REV_X.x + 2.5) + RUN_W * 0.5, o, y0 + 2.0, y0 + 12.0, Plan.LIT, 0.6, 2, 2.0, FRONT_T - 0.05)
+	# pass-5 gate fix: the two dim lit stretches are gone (they read as brown boards): the wing runs
+	# are dark glass; the door, the lanterns and 14B are the front's only warm
 
 
 ## The west bay: a canted prism on the west face, its glass dark, one pane dim.

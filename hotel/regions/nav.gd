@@ -76,6 +76,22 @@ func build(p_b) -> void:
 	var g := Plan.LIFT_JAMB_GAP
 	_wall(fx - Plan.LIFT_JAMB_OUT, fx, ls.x - g - Plan.LIFT_JAMB, ls.x - g, WALL_H)
 	_wall(fx - Plan.LIFT_JAMB_OUT, fx, ls.y + g, ls.y + g + Plan.LIFT_JAMB, WALL_H)
+	# pass 5: the SKY BALCONY (lift stop 3): its floor, its rails (Plan.balcony_rails()), the blade's
+	# face behind it and the lift surround's jambs there
+	Y = float(Plan.lift_stops()[3])
+	var bal: Rect2 = Plan.lift_stop_rect(3)
+	_floor(bal.position.x, bal.end.x, bal.position.y, bal.end.y)
+	for seg in Plan.balcony_rails():
+		var a: Vector2 = seg[0]
+		var c: Vector2 = seg[1]
+		_wall(minf(a.x, c.x) - 0.15, maxf(a.x, c.x) + 0.15, minf(a.y, c.y) - 0.15, maxf(a.y, c.y) + 0.15, Plan.RAIL_H + 0.2)
+	_wall(fx, fx + 6.0, bal.position.y - 1.0, bal.end.y + 1.0, WALL_H)
+	_wall(fx - Plan.LIFT_JAMB_OUT, fx, ls.x - g - Plan.LIFT_JAMB, ls.x - g, WALL_H)
+	_wall(fx - Plan.LIFT_JAMB_OUT, fx, ls.y + g, ls.y + g + Plan.LIFT_JAMB, WALL_H)
+	Y = Plan.door_y()
+	# pass 5: the luggage cart by the open leaf (door.gd _lore)
+	_wall(9.6, 11.6, -41.2, -40.0, 1.6)
+	_wall(12.3, 12.9, -66.6, -64.4, 3.0)
 	if OS.get_cmdline_user_args().has("--nav-show"):
 		_draw_show()
 

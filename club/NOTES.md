@@ -178,6 +178,164 @@ Minors for the polish pass (pass 6), not done in this round:
   conflicts with judge 2's "no giant window"; the column now fades upward and the fan over the
   door carries the light at eye level instead. The 4 m stone lintel between them stays.
 
+## Pass 5 of 6: the public face brought toward the casino's level, 2026-12-10
+
+What changed (frames screenshots/club_work/p5f/, BEFORE frames p5/b_*.png):
+- BUILD TIME (solid.gd): the cell scan is one flat integer-stride loop (no arrays per cell) and
+  the shade of a point shared by neighbouring tiles is computed once (Solid._memo; gate.gd
+  _memo_g for its tiled boxes); the loggia's light zones cover only the faces INSIDE the galleries
+  up to the glow's reach (tile 3.2 -> 4 m); the gate zone's tile 2 -> 2.5 m. City "[buildings] club"
+  2008 ms before; after: 1135 / 1061 / 1016 ms (median 1061) over the last three --verbose renders
+  (1183-1253 ms in three renders just before the last two changes, machine under load).
+- LIGHT AT EYE HEIGHT (stone.gd _k): the painted light now ENDS near its source (cut between 1.2 and
+  2.3 reaches, was Light's 2.5 .. 4.5); transom and sidelights reach 6 -> 4.5; the wash fan on the
+  floor ends by 12 m (was 21); the walked L4 floors are dark SLATE (FLOOR_COL #1b262c), not DEEP.
+  Samples in the city door frames (pose door2 -35,245.7,-258,270,-14 and door40 -17,245.7,-258,270,-8),
+  floor on the axis / the court's north wall at 1.5 m, at 2, 6, 12, 20, 30 m from the door:
+  floor (134,95,62) (85,63,47) (21,30,35) (21,30,35) (21,30,35); wall (29,38,41) (22,29,32)
+  (47,39,31: the grille's own glow) (20,18,16: the bronze grille) (off frame). BEFORE (door2): floor
+  (148,101,57) (118,80,48) (63,45,31).
+- DOOR SCALE: leaves 4.2 m (Plan.LEAF_H) with a horizontal PUSH BAR at 0.98-1.12 m on two standoffs
+  (the vertical pulls are gone); in the city door frame the leaves are 183 px at 23 m (4.2 m), the
+  doorman 86 px at 20.6 m (1.77 m). The leaves are shut (members only): the doorman stands beside.
+- LORE at the door (gate.gd _lore, Plan.CAR / CARD_PLATE):
+  * a member's car parked in the court beside the landing lane, nose to the door, its chauffeur
+    waiting by it: cars drive in through the gate so nobody sees who arrives (plaza/car.gd, the
+    game's one car, used read-only; its rotor rings reach 0.15 m into court_lane's edge; a 2.2 m
+    collider in nav.gd).
+  * the CARD SLOT: a small dark bronze plate on the door frame's right inner step with a thin lit
+    slit: members only, and the detective will need a member's card to come in by the front.
+  No letters added (the Q medallion stays the only letter, 5.6 m).
+- FIGURES: rim edge 0.14 -> 0.45 and RIM_MUL 1.8/1.4/1.05 -> 1.6/1.3/1.02: the chauffeur (moved
+  next to the car, x 8.3 d -24.4) is a dark silhouette with a rim, no broad warm side.
+- STONE AND SIDE FACES (paint, no new forms on the faces): FACE_STEP 1.16 -> 1.3 (the world-south
+  face reads as its own plane beside the front); the ramp steeper over the seen part (L4 -0.22,
+  L5 0, cornice 0.24 / 0.3: darker low, fog-lighter high); recesses darker (0.3 + 0.035 per m,
+  max 0.68: the blind portal's steps and the gate's reveals stay dark); corner and jamb edge strips
+  0.9 -> 1.3 m and a little lighter (EDGE_MIX 0.55); the loggia's ends warmer (front K 0.4/0.7/1/
+  0.7/0.4, west 0.85/0.45/0.2) and the glow 8 -> 11 m tall (warm low, dark above).
+- MINORS: the reveal-0 edge strips stop under the L5 band, and the band is laid again over the
+  face's strips (lift slot cut through it again); the apron's underside steps back in two coves
+  (1.5 m each).
+- WALK (openworld/tools/walk_check.py, other five off; routes club/routes/): court_apron.txt (court
+  bay -> members' door -> court mouth -> apron -> along the front rail past both marker lamps ->
+  side rail corner -> apron) WALK PASS, 9 waypoints, falls 0. Push tests, each held ("stuck"):
+  push_front (front rail, held at local d -57.1, rail -57.85), push_side (side rail, held at x
+  21.4, rail 21.85), push_kerb (the open kerb, held at d -57.1 by the 0.35 m kerb), push_lift (the
+  L4 lift landing: along it end to end, held at the outer rail, x 53.5 vs 53.85). Falls 0.
+- Checks: inside check 0 magenta pixels on all 22 design views (runs p5a: 17, p5b: 5); log errors 0
+  (p5b, city renders); lit share mid_front 0.75 %, front_full 0.19 % (casino 2.70 / 1.26).
+
+REQUESTS: none (no shared file touched; plaza/car.gd is only preloaded, read-only).
+
+Still weak after pass 5 (honest):
+- From the far and sky views the block is still a quiet mid-grey box between two lettered, lit
+  neighbours: the plane step, the gradient and the corner lines read now, the loggia's warm depth
+  is still faint at 375 m (the sill hides the lowest metres from below).
+- The court's north wall takes the grille's glow over 12 m (a warm strip by design).
+- The front face from the avenue (row frame f) is still mostly flat between the pylons and the
+  corners: no new big form was added there (the brief's rule: form and paint only, calm stone).
+
+## Fix round 1 after the pass-5 gate, 2026-12-10
+
+Each finding checked first on the judges' own city frames (screenshots/club_judge5/,
+screenshots/club_work/judge5/); after-frames in screenshots/club_work/fx5/. What changed, at the cause:
+- THE LOGGIA FROM 375 M (both majors). Cause: the city haze, not the paint: at 375 m the fog
+  amount is ~0.5 (linear), which lifts even near-black stone to about the fog's own value, so the
+  dark gallery came out within 8-10 levels of its piers. Fix: a per-face FOG WEIGHT in club/solid.gd
+  (Solid.fog_fn, set by block.gd and top.gd to stone.gd _fogw): the gallery lining and columns 0.5,
+  the glow 0.4, stone set back from the face 0.8 .. 0.55 with depth (the blind portal, the reveals,
+  the court), the block's own stone 0.8 (FOG_STONE). The casino paints its light with fog 0.45 the
+  same way. Front openings now LOGGIA_FRONT_K 0.5/0.9/1/0.9/0.5, west 1.0/0.65/0.3; the glow goes
+  near-black by ~21 m over the floor (was 29). Far pose (200,250,0,313,-10) along y 310: openings G
+  42-48 against piers G 67-74 (before 61-67 against 72-78); sky pose along y 540: openings 42-50
+  against piers 68-75 (before 63-66 against 73-78). Warm shows as one soft low band in four openings.
+- THE DARK ONE: stone_lift L5 0 -> -0.06, cornice_y0 0.24 -> 0.03, top 0.3 -> 0.08. 7x7 samples, far
+  pose: front face (560,400) (45,65,75) [before (47,69,79)], world-south face (420,400) (48,70,80)
+  [(50,74,84); the FACE_STEP plane], loggia zone (400,250) (40,59,68) [(44,64,75)]; casino (60,450)
+  (47,66,75), (320,200) (44,66,75); VALMONT (49,70,80). The loggia band and the front face sit at or
+  1-7 levels under the casino; the world-south face, the lit plane of the face step, is still 2-4
+  above it (kept: the judges asked to keep FACE_STEP 1.3).
+- PUSH BAR: the bar and standoffs a lighter brass (#6b5235) with a warm top (#c08a50), kick plate
+  faint brass: reads in door12 / door2.
+- GRILLE GLOW: the wall glow face only 6 m tall, half as strong, gone by 5 m; its painted source at
+  the foot (y + 0.5 .. 4.5, 0.1); the lit free stile only its lowest 4 m; bars in three groups of
+  two. door40 samples low (1000,600) (94,72,48) [was (127,93,56)], mid (1000,400) (12,19,24)
+  [(43,39,32)].
+- CANYON: the grille is no longer the warm field of the court (canyon frame): the torcheres are.
+  The members' door still shows only as a slit from that raking pose (the avenue is 30 m wide; not
+  fixable without moving the pose).
+- BLIND PORTAL (side face): only the outer step keeps its light edge strip; the inner steps read by
+  their dark (the recess darkening plus the lower fog weight).
+- GLASS COLUMN: lit only its lowest 4.5 m (one pane row, gate.gd COLUMN_LIT 11 -> 4.5), dark glass
+  behind bronze bars above; its painted source shrunk with it.
+- THE MEMBERS' DOOR STANDS AJAR: the right leaf is swung 69 degrees into a shallow lit lobby pocket
+  (block.gd, LOBBY material, Plan.LEAF_AJAR / LOBBY_D) and the DOORMAN stands in the doorway,
+  silhouetted against the lobby, his shadow falling out into the court (key from the lobby behind
+  him, gate_people.gd). The walker still stops at the door plane (nav.gd unchanged: members only;
+  the doorman bars the way). door2: leaves 183 px at 23 m = 4.2 m; doorman 74 px at 24 m = 1.8 m.
+- ROOF: hip lines 0.06 -> 0.2 toward EDGE, the fall 10 -> 12 m (design roof view: the four planes
+  and hips read).
+- BUILD TIME: the block's front slab is cut once more just before the court's back wall, so the
+  lobby pocket's breaks stay out of its grid. City "[buildings] club" 1074 / 1119 / 1159 ms, median
+  1119 ms. (A cut exactly ON the back wall plane, d = court_d1, shaded that wall as one untiled warm
+  quad: a slab's first plane must not be a visible face. Noted for later passes.)
+
+Findings rejected (reasons):
+- "An extra light strip on the right gate pylon only" (gate5_inside_medallion.png): not an emitted
+  strip. views.py pose_for slides the camera sideways (lens principal point at U0 530), so the
+  medallion view sees the right blade's inner side face (an x-facing face, FACE_STEP lighter); the
+  left blade's matching face looks away from the camera. The geometry is symmetric (block.gd _front).
+- "Move the car 0.3 m off the lane and 0.2 m off the wall": the car is 6.3 m across its rotor rings
+  (plaza/car.gd, CAR_HALF_W 1.15 + rings), the court's side strip between court_lane and the wall is
+  6.0 m. It cannot clear both; it stays at x 11 (rings 0.15 m into the lane's edge at 0.5-0.95 m
+  height, 0.15 m at the wall plane behind the grille line). Alternatives for pass 6: a narrower BAY
+  (15.4 m) or the car moved to the apron's side. Landing a speeder in the court: still untested.
+
+Minors left for pass 6:
+- The loggia's return on the world-south face still shows little warmth from the side pose (the
+  sill and the piers hide the low glow at 45 degrees from below); LOGGIA_WEST_K is up a step.
+- The world-south face is 2-4 levels above the casino at the far pose (the face step).
+- The lobby pocket is one flat warm colour (no figure or furniture inside, by design: never a figure
+  behind glass; the doorman stands in the doorway, not behind it).
+
+REQUESTS: plaza/car.gd is preloaded read-only from the plaza's folder (gate.gd); if the plaza's
+builder changes or moves it, THE QUORUM's court car changes with it. A shared place for the car
+(e.g. scripts/actors/) would remove the cross-folder dependency. No shared file touched.
+
+## Fix round 2 after the pass-5 gate, 2026-12-10
+
+The judges' frames (club_judge5/, club_work/judge5/) predate fix round 1; each finding was checked
+again on fresh city renders of the round-1 state (fx5/) and the new state (club_work/fx6/).
+- LOGGIA FROM 375 M (both majors): after round 1 the openings were dark, but the PIERS between them
+  still read as a row of pale columns (G 67-74, a temple front). New material LPIER (stone.gd) for
+  the loggia piers (top.gd): the whole pier in the cornice's shadow, 0.5 .. 0.7 toward DEEP with
+  height, fog weight 0.62. Far pose along y 310: piers G 56-60, openings G 42-49, block face 66-70:
+  the gallery reads as one dark band under the cornice (fx6/far_crop.png vs far_crop_before.png).
+  The warm base on the back wall holds over its lowest ~6.5 m (GLOW smoothstep 0.3/1.4 -> 0.6/1.6,
+  black 1.1/1.9 -> 1.3/2.0), so it clears the sill seen from below: one soft low band per opening.
+- THE DARK ONE: stone_lift L5 -0.06 -> -0.1, cornice_y0 0.03 -> -0.03, top 0.08 -> 0.02. 7x7 at the far
+  pose: world-south face (420,400) (47,69,80), front (560,400) (45,65,75), loggia zone (40,59,68);
+  casino (47,66,75) / (44,66,75). The world-south face (the FACE_STEP plane) is still 3-5 levels
+  above the casino in G/B at that one sample point (kept: FACE_STEP 1.3 stays, as the judges asked).
+- Already fixed in round 1 and checked again on fx6 frames: push bar (brass, reads in door12), grille
+  glow (foot only, door2), glass column lit only low, door ajar with the doorman in it, blind portal
+  inner steps dark (side), roof hips.
+- Light at eye height (door2, club_sample.py), floor / court wall at 1.5 m, 2, 6, 12 m from the door:
+  floor (125,89,59) (85,63,47) (21,30,35); wall (29,38,41) (22,29,32) (20,18,16 the bronze grille);
+  20 / 30 m behind the camera in that pose (door40 of pass 5: slate (21,30,35)).
+- Checks: inside check 0 magenta px (fx6, 22 views), log 0; city "[buildings] club" 1087 / 1196 /
+  1089 / 1098 / 1057 ms (median 1089); lit share mid_front 0.95 %, front_full 0.23 % (casino 2.70 /
+  1.26); court_apron WALK PASS falls 0 (nav unchanged, push tests of pass 5 stand).
+
+Rejected again (reasons as in round 1): the canyon pose sees the members' door only as a slit (40
+degree rake into a 10 m deep court behind a 3 m reveal; it is a pose limit, the torcheres are the
+warm focus there); the pylon strip (camera side offset, geometry symmetric); the car (6.3 m across
+its rings in a 6.0 m strip).
+
+Minors for pass 6: the grille from the canyon still reads a little as bars (warm foot behind three
+groups of two); the world-south face a few levels above the casino at the far pose.
+
 ## Decisions taken where the brief was open or had to bend
 
 1. CORNICE 16 m (380..396), not 12: at 12 m the cap vanished at 600 m. Top stays 396.

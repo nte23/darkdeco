@@ -1,0 +1,7 @@
+# THE ORPHEON pass 5 push test (east_arm_end): the last waypoint lies beyond a rail; stuck there = held (world x d)
+-209.00 40.00
+-209.00 48.00
+-195.00 48.00
+-194.00 44.50
+-180.00 44.50
+-175.50 44.50

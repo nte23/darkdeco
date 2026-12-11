@@ -5,6 +5,159 @@ constant or function there. The brief this follows is `screenshots/citypass/_dat
 (outside the repo, in the main checkout) and the row bible `BIBLE.md` next to it. Read
 `.agents/skills/darkdeco-style/SKILL.md` and `docs/BUILDING_GUIDE.md` before any pass.
 
+## Pass 5, fix round 1 after the gate (two judges, city frames), 2026-12-10
+
+Fixed (code: front.gd, part.gd, plan.gd, actors/entry_people.gd; DESIGN block "pass 5 fix round 1"):
+- SOFFIT (major): the coffers are dark sunken squares (#0b1115, a step under the ribs); the only light
+  is one soft wash over each open door (front.gd soffit_wash: gone 2 m past the jambs, 4 m out from
+  the screen). City eye frame f5/h_eye.png: no lit grid; one warm band over the three doors.
+- JAMBS AND POSTS (major + minor): the screen's FRONT face takes each open door's light within 1.1 m of
+  its edge, hottest at leaf height, gone 5 m above (jamb_k); posts next to open doors are cut 4 columns
+  wide. Post 0.3 m from door 1's edge: #181f23 -> #5e4431; post middle stays slate; 2 m out #191e22.
+  The lamps add a faint broad glow (k 0.07, 4.5 m) on the screen behind them (lamp_spill).
+- RUNNER (minor): the middle door's pool on it, deep red-brown, warm at the threshold, dark by ~10 m.
+- ARCH GLASS (minor + part of the far major): over the marquee the glow is hot for 4 m, LIT_LOW by
+  10 m, dark by L4 + 46 (GLASS_GLOW_H); the bars' warm edge ends at L4 + 46; the arch light source sits
+  at L4 + 37. LIT SHARE mid_front 2.57 % (was 3.19; casino 2.70), front_full 0.64 % (was 0.77; casino 1.26).
+- FAR FOCAL (major, NOT reached): fly slit 6 m wide (was 4) and hot over its lower half; a hot
+  PLINTH_GLOW panel (10 x 1.4 m) with a halo in the plinth's face under APOLLO. front_full fell anyway
+  (the trimmed glass glow outweighs them). In the city 'far' pose the opera's WEST side is what shows
+  (the judge read it as the B3 neighbour; the diff of my frames shows those pixels change with my
+  side-face edits): its tall lit stair strip in the new channel and the drum slit carry the far read
+  there now (f5/g_far.png). A real fix of front_full needs more lit area than the judges allowed
+  (e.g. two tall strips on the front pylons, as the casino flanks its portal): owner / gate call.
+- SIDE FACES (two majors): each screen side face is cut by ONE full-height CHANNEL (SIDE_CH d -41.5 ..
+  -34.5, 5 m deep, from a 10 m sill to the screen's back roof at 390), its back painted dark
+  (side_back_col), its walls dark (side_ch_col), the stair run moved onto its back in its north half
+  (SIDE_RUN_D -36.6, visible from the south-west) and lit 62 m tall (SIDE_LIT west 36..98, east 50..104);
+  the two flanking piers broad and full height with edge strips; east / west faces lean to DEEP by
+  0.5 at L4, none at L6 (SIDE_LOW_DARK in Plan.stone_col). City f5/g_sideH.png.
+- APOLLO (two majors, PARTLY): the kithara is a LYRE outline (part.gd _lyre, LYRE_*): a broad sound box
+  with a dipping top, two horns bowing out and flaring at the tips, a yoke: sky through a U. Its plane
+  faces SOUTH-EAST (the city's views of him come from 35 .. 55 deg east of his axis), held out at his
+  left side (APOLLO_LYRE x 16.5, foot 3.5 m over the plinth) so the head stands clear above it. Head: a
+  chamfered octagon tapering and leaning forward; cloak a trapezoid onto the lower plinth step (+-9.8);
+  statue darker (BRONZE toward DEEP 0.45) with a cool lift on sky-facing faces. City 'apollo' pose:
+  robed figure, head, lyre with a U. Design apollo_s4 / apollo_e: the U shows from the south beside the
+  body; from the east the lyre stands in front of the body (the U frame reads, the sky through it only
+  partly). NOT SOLVED: in the 'head' pose the statue still stands against a fog-lit tower far behind
+  (not ours), so the U shows that tower, not sky; it is darker than it now, the outline reads weakly.
+- LIFT PORTAL (minor): a gate at the slot's mouth: two shut bronze leaves 4.4 m, lit seam, push rails,
+  transom bar; the lit portal round it stays the giant part. The lift module replaces it later.
+- DOORMAN (minor): turned three-quarters to the middle door (yaw -0.45), his key from the door behind
+  him (FIGURES 4th value, key x 3.2): dark silhouette, thin rim (f5/h_fig_crop.png). Keys are turned
+  into world space after install (entry_people.gd _apply_keys, the club's fix; the opera stands
+  unturned, so no change today).
+- BUILD TIME (minor): the porch floor fine only where a source reaches (part.gd _porch_grid); points
+  above L4 + 40 / + 104 evaluate only the sources that reach them (srcs_mid / srcs_high; the near
+  sources are exactly 0 there, Light.CUT_B): frames before / after identical (max 3/255 in canyonH);
+  the side channel and piers use the few side cuts (_side_cuts). City builds this round: 1059 .. 1204 ms,
+  median 1091 ms over 10 renders (house ~301 ms, was 331 .. 376).
+
+LIGHT SAMPLES, city eye frame f5/h_eye.png (36 m from the doors; floor on door 1's axis; wall at L4 + 2
+on the screen, measured from the outermost open door's edge). Casino values as in the pass-5 table.
+| from the door | floor before | floor after | wall after | casino floor | casino wall |
+|---|---|---|---|---|---|
+| 0.3 m (jamb) | - | - | #5e4431 (before #181f23) | - | - |
+| 2 m | #ce8a48 | #cf8a48 | #191e22 | #735135 | #9c6e47 (lit pier) |
+| 6 m | #77502f | #77512f | #121a1f | #664933 | #0c1317 |
+| 12 m | #231c19 | #231c1a | #131b20 | #5d4432 | #11191d |
+| 20 m | #141110 | #15100e | #182126 | #5a4331 | #11181e |
+| 30 m | #131517 | #131517 | off-frame | (n/a) | #765842 |
+(The floor was already fixed in pass 5; this round changed the soffit, jambs and runner.)
+
+LETTERS (unchanged, all south face): ORPHEON 9 m (marquee, the one large name); dot line 2.9 m;
+LIFT 1.0 m; BOX OFFICE 0.9 m; SOLD OUT 0.36 m, TUTTO ESAURITO 0.2 m. DOOR LEAVES: code LEAF_H 4.4 m
+(open doors, shut doors, and now the lift gate); city frame (pass-5 measure) 4.35 m.
+
+Checks: design views run f5r (25 views) 0 log errors, inside check 0 magenta pixels; city renders 0
+error lines; WALK opera/routes/p5_walk.txt (other five off): WALK PASS, 25 waypoints, falls 0 (nav.gd
+and the rail runs unchanged, so the 11 push tests of pass 5 were not re-run). Frames:
+screenshots/opera_work/f5/ (a_ .. h_), views f1a_*, f5r_*; sheet street_opera_05_gate.png.
+
+Minors left: the post middle reads mid-brown at 25 m where the doorman's shadow lies; the head pose's
+background tower; front_full (above); the east view of the lyre.
+
+## Pass 5 of 6: the public face brought toward the casino's level, 2026-12-10
+
+Done (code: front.gd, part.gd, plan.gd, nav.gd; DESIGN block "pass 5"):
+- DOOR SCALE: every door leaf is Plan.LEAF_H = 4.4 m (were 9.5 m: about four figures). Open doors:
+  two leaves (centre mullion), a push rail across each at 1.05 m, a bronze transom bar 0.5 m, a
+  glass column with two slim bars up to the fan's transom at L4 + 9.5, the sunburst fan above (the
+  door's one motif, unchanged). Shut doors: 4.4 m leaves with a dim seam, a transom bar, push rails,
+  dark glass above. Measured in the city eye-height frame (p5/c2_eye.png): the leaf is 133 px at
+  30.6 px/m = 4.35 m, about 2.4 figure heights (a figure 61 px at its own depth).
+- LIGHT AT EYE HEIGHT: the porch (under the marquee, on the terrace and arms) takes only the near
+  sources (part.gd srcs_porch: the three doors at leaf height with reach 3.4, the lamps, the box
+  office, the lift, the marquee edge now 0.35 / reach 4.5): the arch light 30 m up and the old
+  marquee edge (0.8 / reach 12) painted the whole porch and the door screen one even orange.
+  The painted pools are narrower and die within ~10 m; the coffers glow only over the open doors.
+  Samples (city eye frame, floor in front of door +1; wall on the door screen at L4 + 2): see the
+  table below.
+- THE ARCH GLASS: over the marquee ONE WARM DEPTH (Plan.glass_col(y, x)): hot right over the
+  marquee on the axis, LIT_LOW by L4 + 46, dark by L4 + 56, darker toward the jambs; the bars there
+  are warm-edged (bar_col), so no row of tall lit panes. Lit share mid_front 3.19 % (was 2.36),
+  front_full 0.77 % (was 0.52); casino 2.70 / 1.26.
+- THE FLY TOWER: each face a composition of broad piers 1.4 m proud between 3 m channels whose
+  backs are painted dark (channel_col), N from L4, E / W from under the wings' slope, S from under
+  the drum lid (the slit in the middle, the piers take its glow); a heavy blunt head band 14 m,
+  2.2 m proud (slit now 465 .. 502). No setbacks, no lit band.
+- APOLLO: the raised arm is gone. A robed mass with a CLOAK falling from the shoulders to the plinth,
+  a head 5.4 x 6.5 m, and a KITHARA 11 x 19 m held upright against his left side, its plane facing
+  south (its U and the sky through it show from the south beside the body; from the east it lies
+  edge-on inside his outline); the right forearm crosses to the strings. Design views apollo_s4 /
+  apollo_e (400 m) and the city 'head' frame: a robed figure with a lyre from the south, a robed
+  figure from the east; no fingers.
+- STONE: a stronger height ramp (teal_ramp 0 / 0.06 / 0.16 / 0.36 at L6 / 0.56 at the fly top) and
+  wider, lighter corner strips (EDGE_W 1.2, EDGE_MIX 0.55). A small change in the city frames.
+- THE BENCH moved against the terrace's south rail (x -15.5 .. -11, d -69.5 .. -68.3): the walk
+  terrace -> west arm -> box office passes (walk check).
+- LORE at the door (letters under 1.2 m, figures from the rig only):
+  - THE DOORMAN, a rig figure on the post beside the middle door: the Orpheon is a subscribers'
+    house with a guarded door (and he gives the leaves their scale).
+  - THE EASEL at the box office on the west arm: SOLD OUT (0.36 m) / TUTTO ESAURITO (0.2 m): first
+    nights here sell out; the street comes for the boxes, not the music.
+- THE PROMENADE with the hotel on (city frame p5/c1_prom.png): both rails run to the hotel deck's
+  stone posts at its edge, no gap seen; walked to world d -31.5 (hotel off in the walk run).
+- The screen's parapet and slate roof seen from above the front (p5/c1_roof.png): a calm pitched
+  slope between the parapet and the drum's segmented lid, no black band.
+
+LETTERS (all on the south face): ORPHEON 9 m (marquee, the one large name); the dot line 2.9 m
+(7 dots x 0.42, a programme line, not a name); LIFT 1.0 m (east portal); BOX OFFICE 0.9 m (west
+portal); SOLD OUT 0.36 m and TUTTO ESAURITO 0.2 m (easel, west arm). No small ORPHEON at the door.
+
+LIGHT SAMPLES (sRGB):
+| from the door | floor, ORPHEON before | floor, ORPHEON after | wall, after | casino floor | casino wall |
+|---|---|---|---|---|---|
+| 2 m | #f4a95e | #f4a95e | #191f24 (post by the door) | #735135 | #9c6e47 (lit pier) |
+| 6 m | #c68446 | #966537 | #172128 | #664933 | #0c1317 |
+| 12 m | #6a472b | #402d22 | #19242b | #5d4432 | #11191d |
+| 20 m | #533a28 | #241f1d | #1c272e | #5a4331 | #11181e |
+| 30 m | (n/a) | #161c1f (eyefar) | #2f3d45 (arch foot) | (n/a) | #765842 (lit pier) |
+Wall before (before_eye, 2 m from the door): #3c312b. Casino positions are estimated by eye in
+tower_door.png (no pose known); its floor stays a warm brown to the frame's foot.
+
+Checks (2026-12-10, pass 5): design views (25, run p5f) 0 log errors / warnings; inside check 0
+magenta pixels over all 25 views; LIT SHARE mid_front 3.19 %, front_full 0.77 % (casino 2.70 / 1.26);
+open-world build 1086 / 1092 / 1115 ms in the last three city renders (median 1092 ms; budget 1.2 s;
+was 929 .. 1060); city renders 0 error lines. WALK (opera/routes/p5_walk.txt, the other five off):
+car bay -> door -> lift door -> east arm -> terrace -> promenade to world d -31.5 and back -> west
+arm -> box office -> past the moved bench -> door: WALK PASS, 25 waypoints, falls 0. PUSH TESTS
+(opera/routes/p5_push_*.txt, each ends beyond a rail; stuck = held): lift slot mouth, both arms'
+south rails, both arms' ends on the pylons, the terrace's south rail east and west, both terrace
+ends, the promenade's east and west rails: all 11 held (stuck 0.4 .. 0.6 m inside the rail line).
+Frames: screenshots/opera_work/p5/ (before_eye, c1_*, c2_*), views p5a_* / p5f_*.
+
+Still weak / not done in pass 5:
+- mid_front lit share 3.19 % is above the casino's 2.70 (the warm depth over the marquee); the far
+  read front_full 0.77 % is still below the casino's 1.26.
+- The side faces changed only in paint (gradient, edges): the screen's side face is still one big
+  calm plane with one run; no new big form there.
+- The floor at 12 m (the marquee's front edge) still carries some warmth (#402d22).
+- The doorman stands with his back to the light, his rim is faint.
+- The easel stands in the terrace_arms keep-out (3.4 m of the 5 m arm stay free).
+- No BEFORE frame of the far-back door view (c2_eyefar) exists; BEFORE | AFTER is the eye-height pair.
+
 ## Fix round after the public-face gate (passes 2 + 3 judged in the city), 2026-12-10
 
 Fixed at the cause:
@@ -338,6 +491,7 @@ west end of the main canyon, so the opera stands against the casino, not the sky
 
 ## REQUESTS (shared files)
 
+- none in pass 5.
 - none in pass 2.
 - none in pass 3. (For the hotel builder, not a shared file: the promenade meets the deck edge at
   world d -33 with rails at world x -231.85 / -218.15; the hotel deck needs its own walk collider,

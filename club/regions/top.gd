@@ -25,6 +25,7 @@ func build(p_b) -> void:
 	b.fog = 1.0
 	_sources()
 	var s := Solid.new()
+	s.fog_fn = Callable(self, "_fogw")   # pass 5 fix round: the gallery keeps its dark in the haze
 	var y0 := Plan.loggia_y0()
 	var y1 := Plan.cornice_y0()
 	var h := Plan.HALF_A
@@ -64,8 +65,11 @@ func build(p_b) -> void:
 	s.add(-dh, dh, y1, y1 + Plan.DRIP_H, -dh, dh, DARK)
 	s.add(-hc, hc, y1 + Plan.DRIP_H, ry, -hc, hc, STONE)
 	var back := -h + Plan.LOGGIA_DEPTH
-	s.light_zone(Vector3(-h - 2.0, fl - 3.0, -h - 2.0), Vector3(h, oy + 0.5, back + 1.0), 3.2)
-	s.light_zone(Vector3(-h - 2.0, fl - 3.0, -h - 2.0), Vector3(back + 1.0, oy + 0.5, h), 3.2)
+	# pass 5 (build time): only the faces INSIDE the galleries take the glow's falloff (the pier
+	# fronts and the balcony face away from it), and only up to the glow's reach over the floor
+	var gy := fl + Plan.LOGGIA_GLOW_H * 2.6
+	s.light_zone(Vector3(-h + 0.2, fl - 0.5, -h + 0.2), Vector3(h, gy, back + 1.0), 4.0)
+	s.light_zone(Vector3(-h + 0.2, fl - 0.5, -h + 0.2), Vector3(back + 1.0, gy, h), 4.0)
 	for st in Plan.stone_lift():
 		if float(st[0]) > y0 and float(st[0]) < cy1:
 			s.cut_y(st[0])
@@ -108,9 +112,9 @@ func _loggia(s, h: float, fl: float, oy: float) -> void:
 			s.add(back, back + li, fl, gy1, t0, t1, GLOW)
 	# the piers between the openings
 	for i in fo.size() - 1:
-		s.add(float(fo[i][1]), float(fo[i + 1][0]), fl, oy, -h - 0.4, -h + Plan.LOGGIA_PIER_D, PIER)
+		s.add(float(fo[i][1]), float(fo[i + 1][0]), fl, oy, -h - 0.4, -h + Plan.LOGGIA_PIER_D, LPIER)
 	for i in wo.size() - 1:
-		s.add(-h - 0.4, -h + Plan.LOGGIA_PIER_D, fl, oy, float(wo[i][1]), float(wo[i + 1][0]), PIER)
+		s.add(-h - 0.4, -h + Plan.LOGGIA_PIER_D, fl, oy, float(wo[i][1]), float(wo[i + 1][0]), LPIER)
 	# one dark column in each opening, set back
 	var cw := Plan.LOGGIA_COL_W * 0.5
 	var ca := -h + Plan.LOGGIA_COL_BACK

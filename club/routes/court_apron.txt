@@ -1,0 +1,10 @@
+# THE QUORUM, pass 5: court bay (landing) -> members door -> court mouth -> apron -> along the front rail (both marker lamps) -> side rail corner -> apron centre. World plan x d.
+-46 255
+-56 257.5
+-46 255
+-34 255
+-21 255
+-19 238
+-19 272
+-21 275.5
+-21 255

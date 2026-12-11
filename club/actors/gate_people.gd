@@ -15,10 +15,10 @@ const PersonRig = preload("res://scripts/actors/person_rig.gd")
 const MAN := {"coat": "#1b2125", "hat": "#121416", "skin": "#4a382c", "hand": "#4a382c", "hair": "#0e0c0b",
 	"trousers": "#15191c", "shoes": "#0c0b0a", "hat_on": true, "detail": 1}
 ## gate fix round: a thin warm rim only (the figures read tan all over in the city)
-const RIM_MUL := Vector3(1.8, 1.4, 1.05)
+const RIM_MUL := Vector3(1.6, 1.3, 1.02)
 const RIM_ADD := Vector3(0.08, 0.04, 0.01)
 const SHADOW_MUL := Vector3(0.7, 0.72, 0.76)
-const RIM_EDGE := 0.14
+const RIM_EDGE := 0.45     ## pass 5: 0.14 -> 0.45, only the faces turned to the light: a rim, not a lit side
 
 var _keys: Array = []   ## [material, key in this node's (the building's) local frame]
 
@@ -38,6 +38,9 @@ func setup(world, opts: Dictionary) -> void:
 		var src := Vector3(clampf(x, -3.0, 3.0), y + 7.0, -(Plan.court_d1() - 0.2))
 		if d < -Plan.HALF_A:
 			src = Vector3(signf(x) * Plan.TORCH.x, y + Plan.TORCH.z + 1.3, -(-Plan.HALF_A - Plan.APRON_OUT + Plan.TORCH.y))
+		elif d > Plan.court_d1() - 0.3:
+			# pass 5 fix round: the doorman in the ajar doorway: the lobby's light is behind him
+			src = Vector3(x, y + 2.0, -(Plan.court_d1() + Plan.LOBBY_D))
 		var key := (src - (feet + Vector3(0, 1.3, 0))).normalized()
 		var rig: Node3D = PersonRig.new()
 		rig.name = "gate_figure_%d" % i

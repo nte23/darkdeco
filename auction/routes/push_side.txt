@@ -1,0 +1,8 @@
+# push: short side parapet on local east (bridge socket, local x 62 d -32): must be held
+172 255
+169.5 250
+169.1 231
+169 215.5
+177 210
+189 203
+193 193

@@ -43,8 +43,18 @@ extends RefCounted
 ##                               its shade a quarter down; the rest of the oriel glass dark.
 ##                            3. the level dark attic band (the step in the silhouette).
 ##                            4. the lantern belvedere: the warm soffit seen between three posts.
-##                            5. the doorman's canopy at L4 with THE MONTFORT (1.6 m, its edge), the lit
-##                               glass stair column in the centre oriel above the door (L5..L6).
+##                            5. the doorman's canopy at L4 with THE MONTFORT (1.6 m, its edge), the
+##                               stair column in the centre oriel above the door (L5..L6), a low warm
+##                               depth only (pass 5: dimmed, it must never rival 14B).
+##   pass 5 (the public face) THE APARTMENT HOUSE's door, not BOURSE's or ESTREL's: the long canopy to the
+##                            kerb with the small name stays; the two lantern POSTS are gone: two bronze
+##                            WALL LANTERNS on the portal's jambs (LAMPS, LAMP_H) and a soft light under
+##                            the soffit (Parts.src_canopy, the lit coffers); the DOORMAN stands at the
+##                            door by his LECTERN (the callers' book); a POLICE trestle by the way to the
+##                            lift (BARRIER). Door leaves DOOR_LEAF_H 4.2 m, push bars at 1.0-1.12 m.
+##                            The lobby light (Parts.src_door) reaches ~5 m (was 13): hot at the
+##                            threshold, slate beyond. Every lit thing but 14B is dim (stair column,
+##                            oriel panes, wing panes, glass column over the door).
 ##   human-scale places ..... THE RICH DOOR, L4 (244), front (south): a 30 x 66 square-headed hole in
 ##                              the block's plinth with three nested reveals, the door 6 x 14 at
 ##                              its back, the canopy 48 x 10 in front with MONTFORT on it, the lit
@@ -291,13 +301,18 @@ const RAIL_T := 0.22
 const CANOPY_COLS := [-23.2, -9.0, 9.0, 23.2] ## x of the canopy's four thin bronze columns ...
 const CANOPY_COL_D := -51.2                   ## ... their centre d (the canopy's outer edge is d -52)
 const CANOPY_COL_W := 0.7
-const LAMPS := [Vector2(-13.0, -44.6), Vector2(13.0, -44.6)]   ## the lamp pair at the hole's mouth (x, d)
-const LAMP_H := 6.6                           ## the lantern's foot above L4 (lantern 1.2 x 1.9)
+const LAMPS := [Vector2(-16.6, -42.75), Vector2(16.6, -42.75)]  ## pass 5: two bronze WALL LANTERNS on the portal's jambs (the block front just outside the hole's mouth, x, d of the lantern's middle); the lantern posts are gone
+const LAMP_H := 4.4                           ## the lantern's middle above L4 (lantern 0.9 x 1.5 on a bracket)
 const PLANTERS := [Vector2(-50.5, -51.0), Vector2(51.0, -51.0)]  ## the two square planters (centres x, d)
 const PLANTER := Vector3(6.0, 6.0, 1.6)       ## width, depth, height
 const TREE := Vector3(5.2, 5.2, 3.6)          ## the blunt clipped square mass standing on it (no trunk)
 const KIOSK := Vector2(-20.0, -45.6)          ## the doorman's box (centre x, d) ...
 const KIOSK_S := Vector3(2.6, 2.6, 3.4)       ## ... its size
+## pass 5, LORE at the door: the doorman's LECTERN with the callers' book (callers are announced:
+## the doorman knows who went up that night), and a POLICE trestle beside the way to the lift (the
+## lift the murderer took; the police are in the house tonight). Letters at most 0.4 m.
+const LECTERN := Vector2(-7.4, -36.2)         ## x, d (in the hole, west of the door, by the doorman)
+const BARRIER := Vector2(27.6, -43.1)         ## x, d (against the block front, west of the lift passage; pass-5 gate fix: 30 -> 27.6, clear of the east canopy column's line from the cross street)
 const CAR := Vector3(-36.0, -50.0, 74.0)      ## the parked car: x, d, yaw deg (nose from north toward east; crooked)
 const DOOR_BACK_FRAME := Vector2(1.2, 1.2)    ## the door's bronze surround: jamb width, head height
 const GLASS_COL := Vector3(2.4, 22.0, 56.0)   ## the stair hall's glass over the door: TWO tall strips this wide, y0, y1 above L4 ...
@@ -465,17 +480,37 @@ static func lift_spec() -> Dictionary:
 
 
 ## The unlit stone's height gradient: [y, extra brightness] stops (Light.stone).
+## Pass-5 gate fix: a steeper ramp over the tower (L5 .. L8) so the foot reads darker and the head
+## fog-lighter in the city (the city's fog had flattened the old ramp: top = bottom in the frames).
+## Fix round 2: the block's storey (L4 .. L5) ramps too (darker by the canopy, lighter to the cornice;
+## it was one flat value), the tower's foot a step darker and its head a step lighter.
 static func stone_lift() -> Array:
-	return [[ground_y(), -0.35], [layer_y(L1), 0.0], [layer_y(L4), 0.25], [layer_y(L6), 0.55], [top_y(), 0.8]]
+	return [[ground_y(), -0.35], [layer_y(L1), -0.15], [layer_y(L4), -0.1], [layer_y(L4) + 0.5, -0.34],
+		[layer_y(L5), -0.08], [layer_y(L6), 0.1], [layer_y(L7), 0.5], [layer_y(L8), 1.0], [top_y(), 1.25]]
+
+
+## How far a face turned away from the street (south) steps toward DEEP: east (the sky side of the
+## canyon) a little, west more, north most. Pass-5 gate fix: the value step between planes that face
+## different ways (the casino's and THE COURIER's faces step clearly; ours were one slate).
+const TURN_DARK := {"east": 0.16, "west": 0.24, "north": 0.3}
 
 
 ## The unlit stone at p with outward normal n: the height gradient, a step toward the city's teal
-## with height, a small lift on faces turned to the sky side. Faces looking up or down: DEEP.
+## with height, a small lift on faces turned to the sky side, a step darker on faces turned away
+## from the front. Faces looking up or down: DEEP.
 static func stone_col(base: Color, p: Vector3, n: Vector3) -> Color:
 	if absf(n.y) > 0.5:
 		return DEEP
 	var k := clampf((p.y - layer_y(L1)) / (top_y() - layer_y(L1)), 0.0, 1.0)
-	return Light.stone(base.lerp(TEAL, 0.05 + 0.10 * k), n, p.y, stone_lift(), 1.0)
+	var c := Light.stone(base.lerp(TEAL, 0.05 + 0.10 * k), n, p.y, stone_lift(), 1.0)
+	var t := 0.0
+	if n.z < -0.5:
+		t = TURN_DARK["north"]
+	elif n.x > 0.5:
+		t = TURN_DARK["east"]
+	elif n.x < -0.5:
+		t = TURN_DARK["west"]
+	return c.lerp(DEEP, t) if t > 0.0 else c
 
 
 static func wall_base(n: Vector3) -> Color:

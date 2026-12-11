@@ -137,9 +137,9 @@ func _pylon(sx: float, sd: float) -> void:
 	box_c(sx, sd, i, o, y0, y1, hc, o, sh)        # the slab facing north / south
 	box_c(sx, sd, hc, o, y0, y1, i, hc, sh)       # the slab facing east / west
 	box_c(sx, sd, i, hc, y0, y1, i, hc, _sh("reveal_col"))   # the inner square (reveal sides)
-	_edge_post(sx * o, sd * o, sx, sd, y0, y1, PYLON_EDGE_MIX)
-	_edge_post(sx * i, sd * o, -sx, sd, y0, y1, PYLON_EDGE_MIX)
-	_edge_post(sx * o, sd * i, sx, -sd, y0, y1, PYLON_EDGE_MIX)
+	_edge_post(sx * o, sd * o, sx, sd, y0, y1, PYLON_EDGE_MIX, PYLON_EDGE_W)
+	_edge_post(sx * i, sd * o, -sx, sd, y0, y1, PYLON_EDGE_MIX, PYLON_EDGE_W)
+	_edge_post(sx * o, sd * i, sx, -sd, y0, y1, PYLON_EDGE_MIX, PYLON_EDGE_W)
 
 
 # ===========================================================================================
@@ -260,6 +260,14 @@ func _east() -> void:
 	var tv := Vector3(0, 0, -1)          # along -z = north (d increasing)
 	lit_run(Vector3(gx + 0.02, 326.0, SLIT_HD), tv, n, 2.0 * SLIT_HD, ny1 - 4.0 - 326.0, Plan.LIT, 0.95, 0.0, NICHE_HD - SLIT_HD)
 	lit_run(Vector3(gx + 0.02, 262.0, SLIT_HD), tv, n, 2.0 * SLIT_HD, 14.0, Plan.LIT.lerp(Color("#b9a58a"), 0.4), 0.65, 0.0, NICHE_HD - SLIT_HD)
+	# pass 5 (side faces at the casino's level: a loose lit GROUP, not one lone slit): two narrower
+	# dark glass strips in the panel's back either side of the niche (d +-7.5, 1.8 m wide), each with
+	# one lit stretch at its own height, so the face reads as three tall strips, one warm group
+	var sg := [[-7.5, 334.0, 26.0], [7.5, 354.0, 26.0]]
+	for e in sg:
+		var dc: float = e[0]
+		_glass_x(pb + 0.05, dc - 0.9, dc + 0.9, ny0 + 16.0, ny1 - 2.0, 1.0)
+		lit_run(Vector3(pb + 0.07, float(e[1]), -(dc - 0.9)), tv, n, 1.8, float(e[2]), Plan.LIT, 0.85, 0.0, 1.2)
 
 
 # ===========================================================================================

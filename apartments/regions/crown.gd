@@ -40,8 +40,11 @@ func build(b) -> void:
 	k.box(-h, -h + wt, l8, l8 + p, core, bay, c, true, true)
 	k.box(h - wt, h, l8, l8 + p, core, bay, c, true, true)
 	# the closed side walls behind the open bays and the closed back wall
-	k.box(-h, -h + wt, l8, y0, bay, Plan.TOWER_BACK - wt, c, false, true)
-	k.box(h - wt, h, l8, y0, bay, Plan.TOWER_BACK - wt, c, false, true)
+	# pass-5 gate fix: the side walls take the garden's light only weakly (seen through the open side
+	# bay from the east their inner face read as a dull brown block)
+	var cs := Callable(self, "side_wall_col")
+	k.box(-h, -h + wt, l8, y0, bay, Plan.TOWER_BACK - wt, cs, false, true)
+	k.box(h - wt, h, l8, y0, bay, Plan.TOWER_BACK - wt, cs, false, true)
 	k.box(-h, h, l8, y0, Plan.TOWER_BACK - wt, Plan.TOWER_BACK, c, false, true)
 	for sx in [-1.0, 1.0]:
 		k.edges(-h if sx < 0.0 else h - 1.0, -h + 1.0 if sx < 0.0 else h, Plan.TOWER_BACK - 1.0, Plan.TOWER_BACK, l8, y0, sx, 1.0)
@@ -57,16 +60,37 @@ func build(b) -> void:
 	# the LID: one continuous flat slab over the whole tower, overhanging all round
 	var lo := Plan.LID_OVER
 	var dfr := Plan.TOWER_FRONT - Plan.ORIEL_OUT
-	k.box(-h - lo, h + lo, y0, y1, dfr - lo, Plan.TOWER_BACK + lo, pier)
+	# pass-5 gate fix: the lid's fascia in a lighter fog-edge stone, so the blunt lid line separates
+	# even where a darker tower stands behind it
+	k.box(-h - lo, h + lo, y0, y1, dfr - lo, Plan.TOWER_BACK + lo, Callable(self, "lid_col"))
 	for sx in [-1.0, 1.0]:
 		k.edges(-h - lo if sx < 0.0 else h + lo - 1.0, -h - lo + 1.0 if sx < 0.0 else h + lo, dfr - lo, dfr - lo + 1.0, y0, y1, sx, -1.0)
 	# its warm soffit (the garden's glow) and the garden floor, gridded so the light falls off
 	k.grid(-h + wt, h - wt, dfr, Plan.TOWER_BACK - wt, y0 - 0.03, 10, 8, Callable(k, "soffit_col"), Kit.N_DOWN)
 	k.grid(-h + wt, h - wt, core, Plan.TOWER_BACK - wt, l8 + 0.03, 8, 6, c, Kit.N_UP)
 	# the glow in the open band, seen from the front
-	k.halo(Vector3(0, l8 + p + Plan.OPEN_H * 0.45, -core + 1.0), 18.0, Plan.LIT, 0.09, 1.3, 0.5)
+	# pass 5: front plane only (its crossed side plane showed as a dim warm block in the side bay from the east)
+	b.glow(Vector3(0, l8 + p + Plan.OPEN_H * 0.45, -core + 1.0), 18.0, Plan.LIT, 0.11, 2.2, 0.6, 1.3, 0.5)   # pass-5 gate fix: a little up (0.09)
+	# pass-5 gate fix: the lit edge strips run on up the three posts to the lid
+	var o := -(Plan.TOWER_FRONT - Plan.ORIEL_OUT) + 0.03
+	var hf := Plan.ORIEL_FACE_W * 0.5
+	for i in Plan.POST_ORIELS:
+		var x := Plan.oriel_x(i)
+		for s in [[x - hf, x - hf + 0.55], [x + hf - 0.55, x + hf]]:
+			k.face_quad(1, s[0], s[1], o, l8, y0, Callable(k, "edge_col"))
 	_trees()
 	_lantern(y1)
+
+
+func side_wall_col(p: Vector3, n: Vector3) -> Color:
+	var c := Plan.DEEP if absf(n.y) > 0.5 else Plan.stone_col(Plan.wall_base(n), p, n)
+	return Light.lit(c, p, n, k.src_garden, 0.35)
+
+
+func lid_col(p: Vector3, n: Vector3) -> Color:
+	if absf(n.y) > 0.5:
+		return Plan.DEEP
+	return Plan.stone_col(Plan.PIER, p, n).lerp(Plan.EDGE, 0.5)
 
 
 ## The roof garden's blunt clipped tree masses, one big and one small in each open bay, standing

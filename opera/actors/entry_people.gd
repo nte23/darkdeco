@@ -30,8 +30,10 @@ func setup(world, opts: Dictionary) -> void:
 	var i := 0
 	for f in Front.FIGURES:
 		var feet := Vector3(float(f[0]), y, -float(f[1]))
-		# the light: the open doors behind the figure, a little above its chest
-		var src := Vector3(clampf(float(f[0]), -9.0, 9.0), y + 4.0, -(Plan.GLASS_D - 0.3))
+		# the light: the open doors behind the figure, a little above its chest (a 4th value in
+		# FIGURES: the key's x, for a figure standing beside a door rather than in front of one)
+		var kx: float = float(f[3]) if f.size() > 3 else clampf(float(f[0]), -9.0, 9.0)
+		var src := Vector3(kx, y + 3.0, -(Plan.GLASS_D - 0.3))
 		var key := (src - (feet + Vector3(0, 1.3, 0))).normalized()
 		var rig: Node3D = PersonRig.new()
 		rig.name = "orpheon_figure_%d" % i
@@ -41,13 +43,30 @@ func setup(world, opts: Dictionary) -> void:
 		add_child(rig)
 		_own_material(rig, key)
 		i += 1
+	# the rig shader's key is a WORLD direction (the club's finding, club/actors/gate_people.gd): turn
+	# the building-frame keys by this node's world basis once it is in the tree (the opera stands
+	# unturned today, so this changes nothing unless it is installed turned)
+	if is_inside_tree():
+		_apply_keys.call_deferred()
+	else:
+		tree_entered.connect(func() -> void: _apply_keys.call_deferred(), CONNECT_ONE_SHOT)
 	print("[orpheon_people] %d figures at the door (y %.1f)" % [i, y])
+
+
+var _keys: Array = []
+
+
+func _apply_keys() -> void:
+	var bs := global_transform.basis.orthonormalized()
+	for e in _keys:
+		(e[0] as ShaderMaterial).set_shader_parameter("key_dir", (bs * (e[1] as Vector3)).normalized())
 
 
 func _own_material(rig: Node, key: Vector3) -> void:
 	var shared = PersonRig.person_material(rig.world)
 	var mine: ShaderMaterial = shared.duplicate()
 	mine.set_shader_parameter("key_dir", key)
+	_keys.append([mine, key])
 	mine.set_shader_parameter("key_edge", RIM_EDGE)
 	mine.set_shader_parameter("lit_mul", RIM_MUL)
 	mine.set_shader_parameter("lit_add", RIM_ADD)

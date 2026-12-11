@@ -53,8 +53,10 @@ func _box() -> void:
 	_add_hole(holes, o, Vector2(0, 1), cutters_panel(), clip)
 	_add_hole(holes, o, Vector2(-1, 0), vault_face(), clip)
 	prism(o, ys, y1, sh("wall"), holes, true, false, true)
-	# piers on the front, north and west faces (north and west run on above L4 in body.gd)
-	for e in [0, 4, 6]:
+	# piers on the front, north and west faces (north and west run on above L4 in body.gd); (pass 5)
+	# and on the east face: two giant piers framing the lift's cheeks (a value step on the world-
+	# south face the side view sees, which was one flat plane)
+	for e in [0, 2, 4, 6]:
 		var fr := frame(sq[e], sq[(e + 1) % 8])
 		var tc: float = fr[3] * 0.5
 		for s in [-1.0, 1.0]:

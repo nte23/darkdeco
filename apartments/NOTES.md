@@ -4,6 +4,151 @@ Read `apartments/plan.gd` (DESIGN block and every shared number) first, then thi
 Brief: `C:/code/darkdeco/screenshots/citypass/_data/street/apartments.md` (a proposal to the owner),
 the row: `BIBLE.md` beside it. Style: `.agents/skills/darkdeco-style/SKILL.md`, `docs/BUILDING_GUIDE.md`.
 
+## Pass 5 gate, fix round 2, 2026-12-10
+
+Round 2 received the same findings list as round 1. The judges' frames (`judge5/`) date from before
+commit 09ac1d9. I re-rendered every named view on today's state (worktree `screenshots/apartments_work/r6/`,
+other five street buildings off) and checked each finding there. Already fixed by round 1 and confirmed
+in r6: portal falloff (eye12), the canopy coffer field and its floor pool (door2, eye25), the step front
+in the floor's value (eye12), dark glass with bars (canyon330, side), the lid fascia (head470), and the
+trestle clear of the column with its lamp (door2). Changed in round 2:
+- STONE: `Plan.stone_lift` now ramps the block's storey too: -0.34 just above L4, rising to -0.08 at L5.
+  It was one flat value and now reads darker by the canopy. The tower's foot is a step darker
+  (L6 0.1) and its head a step lighter (top 1.25). In the city fog the ramp still shows only as about
+  10 levels in G (head470: 58 at the foot to 73 up the core).
+- THE STAIR-HALL GLASS COLUMN (front.gd `sheen_col`): before this round it was dark glass with 6 light
+  bars, which read as a ladder from the cross street. It is now unlit glass with a cool sky sheen (dark
+  foot, pale-teal head) in three lights with near-DEEP bars (`Parts.dark_glass_bars`).
+Rejected or left:
+- Figure shadows on the threshold step: the figures stand in front of the step and their shadows point
+  away from the doorway, so no shadow can fall on the step. Rejected on geometry.
+- Canyon door pose and B1 behind the lid: REQUESTS 3 and 4 (the session lead's), unchanged.
+- The two belvedere bays against 14B: kept. 14B is 211,167,105, the bays 96,81,73.
+- The generated needle above the lid: not this building's.
+Checks (r6): design views 22/22, log errors 0, inside check 0 magenta. Lit share is 0.11 % mid_front
+and 0.05 % front_full. City build times from 21 renders were 515-660 ms (median ~547 ms). Door leaves
+are 4.2 m in code and ~3.95 m visible in eye12 (332 px; scale taken from the 1.8 m figure at 7.4 m:
+245 px). Letters: THE MONTFORT 1.6 m and POLICE 0.4 m. landing.txt: WALK PASS, 19 waypoints,
+falls 0. push_east_clear: held at local x 55.72 against the parapet at 56 (that run's log showed 6
+script errors from opera/, not this folder). Light samples: wall (door2, from the jamb) 2/6/12/20/30 m
+= 108,77,52 | 26,32,36 | 63,53,47 (east lantern) | 25,38,44 | 24,37,42. Floor on the axis (eye25)
+2/6/12/20 m = 99,66,41 | 65,47,35 | 132,92,55 (canopy pool) | 58,44,33; 30 m is past the parapet.
+Casino tower_door: lit pier 117,87,66, reveals 9-17, floor 95-124 R.
+
+## Pass 5 gate, fix round 1, 2026-12-10
+
+Two judges, the building in the city beside the casino and THE COURIER. Each finding checked in my own
+city frame first (worktree `screenshots/apartments_work/r5/`, other five street buildings off; the
+judges' frames are in `screenshots/apartments_work/judge5/`). What changed:
+- THE DOOR PLACE AT EYE HEIGHT (major, both judges): the portal stone never took the door's light.
+  `Parts.src_portal`: two short vertical sources just in front of the leaves' jambs (r 8, s 1.5), laid
+  as additive spill grids (front.gd `_portal_spill`) on the hole's back wall either side of the bronze
+  surround and on the three reveals' fronts and inner sides: hot at the jamb, slate within ~5 m. The
+  bronze takes a weak copy (`src_portal_soft`). The door's side lights are glass in the doorway's
+  falloff (warm at the leaves' edge, dark glass at the outer edge) with a mullion and two transoms.
+- THE CANOPY AND THE LANDING (major): the coffers are a 12 x 3 grid, every cell a light, in a falloff
+  from the door's axis (hot on the axis, dark-warm at the ends); a painted FLOOR POOL under them
+  (`Parts.src_pool`, two low segments from the axis outward, s 1.1 falling to 0.3, used by terrace_col
+  only, so it really ends) and a 3-4 m pool under each wall lantern (s 1.6, r 5). Beyond the canopy the
+  terrace stays slate.
+- THE THRESHOLD STEP (minor): eight pieces, its top the floor's value, its front the floor's value a
+  half step darker (`Parts.step_col`); no longer a cool teal slab.
+- DIM GLASS (major): every "low warm depth" pane is now dark glass with bars (`Parts.dark_glass`): the
+  stair column, the glass column over the door, the L2/L4/14B gallery doorways (under their lit
+  transoms); the oriel 0/4 panes and the wings' two dim stretches are gone. Warm on the front now: 14B,
+  the fan, the leaves, the lanterns, the canopy, the transoms. The garden light on the belvedere's side
+  walls and on the posts' straight sides is down to ~1/3 (the dull warm block in the side bay).
+- STONE AND SIDE FACES (major, both judges, item 9): `Plan.stone_lift` steeper over the tower (L5
+  -0.1, L6 0.2, L7 0.55, L8 1.0, top 1.15); faces turned away from the front step toward DEEP
+  (`Plan.TURN_DARK`: east 0.16, west 0.24, north 0.3); oriel fronts lightest (PIER + a touch of EDGE),
+  cants 0.2 to DEEP, straight sides 0.35; edge strips wider and lighter (`Parts.EDGE_W` 1.3, mix 0.52)
+  and a 0.55 m lit EDGE strip down both front arrises of every oriel (tower.gd `_arrises`, on up the
+  three posts in crown.gd); the east face's one big form: the east oriel a step lighter than its face
+  (`east_oriel_col`) with a lit edge on both arrises.
+- THE HEAD (major): the lid's fascia in a lighter fog-edge stone (crown.gd `lid_col`), so the blunt lid
+  line separates from B1 behind it; the band glow 0.09 -> 0.11. 14B stays the one bright window.
+- LORE (minor): the POLICE trestle moved to x 27.6 (clear of the east canopy column's line from the
+  cross street) and carries a small dim warm lamp with a halo on its top bar.
+- CODE (minor): nav.gd `var Y := 0.0` (set from Plan.entry_y() in `_l4`).
+
+Checks (2026-12-10, this round): design views 22/22, log errors 0, inside check 0 magenta (all 22 views);
+city frames 0 errors; lit share 0.11 % mid_front / 0.05 % front_full (casino 2.70 / 1.26); open-world
+build 509, 539, 549, 578 ms (median ~544 ms, was ~480; the spill grids and the finer coffers); door
+leaves 4.2 m in code, ~4.0 m visible in the city eye12 frame (scaled by the 1.8 m figure 3.5 m in front);
+letters: THE MONTFORT 1.6 m (canopy fascia, the only name), POLICE 0.4 m (trestle). WALK: landing.txt
+WALK PASS, 19 waypoints, falls 0; new east-end push test `routes/push_east_clear.txt` from
+-320,244,-210 (clear of the planter): held at x -319.28 (local 55.72, parapet 56), on the floor.
+Light samples (city): wall in door2 at 2/6/12/20/30 m from the jamb 126,89,57 | 27,33,37 | 20,30,34 |
+61,55,51 (east lantern's spill) | 28,42,48; floor on the axis in eye25 at 2/6/12 m 145,98,55 | 89,61,38 |
+87,61,41 (under the canopy pool); 20 and 30 m are past the parapet. Casino door frame: lit piers
+115-129 R, floor 94-111 R, dark reveals 12-27.
+Stone in the city (head470, G channel down the oriel corner strip): 101 at the head to 92 at the foot
+(was 78 to 76); the fog compresses the ramp, the edge strips carry most of the read.
+
+Minors written down, not done (public face):
+- Shadows of the figures on the threshold step (the floor shadows stop under the step).
+- The two lit belvedere bays against 14B (judge: optional): kept, the head needs them as its lantern
+  (the other judge asked for a little more glow); 14B stays far brighter (211,167,105 vs 96,81,73).
+- The generated needle spire above and behind the lid in the side and far views: not this building's.
+- The glass column's transoms read a little like a ladder from the cross street (bars at 0.26 EDGE).
+
+## Pass 5 of 6: the public face, 2026-12-10
+
+What changed (frames `screenshots/apartments_work/p5/`, city frames with the other five switched off):
+- DOOR SCALE: the leaves stay `Plan.DOOR_LEAF_H` 4.2 m (push bars at 1.0-1.12 m) under the bronze fan in
+  the 14 m portal. Measured in the city door frame (`f_eye20.png`, camera 20 m from the door, 1.7 m up):
+  the visible leaf (step top to transom bar) is 201 px at 19.65 m = 3.95 m (4.2 m opening less the 0.2 m
+  gap and the 0.05 m head); the figure beside it at 15.4 m is 117 px = 1.80 m.
+- NOT BOURSE'S OR ESTREL'S DOOR: the two lantern POSTS are gone. Two bronze WALL LANTERNS hang on the
+  portal's jambs (block front just outside the hole, `Plan.LAMPS` x +-16.6, `LAMP_H` 4.4: back plate,
+  bracket, lantern 0.9 x 1.5, stepped cap, halo 1.9 m) with their own point sources (reach 7). The canopy's
+  soffit light is soft (`Parts.src_canopy` 0.22, reach 5) and its four lit coffers are LIT, not LIT_HOT.
+  The DOORMAN now stands at the door (`door_people.gd` FIGURES[0]) by his LECTERN; the lantern posts'
+  colliders went with them (nav.gd).
+- LIGHT AT EYE HEIGHT: `Parts.src_door` reach 13 -> 5 (intensity 1.2 -> 1.5): the floor is hot at the
+  threshold and slate within ~10 m; the hole's reveal walls no longer warm out to the mouth. Samples
+  (sRGB, city door frame, floor on the axis): BEFORE 2.5 m 152,102,55 | 6 m 129,87,48 | 12 m 80,55,37 |
+  16.6 m 58,42,33; AFTER 143,96,53 | 76,54,36 | 24,23,24 | 16,20,23. Reveal side walls ~7 m from the door:
+  before 96,75,54 / 116,84,57, after 58,52,47 / 67,55,47.
+- THE ONE WINDOW is THE light: the stair column (tower.gd) 0.25 -> a low warm depth (LIT.lerp(DEEP, 0.55),
+  0.16); the oriel 0 and 4 panes, the west wing's lit run and the glass column over the door likewise
+  darkened (LIT.lerp(DEEP, ...)); in the canyon frame over B3 (`f_canyon.png`) 14B is now the only bright
+  light on the tower.
+- MINORS done: the east wing's lit run (the warm patch right of the canopy end) moved up 20 m, dim and
+  tight; the hole's reveal walls fall off (src_door); the crown's band glow is front-only (b.glow, no
+  crossed side plane); the L2 gallery doorway (and every gallery doorway): dim glass under a bronze bar, a
+  LIT TRANSOM, jambs and head in edge stone (spine.gd `_doorway`). NOT done: shadows on the threshold step;
+  the dim warm block in the crown's side bay from the east is still there (it is the garden-lit inner wall
+  seen through the 10 m open bay, not the halo).
+- LORE (letters at most 0.4 m): the doorman's LECTERN with the callers' book (a warm page on a bronze
+  stand): callers are announced at THE MONTFORT, so the doorman knows who went up to 14B that night.
+  A POLICE trestle against the block front beside the passage to the lift (POLICE, 0.4 m, dim): the police
+  are in the house tonight, at the lift the murderer took.
+- FIGURES: the building is installed unturned (front south, local = world), so the rig's key direction
+  needs no world turn (the club's bug does not apply); in the door frame the figures are dark with the
+  rim toward the doorway.
+- WALK (`apartments/routes/landing.txt`, start on the pad's car rectangle): pad -> the door's threshold ->
+  back -> the lift passage -> the L4 gallery -> the lift door -> back -> along the terrace to both ends:
+  WALK PASS, 19 waypoints, falls 0 (one waypoint added to pass the canopy column at x 9). Push tests, one
+  run each (`routes/push_*.txt`; the walker stops "stuck" = held): gallery east held at x 39.5 (rail 40),
+  gallery north at d -16.5 (rail -16), terrace south at d -55.7 (parapet -56), west end x -55.7, east end
+  x 55.7, all on the floor.
+- LETTERS: THE MONTFORT 1.6 m on the canopy's front fascia (the only name); POLICE 0.4 m on the trestle.
+- Build time in the open world (`[buildings] apartments`, six renders of this state): 659, 484, 410, 437,
+  413, 433 ms, median 435 ms (budget 1.2 s; no subdivision work needed).
+
+- Checks (2026-12-10): design views 22/22 ok, log errors 0; full inside check 3 magenta px in door_close
+  (the lectern's top was open), fixed, re-run on door_close, landing, pad_walk, entry_l4, lift_door: 0
+  (the other 16 views were 0 in the full run); lit share 0.10 % mid_front / 0.05 % front_full (casino
+  2.70 / 1.26; was 0.36 / 0.10): far under the casino by design (one lit window); build 435 ms median.
+
+Still weak after pass 5:
+- Stone and side faces (item 9) not reworked: next to the casino and THE COURIER the tower's faces lack the
+  broad lit verticals and the fluted planes; the east face reads as one flat slate plane with the spine.
+- From the far east pose a generated needle spire stands right behind the lid (not mine; another branch
+  blunts the generated tops). The over-B3 head pose shows B1 standing behind the lid.
+- The terrace in front of the canopy is now dark at eye height: the door reads, the landing does not glow.
+
 ## Fix round after the public-face gate (pass 3 of 6), 2026-12-10
 
 What changed (findings of the two gate judges, checked against my own city frames first):
@@ -172,6 +317,14 @@ Minors for the polish pass (not done now):
    are hidden from every place a player stands. Possibly also A2 (680) for the west.
    STILL OPEN at the public-face gate (both judges: blocker for the session lead). Until it is done
    the front, the door and the one window can be seen only from the cross street.
+3. (pass-5 gate) The canyon flying views over B3: B3's cut crown still covers the canopy and the door from
+   `-375,330,40,0,-14`; lower (`-375,290,40,0,-6`) is worse (the crown fills more of the frame) and
+   close over B3's north edge (`-375,290,-150,0,4`) shows only the block front above the canopy. The
+   public face reads from the cross street (`door2`) and the terrace only. For the session lead: lower
+   B3's crown at its north edge, or pick the canyon door pose in the cross street itself.
+4. (pass-5 gate) B1's generated tower stands right behind the lid in the over-B3 head view
+   (`-375,470,40,0,-14`); the lid now has a lighter fascia that separates it, but open sky behind the
+   lid needs B1 lower than THE MONTFORT's lid (597 + 10) or a head pose a few degrees off axis.
 2. The generated tower WEST of B2 (behind it from the east) carries a needle spire that stood on
    THE MONTFORT's lid in the far and sky views (re-picked poses avoid it). If the lot's generator
    can cap or strip that spire, the head stands clean against the sky from every eastern view.

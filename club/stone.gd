@@ -30,11 +30,14 @@ const COLUMN := 15     ## the loggia's columns: dark silhouettes before the glow
 const LIP := 16        ## the cornice's top lip: the thin light line that draws the cap
 const BRONZE := 17     ## pass 3: dark bronze (door leaves, grilles, rails, lamp standards, the medallion)
 const FLOOR := 18      ## pass 3: the court's and the apron's floor (faces looking up)
+const LOBBY := 19      ## pass 5 fix round: the lit lobby pocket behind the ajar leaf
+const LPIER := 20      ## pass 5 fix round 2: the loggia's piers between the openings (shadowed, one dark band with the slots)
 const BRONZE_COL := Color("#1a1815")
+const FLOOR_COL := Color("#1b262c")   ## pass 5: the walked L4 floors' unlit slate (between DEEP and WALL)
 
-const EDGE_W := 0.9
+const EDGE_W := 1.3          ## pass 5: 0.9 -> 1.3 (the corners' light line reads at 400 m)
 const EDGE_O := 0.08
-const EDGE_MIX := 0.45
+const EDGE_MIX := 0.55
 const SHADOW_H := 24.0   ## the cornice's painted shadow on the wall under it
 
 var b
@@ -67,18 +70,19 @@ func _sources() -> void:
 	var cd1 := Plan.court_d1()
 	var tr := Plan.TRANSOM
 	srcs.append(Light.area(Vector3(0, g + (tr.x + tr.y) * 0.5, -(cd1 - 0.1)), Vector3(0, 0, 1),
-		Vector3(Plan.DOOR.x * 0.5, 0, 0), Vector3(0, (tr.y - tr.x) * 0.5, 0), 0.45, 6.0, Vector2.ZERO, 1.6))
+		Vector3(Plan.DOOR.x * 0.5, 0, 0), Vector3(0, (tr.y - tr.x) * 0.5, 0), 0.45, 4.5, Vector2.ZERO, 1.6))
 	for sx in [-1.0, 1.0]:
 		var sl := Plan.SIDELIGHT
 		srcs.append(Light.area(Vector3(sx * (sl.x + sl.y) * 0.5, g + Plan.LEAF_H * 0.5, -(cd1 - 0.1)), Vector3(0, 0, 1),
-			Vector3((sl.y - sl.x) * 0.5, 0, 0), Vector3(0, Plan.LEAF_H * 0.5, 0), 0.8, 6.0, Vector2(0, 0.7), 2.0))
+			Vector3((sl.y - sl.x) * 0.5, 0, 0), Vector3(0, Plan.LEAF_H * 0.5, 0), 0.8, 4.5, Vector2(0, 0.7), 2.0))
 		srcs.append(Light.area(Vector3(sx * Plan.DOOR_LAMP.x, g + Plan.DOOR_LAMP.z + 0.8, -(cd1 - Plan.DOOR_LAMP.y)), Vector3(0, 0, 1),
 			Vector3(0.45, 0, 0), Vector3(0, 0.8, 0), 0.7, 2.8, Vector2.ZERO, 0.15))
 		# the grille's glow behind the bars on the court's side wall (it shines across the court)
 		var gr := Plan.GRILLE
 		var cw := Plan.COURT_W * 0.5
-		srcs.append(Light.area(Vector3(sx * (cw - 0.1), g + 5.0, -(Plan.court_d0() + (gr.x + gr.y) * 0.5)), Vector3(-sx, 0, 0),
-			Vector3(0, 0, (gr.y - gr.x) * 0.5), Vector3(0, 3.0, 0), 0.2, 3.5, Vector2(0.6, 0)))
+		# pass 5 fix round: only the grille's foot (y + 0.5 .. 4.5), half as strong (it read as a lit cage)
+		srcs.append(Light.area(Vector3(sx * (cw - 0.1), g + 2.5, -(Plan.court_d0() + (gr.x + gr.y) * 0.5)), Vector3(-sx, 0, 0),
+			Vector3(0, 0, (gr.y - gr.x) * 0.5), Vector3(0, 2.0, 0), 0.1, 3.0, Vector2(0.6, 0)))
 		# the torchere on the apron's front corner, shining back onto the portal and the apron
 		var tc := Plan.TORCH
 		srcs.append(Light.area(Vector3(sx * tc.x, g + tc.z + 1.3, -(-Plan.HALF_A - Plan.APRON_OUT + tc.y)), Vector3(0, 0, -1),
@@ -87,8 +91,8 @@ func _sources() -> void:
 	srcs.append(Light.area(Vector3(0, g + cp.z - 0.05, -(cd1 - cp.y * 0.5)), Vector3(0, -1, 0),
 		Vector3(cp.x - 0.5, 0, 0), Vector3(0, 0, cp.y * 0.5 - 0.4), 0.55, 5.0))
 	var cy := Plan.column_y0()
-	srcs.append(Light.area(Vector3(0, cy + 5.5, -(cd1 - 0.1)), Vector3(0, 0, 1),
-		Vector3(Plan.COLUMN.x * 0.5, 0, 0), Vector3(0, 5.5, 0), 0.5, 5.0, Vector2(0, 0.6), 2.6))
+	srcs.append(Light.area(Vector3(0, cy + 2.25, -(cd1 - 0.1)), Vector3(0, 0, 1),
+		Vector3(Plan.COLUMN.x * 0.5, 0, 0), Vector3(0, 2.25, 0), 0.45, 5.0, Vector2(0, 0.6), 2.6))
 	# the medallion's uplight: a small hidden lamp on the band's lower edge, shining up
 	srcs.append(Light.area(Vector3(0, Plan.band_y0() - 2.6, -(-Plan.HALF_A - Plan.BAND_OUT - Plan.MEDALLION_T - 1.2)), Vector3(0, 1, 0),
 		Vector3(2.0, 0, 0), Vector3(0, 0, 0.6), 0.9, 5.0, Vector2.ZERO, 0.3))
@@ -111,7 +115,7 @@ func _sources() -> void:
 	for sd: Dictionary in srcs:
 		var hu: Vector3 = sd["u"]
 		var hv: Vector3 = sd["v"]
-		var r: float = Light.CUT_B * float(sd["r"]) + hu.length() + hv.length()
+		var r: float = TCUT_B * float(sd["r"]) + hu.length() + hv.length()
 		_sc.append(sd["c"])
 		_sr2.append(r * r)
 
@@ -128,7 +132,52 @@ func _lit(base: Color, p: Vector3, n: Vector3, gain := 1.0) -> Color:
 			near.append(srcs[i])
 	if near.is_empty():
 		return base
-	return Light.lit(base, p, n, near, gain)
+	return Light.add(base, _k(near, p, n) * gain)
+
+
+## pass 5: painted light that really ENDS near its source (Light.k_at's shape, but cut between
+## TCUT_A and TCUT_B reaches instead of 2.5 .. 4.5): hottest at the threshold and inside the lamps'
+## halos, gone within ~8-12 m on a floor and a few metres on a wall; stone beyond stays slate.
+const TCUT_A := 1.2
+const TCUT_B := 2.3
+
+
+static func _k(near: Array, p: Vector3, n: Vector3) -> float:
+	var k := 0.0
+	for s: Dictionary in near:
+		var c: Vector3 = s["c"]
+		var sn: Vector3 = s["n"]
+		var d := p - c
+		if d.dot(sn) <= 0.0:
+			continue
+		var hu: Vector3 = s["u"]
+		var hv: Vector3 = s["v"]
+		var lu := hu.length()
+		var lv := hv.length()
+		var au := Vector3.ZERO if lu < 1e-6 else hu / lu
+		var av := Vector3.ZERO if lv < 1e-6 else hv / lv
+		var a := clampf(d.dot(au), -lu, lu)
+		var bb := clampf(d.dot(av), -lv, lv)
+		var q := c + au * a + av * bb
+		var core: Vector2 = s["core"]
+		var qd := c + au * (a * core.x) + av * (bb * core.y)
+		var dist := maxf((q - p).length(), 0.05)
+		var l := qd - p
+		var ll := l.length()
+		if ll < 1e-4:
+			continue
+		l /= ll
+		var em := clampf(-l.dot(sn), 0.0, 1.0)
+		if em <= 0.0:
+			continue
+		var facing := clampf((n.dot(l) + Light.WRAP) / (1.0 + Light.WRAP), 0.0, 1.0)
+		if facing <= 0.0:
+			continue
+		var r: float = s["r"]
+		var att := 1.0 / (1.0 + (dist / r) * (dist / r))
+		att *= att * (1.0 - smoothstep(TCUT_A * r, TCUT_B * r, dist))
+		k += float(s["i"]) * facing * pow(em, float(s["ep"])) * att
+	return k
 
 
 ## Edge strips on the four corners of a square of half width h.
@@ -181,14 +230,25 @@ func col(p: Vector3, n: Vector3, mat: int) -> Color:
 			var t := clampf((p.y - Plan.loggia_floor_y()) / Plan.LOGGIA_GLOW_H, 0.0, 4.0)
 			var black := Plan.DEEP.darkened(0.3)
 			var c := Plan.LIT_HOT.lerp(Plan.LIT, 0.3 + 0.5 * minf(t, 1.0))
-			c = c.lerp(Plan.GLOW_DARK, smoothstep(0.3, 1.4, t))
-			c = c.lerp(black, smoothstep(1.4, 2.6, t))
+			# fix round 2: the warm base holds over the lowest ~6.5 m (0.3 -> 0.6), so it clears the sill
+			# seen from below at 375 m as one soft low band per opening, not a glint at its foot
+			c = c.lerp(Plan.GLOW_DARK, smoothstep(0.6, 1.6, t))
+			c = c.lerp(black, smoothstep(1.3, 2.0, t))   # fix round: near-black by ~21 m (was 29)
 			return c.lerp(black, (1.0 - _glow_k(p)) * 0.8)
 		SHOP:
 			var ts := clampf((p.y - Plan.shop_y()) / Plan.SHOP_H, 0.0, 1.0)
 			return Plan.LIT_HOT.lerp(Plan.LIT, 0.35 + 0.5 * ts)
 		HOT:
 			return Plan.LIT_HOT
+		LOBBY:
+			# the lobby seen through the ajar leaf: warm, hottest low and at the back, dimmer up the jambs
+			var tl := clampf((p.y - Plan.gate_y()) / Plan.LEAF_H, 0.0, 1.0)
+			var c := Plan.LIT_HOT.lerp(Plan.LIT, 0.25 + 0.45 * tl)
+			if n.y < -0.5:
+				return Plan.LIT.lerp(Plan.GLOW_DARK, 0.55)
+			if absf(n.x) > 0.5:
+				c = c.lerp(Plan.GLOW_DARK, 0.35)
+			return c
 		SKY_GLASS:
 			return Plan.DEEP.lerp(Plan.LIT, 0.14 if n.y > 0.5 else 0.34)
 		ROOF_A:
@@ -196,7 +256,7 @@ func col(p: Vector3, n: Vector3, mat: int) -> Color:
 		ROOF_B:
 			return Plan.DEEP.lerp(Plan.TEAL, 0.12)
 		HIP:
-			return Plan.DEEP.lerp(Plan.EDGE, 0.06)
+			return Plan.DEEP.lerp(Plan.EDGE, 0.2)   # pass 5 fix round: 0.06 -> 0.2, the hips read from above
 		GLASS:
 			return Plan.GLASS_DARK
 		LIT_GLASS:
@@ -214,7 +274,18 @@ func col(p: Vector3, n: Vector3, mat: int) -> Color:
 			return _lit(Plan.DEEP.lerp(Plan.WALL, 0.35), p, n, 1.1)
 		PIER:
 			return _lit(_shadow(Plan.stone_col(Plan.PIER, p, n), p, n, 0.9), p, n)
+		LPIER:
+			# fix round 2: the piers between the loggia's openings stand in the cornice's shadow over
+			# their whole height (they read as a row of pale columns, a temple front, at 375 m): about
+			# half the wall's value, still a clear step over the slots, so the gallery is ONE dark band
+			var cl := Plan.stone_col(Plan.PIER, p, n)
+			cl = cl.lerp(Plan.DEEP, 0.5 + 0.2 * smoothstep(Plan.loggia_floor_y(), Plan.cornice_y0(), p.y))
+			return _lit(cl, p, n)
 		_:
+			# pass 5: the walked floors at L4 (court, reveals, apron) are dark SLATE, not DEEP: where no
+			# source reaches they read as stone at eye height, not as a black hole
+			if n.y > 0.8 and absf(p.y - Plan.gate_y()) < 0.05 and -p.z < Plan.court_d1() + 0.1 and absf(p.x) < Plan.APRON_W * 0.5 + 0.1:
+				return _lit(FLOOR_COL, p, n, 1.1)
 			return _lit(_shadow(_recess(Plan.stone_col(Plan.wall_base(n), p, n), p, n), p, n, 0.95), p, n)
 
 
@@ -243,13 +314,13 @@ func _shadow(c: Color, p: Vector3, n: Vector3, k: float) -> Color:
 	return c.lerp(Plan.DEEP, k * t) if t > 0.0 else c
 
 
-## Stone that stands back from the block's face (the reveals, the court, the galleries, the
-## slots, the niche) is a step darker, deeper behind, so a recess reads as a recess before any light.
-func _recess(c: Color, p: Vector3, n: Vector3) -> Color:
+## How deep a face stands back from the block's face (0 on the face itself; faces looking up or
+## down and the trunk below L1 count 0): the reveals, the court, the galleries, the niche.
+func _depth(p: Vector3, n: Vector3) -> float:
 	if absf(n.y) > 0.5:
-		return c
+		return 0.0
 	if p.y < Plan.foot_y1() - 0.01:
-		return c
+		return 0.0
 	var h := Plan.HALF_A
 	var back := 0.0
 	if absf(n.z) > 0.5:
@@ -262,6 +333,40 @@ func _recess(c: Color, p: Vector3, n: Vector3) -> Color:
 		var dx := h - absf(p.x)
 		back = minf(dz, dx) if absf(n.x) > 0.5 and dz < 30.0 else back
 		back = minf(dz, dx) if absf(n.z) > 0.5 and dx < 30.0 and back <= 0.3 else back
-		if back <= 0.3:
-			return c
-	return c.lerp(Plan.DEEP, clampf(0.18 + back * 0.025, 0.0, 0.45))
+	return back if back > 0.3 else 0.0
+
+
+## Stone that stands back from the block's face (the reveals, the court, the galleries, the
+## slots, the niche) is a step darker, deeper behind, so a recess reads as a recess before any light.
+func _recess(c: Color, p: Vector3, n: Vector3) -> Color:
+	var back := _depth(p, n)
+	if back <= 0.0:
+		return c
+	# pass 5: deep reveals stay dark (they read as cuts at 400 m in the fog): 3 m in ~0.4, 9 m ~0.6
+	return c.lerp(Plan.DEEP, clampf(0.3 + back * 0.035, 0.0, 0.68))
+
+
+## pass 5 fix round: the FOG WEIGHT of a cell-solid face (Solid.fog_fn; p = its centre, world).
+## The city's haze lifted the loggia's dark gallery to within a few levels of its piers at 375 m
+## and the blind portal's steps to the wall's value at 210 m: the shadowed depths now keep their
+## dark through the haze (the casino's painted light uses fog 0.45 the same way). The gallery and
+## its columns 0.5, the glow 0.4, stone set back from the face less fogged the deeper it lies
+## (1 m: FOG_STONE .. 9 m and deeper: 0.55). The block's own stone (L1 .. the roof) takes
+## FOG_STONE: at 375 m the haze alone lifted even near-black stone to the casino's value (it stands
+## 70 m nearer the far pose), so THE QUORUM, the dark one of the row, is a little less hazed.
+const FOG_STONE := 0.8
+
+
+func _fogw(p: Vector3, n: Vector3, mat: int) -> float:
+	match mat:
+		GLOW:
+			return 0.4
+		GALLERY, COLUMN:
+			return 0.5
+		LPIER:
+			return 0.62
+		STONE:
+			var back := _depth(p, n)
+			if back > 1.0:
+				return lerpf(FOG_STONE, 0.55, clampf((back - 1.0) / 8.0, 0.0, 1.0))
+	return FOG_STONE

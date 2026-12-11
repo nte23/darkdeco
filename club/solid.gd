@@ -24,6 +24,10 @@ var _ys := {}
 var _ds := {}
 var _zones: Array = []
 var _cuts: Array = []
+## pass 5 fix round: an optional per-face FOG WEIGHT, Callable(centre_world, n, mat) -> float (the
+## builder's b.fog for that face). Deep shadowed recesses keep their dark through the city's haze
+## (the casino paints its light with a fog weight 0.45 the same way); unset = b.fog.
+var fog_fn := Callable()
 
 
 func add(x0: float, x1: float, y0: float, y1: float, d0: float, d1: float, mat: int) -> void:
@@ -57,6 +61,7 @@ func clipped_d(d0: float, d1: float):
 	for y in _cuts:
 		o.cut_y(y)
 	o._zones = _zones
+	o.fog_fn = fog_fn
 	return o
 
 
@@ -110,66 +115,56 @@ func emit(b, shade: Callable) -> void:
 				var base := (j * nd + k) * nx
 				for i in range(i0, i1):
 					cells[base + i] = m
-	# the six directions: [axis, sign]; axis 0 x, 1 y, 2 d
+	# pass 5 (build time): the faces are found in one flat scan with integer strides (no arrays
+	# per cell), then emitted; the shade of a corner shared by neighbouring tiles is computed once
+	var runs: Array = []
 	for dir in 6:
 		var axis := dir >> 1
 		var sgn := 1 if (dir & 1) == 0 else -1
-		_emit_dir(b, shade, cells, xs, ys, ds, nx, ny, nd, axis, sgn)
+		_scan_dir(cells, xs, ys, ds, nx, ny, nd, axis, sgn, runs)
+	for r in runs:
+		_face(b, shade, xs, ys, ds, r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], r[8])
 
 
-func _cell(cells: PackedByteArray, nx: int, ny: int, nd: int, i: int, j: int, k: int) -> int:
-	if i < 0 or j < 0 or k < 0 or i >= nx or j >= ny or k >= nd:
-		return 0
-	return cells[(j * nd + k) * nx + i]
-
-
-## All faces looking along (axis, sgn). Rows are merged along the face's horizontal axis (x for
-## faces looking along d, d for faces looking along x, x for faces looking up or down).
-func _emit_dir(b, shade: Callable, cells: PackedByteArray, xs, ys, ds, nx: int, ny: int, nd: int, axis: int, sgn: int) -> void:
-	var n: Vector3
-	match axis:
-		0: n = Vector3(sgn, 0, 0)
-		1: n = Vector3(0, sgn, 0)
-		_: n = Vector3(0, 0, -sgn)    # +d is world -z
-	# outer loop over the slab index along the axis, a second index, then run along the merge axis
-	var na: int = [nx, ny, nd][axis]
-	# merge axis: x unless the axis is x (then d); the other index is the remaining axis
+## All faces looking along (axis, sgn), merged along the face's horizontal axis (x for faces
+## looking along d, d for faces looking along x, x for faces looking up or down); appends
+## [axis, sgn, a, o, oa, ma, m0, m1, mat] to runs.
+func _scan_dir(cells: PackedByteArray, xs, ys, ds, nx: int, ny: int, nd: int, axis: int, sgn: int, runs: Array) -> void:
+	var dims := [nx, ny, nd]
+	var strides := [1, nd * nx, nx]     # index = j * nd * nx + k * nx + i
 	var ma: int = 2 if axis == 0 else 0
 	var oa: int = 3 - axis - ma
-	var nm: int = [nx, ny, nd][ma]
-	var no: int = [nx, ny, nd][oa]
-	var ijk := [0, 0, 0]
+	var na: int = dims[axis]
+	var nm: int = dims[ma]
+	var no: int = dims[oa]
+	var sa: int = strides[axis]
+	var sm: int = strides[ma]
+	var so: int = strides[oa]
+	var nb_off: int = sgn * sa
+	var zones := not _zones.is_empty()
 	for a in na:
+		var edge := (a + sgn < 0) or (a + sgn >= na)
 		for o in no:
+			var base := a * sa + o * so
 			var run_m := -1
 			var run_s := 0
 			for m in nm + 1:
 				var cur := 0
 				if m < nm:
-					ijk[axis] = a
-					ijk[oa] = o
-					ijk[ma] = m
-					cur = _cell(cells, nx, ny, nd, ijk[0], ijk[1], ijk[2])
-					if cur != 0 and cur != KEEP:
-						var nb_ijk := [ijk[0], ijk[1], ijk[2]]
-						nb_ijk[axis] += sgn
-						if _cell(cells, nx, ny, nd, nb_ijk[0], nb_ijk[1], nb_ijk[2]) != 0:
-							cur = 0
-					else:
+					var idx := base + m * sm
+					cur = cells[idx]
+					if cur == KEEP:
 						cur = 0
-				if cur != run_m or (cur != 0 and _split_here(xs, ys, ds, axis, sgn, a, o, oa, ma, m)):
+					elif cur != 0 and not edge and cells[idx + nb_off] != 0:
+						cur = 0
+				var split := false
+				if cur != 0 and cur == run_m and zones:
+					split = _tile_for(_centre(xs, ys, ds, axis, sgn, a, o, oa, ma, m, m + 1)) > 0.0
+				if cur != run_m or split:
 					if run_m > 0:
-						_face(b, shade, xs, ys, ds, axis, sgn, a, o, oa, ma, run_s, m, n, run_m)
+						runs.append([axis, sgn, a, o, oa, ma, run_s, m, run_m])
 					run_m = cur
 					run_s = m
-
-
-## Inside a light zone every cell stays its own face (then tiles), so no merging across it.
-func _split_here(xs, ys, ds, axis: int, sgn: int, a: int, o: int, oa: int, ma: int, m: int) -> bool:
-	if _zones.is_empty():
-		return false
-	var c := _centre(xs, ys, ds, axis, sgn, a, o, oa, ma, m, m + 1)
-	return _tile_for(c) > 0.0
 
 
 func _bounds(arr, i0: int, i1: int) -> Vector2:
@@ -190,7 +185,12 @@ func _centre(xs, ys, ds, axis: int, sgn: int, a: int, o: int, oa: int, ma: int, 
 	return Vector3((lo[0] + hi[0]) * 0.5, (lo[1] + hi[1]) * 0.5, (lo[2] + hi[2]) * 0.5)
 
 
-func _face(b, shade: Callable, xs, ys, ds, axis: int, sgn: int, a: int, o: int, oa: int, ma: int, m0: int, m1: int, n: Vector3, mat: int) -> void:
+func _face(b, shade: Callable, xs, ys, ds, axis: int, sgn: int, a: int, o: int, oa: int, ma: int, m0: int, m1: int, mat: int) -> void:
+	var n: Vector3
+	match axis:
+		0: n = Vector3(sgn, 0, 0)
+		1: n = Vector3(0, sgn, 0)
+		_: n = Vector3(0, 0, -sgn)    # +d is world -z
 	var arrs := [xs, ys, ds]
 	var plane: float = arrs[axis][a + 1] if sgn > 0 else arrs[axis][a]
 	var o0: float = arrs[oa][o]
@@ -198,22 +198,36 @@ func _face(b, shade: Callable, xs, ys, ds, axis: int, sgn: int, a: int, o: int, 
 	var u0: float = arrs[ma][m0]
 	var u1: float = arrs[ma][m1]
 	var c := _centre(xs, ys, ds, axis, sgn, a, o, oa, ma, m0, m1)
-	var tile := _tile_for(c)
+	var tile := _tile_for(c) if not _zones.is_empty() else 0.0
 	var nu := 1
 	var no := 1
 	if tile > 0.0:
 		nu = maxi(1, int(ceil((u1 - u0) / tile)))
 		no = maxi(1, int(ceil((o1 - o0) / tile)))
-	var sh := shade.bind(mat)
+	var cache := {}
+	var sh := Callable(self, "_memo").bind(cache, shade, mat)
+	var f0: float = b.fog
+	if fog_fn.is_valid():
+		b.fog = float(fog_fn.call(Vector3(c.x, c.y, -c.z), n, mat))
 	for iu in nu:
 		var ua := lerpf(u0, u1, float(iu) / nu)
 		var ub := lerpf(u0, u1, float(iu + 1) / nu)
 		for io in no:
 			var oa0 := lerpf(o0, o1, float(io) / no)
 			var oa1 := lerpf(o0, o1, float(io + 1) / no)
-			var p := [_pt(axis, oa, ma, plane, oa0, ua), _pt(axis, oa, ma, plane, oa0, ub),
-					_pt(axis, oa, ma, plane, oa1, ub), _pt(axis, oa, ma, plane, oa1, ua)]
-			b.quad(p[0], p[1], p[2], p[3], sh, n)
+			b.quad(_pt(axis, oa, ma, plane, oa0, ua), _pt(axis, oa, ma, plane, oa0, ub),
+					_pt(axis, oa, ma, plane, oa1, ub), _pt(axis, oa, ma, plane, oa1, ua), sh, n)
+	b.fog = f0
+
+
+## The shade of a point, computed once per face (corners shared by tiles, and each quad's two
+## triangles, ask for the same points).
+static func _memo(p: Vector3, n: Vector3, cache: Dictionary, shade: Callable, mat: int) -> Color:
+	var c = cache.get(p)
+	if c == null:
+		c = shade.call(p, n, mat)
+		cache[p] = c
+	return c
 
 
 ## A world point from (axis value, other value, merge value): (x, y, d) -> world (x, y, -d).

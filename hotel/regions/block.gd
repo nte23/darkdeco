@@ -113,7 +113,21 @@ func build(p_b) -> void:
 	# ---- the WEDGE ROOF and its standing seams
 	var wy1 := Plan.back_roof_y1()
 	prism(PackedVector3Array([Vector3(-hn, by1, -Plan.BLOCK_D1), Vector3(-hn, by1, -Plan.BLADE_D1),
-		Vector3(-hn, wy1, -Plan.BLADE_D1)]), Vector3(2.0 * hn, 0, 0), Callable(self, "roof_col"))
+		Vector3(-hn, wy1, -Plan.BLADE_D1)]), Vector3(2.0 * hn, 0, 0), Callable(self, "wedge_col"))
+	# fix round 1 (pass-5 gate, SIDE FACES): a lighter COPING line along the wedge's sloped edge on
+	# both end faces: from the canyon's side poses the wedge's profile reads as one drawn line over a
+	# face that darkens toward its foot, not one flat dark plane
+	for s in [-1.0, 1.0]:
+		var xf: float = s * (hn + 0.1)
+		var cn := Vector3(s, 0, 0)
+		var ta := Vector3(xf, by1, -Plan.BLOCK_D1)
+		var tb := Vector3(xf, wy1, -Plan.BLADE_D1)
+		var dn := Vector3(0, -1.6, 0)
+		b.view_origin = (ta + tb) * 0.5 + cn * 1000.0
+		if s < 0.0:
+			b.quad(ta + dn, tb + dn, tb, ta, Callable(self, "edge_col"), cn)
+		else:
+			b.quad(tb + dn, ta + dn, ta, tb, Callable(self, "edge_col"), cn)
 	var sl := Vector2(Plan.BLADE_D1 - Plan.BLOCK_D1, wy1 - by1)
 	var nrm := Vector2(-sl.y, sl.x).normalized()   # (d, y) normal of the slope, pointing up
 	if nrm.y < 0.0:
@@ -212,6 +226,15 @@ func _arcade(fs: Dictionary, t0: float, t1: float, y0: float, yc: float) -> void
 		var fb := _fp(fs, t, 0.0, ys)
 		b.view_origin = (ba + bb) * 0.5 - tw * sd * 100.0
 		b.overlay_poly(PackedVector3Array([ba, bb, fb, fa]), [warm, warm, clear, clear], 1.0, 0.0)
+
+
+## The wedge: its slope as roof_col; its two triangular END faces darken toward their foot (deep
+## low, lighter high) so the side poses read a gradient, not one flat plane (fix round 1).
+func wedge_col(p: Vector3, n: Vector3) -> Color:
+	if absf(n.x) < 0.5:
+		return roof_col(p, n)
+	var t := clampf((p.y - Plan.base_y1()) / (Plan.back_roof_y1() - Plan.base_y1()), 0.0, 1.0)
+	return wall_col(p, n).lerp(Plan.DEEP, lerpf(0.4, 0.0, t))
 
 
 ## The wedge roof's ribs: a step lighter than the roof, their top edge lighter still.

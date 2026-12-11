@@ -92,6 +92,9 @@ func _gate() -> void:
 		var fr := Plan.DOOR_FRAME
 		_wall(minf(sx * fr.x, sx * fr.z), maxf(sx * fr.x, sx * fr.z), cd1 - Plan.FRAME_OUT.y, cd1, WALL_H)
 	_wall(-cw, cw, cd1 - 0.25, cd1 + 0.5, WALL_H)
+	# pass 5: the member's car parked in the court (gate.gd _lore), body and rotor rings
+	var car := Plan.CAR
+	_wall(car.x - 3.15, minf(car.x + 3.15, cw), car.y - 4.2, car.y + 4.2, 2.2)
 
 
 func _lift_l4() -> void:
