@@ -11,7 +11,7 @@ const OPTIONAL_REGIONS := []
 const LOOK := "res://openworld/look_params.gd"
 
 const ACTOR_DIR := "res://openworld/actors/"
-const ACTORS := ["figures", "speeder"]
+const ACTORS := ["figures", "speeder", "world_train"]
 
 const CONCEPT := "res://reference/concept.jpg"
 

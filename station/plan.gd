@@ -406,7 +406,10 @@ const HALL_CLOCK_R := 0.9
 const HALL_BOARD := [-31.2, 0.6, -30.0]         ## the departure board's bottom edge centre (x, y above the platform, d)
 const HALL_BOARD_W := 8.0
 const HALL_BOARD_H := 3.3
-const HALL_LINES := ["STATION WEST", "21:40  CENTRAL     2", "21:55  HARBOUR     1", "22:10  NORTH HILL  2"]
+## The board: the header and three departure lines of 20 characters. Since rail build step 3 the
+## lines come from the timetable (station/actors/board.gd, station/rail_view.gd board_lines());
+## these three are only the fallback if the timetable is unavailable (the night's start, t = 0).
+const HALL_LINES := ["STATION WEST", "21:31  VESPER      1", "21:40  CENTRAL     2", "21:43  VESPER      1"]
 
 
 ## The people of the walk-in (station/actors/plaza_people.gd, rig only, placed last):

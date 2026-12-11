@@ -11,10 +11,14 @@ extends "res://station/kit.gd"
 ##             north (track) and west (gate) faces, a soft wash on the platform in front, TICKETS
 ##             small over the north window;
 ##   clock     a dark drum hung on a long thin rod, about 1 m clear over the board (a slim rod
-##             between them), a lit dial on both faces;
+##             between them), a lit dial with its ticks on both faces; the two hands are the
+##             actor station/actors/clock.gd (game time, rail build step 3);
 ##   board     the departure board STANDING on two posts on the gate's axis, TWO-FACED: dot-matrix
-##             lines in lit amber on the south face (toward the gate; its moving bottom line is the
-##             actor station/actors/board.gd) and on the north face (toward the track, still);
+##             lines on the south face (toward the gate) and on the north face (toward the track).
+##             Here: the casing, the faces, the header STATION WEST, the UNLIT dot field of the
+##             three departure lines and the north face's still bottom line; the departures' lit
+##             dots (both faces, from the timetable) and the south face's moving bottom line are
+##             the actor station/actors/board.gd (rail build step 3);
 ##             the casing flat dark slate outside the hall light, lit only on thin rims;
 ##   floor     thin lighter joints over the platform's top every 6 m and a lighter strip along the
 ##             track edge, just inside the edge railing (regions/station.gd).
@@ -33,7 +37,6 @@ const DOT_OFF := Color("#18232a")
 const DOT_ON := Color("#f2b56a")
 const PITCH := 0.058
 const LINE := 10
-const CLOCK_TIME := [9, 41]
 const LIGHT_FOG := 0.45
 const SEAT_Y := 0.46
 const RIM := Color("#34474f")          ## the board's and the clock's lit rims (slate, a step lighter)
@@ -273,10 +276,7 @@ func _clock() -> void:
 			var p0 := Vector2(sin(a2) * (r - 0.15 - long), cos(a2) * (r - 0.15 - long))
 			var p1 := Vector2(sin(a2) * (r - 0.15), cos(a2) * (r - 0.15))
 			_hand(zm, cx, cy, p0, p1, 0.09 if h % 3 == 0 else 0.055, sz)
-		var hh: float = (float(CLOCK_TIME[0]) + float(CLOCK_TIME[1]) / 60.0) / 12.0 * TAU
-		var mm: float = float(CLOCK_TIME[1]) / 60.0 * TAU
-		_hand(zm + sz * 0.01, cx, cy, Vector2(-sin(hh) * 0.25, -cos(hh) * 0.25), Vector2(sin(hh) * r * 0.55, cos(hh) * r * 0.55), 0.14, sz)
-		_hand(zm + sz * 0.02, cx, cy, Vector2(-sin(mm) * 0.3, -cos(mm) * 0.3), Vector2(sin(mm) * r * 0.85, cos(mm) * r * 0.85), 0.09, sz)
+		# the hour and minute hands: the actor station/actors/clock.gd (they turn with the game clock)
 	_halo(Vector3(cx, cy, -cd), r * 2.0, 0.2)
 
 
@@ -357,6 +357,8 @@ func _board() -> void:
 			lines.append(NORTH_LINE)
 		for i in lines.size():
 			var txt: String = lines[i]
+			if i > 0 and i < S.HALL_LINES.size():
+				txt = " ".repeat(String(S.HALL_LINES[i]).length())   # the departures: unlit here, lit by the actor
 			var anchor := Vector3(left, board_line_y(i), zf + sz * 0.01)
 			var opts := {"off": DOT_OFF, "align": "left"}
 			if i == 0:
