@@ -271,6 +271,31 @@ func _ramp(y: float, hi: Color) -> Color:
 	return mid.lerp(hi, clampf((y - Y1) / (Y3 - Y1), 0.0, 1.0))
 
 
+## PUBLIC for the foot kit (foot/foot.gd, press/regions/foot_shared.gd): the hall's unlit stone ramp
+## at height y for colour `hi`, without building the hall: the same as _ramp() once build() has run
+## (its frame gy, Y1, Y3 is taken from the plan here).
+static func stone_ramp(y: float, hi: Color) -> Color:
+	var g0 := Plan.ground_y()
+	var y1 := Plan.dock_y()
+	var y3 := Plan.body_y0()
+	var lo := hi.lerp(Plan.DEEP, 0.62)
+	var mid := hi.darkened(0.1)
+	if y < y1:
+		return lo.lerp(mid, pow(clampf((y - g0) / (y1 - g0), 0.0, 1.0), 0.8))
+	return mid.lerp(hi, clampf((y - y1) / (y3 - y1), 0.0, 1.0))
+
+
+## PUBLIC for the foot kit: the foot's stone against the hall: the hall's ramp on the foot's palette
+## colour, a step lighter as the hall's own WALL_HI / PIER_HI (Callable(base, p, n) -> Color).
+static func foot_stone(base: Color, p: Vector3, _n: Vector3) -> Color:
+	return stone_ramp(p.y, base.lightened(0.07))
+
+
+## PUBLIC for the foot kit: the heights where the hall's ramp bends (a foot's faces are cut there).
+static func stone_cuts() -> Array:
+	return [Plan.ground_y(), Plan.dock_y() - COURSE_H, Plan.dock_y(), Plan.body_y0()]
+
+
 ## Painted window light (0..1) at a point of the hall's stone with normal n.
 func _win_k(p: Vector3, n: Vector3) -> float:
 	if p.y < Y1 - COURSE_H - 0.5 or p.y > HEAD + 9.0:

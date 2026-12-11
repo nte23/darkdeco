@@ -121,6 +121,8 @@ static func emit(ctx: Dictionary) -> void:
 		for rn in L["runs"]:
 			walk.append([rn["rect"], K_DECK])
 		for br in L["bridges"]:
+			if br.has("spawn") and not Plan.spawn_bridge_built():
+				continue   # both its lots hand-built: planned, not built
 			walk.append([br["rect"], K_BRIDGE])
 		for dk in L["docks"]:
 			walk.append([dk["rect"], K_DOCK])
@@ -133,7 +135,8 @@ static func emit(ctx: Dictionary) -> void:
 	for s in specs:
 		for lf in s["lifts"]:
 			_lift(bld, lf)
-	_pole()
+	if Plan.spawn_bridge_built():
+		_pole()   # it stands on the spawn bridge
 	PK.flush(bld)
 	PK.post_mesh(ctx["root"], bld.mats.get("surface"), _feet, PK.RAIL_H - PK.RAIL_T, float(bld.fog), float(bld.light))
 	var t4 := Time.get_ticks_usec()
@@ -941,6 +944,8 @@ static func _understructure(bld) -> void:
 
 	# bridges
 	for br in layout["bridges"]:
+		if br.has("spawn") and not Plan.spawn_bridge_built():
+			continue   # both its lots hand-built: planned, not built
 		var y: float = br["y"]
 		var axis: int = br["axis"]
 		var u0: float = br["u0"]

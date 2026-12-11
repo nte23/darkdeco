@@ -137,3 +137,30 @@ static func body_tiers() -> Array:
 ## body.gd keeps the wall flat and unlit there.
 static func entry_clear() -> Rect2:
 	return Rect2(-MARQUEE_W * 0.5 - 3.0, entry_y() - 6.0, MARQUEE_W + 6.0, ENTRY_CLEAR_H + 6.0)
+
+
+## THE FOOT (press/regions/foot_shared.gd, the foot kit foot/foot.gd). Plan rects are [x0, x1, d0, d1]
+## in this building's frame (world x = 225 + x, world d = 105 + d); the front (south) face is d < 0.
+const FOOT_WIN_LIGHT := 0.6        ## the hall's great windows as light on the walk (toned: the wall stays in the palette)
+const FOOT_CALM_X := 36.0          ## THE BRIDGE's opening (world x 190..260): no lit thing of the foot within |x| < this on the south walk
+const FOOT_LIFT_T := 42.0          ## the lift on the south face at t 42 (x -42, world x 183): walk (L2) -> gallery at L4
+## the gallery at L4 from the lift's ledge to the doorstep's west side: along the body (as deep as the
+## doorstep) and a passage beside the lift housing down to its ledge
+const FOOT_GALLERY_OUT := 5.0     ## the gallery's depth out of the body's face (the doorstep's west rail opens this far)
+const FOOT_GALLERY := [[-36.5, -15.0, -53.0, -48.0], [-36.5, -31.5, -60.2, -53.0]]
+const FOOT_DOORSTEP_JOIN := [-15.0, -14.0, -53.0, -48.0]   ## where the gallery meets the doorstep (no rail)
+const FOOT_GALLERY_BACK := [-36.5, -15.0, -48.0, -46.5]    ## the body behind the gallery (no rail, blocked)
+## THE GALLERY's stepped brackets (under its floor, against the body: plan rects + the wall edge) and
+## its lamp (x, d) by the outer rail
+const FOOT_GALLERY_BRACKETS := [[-35.6, -34.4, -53.0, -48.0, "d1"], [-29.6, -28.4, -53.0, -48.0, "d1"],
+	[-22.6, -21.4, -53.0, -48.0, "d1"], [-17.6, -16.4, -53.0, -48.0, "d1"]]
+const FOOT_GALLERY_LAMP := [-25.0, -52.55]
+## THE GREAT ARCH of the south face (below L1, the east end): centre t, clear width, the mass beside
+## the mouth; its block runs t -60.5 .. -27.5, its top at L1 - 13 (under the great windows' keep-out)
+const FOOT_ARCH_T := -44.0
+const FOOT_ARCH_W := 30.0
+const FOOT_ARCH_FRAME := 1.5
+## THE WEST FACE's giant form: a tall mouth under the walk at the footbridge's landing, from the SW
+## corner to the first great window's bay (t -60.2 .. -32.6)
+const FOOT_WEST_ARCH_T := -46.4
+const FOOT_WEST_ARCH_W := 24.6

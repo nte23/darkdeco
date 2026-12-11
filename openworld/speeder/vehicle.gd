@@ -148,7 +148,8 @@ func interact() -> void:
 			_start_route(points, yaws, true)
 		State.Docked: _exit_vehicle()
 		State.Walking:
-			if _near_entry():
+			# riding a lift (openworld/lift/lift.gd): the key is the lift's, the speeder does not board
+			if _near_entry() and not has_meta("lift_ride"):
 				pilot.hide_pilot()
 				driver.visible = _show_driver
 				state = State.Docked

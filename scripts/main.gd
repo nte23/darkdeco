@@ -46,6 +46,13 @@ const SCENES := {
 	"police": "res://police/scene.gd",   ## WIP: one building, the police headquarters CENTRAL (menu, no key)
 	"press": "res://press/scene.gd",   ## WIP: one building, the newspaper house, free fly (menu, no key)
 	"blank": "res://blank/scene.gd",   ## template: an empty building to copy (menu, no key)
+	"hotel": "res://hotel/scene.gd",   ## WIP: one building, a grand hotel (menu, no key)
+	"opera": "res://opera/scene.gd",   ## WIP: one building, an opera house (menu, no key)
+	"exchange": "res://exchange/scene.gd",   ## WIP: one building, a stock exchange (menu, no key)
+	"auction": "res://auction/scene.gd",   ## WIP: one building, an auction house and jeweller (menu, no key)
+	"club": "res://club/scene.gd",   ## WIP: one building, a members' club (menu, no key)
+	"apartments": "res://apartments/scene.gd",   ## WIP: one building, an apartment house (menu, no key)
+	"footbench": "res://foot/bench/scene.gd",   ## the foot kit's bench: three plain hosts under the city fog (menu, no key)
 	"bank": "res://bank/scene.gd",   ## AUREL RESERVE: a stepped bank with a rooftop temple (key 4)
 	"valmont": "res://valmont/scene.gd",   ## WIP: one building, VALMONT, a billionaire's party tower, free fly (menu, no key)
 	"plaza": "res://plaza/scene.gd",   ## WIP: THE PLAZA in lot E3 (a square at L2, a flight garage whose roof at L4 is the casino's and VALMONT's flight deck), free fly (menu, no key)
@@ -71,6 +78,13 @@ const SCENE_INFO := {
 	"police": ["world", "CENTRAL: the police headquarters, watch head to cell block"],
 	"press": ["world", "THE COURIER, the newspaper house, free fly"],
 	"blank": ["world", "An empty building: the template to copy"],
+	"hotel": ["world", "The grand hotel, free fly"],
+	"opera": ["world", "The opera house, free fly"],
+	"exchange": ["world", "The stock exchange, free fly"],
+	"auction": ["world", "The auction house and jeweller, free fly"],
+	"club": ["world", "The members' club, free fly"],
+	"apartments": ["world", "The apartment house, free fly"],
+	"footbench": ["world", "The foot kit's bench: lower levels on three plain hosts"],
 	"bank": ["world", "AUREL RESERVE: rooftop temple, terraces and an air dock"],
 	"valmont": ["world", "VALMONT, a billionaire's party tower, free fly"],
 	"plaza": ["world", "THE PLAZA: a square at station level and the shared flight deck above it, free fly"],
