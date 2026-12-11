@@ -87,6 +87,14 @@ const TOWER_KEEP_CLEAR := [Rect2(190.0, -46.0, 70.0, 92.0), Rect2(-285.0, -46.0,
 ## Mail Yard west of the city (openworld/lots/handbuilt.gd YARD_AT) with its short link stubs, and
 ## the corridor of its rail viaduct / tube trunk A from there to the outer city's edge.
 const FAR_KEEP_CLEAR := [Rect2(-4315.0, -380.0, 1715.0, 1280.0), Rect2(-2600.0, -120.0, 1200.0, 240.0)]
+## THE GARDENS (scene "gardens", openworld/lots/handbuilt.gd BUILDINGS "gardens"): the stepped garden
+## mountain off the grid north of the city. GARDENS_CENTRE = its axis (x, d); its foot at L2 is
+## GARDENS_BASE m square (gardens/plan.gd BASE). That square plus one side canyon all round is
+## GARDENS_RECT: the outer city leaves every lot that touches it empty (gen/backdrop_outer.gd).
+const GARDENS_CENTRE := Vector2(150.0, 795.0)
+const GARDENS_BASE := 570.0
+const GARDENS_RECT := Rect2(GARDENS_CENTRE - Vector2.ONE * (GARDENS_BASE * 0.5 + SIDE), Vector2.ONE * (GARDENS_BASE + 2.0 * SIDE))
+const GARDENS_AT := Vector3(GARDENS_CENTRE.x, 0.0, -GARDENS_CENTRE.y)   ## world z = -d
 
 
 static func tower_keep_clear(f: Array) -> bool:
@@ -298,6 +306,13 @@ static func is_handbuilt(c: int, r: int) -> bool:
 static func spawn_bridge_built() -> bool:
 	var c := int(floor((SPAWN_X - X0) / PITCH))
 	return not (is_handbuilt(c, MAIN_AFTER_ROW - 1) and is_handbuilt(c, MAIN_AFTER_ROW))
+
+
+## True for an outer-city lot that touches GARDENS_RECT (always false on the grid).
+static func gardens_lot(c: int, r: int) -> bool:
+	if c >= 0 and c < COLS and r >= 0 and r < ROWS:
+		return false
+	return lot_rect(c, r).intersects(GARDENS_RECT)
 
 
 ## District name of a grid lot, "" if none.

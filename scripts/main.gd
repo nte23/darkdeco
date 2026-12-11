@@ -61,6 +61,8 @@ const SCENES := {
 	"powerplant": "res://powerplant/scene.gd",   ## WIP: the power plant, a megastructure on the outskirts, free fly (menu, no key)
 	"mailyard": "res://mailyard/scene.gd",   ## WIP: the Mail Yard, the air-mail complex outside the city (hall, air yard, sheds, HQ, tube exchange), free fly (menu, no key)
 	"station_hall": "res://station_hall/scene.gd",   ## WIP: inside STATION WEST, walkable, a rail camera (menu, no key)
+	"gardens": "res://gardens/scene.gd",   ## WIP: THE GARDENS, a stepped garden mountain off the grid (stand-in massing), free fly (menu, no key)
+	"gardens_lab": "res://gardens/lab/scene.gd",   ## dev, temporary: technique tests for THE GARDENS (menu, no key)
 }
 const SCENE_KEYS := ["speeder", "rooftops", "undercity", "bank", "casino", "cornertest", "openworld"]   ## keys 1-7; every scene is in the menu (M)
 ## The scene menu (scripts/scene_menu.gd): its headings, and per scene [group, one-line description].
@@ -92,10 +94,12 @@ const SCENE_INFO := {
 	"station": ["world", "MERIDIAN: a department store, a train station at its foot"],
 	"powerplant": ["world", "The power plant: a megastructure on the outskirts"],
 	"mailyard": ["world", "The Mail Yard: the air-mail complex outside the city, free fly"],
+	"gardens": ["world", "THE GARDENS: a stepped garden mountain (stand-in), free fly"],
 	"cornertest": ["dev", "Scene 1 as closed solids, a travelling camera"],
 	"cornertest_b": ["dev", "Spike: the junction as solids, a hand-over camera"],
 	"charsheet": ["dev", "The detective's character sheet"],
 	"speeder": ["dev", "Fly the speeder, dock at the test jetty and walk on the platform"],
+	"gardens_lab": ["dev", "Temporary: technique tests for THE GARDENS (plants, glass)"],
 }
 const SceneMenu = preload("res://scripts/scene_menu.gd")
 const FADE_TIME := 0.45
