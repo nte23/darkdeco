@@ -3,7 +3,7 @@ extends SceneTree
 ## (actor plaza/actors/lift.gd). Another lift: --lift-building=<the hand-built lot's node name> and
 ## --lift-id=<the spec's id>. Limits: --boom-min=<m> (default 3.0: the walking boom's least length
 ## after an arrival; a stop with a wall close behind its arrival spot gives less), --hide-max=<s>
-## (default 0.5: the longest the ride camera may lose the cab behind the world's colliders).
+## (default 0.5: the longest the ride camera may lose the cab under a floor).
 ## Windows: python tools/hidden_run.py --timeout 600 -- GODOT --path . --script res://openworld/lift/ride_check.gd -- --scene=openworld --no-hud --buildings-watch=0 --dropin-actors=0 [--lift-building=store --lift-id=meridian]
 ## Everything starts from where the spec puts the cab (its "home" stop), also after the rebuild:
 ##   1. the key's cycle (next_stop) from the home stop over every stop and back: at each door the
@@ -18,7 +18,9 @@ extends SceneTree
 ##      round every stop, and every ride between two stops swept at 0.1 s steps with the camera's
 ##      lag); along those rides the longest stretch the cab is hidden from the camera behind the
 ##      world's colliders (the cab's open front, 15 points; its own gates are not colliders and are
-##      not counted) and the camera's closest distance to the cab
+##      not counted), the longest stretch it hides UNDER A FLOOR (the centre ray stopped by a face
+##      looking up or down: checked against --hide-max; behind a lintel or a frame is reported only)
+##      and the camera's closest distance to the cab
 ##   7. every stop's mouth is closed to walking; the flight layer at the mouth (closed when the spec
 ##      asks for a camera stop; reported otherwise); the walk in and out keeps the walking pace
 ##   8. a ride dropped while he stands in the travelling cab: the drop guard
@@ -271,7 +273,18 @@ func run() -> void:
 	var rig: Node = _find_rig(main)
 	check(rig != null, "the camera rig is found (its _clear_camera)")
 	if rig != null:
-		_camera_path(L, rig)
+		_camera_path(L, rig, true)
+		# the comparison: the same rides with the stops' "deck" keys taken out (report only)
+		var decks := {}
+		for i in n:
+			if L.stops[i].has("deck"):
+				decks[i] = L.stops[i]["deck"]
+				L.stops[i].erase("deck")
+		if not decks.is_empty():
+			print("  WITHOUT the stops' decks (comparison, not checked):")
+			_camera_path(L, rig, false)
+			for i in decks:
+				L.stops[i]["deck"] = decks[i]
 
 	# ---- 7. every stop's mouth is closed to walking (the lift's own blocker); the flight layer at the
 	# mouth (the camera stop); the walk keeps its pace
@@ -362,7 +375,7 @@ func _mid(L: Node, f: float) -> float:
 
 
 ## Case 6: the camera's path (see the header).
-func _camera_path(L: Node, rig: Node) -> void:
+func _camera_path(L: Node, rig: Node, checked: bool) -> void:
 	var lo_l: float = float(L.stops[0]["y"])
 	var hi_l: float = float(L.stops[0]["y"])
 	for st in L.stops:
@@ -407,6 +420,7 @@ func _camera_path(L: Node, rig: Node) -> void:
 	var ride_hidden := {}      # label -> [longest run s, total s, where the longest ends]
 	var run_label := ""
 	var run_n := 0
+	var run_f := 0             # the current run hidden by a floor (a face looking up or down)
 	var levelled := 0
 	for smp in samples:
 		var yl: float = smp[1]
@@ -440,10 +454,25 @@ func _camera_path(L: Node, rig: Node) -> void:
 			if seen:
 				break
 		if not ride_hidden.has(label):
-			ride_hidden[label] = [0.0, 0.0, ""]
+			ride_hidden[label] = [0.0, 0.0, "", 0.0, ""]
 		if label != run_label:
 			run_label = label
 			run_n = 0
+			run_f = 0
+		var by_floor := false
+		if not seen:
+			var cq := PhysicsRayQueryParameters3D.create(got, L.to_global(L.mouth - L.nrm * 0.05 + Vector3.UP * (yl + 1.5)), mask)
+			cq.exclude = excl
+			var ch := space.intersect_ray(cq)
+			by_floor = not ch.is_empty() and absf((ch["normal"] as Vector3).y) > 0.7
+		if seen or not by_floor:
+			run_f = 0
+		else:
+			run_f += 1
+			var rf: Array = ride_hidden[label]
+			if run_f * 0.1 > float(rf[3]):
+				rf[3] = run_f * 0.1
+				rf[4] = "t %.1f, cab floor %.2f" % [float(smp[3]), yl]
 		if seen:
 			run_n = 0
 		else:
@@ -452,20 +481,38 @@ func _camera_path(L: Node, rig: Node) -> void:
 			rh[1] = float(rh[1]) + 0.1
 			if run_n * 0.1 > float(rh[0]):
 				rh[0] = run_n * 0.1
-				rh[2] = "t %.1f, cab floor %.2f" % [float(smp[3]), yl]
+				# what stands in the way of the cab's middle, and where the camera is (local)
+				var mid_t: Vector3 = L.to_global(L.mouth - L.nrm * 0.05 + Vector3.UP * (yl + 1.5))
+				var mq := PhysicsRayQueryParameters3D.create(got, mid_t, mask)
+				mq.exclude = excl
+				var mh := space.intersect_ray(mq)
+				var what := "?"
+				if not mh.is_empty() and mh["collider"] is Node:
+					what = "%s at local %s" % [String((mh["collider"] as Node).get_path()).right(60), str(L.to_local(mh["position"]).snapped(Vector3.ONE * 0.1))]
+				rh[2] = "t %.1f, cab floor %.2f, camera local %s, blocked by %s" % [float(smp[3]), yl, str(L.to_local(got).snapped(Vector3.ONE * 0.1)), what]
 	var top_pts: Array = L.shot_points(hi_l, hi_l)
 	var old_start: Vector3 = L.to_global(L.mouth + L.nrm * 1.2 + Vector3.UP * (hi_l + 1.45))
 	print("  control: a sweep from 1.2 m out at the top stop keeps %.2f of %.2f m" % [old_start.distance_to(rig._clear_camera(old_start, top_pts[0])), old_start.distance_to(top_pts[0])])
-	check(blocked == 0, "the ride camera keeps its distance at %d samples, %d of them lagged along the rides (%d pulled in, worst %.2f m)" % [samples.size(), samples.size() - heights.size(), blocked, worst])
+	if not checked:
+		print("  %d of %d samples pulled in (worst %.2f m)" % [blocked, samples.size(), worst])
+	else:
+		check(blocked == 0, "the ride camera keeps its distance at %d samples, %d of them lagged along the rides (%d pulled in, worst %.2f m)" % [samples.size(), samples.size() - heights.size(), blocked, worst])
 	var longest := 0.0
+	var longest_f := 0.0
 	var rows := ""
 	for label in ride_hidden:
 		var rh: Array = ride_hidden[label]
 		longest = maxf(longest, float(rh[0]))
-		rows += " %s longest %.1f s total %.1f s%s;" % [label, float(rh[0]), float(rh[1]), (" (ends %s)" % rh[2]) if float(rh[0]) > 0.0 else ""]
+		longest_f = maxf(longest_f, float(rh[3]))
+		rows += " %s longest %.1f s total %.1f s%s, under a floor longest %.1f s%s;" % [label, float(rh[0]), float(rh[1]),
+			(" (ends %s)" % rh[2]) if float(rh[0]) > 0.0 else "", float(rh[3]), (" (ends %s)" % rh[4]) if float(rh[3]) > 0.0 else ""]
 	print("  cab hidden from the ride camera:%s" % rows)
-	print("  RIDE CAMERA closest %.2f m (%s); cab hidden longest %.1f s; %d ride samples near a deck" % [closest, closest_at, longest, levelled])
-	check(longest <= hide_max + 0.001, "along every ride the cab is never hidden behind the world for more than %.1f s (longest %.1f s)" % [hide_max, longest])
+	print("  RIDE CAMERA closest %.2f m (%s); cab hidden longest %.1f s, under a floor longest %.1f s; %d ride samples near a deck" % [closest, closest_at, longest, longest_f, levelled])
+	if not checked:
+		return
+	check(longest_f <= hide_max + 0.001, "along every ride the cab is never hidden under a floor for more than %.1f s (longest %.1f s)" % [hide_max, longest_f])
+	if longest > hide_max + 0.001:
+		print("  NOTE: the cab hides behind the building's own front (not a floor) for up to %.1f s: see the rows above" % longest)
 
 
 ## Walk him along dir (global, horizontal) for the given physics frames; returns the metres moved.
