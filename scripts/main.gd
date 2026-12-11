@@ -1,11 +1,11 @@
 extends Node3D
 ## Entry point. Loads the active scene's config, then builds its look, static world and actors.
 ## Scenes (SCENES below; config format: docs/SCENES.md) switch with the scene menu (M, every
-## scene: scripts/scene_menu.gd), the digit keys 1-7 (SCENE_KEYS) or through portals (walk into a
+## scene: scripts/scene_menu.gd), the digit keys 1-3 (SCENE_KEYS) or through portals (walk into a
 ## doorway); a switch reloads this node with Sim.scene changed.
 ##
 ## Command line (after `--`):
-##   --scene=NAME         scene to start in (city, rooftops, undercity; default city)
+##   --scene=NAME         scene to start in (a SCENES key; default openworld)
 ##   --spawn=NAME         start the walker at that spawn point of the scene
 ##   --shot=PATH          render a screenshot to PATH (PNG) and quit
 ##   --shot-time=T        simulation time to freeze at for the shot (default 0 = concept pose)
@@ -23,7 +23,7 @@ extends Node3D
 ##
 ## Keys in game: WASD / arrows move the walker, Shift runs, the mouse position leans the camera
 ## (parallax), mouse wheel (or +/-) zooms in on the walker, middle mouse resets the zoom,
-## M scene menu (every scene; Esc closes it), 1-7 switch scene (SCENE_KEYS), F1 split-screen compare with the concept art (move the mouse), F2
+## M scene menu (every scene; Esc closes it), 1-3 switch scene (SCENE_KEYS), F1 split-screen compare with the concept art (move the mouse), F2
 ## crossfade compare, F12 screenshot, Esc quit. The camera trails the walker (camera_rig.gd).
 
 const Look = preload("res://scripts/look.gd")
@@ -41,7 +41,8 @@ const SCENES := {
 	"casino": "res://casino/scene.gd",
 	"charsheet": "res://charsheet/scene.gd",   ## dev: the figure's character sheet (no key)
 	"cornertest": "res://cornertest/scene.gd",   ## throwaway test: scene 1 with a travelling camera (key 6)
-	"openworld": "res://openworld/scene.gd",   ## the open city at true scale, free fly (key 7)
+	"openworld": "res://openworld/scene.gd",   ## the open city at true scale (key 1, the default)
+	"lineup": "res://lineup/scene.gd",   ## every hand-built single building in one row, free fly (key 2)
 	"tower": "res://tower/scene.gd",   ## WIP: one building, the casino tower, free fly (menu, no key)
 	"police": "res://police/scene.gd",   ## WIP: one building, the police headquarters CENTRAL (menu, no key)
 	"press": "res://press/scene.gd",   ## WIP: one building, the newspaper house, free fly (menu, no key)
@@ -62,7 +63,7 @@ const SCENES := {
 	"mailyard": "res://mailyard/scene.gd",   ## WIP: the Mail Yard, the air-mail complex outside the city (hall, air yard, sheds, HQ, tube exchange), free fly (menu, no key)
 	"station_hall": "res://station_hall/scene.gd",   ## WIP: inside STATION WEST, walkable, a rail camera (menu, no key)
 }
-const SCENE_KEYS := ["speeder", "rooftops", "undercity", "bank", "casino", "cornertest", "openworld"]   ## keys 1-7; every scene is in the menu (M)
+const SCENE_KEYS := ["openworld", "lineup", "getaway"]   ## keys 1-3 and the menu's top rows (an unregistered one is left out); every other scene is under MORE (M)
 ## The scene menu (scripts/scene_menu.gd): its headings, and per scene [group, one-line description].
 ## A scene of SCENES missing here still appears, under "Other", with its config TITLE only.
 const SCENE_GROUPS := [["game", "The game"], ["world", "The open world and its buildings"], ["dev", "Tests and dev"]]
@@ -74,6 +75,7 @@ const SCENE_INFO := {
 	"casino": ["game", "The grand hall and the poker table, a rail camera"],
 	"station_hall": ["game", "Inside STATION WEST: platforms, trains, a rail camera"],
 	"openworld": ["world", "Start beside the speeder at MERIDIAN; fly, dock and explore on foot"],
+	"lineup": ["world", "Every building in one row; N and P step from one to the next"],
 	"tower": ["world", "The casino tower alone, crown to ground, free fly"],
 	"police": ["world", "CENTRAL: the police headquarters, watch head to cell block"],
 	"press": ["world", "THE COURIER, the newspaper house, free fly"],
@@ -126,7 +128,7 @@ func _ready() -> void:
 			get_window().size = Vector2i(int(parts[0]), int(parts[1]))
 	var arrived := Sim.scene != ""
 	if Sim.scene == "":
-		Sim.scene = String(opts.get("scene", "city"))
+		Sim.scene = String(opts.get("scene", "openworld"))
 		Sim.spawn = String(opts.get("spawn", ""))
 	if not SCENES.has(Sim.scene) or not FileAccess.file_exists(SCENES[Sim.scene]):
 		push_error("[main] unknown scene '%s' - using city" % Sim.scene)
@@ -273,7 +275,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_tree().quit()
 	elif event is InputEventKey and event.pressed and not event.echo:
 		var k: int = event.physical_keycode - KEY_1
-		if k >= 0 and k < SCENE_KEYS.size() and SCENE_KEYS[k] != Sim.scene:
+		if k >= 0 and k < SCENE_KEYS.size() and SCENES.has(SCENE_KEYS[k]) and SCENE_KEYS[k] != Sim.scene:
 			switch_scene(SCENE_KEYS[k])
 
 
