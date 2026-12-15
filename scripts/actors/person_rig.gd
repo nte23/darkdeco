@@ -109,7 +109,7 @@ var _hip_z: Array = [0.0, 0.0]
 ##   rx_coat, rx_hat, rx_skin, rx_legs      : lamp receptivity per material group
 ##   fog                                    : fog weight (default 1)
 ##   stride (1.0 m per cycle), arm_swing (deg), arm_bias (deg), lean (deg),
-##   hem_front, hem_back, hem_side (rest hem extents), coat_flare
+##   hem_y (hem height from the hip), hem_front, hem_back, hem_side (rest extents), coat_flare
 func setup(p_world, p_cfg: Dictionary) -> void:
 	world = p_world
 	cfg = p_cfg
@@ -1290,7 +1290,7 @@ func _pose_mocap(phase: float, amount: float, speed01: float, extra: Dictionary)
 
 
 func _skirt_walk(amount: float, speed01: float, swing: Vector2 = Vector2.ZERO) -> void:
-	var y_hem: float = HEM_Y
+	var y_hem: float = float(cfg.get("hem_y", HEM_Y))
 	var zl: float = _leg_z_at(0, y_hem)
 	var zr: float = _leg_z_at(1, y_hem)
 	# concept walker: hem front +0.27 / back -0.30 with the legs at +0.20 / -0.20 there

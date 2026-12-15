@@ -20,17 +20,28 @@ func build(b) -> void:
 	OpenPlan.init_once()
 	var root: Node3D = b.root
 	root.add_to_group("lineup_row")
-	var world: Node = root.get_parent()
 	var opts := _args()
-	opts["buildings-watch"] = "0"
 	var only: PackedStringArray = PackedStringArray()
 	if opts.has("lineup-only"):
 		only = String(opts["lineup-only"]).split(",")
+	elif not opts.has("lineup-at") and not opts.has("pose") and not opts.has("lineup-all"):
+		# Open the test room immediately. H adds the older buildings on demand.
+		only = PackedStringArray(LinePlan.STUDIES)
+		root.set_meta("studies_only", true)
+	install(root, only)
+
+
+static func install(root: Node3D, only := PackedStringArray()) -> void:
+	var world: Node = root.get_parent()
+	var opts := _args()
+	opts["buildings-watch"] = "0"
 	var t_all := Time.get_ticks_msec()
-	var cursor := 0.0
-	var out: Array = []
+	var out: Array = root.get_meta("entries", [])
+	var cursor := 0.0 if out.is_empty() else float(out[-1]["x1"]) + LinePlan.GAP
 	var times: Array = []
 	for e in LinePlan.entries():
+		if root.has_node(String(e["name"])):
+			continue
 		if not only.is_empty() and not only.has(String(e["name"])):
 			continue
 		var t0 := Time.get_ticks_msec()

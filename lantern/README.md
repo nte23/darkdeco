@@ -6,6 +6,14 @@ The [macOS desktop starter](../cornertest_b/launch.applescript) opens this quart
 
 ![The detective beside Atlas at Café Lune](reference/cafe.png)
 
+## Look up from the street
+
+On foot, press **V** to switch between the detective's eye level and third person. Move the mouse up or down in either view to look almost straight overhead or at the ground. In third person, the camera drops beside the detective as you look up. **R** resets the starting position and levels the view.
+
+![Looking up at the casino from Café Lune in third person](reference/walk-up.png)
+
+In a car, **V** switches between chase and cockpit independently. Hold the right mouse button to look around without steering. Release to centre the view.
+
 ## Scout a view
 
 Press **K** on foot or in either car. The detective and cars stay in place while you fly the camera. From the cockpit, the camera starts outside the car. Move with **WASD**, look with the mouse, climb with **E** and descend with **Q**. The wheel changes speed and holding **Shift** triples it. **Tab** releases or recaptures the mouse.
@@ -53,10 +61,14 @@ Press **F** beside either car. Hold **E** to rise clear of the street, then use 
 
 ![Atlas on approach to the COURIER clock, between the casino and VALMONT](reference/flight.png)
 
-The promenade is at y = 0. The canyon floor is 280 m below it. The casino rises about 489 m above the promenade, VALMONT 467 m and LYSANDRE 377 m. The ten exteriors come from the original building scripts, with separate scaling for footprint, height above the promenade and depth below. The outer city and distant skyline also have collision surfaces. The district adds no flight lanes, altitude cap or whitelist of landing spots.
+The promenade is at y = 0. The canyon floor is 280 m below it. The casino rises about 489 m above the promenade, VALMONT 467 m, LYSANDRE 377 m, MERIDIAN 175 m and THE QUORUM 76.5 m. The ten exteriors come from the original building scripts, with separate scaling for footprint, height above the promenade and depth below. The outer city and distant skyline also have collision surfaces. The district adds no flight lanes, altitude cap or whitelist of landing spots.
 
-This is an exterior scale study. Four frontages connect on foot. The other six buildings, including LYSANDRE and SERAPHINE, are destinations by air. The full city's rail service, lifts and story interiors are outside this test.
+This is an exterior scale study. Four frontages connect on foot. The other six buildings are destinations by air. Fly south around the east side of MERIDIAN to reach **THE QUORUM** at **N19**. The members' club from lot D2 in the full city has a north-facing arch with a bronze Q above the entrance. The full city's rail service, lifts and story interiors are outside this test.
+
+![The north entrance to THE QUORUM, seen from the air](reference/quorum.png)
 
 ## Check
 
-On macOS run `"$GODOT" --path . --position -2500,-2500 --script res://lantern/check.gd -- --no-hud` from the project root. This checks the walking circuit, bridge and arcade barriers, 100 m sightlines from both crossings, both launches, diagonal clearance past MERIDIAN, clearance above and below the quarter, an unregistered landing and reset. The landing test places the Atlas on final approach. Run the menu self-test in normal game mode with `-- --scene=lantern --menu-selftest` so the walking camera captures the mouse. On Windows follow the repository's hidden-desktop instructions.
+For a repeatable view from Café Lune, use `python tools/shot.py screenshots/lantern-up.png --scene lantern --extra=--on-foot-pitch=53`. Add `--extra=--on-foot-fpv` for eye level. Pitch is in degrees, positive upward, limited to ±86°.
+
+On macOS run `"$GODOT" --path . --position -2500,-2500 --script res://lantern/check.gd -- --no-hud` from the project root. This checks the walking circuit, bridge and arcade barriers, 100 m sightlines from both crossings, both launches, diagonal clearance past MERIDIAN, passage through THE QUORUM's arch, clearance above and below the quarter, an unregistered landing and reset. The landing test places the Atlas on final approach. Run the menu self-test in normal game mode with `-- --scene=lantern --menu-selftest` so the walking camera captures the mouse. On Windows follow the repository's hidden-desktop instructions.

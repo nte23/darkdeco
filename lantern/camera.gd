@@ -48,8 +48,8 @@ func _switch_view(next: View) -> void:
 	if previous == View.PLAY:
 		_saved_mouse = Input.mouse_mode
 		_actor_mode = vehicle.get_parent().process_mode
-		# Get the exterior pose before leaving the driver's seat.
-		if _cockpit_active:
+		# Detach outside the detective in either first-person view.
+		if _cockpit_active or (walk_fpv and vehicle.is_walking()):
 			super._update_view(0.0, true)
 	if view == View.FREE:
 		# Use the actual view on every handoff, including a parked shot.
@@ -73,6 +73,10 @@ func _switch_view(next: View) -> void:
 
 func is_cockpit_view() -> bool:
 	return view == View.PLAY and super.is_cockpit_view()
+
+
+func is_walk_fpv() -> bool:
+	return view == View.PLAY and super.is_walk_fpv()
 
 
 func _unhandled_input(event: InputEvent) -> void:
