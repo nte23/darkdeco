@@ -11,7 +11,7 @@ extends RefCounted
 ##      place in the open world yet: the bank AUREL RESERVE);
 ##   3. the five background buildings of backdrop/ (backdrop/plan.gd SLOTS, each through its
 ##      single-building config backdrop/scene_<name>.gd).
-## So the row reads by kind, west to east: landmarks, street, civic, background.
+## The four current studies lead the row, before landmarks, street, civic and background.
 ##
 ## AXES as in the open world: x east, world z = -d (north = -z), y up; every building is modelled
 ## round x 0, d 0 with its front on the SOUTH face (toward +z, toward the camera's home) and its
@@ -30,10 +30,15 @@ const EXTRA := [
 ]
 ## clear space between two neighbours' outermost parts (m)
 const GAP := 90.0
+const STUDIES := ["bellavista", "riviera", "palmcourt", "mercury"]
 
 ## The caption: the name the building goes by, and what it is. A building without an entry here
 ## is named by its scene config's TITLE.
 const CAPTIONS := {
+	"bellavista": ["DOPPELTURM", "Maisonettes und gläserner Dachsalon"],
+	"riviera": ["RIVIERA", "Suiten mit Panoramabalkonen"],
+	"palmcourt": ["TERRASSENHAUS", "Palmengärten und Wintergarten"],
+	"mercury": ["FUNKHAUS", "Lichtkrone und Sendemast"],
 	"casino": ["THE CASINO TOWER", "the casino, crown to ground"],
 	"press": ["THE COURIER", "the newspaper house"],
 	"store": ["MERIDIAN", "the department store, STATION WEST at its foot"],
@@ -60,6 +65,8 @@ const CAPTIONS := {
 ## [{"name", "scene"}, ...] west to east.
 static func entries() -> Array:
 	var out: Array = []
+	for n in STUDIES:
+		out.append({"name": n, "scene": "res://lineup/atelier/scene_%s.gd" % n})
 	var civic: Array = []
 	for cfg in Handbuilt.BUILDINGS:
 		var n := String(cfg["name"])

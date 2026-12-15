@@ -2,7 +2,7 @@ extends Node
 ## The chase camera stays attached to the current ship position at every speed.
 ## The chase view follows large rolls, keeping the vehicle's upper side visible.
 ## V switches to the existing driver's eye point, including the ship's full bank.
-## Walking retains the painted level shift lens.
+## V on foot swaps the walking boom for eye level, independently of the cockpit.
 ## The old workshop camera is still available with --inspect / --pose / --free.
 
 const Sim = preload("res://scripts/sim.gd")
@@ -13,6 +13,8 @@ const RollFollow = preload("res://speeder/roll_follow.gd")
 const SENS := 0.0022
 const FLIGHT_DISTANCE := 10.8
 const WALK_DISTANCE := 5.5
+const EYE_HEIGHT := 1.65
+const LOOK_LIMIT := deg_to_rad(86.0)
 const CAMERA_RADIUS := 0.30
 const COCKPIT_FOV := 78.0
 const COCKPIT_NEAR := 0.04
@@ -23,6 +25,7 @@ var vehicle: Node3D
 var hud: CanvasLayer
 var inspection: Node
 var first_person := false
+var walk_fpv := false
 var free_look := false
 var _look_yaw := 0.0
 var _look_pitch := 0.0
@@ -65,7 +68,11 @@ func setup(look, cfg, opts: Dictionary) -> void:
 	hud = FlightHud.new()
 	add_child(hud)
 	hud.visible = not opts.has("no-hud") and (not Sim.shot_mode or opts.has("hud"))
+	walk_fpv = opts.has("on-foot-fpv")
 	_update_view(0.0, true)
+	if vehicle.is_walking() and opts.has("on-foot-pitch"):
+		orbit_pitch = clampf(deg_to_rad(float(opts["on-foot-pitch"])), -LOOK_LIMIT, LOOK_LIMIT)
+		_update_view(0.0, true)
 	if not Sim.shot_mode:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	_update_hud()
@@ -88,7 +95,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		if vehicle.is_walking():
 			orbit_yaw = wrapf(orbit_yaw - event.relative.x * SENS, -PI, PI)
-			orbit_pitch = clampf(orbit_pitch - event.relative.y * SENS, -0.35, 0.45)
+			orbit_pitch = clampf(orbit_pitch - event.relative.y * SENS, -LOOK_LIMIT, LOOK_LIMIT)
 		else:
 			if _rmb_blocked:
 				return
@@ -100,7 +107,7 @@ func _unhandled_input(event: InputEvent) -> void:
 					_look_pitch = clampf(_look_pitch, deg_to_rad(-50), deg_to_rad(70))
 				else:
 					_look_yaw = wrapf(_look_yaw, -PI, PI)
-					_look_pitch = clampf(_look_pitch, deg_to_rad(-55), deg_to_rad(10))
+					_look_pitch = clampf(_look_pitch, -LOOK_LIMIT, LOOK_LIMIT)
 			elif is_cockpit_view():
 				vehicle.steer_cockpit_mouse(event.relative, SENS)
 			else:
@@ -125,7 +132,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	match event.physical_keycode:
 		KEY_V:
-			if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and not vehicle.is_walking():
+			if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 				toggle_view()
 				get_viewport().set_input_as_handled()
 		KEY_TAB:
@@ -193,6 +200,18 @@ func _update_view(delta: float, snap := false) -> void:
 	if lift != null:
 		orbit_yaw = lift.boom_yaw(orbit_yaw)
 		orbit_pitch = 0.0
+	var eyes := lift == null and is_walk_fpv()
+	vehicle.pilot.walker.rig.visible = not eyes
+	if eyes:
+		_focus = vehicle.focus_position()
+		camera.projection = Camera3D.PROJECTION_PERSPECTIVE
+		camera.frustum_offset = Vector2.ZERO
+		camera.near = COCKPIT_NEAR
+		camera.fov = 74.0
+		camera.global_position = vehicle.pilot.walker.global_position + Vector3.UP * EYE_HEIGHT
+		camera.global_basis = Basis(Vector3.UP, orbit_yaw) * Basis(Vector3.RIGHT, orbit_pitch)
+		_ready_view = true
+		return
 	var blend := 1.0 if snap else 1.0 - exp(-5.0 * delta)
 	var target: Vector3 = vehicle.focus_position()
 	# Smoothing a moving world point makes lag proportional to speed (~13 m at
@@ -222,22 +241,36 @@ func _update_view(delta: float, snap := false) -> void:
 	camera.size = Builder.H * camera.near / Builder.F
 	var walk_scale: float = vehicle.walk_camera_scale() if walking and vehicle.has_method("walk_camera_scale") else 1.0
 	_distance = lerpf(_distance, WALK_DISTANCE * walk_scale if walking else FLIGHT_DISTANCE, blend)
+	if walking and lift == null:
+		_walk_view(target)
+		_ready_view = true
+		return
 	# During a dive the aim can lead the nose by 51 degrees.
 	# Follow the actual attitude while retaining the established bank-follow spring.
 	var chase_frame: Basis = vehicle._flight_frame if flying and vehicle.upright_flight() else vehicle.aim_basis()
 	var view_frame: Basis = Basis(Vector3.UP, orbit_yaw) if walking else chase_frame * Basis(Vector3.BACK, _chase_roll.angle) * look_frame
 	var desired: Vector3
+	var rise := 3.1 * (1.0 - smoothstep(0.0, LOOK_LIMIT, absf(_look_pitch)))
 	if walking:
-		desired = _focus + view_frame.z * (_distance * cos(orbit_pitch))
-		desired.y += (1.75 / WALK_DISTANCE - sin(orbit_pitch)) * _distance
+		# Lift rides keep their level, scripted boom.
+		desired = _focus + (view_frame.z + Vector3.UP * (1.75 / WALK_DISTANCE)) * _distance
 	else:
 		# The boom is constant in the complete aim frame: at +/-90 degrees it never
 		# collapses into the model, and continued mouse motion carries it over the pole.
 		# Bank follow rolls the boom and view together; free look orbits this frame.
-		desired = _focus + view_frame.z * _distance + view_frame.y * 3.1
+		desired = _focus + view_frame.z * _distance + view_frame.y * rise
 	desired.y = maxf(desired.y, vehicle.minimum_height() - 0.126)
 	desired = _clear_camera(_focus, desired)
 	var aim := _focus
+	if not walking and _look_pitch > 0.0:
+		# A parked car leaves no room to orbit underneath. Keep the camera
+		# outside the hull and let the view tilt away from the car instead.
+		var blocked := 1.0 - smoothstep(4.5, 8.0, desired.distance_to(_focus))
+		if blocked > 0.0:
+			var level := view_frame * Basis(Vector3.RIGHT, -_look_pitch)
+			var back := _focus + level.z * _distance + level.y * 3.1
+			desired = _clear_camera(_focus, desired.lerp(back, blocked))
+			aim = desired - view_frame.z * _distance - view_frame.y * rise
 	if lift != null:
 		var shot: Array = lift.camera_pose(desired, view_frame, _focus, Callable(self, "_clear_camera"))
 		desired = shot[0]
@@ -249,6 +282,29 @@ func _update_view(delta: float, snap := false) -> void:
 	var depth := maxf(-local_target.z, 0.3)
 	camera.frustum_offset = Vector2(local_target.x, local_target.y) * camera.near / depth
 	_ready_view = true
+
+
+func _walk_view(target: Vector3) -> void:
+	# Keep the original shifted lens at rest. Ease out its downward offset
+	# as the player tilts, so the view can approach either pole without flipping.
+	var yaw := Basis(Vector3.UP, orbit_yaw)
+	var frame := yaw * Basis(Vector3.RIGHT, orbit_pitch)
+	var tilt := smoothstep(0.0, deg_to_rad(65.0), absf(orbit_pitch))
+	var shift := (1.75 / WALK_DISTANCE) * (1.0 - tilt)
+	var arm := (frame.z + frame.y * shift) * _distance
+	var pivot := _focus
+	if orbit_pitch > 0.0:
+		# Once the boom reaches street level, slide in beside the detective.
+		# Keep tilting past his shoulder instead of aiming back into his coat.
+		var close := smoothstep(0.0, deg_to_rad(70.0), orbit_pitch)
+		pivot = pivot.lerp(target, close)
+		var height := maxf(-0.62, arm.y)
+		arm = arm.lerp(yaw.z * 1.15 + yaw.x * 0.62, close)
+		arm.y = height
+		camera.size *= 1.0 + 0.55 * close
+	camera.global_position = _clear_camera(pivot, pivot + arm)
+	camera.global_basis = frame
+	camera.frustum_offset = Vector2(0, -shift * camera.near)
 
 
 func _clear_camera(from: Vector3, to: Vector3) -> Vector3:
@@ -286,6 +342,10 @@ func is_cockpit_view() -> bool:
 	return first_person and is_instance_valid(vehicle) and not vehicle.is_walking() and not vehicle.inspection
 
 
+func is_walk_fpv() -> bool:
+	return walk_fpv and is_instance_valid(vehicle) and vehicle.is_walking()
+
+
 func begin_free_look() -> void:
 	if not is_instance_valid(vehicle) or vehicle.is_walking() or vehicle.inspection or get_tree().paused or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		return
@@ -305,10 +365,13 @@ func _cancel_free_look() -> void:
 
 
 func toggle_view() -> void:
-	if not is_instance_valid(vehicle) or vehicle.is_walking() or vehicle.inspection or get_tree().paused:
+	if not is_instance_valid(vehicle) or vehicle.inspection or get_tree().paused or vehicle.has_meta("lift_ride"):
 		return
 	_cancel_free_look()
-	first_person = not first_person
+	if vehicle.is_walking():
+		walk_fpv = not walk_fpv
+	else:
+		first_person = not first_person
 	_update_view(0.0, true)
 	_update_hud()
 
