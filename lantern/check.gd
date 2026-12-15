@@ -1,13 +1,14 @@
 extends SceneTree
 ## Exercise the installed quarter with the actual pilot capsule and flight controller.
-## macOS: GODOT --path . --position -2500,-2500 --script res://lantern/check.gd -- --no-hud
-## Windows: run via the hidden desktop. Synthetic events only, no mouse capture.
+## Synthetic events only, no mouse capture.
 
 const Sim = preload("res://scripts/sim.gd")
 const Vehicle = preload("res://speeder/actors/vehicle.gd")
 const Skyline = preload("res://lantern/skyline.gd")
 const Promenade = preload("res://lantern/promenade.gd")
 const Grid = preload("res://lantern/grid.gd")
+const CentralCheck = preload("res://lantern/central_check.gd")
+const CentralLift = preload("res://lantern/central_lift.gd")
 const DT := 1.0 / 60.0
 const HOME := Vector3(-3.16, 0, 10.6)
 const BRIDGE := Vector3(-6.5, 0, -9.5)
@@ -75,6 +76,12 @@ func run() -> void:
 			# Still test flight independently after reporting the first blocked segment.
 			vehicle.reset_at_dock()
 		await flight()
+		var station := CentralCheck.new()
+		main.add_child(station)
+		var lift := main.get_node_or_null("Actors/CentralLift") as CentralLift
+		if check(lift != null, "CENTRAL lift installed"):
+			await station.run(lift)
+			failures += station.failures
 	print("[lantern] failures: ", failures)
 	main.queue_free()
 	await process_frame
