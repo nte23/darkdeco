@@ -185,6 +185,22 @@ func _check_input_and_modes() -> void:
 	check(visible_meshes(vehicle.pilot.walker.rig.get("neck")) > 0, "walking detective keeps complete head")
 	await key()
 	check(rig.first_person, "V on foot leaves stored cockpit preference unchanged")
+	var walker = vehicle.pilot.walker
+	check(rig.is_walk_fpv() and not walker.rig.visible, "first person hides only the walking model")
+	var eyes: Vector3 = walker.global_position + Vector3.UP * CameraRig.EYE_HEIGHT
+	check(rig.camera.global_position.is_equal_approx(eyes), "walking eye level follows the pilot")
+	for i in 2:
+		for dy in [-2400, 4800]:
+			var motion := InputEventMouseMotion.new()
+			motion.relative = Vector2(0, dy)
+			rig._unhandled_input(motion)
+			rig._update_view(0.0, true)
+			check(rig.camera.global_basis.z.y * signf(dy) > 0.99, "walk pitch reaches both limits without flipping")
+			if rig.is_walk_fpv():
+				check(rig.camera.global_position.is_equal_approx(eyes), "pitch keeps eyes still")
+		await key()
+		if i == 0:
+			check(walker.rig.visible and not rig.is_walk_fpv(), "third person restores the detective")
 	vehicle.interact()
 	rig._update_view(0.0, true)
 	check(rig.is_cockpit_view(), "re-entering restores cockpit preference")

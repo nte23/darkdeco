@@ -6,6 +6,14 @@ The [macOS desktop starter](../cornertest_b/launch.applescript) opens this quart
 
 ![The detective beside Atlas at Café Lune](reference/cafe.png)
 
+## Look up from the street
+
+On foot, press **V** to switch between the detective's eye level and third person. Move the mouse up or down in either view to look almost straight overhead or at the ground. In third person, the camera drops beside the detective as you look up. **R** resets the starting position and levels the view.
+
+![Looking up at the casino from Café Lune in third person](reference/walk-up.png)
+
+In a car, **V** switches between chase and cockpit independently. Hold the right mouse button to look around without steering. Release to centre the view.
+
 ## Scout a view
 
 Press **K** on foot or in either car. The detective and cars stay in place while you fly the camera. From the cockpit, the camera starts outside the car. Move with **WASD**, look with the mouse, climb with **E** and descend with **Q**. The wheel changes speed and holding **Shift** triples it. **Tab** releases or recaptures the mouse.
@@ -58,5 +66,7 @@ The promenade is at y = 0. The canyon floor is 280 m below it. The casino rises 
 This is an exterior scale study. Four frontages connect on foot. The other six buildings, including LYSANDRE and SERAPHINE, are destinations by air. The full city's rail service, lifts and story interiors are outside this test.
 
 ## Check
+
+For a repeatable view from Café Lune, use `python tools/shot.py screenshots/lantern-up.png --scene lantern --extra=--on-foot-pitch=53`. Add `--extra=--on-foot-fpv` for eye level. Pitch is in degrees, positive upward, limited to ±86°.
 
 On macOS run `"$GODOT" --path . --position -2500,-2500 --script res://lantern/check.gd -- --no-hud` from the project root. This checks the walking circuit, bridge and arcade barriers, 100 m sightlines from both crossings, both launches, diagonal clearance past MERIDIAN, clearance above and below the quarter, an unregistered landing and reset. The landing test places the Atlas on final approach. Run the menu self-test in normal game mode with `-- --scene=lantern --menu-selftest` so the walking camera captures the mouse. On Windows follow the repository's hidden-desktop instructions.
