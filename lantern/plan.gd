@@ -14,3 +14,10 @@ const GATE := 7.3 * DOOR_SCALE
 const ATLAS := Vector3(0, 0, 6.5)
 const SPEEDSTER := Vector3(7, 0, 6.5)
 const CAFE := Vector3(-15, 0, 8)
+
+# The outer skyline already leaves the three police lots vacant.
+const City = preload("res://openworld/plan.gd")
+const OUTER_SCALE := Vector3(0.39, 0.29, 0.39)
+const CENTRAL := City.POLICE_AT * OUTER_SCALE
+const FRONT := -PI / 2
+const APRON := CENTRAL + Vector3.LEFT * 25
