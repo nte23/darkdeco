@@ -151,6 +151,14 @@ func build(b) -> void:
 	_house(b, "opera", 35, -146, 0, 0.60, 0.76, ["promenade"])
 	_house(b, "exchange", -174, -54, PI / 2, 0.61, 0.77)
 	_house(b, "auction", 188, -61, -PI / 2, 0.57, 0.71)
+	var police := Shim.new()
+	police.name = "police"
+	police.mats = b.mats
+	b.root.add_child(police)
+	police.position = D.CENTRAL
+	police.rotation.y = D.FRONT
+	preload("res://lantern/central.gd").new().build(police)
+	solid(police, WALK | FLIGHT)
 	_surroundings(b)
 
 
@@ -275,7 +283,7 @@ func _surroundings(b) -> void:
 		var ctx := {"decor": sky}
 		DK.begin()
 		Paint.begin()
-		city.scale = Vector3(0.46, 0.16, 0.46) if distant else Vector3(0.39, 0.29, 0.39)
+		city.scale = Vector3(0.46, 0.16, 0.46) if distant else D.OUTER_SCALE
 		if distant:
 			Far.emit(ctx)
 		else:

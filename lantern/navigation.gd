@@ -2,12 +2,14 @@ extends Control
 ## A north-up plan. All positions, including the pin, use the same metre grid
 ## as the inlaid letters. The map pauses flight while the player picks a site.
 const Grid = preload("res://lantern/grid.gd")
+const District = preload("res://lantern/plan.gd")
 const Sim = preload("res://scripts/sim.gd")
 enum View { PLAY, FREE, PARKED }
 const NAMES := {
 	"station": "Meridian", "press": "The Courier", "tower": "Casino", "valmont": "Valmont",
 	"hotel": "Hotel Vesper", "opera": "Orpheon", "lysandre": "Lysandre",
 	"seraphine": "Séraphine", "exchange": "Börse", "auction": "Auktionshaus",
+	"police": "Central · Polizei",
 }
 const DIRECTIONS := ["Norden", "Nordosten", "Osten", "Südosten", "Süden", "Südwesten", "Westen", "Nordwesten"]
 const PAPER := Color("#0d191f")
@@ -228,7 +230,9 @@ func _plan() -> void:
 	for i in _buildings.size():
 		var r := _buildings[i]
 		if r.has_area():
-			var outline := Rect2(_map(r.position), r.size * PITCH / Grid.STEP)
+			var outline := Rect2(_map(r.position), r.size * PITCH / Grid.STEP).intersection(area)
+			if not outline.has_area():
+				continue
 			draw_rect(outline, Color("#35525b"))
 			draw_rect(outline, MUTED, false, 1.0)
 	for r in _decks:
@@ -274,7 +278,7 @@ func _key() -> void:
 	_text(Grid.code(pin), Vector2(x + 154, 226), 20, GOLD)
 	draw_line(Vector2(x, 252), Vector2(1192, 252), RULE)
 	_text("GEBÄUDE", Vector2(x, 285), 15, MUTED)
-	_text("MITTE", Vector2(x + 221, 285), 15, MUTED)
+	_text("FELD", Vector2(x + 221, 285), 15, MUTED)
 	var i := 0
 	for name in NAMES:
 		var bounds := _buildings[i]
@@ -282,6 +286,9 @@ func _key() -> void:
 		if not bounds.has_area():
 			continue
 		var point := bounds.get_center()
+		if name == "police":
+			# The tower is just outside the chart. Mark its public landing instead.
+			point = Vector2(District.APRON.x, District.APRON.z)
 		var tone := GOLD if hovered != NONE and _box(hovered).has_point(_map(point)) else INK
 		var y := 288.0 + i * 35
 		_text("%02d" % i, Vector2(x, y), 15, MUTED)
@@ -289,7 +296,7 @@ func _key() -> void:
 		_text(Grid.code(Grid.cell(point)), Vector2(x + 224, y), 18, tone)
 		draw_circle(_map(point), 13, PAPER, true, -1, true)
 		_text(str(i), _map(point) + Vector2(0, 5), 15, tone, true)
-	draw_line(Vector2(x, 666), Vector2(1192, 666), RULE)
+	draw_line(Vector2(x, 688), Vector2(1192, 688), RULE)
 	_text("Klick   ·   Feld markieren", Vector2(x, 707), 17, INK)
 	_text("Rechtsklick   ·   Ziel löschen", Vector2(x, 739), 17, INK)
 	_text("G  /  Esc   ·   Zurück zum Spiel", Vector2(x, 788), 17, GOLD)

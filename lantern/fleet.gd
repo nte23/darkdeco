@@ -26,7 +26,7 @@ class Bays extends Node:
 
 
 func setup(world, opts: Dictionary) -> void:
-	if opts.has("no-speeder"):
+	if opts.has("no-speeder") or opts.has("pose") or opts.has("inspect") or opts.has("free"):
 		set_physics_process(false)
 		return
 	registry = Bays.new()
@@ -66,3 +66,20 @@ func reset_at_dock() -> void:
 func walk_camera_scale() -> float:
 	# Frame the lit marquee and the Atlas together, then draw in for the walk.
 	return lerpf(1.54, 1.12, smoothstep(5.5, 13.0, focus_position().distance_to(District.ATLAS)))
+
+
+func _at_central(point: Vector3) -> bool:
+	var local := Basis(Vector3.UP, District.FRONT).inverse() * (point - District.CENTRAL)
+	return absf(local.x) <= 53 and local.z >= -24 and local.z <= 32 and local.y >= -12.1
+
+
+func status_text() -> String:
+	if is_walking() and _at_central(pilot.walker.global_position):
+		return "ZU FUSS · CENTRAL"
+	return super.status_text()
+
+
+func prompt_text() -> String:
+	if is_walking() and _at_central(pilot.walker.global_position) and _boarding_target() < 0:
+		return "CENTRAL · Aufzug in der Mitte      %s · Höhe %.0f m" % [model_name, berth.deck_y]
+	return super.prompt_text()

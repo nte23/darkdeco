@@ -63,10 +63,33 @@ Press **F** beside either car. Hold **E** to rise clear of the street, then use 
 
 The promenade is at y = 0. The canyon floor is 280 m below it. The casino rises about 489 m above the promenade, VALMONT 467 m and LYSANDRE 377 m. The ten exteriors come from the original building scripts, with separate scaling for footprint, height above the promenade and depth below. The outer city and distant skyline also have collision surfaces. The district adds no flight lanes, altitude cap or whitelist of landing spots.
 
-This is an exterior scale study. Four frontages connect on foot. The other six buildings, including LYSANDRE and SERAPHINE, are destinations by air. The full city's rail service, lifts and story interiors are outside this test.
+Four frontages connect on foot. The other six original buildings, including LYSANDRE and SERAPHINE, are destinations by air.
+
+## Fly to CENTRAL
+
+Take the Atlas or Speedster from Café Lune. Open **G** and mark **Y9** on the east edge of the map. This marks the public apron about 320 m from the café. The tower itself stands just beyond the grid, facing west. There is no footbridge from the quarter.
+
+Descend toward street height by the CENTRAL canopy. Land inside either gold outline with **F**, then press **F** to get out. Walk through the middle doors. The motor pool is to the left and booking and holding are to the right. The lit lift is straight ahead.
+
+![The west entrance and public landing bays at CENTRAL](reference/central.png)
+
+At the lift, select a floor with **Q / E** and press **F** to call and ride. Stay by the door while the cab arrives. The car stays where you left it. The walking prompt shows its parking height.
+
+| Floor | Height | Places to explore |
+|---|---:|---|
+| 00 | −12 m | Forensics and records |
+| 01 | 0 m | Public apron, reception, motor pool and holding |
+| 02 | 14 m | Detective bureau, case board and both depot roofs |
+| 03 | 52 m | Transport and bay 3 |
+| 04 | 120 m | Patrol and bays 2 and 4 |
+| 05 | 170 m | Command and bay 1 |
+| 06 | 308 m | Dispatch, model of the district and lookout gallery |
+| 07 | 331 m | Radio roof and searchlights |
+
+The compact station uses the original police watch crown above a new walkable building. The eight stops represent its departments. The tall sections between them are solid. The city on **7** and the standalone police study keep their original scale.
 
 ## Check
 
-For a repeatable view from Café Lune, use `python tools/shot.py screenshots/lantern-up.png --scene lantern --extra=--on-foot-pitch=53`. Add `--extra=--on-foot-fpv` for eye level. Pitch is in degrees, positive upward, limited to ±86°.
+For a repeatable view from Café Lune, the scene accepts `--on-foot-pitch=53`. Add `--on-foot-fpv` for eye level. Pitch is in degrees, positive upward, limited to ±86°.
 
-On macOS run `"$GODOT" --path . --position -2500,-2500 --script res://lantern/check.gd -- --no-hud` from the project root. This checks the walking circuit, bridge and arcade barriers, 100 m sightlines from both crossings, both launches, diagonal clearance past MERIDIAN, clearance above and below the quarter, an unregistered landing and reset. The landing test places the Atlas on final approach. Run the menu self-test in normal game mode with `-- --scene=lantern --menu-selftest` so the walking camera captures the mouse. On Windows follow the repository's hidden-desktop instructions.
+`lantern/check.gd` checks the walking circuit, bridge and arcade barriers, 100 m sightlines from both crossings, both launches, diagonal clearance past MERIDIAN, clearance above and below the quarter, an unregistered landing and reset. It then runs `central_check.gd`, which stages the Atlas on final approach, tests the pilot capsule along the walking routes and railings, checks all four upper landing bays and exercises the lift before reboarding.
