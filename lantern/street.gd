@@ -7,12 +7,18 @@ const Paint = preload("res://tower/paint.gd")
 const District = preload("res://lantern/plan.gd")
 const NpcWalker = preload("res://scripts/actors/npc_walker.gd")
 const PersonRig = preload("res://scripts/actors/person_rig.gd")
+const Npc = preload("res://scripts/actors/npc_rig.gd")
 const Shim = preload("res://foot/shim.gd")
 
 const IRON := {"all": "#101a20", "left": "#18262b", "right": "#1b2b30", "top": "#273940"}
 const STONE := {"all": "#213036", "left": "#19262c", "right": "#293b42", "top": "#32484f"}
 const RIM := "#46606a"
 const AMBER := Color("#f2a04e")
+const STREET_SHOES := [
+	[Npc.CHELSEA, "#392f29"], [Npc.OXFORD, "#171e24"],
+	[Npc.BOOTS, "#1c252a"], [Npc.LOAFER, "#362c26"],
+]
+var _outfit := 0
 
 
 ## A painted contact shadow attached at the shoes, including on moving rigs.
@@ -150,9 +156,11 @@ func _people(b) -> Shim:
 
 
 func _figure(people: Shim, coat := "#141b20") -> PersonRig:
-	var rig := PersonRig.new()
-	rig.setup(people, {"detail": 1, "coat": coat, "hat": "#10171b",
-		"skin": "#241d1c", "hand": "#211e1b", "trousers": "#11181b", "shoes": "#0b0e11"})
+	var rig := Npc.new()
+	var pair: Array = STREET_SHOES[_outfit % STREET_SHOES.size()]
+	_outfit += 1
+	rig.setup_npc(people, {"detail": 1, "coat": coat, "hat": "#10171b",
+		"skin": "#241d1c", "hand": "#211e1b", "trousers": "#11181b"}, pair[0], pair[1])
 	footprint(people, rig)
 	return rig
 

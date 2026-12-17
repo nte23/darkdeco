@@ -1,10 +1,8 @@
 extends RefCounted
-## Scene "charsheet": a character sheet for the shared figure (scripts/actors/person_rig.gd).
-## Not a place in the game: a plain dark studio wall with a row of figures (turnaround),
-## rendered with a long lens through tools (see charsheet/sheet.py). Same constants as the
-## other scene configs (docs/SCENES.md).
+## Scene "charsheet": the NPC and character-design test stand for the shared figure rig.
+## Scene 3 shows the detective in front of a small cast of coat, suit, hat and hair variants.
 
-const TITLE := "Character sheet"
+const TITLE := "NPC / Character Design"
 
 const REGION_DIR := "res://charsheet/regions/"
 const REGIONS := ["backdrop"]
@@ -16,6 +14,7 @@ const ACTOR_DIR := "res://charsheet/actors/"
 const ACTORS := ["sheet"]
 
 const CONCEPT := ""
+const CAMERA_RIG := "res://charsheet/studio.gd"
 
 const PLAYER_HOME := Vector3(0.0, 0.0, 0.0)
 const FOLLOW_GAIN := Vector3.ZERO

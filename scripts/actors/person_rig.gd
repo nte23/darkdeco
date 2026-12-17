@@ -109,7 +109,8 @@ var _hip_z: Array = [0.0, 0.0]
 ##   rx_coat, rx_hat, rx_skin, rx_legs      : lamp receptivity per material group
 ##   fog                                    : fog weight (default 1)
 ##   stride (1.0 m per cycle), arm_swing (deg), arm_bias (deg), lean (deg),
-##   hem_front, hem_back, hem_side (rest hem extents), coat_flare
+##   stand_lift (extra metres of leg extension at rest, fades out over the first stride)
+##   hem_y (hem height from the hip), hem_front, hem_back, hem_side (rest extents), coat_flare
 func setup(p_world, p_cfg: Dictionary) -> void:
 	world = p_world
 	cfg = p_cfg
@@ -697,6 +698,15 @@ static func trouser_ring(y: float, rx: float, zf: float, zb: float, k: float = 1
 	return pts
 
 
+## Shin-local. A fitted outfit can end the trousers at the top of a boot.
+func _build_shin(b, lw: float, trousers: Color) -> void:
+	var hem_lo: float = lerpf(-SHIN + 0.02, -SHIN + 0.005, lw)
+	stack(b, [
+		trouser_ring(hem_lo, lerpf(0.052, 0.080, lw), lerpf(0.056, 0.084, lw), lerpf(0.054, 0.080, lw), lw, lerpf(0.0, 0.012, lw)),
+		trouser_ring(0.0, lerpf(0.06, 0.072, lw), lerpf(0.064, 0.076, lw), lerpf(0.062, 0.072, lw), lw),
+	], trousers)
+
+
 ## Polished oxford: a full rounded upper (not flat), a rounded toe, a separate heel block and a
 ## raised arch; the toe cap catches a little light. Ankle-local, toes toward +z.
 func _dress_shoe(b, col: Color) -> void:
@@ -932,11 +942,7 @@ func _build_meshes() -> void:
 		bc.light = rx_legs
 		stack(bc, [trouser_ring(-1.0, kn_rx, kn_zf, kn_zb, lw), trouser_ring(1.0, kn_rx, kn_zf, kn_zb, lw)], trousers)
 		_finish(bc)
-		var hem_lo: float = lerpf(-SHIN + 0.02, -SHIN + 0.005, lw)
-		stack(b, [
-			trouser_ring(hem_lo, lerpf(0.052, 0.080, lw), lerpf(0.056, 0.084, lw), lerpf(0.054, 0.080, lw), lw, lerpf(0.0, 0.012, lw)),
-			trouser_ring(0.0, lerpf(0.06, 0.072, lw), lerpf(0.064, 0.076, lw), lerpf(0.062, 0.072, lw), lw),
-		], trousers)
+		_build_shin(b, lw, trousers)
 		_finish(b)
 		b = _builder(ankles[i])
 		b.light = rx_legs
@@ -1096,6 +1102,11 @@ func _leg_z_rel(i: int, y: float) -> float:
 	return lerpf(k.y, a.y, t2)
 
 
+## Default shoe pivots at the ball. Other sole profiles can follow the toe.
+func _ankle_rise(pitch: float) -> float:
+	return BALL * sin(pitch)
+
+
 ## Walk cycle. phase: 0..1 per stride (right leg planted in front at 0), amount: 0 = stand
 ## still .. 1 = full stride, speed01: 0..1 drives extra coat flare.
 ## extra (optional, the player's physics): lean (deg, + = forward, into acceleration),
@@ -1108,11 +1119,12 @@ func pose_walk(phase: float, amount: float, speed01: float = 1.0, extra: Diction
 		return
 	var stride: float = float(cfg.get("stride", 1.0)) * amount
 	var lift: float = 0.075 * amount
-	var reach: float = (THIGH + SHIN) * 0.992
+	var stand_lift := float(cfg.get("stand_lift", 0.0)) * (1.0 - smoothstep(0.0, 0.65, amount))
+	var reach: float = (THIGH + SHIN) * 0.992 + stand_lift
 	var zf := [0.0, 0.0]
 	var yl := [0.0, 0.0]
 	var pitch := [0.0, 0.0]
-	var h: float = HIP_Y
+	var h: float = HIP_Y + stand_lift
 	# hip spread (see below): fraction of the foot offset taken by the hip joint, front / back
 	var spread_f: float = float(cfg.get("hip_spread_f", 0.15))
 	var spread_b: float = float(cfg.get("hip_spread_b", 0.40))
@@ -1142,7 +1154,7 @@ func pose_walk(phase: float, amount: float, speed01: float = 1.0, extra: Diction
 	for i in 2:
 		# heel off: the foot pivots on the ball of the foot, lifting the ankle up and back
 		var pt: float = maxf(float(pitch[i]), 0.0)
-		var ay: float = ANKLE_H + float(yl[i]) + BALL * sin(pt)
+		var ay: float = ANKLE_H + float(yl[i]) + _ankle_rise(pt)
 		var az: float = float(zf[i]) - BALL * (1.0 - cos(pt))
 		# stylised like the painting: the hip joint slides with its leg (hidden in the coat),
 		# so the visible shins stay nearly parallel instead of meeting under the pelvis
@@ -1290,7 +1302,7 @@ func _pose_mocap(phase: float, amount: float, speed01: float, extra: Dictionary)
 
 
 func _skirt_walk(amount: float, speed01: float, swing: Vector2 = Vector2.ZERO) -> void:
-	var y_hem: float = HEM_Y
+	var y_hem: float = float(cfg.get("hem_y", HEM_Y))
 	var zl: float = _leg_z_at(0, y_hem)
 	var zr: float = _leg_z_at(1, y_hem)
 	# concept walker: hem front +0.27 / back -0.30 with the legs at +0.20 / -0.20 there
