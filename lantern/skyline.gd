@@ -116,6 +116,26 @@ class HotelFront extends "res://hotel/regions/front.gd":
 			"spacing": POST_GAP, "post_w": POST_W, "rail_h": BAR_T, "rail_w": BAR_W})
 
 
+class ClubGate extends "res://club/regions/gate.gd":
+	func _figure_shadows() -> void:
+		pass # The original club's doorman and guests stay in the full city.
+
+	func _lore() -> void:
+		pass # Keep the drive-in court clear for the player's full-size car.
+
+	func _apron_rails() -> void:
+		# Keep the apron rail, its newel lamps and kerb at pedestrian height.
+		var buffers := [b.surf, b.win, b.over, b.glowbuf]
+		var start := buffers.map(func(buf): return buf.verts.size())
+		super._apron_rails()
+		var street := Plan.gate_y()
+		for i in buffers.size():
+			var points: PackedVector3Array = buffers[i].verts
+			for j in range(start[i], points.size()):
+				points[j].y = street + (points[j].y - street) / D.CLUB_SCALE
+			buffers[i].verts = points
+
+
 ## The triangles are baked in world coordinates. No scaled physics bodies.
 static func solid(node: Node3D, layers: int, mesh_name := "surfaces") -> void:
 	for mi: MeshInstance3D in node.find_children(mesh_name, "MeshInstance3D", true, false):
@@ -146,7 +166,7 @@ func build(b) -> void:
 	_house(b, "valmont", D.VALMONT, D.AXIS, -PI / 2, D.DOOR_SCALE, 0.86)
 	# Stagger the second row behind the main buildings, leaving the diagonals open.
 	_house(b, "lysandre", -38, 118, PI, 0.66, 0.86)
-	_house(b, "seraphine", 33, 143, PI, 0.62, 0.73)
+	_house(b, "club", 33, 143, PI, D.CLUB_SCALE, D.CLUB_SCALE)
 	_house(b, "hotel", -34, -155, 0, 0.59, 0.68)
 	_house(b, "opera", 35, -146, 0, 0.60, 0.76, ["promenade"])
 	_house(b, "exchange", -174, -54, PI / 2, 0.61, 0.77)
@@ -190,11 +210,12 @@ func _house(b, district: String, x: float, z: float, yaw: float, width: float, r
 			"press/top": region = ClockTower.new()
 			"opera/front": region = OperaFront.new()
 			"hotel/front": region = HotelFront.new()
+			"club/gate": region = ClubGate.new()
 			_: region = load(cfg.REGION_DIR + part + ".gd").new()
 		region.build(builder)
 		# Discard original walk boxes before bending the lower levels. The final
 		# surfaces below include these landings, their walls and balustrades.
-		if district in ["lysandre", "seraphine"]:
+		if district == "lysandre":
 			for child in node.get_children():
 				if child is StaticBody3D:
 					child.free()

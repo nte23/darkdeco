@@ -98,7 +98,7 @@ func refresh(status: String, prompt: String, speed: float, height: float, walkin
 	_prompt_panel.offset_left = prompt_x - 0.5 * (width + prompt_width)
 	_prompt_panel.offset_right = _prompt_panel.offset_left + prompt_width
 	if walking:
-		_keys.text = "WASD gehen · Shift laufen · Maus umsehen · F einsteigen\nR zurück zum Start · Tab / rechte Maustaste Maus lösen\nF3 Hinweise · M Szenen"
+		_keys.text = "WASD gehen · Shift laufen · Maus umsehen · F einsteigen\nR zurück zum Start · Tab / rechte Maustaste Maus lösen\nV Ego- / Außenansicht · F3 Hinweise · M Szenen"
 	else:
 		var view := "Außenansicht" if cockpit else "Cockpit"
 		var guide := CLASSIC_KEYS

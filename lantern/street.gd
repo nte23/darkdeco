@@ -7,12 +7,16 @@ const Paint = preload("res://tower/paint.gd")
 const District = preload("res://lantern/plan.gd")
 const NpcWalker = preload("res://scripts/actors/npc_walker.gd")
 const PersonRig = preload("res://scripts/actors/person_rig.gd")
+const Npc = preload("res://scripts/actors/npc_rig.gd")
+const Wardrobe = preload("res://scripts/actors/wardrobe.gd")
+const Evening = preload("res://scripts/actors/evening_rig.gd")
 const Shim = preload("res://foot/shim.gd")
 
 const IRON := {"all": "#101a20", "left": "#18262b", "right": "#1b2b30", "top": "#273940"}
 const STONE := {"all": "#213036", "left": "#19262c", "right": "#293b42", "top": "#32484f"}
 const RIM := "#46606a"
 const AMBER := Color("#f2a04e")
+const STREET_LOOK := {"street": true, "detail": 3, "skin": "#807165", "hand": "#211e1b"}
 
 
 ## A painted contact shadow attached at the shoes, including on moving rigs.
@@ -149,19 +153,29 @@ func _people(b) -> Shim:
 	return people
 
 
-func _figure(people: Shim, coat := "#141b20") -> PersonRig:
-	var rig := PersonRig.new()
-	rig.setup(people, {"detail": 1, "coat": coat, "hat": "#10171b",
-		"skin": "#241d1c", "hand": "#211e1b", "trousers": "#11181b", "shoes": "#0b0e11"})
+func _figure(people: Shim, index: int) -> Npc:
+	# Use the studio's outfit numbers for the guests. The kiosk has its own attendant.
+	var rig: Npc
+	if index < 0:
+		rig = Npc.new()
+		rig.setup_outfit(people, {"detail": 1, "coat": "#141b20", "hat": "#10171b",
+			"skin": "#241d1c", "hand": "#211e1b", "trousers": "#11181b"}, Npc.CHELSEA, Npc.WALNUT)
+	elif index < Wardrobe.SUITS.size():
+		rig = Wardrobe.new()
+		rig.setup_suit(people, STREET_LOOK, index)
+	else:
+		rig = Evening.new()
+		rig.setup_guest(people, STREET_LOOK, index - Wardrobe.SUITS.size())
+	rig.name = "Attendant" if index < 0 else "Guest%02d" % (index + 1)
 	footprint(people, rig)
 	return rig
 
 
-func person(b, p: Vector3, yaw: float) -> void:
+func person(b, p: Vector3, yaw: float, index: int) -> void:
 	var people := _people(b)
 	if people == null:
 		return
-	var rig := _figure(people)
+	var rig := _figure(people, index)
 	rig.position = p
 	rig.rotation.y = yaw
 	people.add_child(rig)
@@ -171,20 +185,24 @@ func pedestrians(b) -> void:
 	var people := _people(b)
 	if people == null:
 		return
-	# Stagger the routes in both space and time. The bridge walker keeps to the
-	# east rail, while the two side walks turn back on the newspaper court.
-	_walk(people, Vector3(-5.35, 0, 4), Vector3(-5.35, 0, -23.8), 12, 1.32, "#152127")
+	# Separate lanes down the bridge and across the newspaper court.
+	_walk(people, Vector3(-5.35, 0, 4), Vector3(-5.35, 0, -23.8), 12, 1.32, 8)
+	_walk(people, Vector3(-7.20, 0, -23.8), Vector3(-7.20, 0, 4), 6, 0.94, 13)
 	_walk(people, Vector3(District.CASINO + 1, 0, District.AXIS - 1.5),
-		Vector3(-2, 0, District.AXIS - 1.5), 6, 1.12, "#1c262c")
+		Vector3(-2, 0, District.AXIS - 1.5), 6, 1.12, 5)
 	_walk(people, Vector3(District.VALMONT - 1, 0, District.AXIS + 1.45),
-		Vector3(12, 0, District.AXIS + 1.45), 12, 1.47, "#202425")
+		Vector3(12, 0, District.AXIS + 1.45), 12, 1.47, 3)
+	_walk(people, Vector3(12, 0, District.AXIS - 1.35),
+		Vector3(District.VALMONT - 1, 0, District.AXIS - 1.35), 9, 0.98, 11)
 
 
-func _walk(people: Shim, a: Vector3, c: Vector3, offset: float, speed: float, coat: String) -> void:
+func _walk(people: Shim, a: Vector3, c: Vector3, offset: float, speed: float, index: int) -> void:
 	var pedestrian := NpcWalker.new()
 	people.add_child(pedestrian)
-	pedestrian.setup_walker(_figure(people, coat), PackedVector3Array([a, c]), offset, 1.0,
-		{"speed": speed, "pause_start": 3.5, "pause_end": 2.2, "stride": 0.98})
+	var rig := _figure(people, index)
+	var stride := rig.scale.y * float(rig.cfg.get("stride", 1.0))
+	pedestrian.setup_walker(rig, PackedVector3Array([a, c]), offset, 1.0,
+		{"speed": speed, "pause_start": 3.5, "pause_end": 2.2, "stride": stride})
 
 
 func kiosk(b, p: Vector3, yaw: float) -> void:
@@ -201,7 +219,7 @@ func kiosk(b, p: Vector3, yaw: float) -> void:
 		_box(b, frame, Vector3(side * 1.61, 1.65, 0), Vector3(0.03, 1.54, 1.85),
 			{"vgrad": [p.y + 0.9, p.y + 2.42, "#533624", "#ca884e"]})
 		_box(b, frame, Vector3(side * 1.72, 1.64, 0.94), Vector3(0.046, 1.48, 0.04), "#c27b3e")
-	person(b, frame * Vector3(0.58, 0, -0.18), yaw - 0.24)
+	person(b, frame * Vector3(0.58, 0, -0.18), yaw - 0.24, -1)
 	_box(b, frame, Vector3(0, 0.45, 0.58), Vector3(3.58, 0.9, 0.84), IRON)
 	_box(b, frame, Vector3(0, 0.93, 0.65), Vector3(3.78, 0.10, 1.0),
 		{"all": "#402f27", "top": "#b47b4b", "bottom": "#132128"})

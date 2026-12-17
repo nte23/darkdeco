@@ -97,9 +97,10 @@ func _init(name: String) -> void:
 		"lysandre":
 			x = Axis.new(56, 35, 21)
 			z = Axis.new(56, 35, 21)
-		"seraphine":
-			x = Axis.new(56, 33, 12)
-			z = Axis.new(36, 23, 12)
+		"club":
+			# Uniform fit preserves the round gate and the Q medallion.
+			x = Axis.new(0, 0, 0)
+			z = x
 		"hotel":
 			x = Axis.new(Hotel.HALF_BLOCK, 40, 25) # VESPER on the cap.
 			x.keep(HotelBlock.WING_CH - Hotel.CHANNEL_W * 0.5, HotelBlock.WING_CH + Hotel.CHANNEL_W * 0.5)

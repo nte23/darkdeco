@@ -6,6 +6,7 @@ extends Node3D
 ##
 ## Command line (after `--`):
 ##   --scene=NAME         scene to start in (a SCENES key; default openworld)
+##   --desktop            Mac starter: Lantern Quarter and three study rooms on 1-4
 ##   --spawn=NAME         start the walker at that spawn point of the scene
 ##   --shot=PATH          render a screenshot to PATH (PNG) and quit
 ##   --shot-time=T        simulation time to freeze at for the shot (default 0 = concept pose)
@@ -123,6 +124,17 @@ const SCENE_INFO := {
 	"gardens_lab": ["dev", "Temporary: technique tests for THE GARDENS (plants, glass)"],
 	"getaway": ["game", "The prize car: out of the hall, through the window, down the tower"],
 }
+## Only the desktop starter uses this selection. The full registry stays available to
+## the shared project, scene tools and the other launchers.
+const DESKTOP := {
+	"lantern": ["LANTERN QUARTER", "Café Lune  ·  G Stadtplan  ·  K Freie Kamera"],
+	"pier": ["AUTO-TESTSTEG", "13 Speeder  ·  F Einsteigen  ·  R Zurück zum Steg"],
+	"charsheet": ["CHARACTER DESIGN", "Detektiv und 20 NPCs  ·  N / P Einzelfigur"],
+	"lineup": ["GEBÄUDESTUDIEN", "Drei Wohnhäuser und ein Funkhaus  ·  N / P Auswahl"],
+}
+var scenes := SCENES
+var scene_keys := SCENE_KEYS
+
 const SceneMenu = preload("res://scripts/scene_menu.gd")
 const FADE_TIME := 0.45
 
@@ -141,6 +153,14 @@ var switch_log = null   ## menu selftest: an Array here records switch requests 
 
 func _ready() -> void:
 	opts = _parse_args()
+	var start := "openworld"
+	if opts.has("desktop"):
+		start = "lantern"
+		scene_keys = DESKTOP.keys()
+		scenes = {}
+		for id in scene_keys:
+			scenes[id] = SCENES[id]
+		opts["pier-fleet"] = "1"
 	_setup_input()
 	if opts.has("shot"):
 		Sim.shot_mode = true
@@ -152,12 +172,16 @@ func _ready() -> void:
 			get_window().size = Vector2i(int(parts[0]), int(parts[1]))
 	var arrived := Sim.scene != ""
 	if Sim.scene == "":
-		Sim.scene = String(opts.get("scene", "openworld"))
+		Sim.scene = String(opts.get("scene", start))
 		Sim.spawn = String(opts.get("spawn", ""))
-	if not SCENES.has(Sim.scene) or not FileAccess.file_exists(SCENES[Sim.scene]):
-		push_error("[main] unknown scene '%s' - using city" % Sim.scene)
-		Sim.scene = "city"
-	cfg = load(SCENES[Sim.scene])
+	if not scenes.has(Sim.scene) or not FileAccess.file_exists(scenes[Sim.scene]):
+		if opts.has("desktop"):
+			Sim.scene = start
+			Sim.spawn = ""
+		else:
+			push_error("[main] unknown scene '%s' - using city" % Sim.scene)
+			Sim.scene = "city"
+	cfg = load(scenes[Sim.scene])
 	print("[main] scene ", Sim.scene)
 
 	look = Look.new()
@@ -218,11 +242,21 @@ func switch_scene(to: String, spawn: String = "") -> void:
 	if switch_log != null:
 		switch_log.append(to)
 		return
-	if _switching or not SCENES.has(to):
+	if _switching or not scenes.has(to):
 		return
 	_switching = true
 	var tw := create_tween()
 	tw.tween_property(_fade, "color:a", 1.0, FADE_TIME)
+	if opts.has("desktop") and not Sim.shot_mode:
+		var title := Label.new()
+		title.text = "%s     ·     wird geladen …" % DESKTOP[to][0]
+		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		title.modulate = Color("#f2a04e00")
+		_fade.add_child(title)
+		title.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		tw.parallel().tween_property(title, "modulate:a", 1.0, FADE_TIME)
 	await tw.finished
 	Sim.scene = to
 	Sim.spawn = spawn
@@ -299,8 +333,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_tree().quit()
 	elif event is InputEventKey and event.pressed and not event.echo:
 		var k: int = event.physical_keycode - KEY_1
-		if k >= 0 and k < SCENE_KEYS.size() and SCENES.has(SCENE_KEYS[k]) and SCENE_KEYS[k] != Sim.scene:
-			switch_scene(SCENE_KEYS[k])
+		if k >= 0 and k < scene_keys.size() and scenes.has(scene_keys[k]) and scene_keys[k] != Sim.scene:
+			switch_scene(scene_keys[k])
 
 
 func _take_shot() -> void:

@@ -12,6 +12,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / "tools"))
 from capture import PROJECT, find_godot
 
 if __name__ == "__main__":
+    # Both the installed and rebuilt Art Deco Game.app pass --scene=lantern.
+    # Keep the standalone junction launcher available without that argument.
+    args = sys.argv[1:]
+    if "--scene=lantern" in args:
+        args = ["--desktop", *args]
+    elif not any(arg.startswith("--scene=") for arg in args):
+        args = ["--scene=cornertest_b", *args]
     raise SystemExit(subprocess.call([
-        find_godot(), "--path", str(PROJECT), "--", "--scene=cornertest_b", *sys.argv[1:]
+        find_godot(), "--path", str(PROJECT), "--", *args
     ], cwd=PROJECT))

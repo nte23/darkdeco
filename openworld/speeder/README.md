@@ -18,9 +18,9 @@ a single original speeder.
 | T | Atlas only. Open or close both front doors while parked | — |
 | E / Q | Rise / descend | Shift runs |
 | Space | Brake to a hover in flight, depart from an edge berth when docked | — |
-| Mouse | Left / right to steer, up / down to raise or lower the nose | Orbit camera |
+| Mouse | Left / right to steer, up / down to raise or lower the nose | Look around, up or down in either walking view |
 | Wheel up / down | Raise / lower the speed limit (5–350 km/h) | — |
-| V | Switch chase / first-person cockpit camera | — |
+| V | Switch chase / first-person cockpit camera | Switch third person / eye level |
 | Hold right mouse | Look around without changing mouse steering; release to recenter | Release/capture mouse |
 | W / S | Forward / reverse (up to 3.2 m/s in reverse) | Walk |
 | A / D | Roll left / right at any speed | Walk sideways |
