@@ -134,6 +134,12 @@ func exercise(model_name: String, x: float) -> void:
 	vehicle.interact()
 	check(vehicle.state == Vehicle.State.Docked and vehicle.model_name == model_name and absf(vehicle.global_position.x - x) < 0.1,
 		model_name + " boarded from its own side")
+	var portrait := vehicle.driver.get_node_or_null("pelvis/torso/neck/DetectiveFace") as Node3D
+	check(portrait != null and portrait.is_visible_in_tree(), model_name + " seated detective")
+	vehicle.set_cockpit_view(true)
+	check(portrait != null and not portrait.is_visible_in_tree(), model_name + " cockpit hides face")
+	vehicle.set_cockpit_view(false)
+	check(portrait != null and portrait.is_visible_in_tree(), model_name + " exterior restores face")
 	var motor = vehicle._geometry.get_node("Rotors")
 	check(absf(homes[motor].x - x) < 0.1, model_name + " keeps its own rotors")
 	await tick(1)
