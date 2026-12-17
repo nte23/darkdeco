@@ -5,6 +5,7 @@ extends RefCounted
 const Letters = preload("res://press/letters.gd")
 const Paint = preload("res://tower/paint.gd")
 const Person = preload("res://scripts/actors/person_rig.gd")
+const Npc = preload("res://scripts/actors/npc_rig.gd")
 const Shim = preload("res://foot/shim.gd")
 const Street = preload("res://lantern/street.gd")
 
@@ -182,16 +183,18 @@ func _people() -> void:
 	rim.set_shader_parameter("lit_add", Vector3(0.25, 0.13, 0.045))
 	b.root.add_child(room)
 	for seated in [true, false]:
-		var rig := Person.new()
+		var rig := Npc.new()
 		rig.name = "Customer" if seated else "Barista"
 		room.add_child(rig)
-		rig.setup(room, {"detail": 2, "coat": "#1c2429", "skin": "#1c1817",
-			"seat_h": 0.68, "lean": 12.0, "arm_fwd": 25.0, "elbow": 50.0, "head_yaw": -21.0})
+		var look := {"detail": 2, "coat": "#1c2429", "skin": "#463b34", "elbow": 50.0}
 		if seated:
+			look.merge({"seat_h": 0.68, "lean": 12.0, "arm_fwd": 25.0, "head_yaw": -21.0})
+			rig.setup(room, look)
 			rig.position = Vector3(STOOLS[1], 0, -2.46)
 			rig.rotation.y = PI - 0.18
 			rig.pose_sit(0.0)
 		else:
+			rig.setup_outfit(room, look, Npc.OXFORD, Npc.INK)
 			# Leave 0.79 m clear between the attendant and the rear worktop.
 			rig.position = Vector3(1.13, 0, -4.25)
 			rig.rotation.y = -0.72

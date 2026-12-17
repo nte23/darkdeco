@@ -7,7 +7,7 @@ enum View { PLAY, FREE, PARKED }
 const NAMES := {
 	"station": "Meridian", "press": "The Courier", "tower": "Casino", "valmont": "Valmont",
 	"hotel": "Hotel Vesper", "opera": "Orpheon", "lysandre": "Lysandre",
-	"seraphine": "Séraphine", "exchange": "Börse", "auction": "Auktionshaus",
+	"club": "The Quorum", "exchange": "Börse", "auction": "Auktionshaus",
 }
 const DIRECTIONS := ["Norden", "Nordosten", "Osten", "Südosten", "Süden", "Südwesten", "Westen", "Nordwesten"]
 const PAPER := Color("#0d191f")

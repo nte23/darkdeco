@@ -4,7 +4,7 @@ extends RefCounted
 ## world uses (lineup/plan.gd: the list and its order; lineup/regions/row.gd: building and spacing).
 ## The megastructures (power plant, Mail Yard, THE GARDENS) keep their own scenes.
 ## Free fly camera (lineup/fly_cam.gd: the tower scene's, no fog); N / P step to the next / previous
-## building, H shows the whole row; one caption line names the building in front.
+## building. The four studies load first. H adds the older buildings and B returns to the studies.
 
 const TITLE := "The buildings"
 

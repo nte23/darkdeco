@@ -2,7 +2,7 @@ extends Node3D
 ## Walking counterpart of the seated driver. Both use the same full-size detective rig.
 ## The vehicle owns when this walker is shown; the normal player owns gait and collisions.
 
-const PersonRig = preload("res://scripts/actors/person_rig.gd")
+const WalkingRig = preload("res://scripts/actors/npc_rig.gd")
 const Sim = preload("res://scripts/sim.gd")
 
 
@@ -42,16 +42,15 @@ func setup(world, fog_weight := 0.0) -> void:
 	walker.name = "Walker"
 	walker.add_to_group("player")
 	add_child(walker)
-	var rig := PersonRig.new()
+	var rig := WalkingRig.new()
 	rig.name = "Rig"
-	rig.setup(world, PersonRig.detective_look({
-		"coat": "#16191c", "hat": "#18140f", "skin": "#8a8076", "hand": "#4b4140",
+	rig.setup_detective(world, {
+		"coat": "#16191c", "hat": "#18140f", "skin": WalkingRig.DETECTIVE_SKIN, "hand": "#4b4140",
 		"hair": "#16120e", "sweater": "#35242a", "shirt": "#7d7a74", "tie": "#4d1b1d",
-		"trousers": "#1a1512", "shoes": "#120d0a",
 		"fog": fog_weight, "rx_coat": 0.0, "rx_hat": 0.0, "rx_skin": 0.0, "rx_legs": 0.0,
 		"key": Vector3(-0.4, 0.8, 0.4),
-		"stride": 0.92, "arm_swing": 9.0, "lean": 1.0, "toe_off": 20.0,
-	}))
+		"stride": 0.92, "arm_swing": 9.0, "toe_off": 20.0,
+	})
 	walker.stride_world = 0.92
 	walker.setup_player(rig, {"pos": Vector3.ZERO, "yaw": 0.0, "phase": 0.25}, "")
 	hide_pilot()

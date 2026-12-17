@@ -4,7 +4,7 @@ const PersonRig = preload("res://scripts/actors/person_rig.gd")
 const Seated = preload("res://casino/actors/players.gd")
 const Cockpit = preload("res://speeder/cockpit.gd")
 const GRIPS := [Vector3(0.98, 1.52, 0.27), Vector3(0.98, 1.52, 0.83)]
-# The faceless detective's eye line sits just below his brow/hat brim. This point is
+# The detective's eye line sits just below his brow/hat brim. This point is
 # neck-local, so the existing seated pose determines the view without moving the rig.
 const EYE_LOCAL := Vector3(0.0, 0.13, 0.13)
 const HEAD_PATH := NodePath("pelvis/torso/neck")
@@ -30,10 +30,10 @@ static func build(world, vehicle: Node3D, geometry: Node3D, fog_weight := 0.0) -
 	var cfg := PersonRig.detective_look({
 		# Hip stays 9 cm above the scaled cushion; limbs retain their real dimensions.
 		"seat_h": seat_h, "thigh_fwd": rad_to_deg(legs.x), "knee_flex": rad_to_deg(legs.y),
-		"lean": -18.0, "head_pitch": 8.0, "head_yaw": 0.0,
+		"portrait": true, "lean": -18.0, "head_pitch": 8.0, "head_yaw": 0.0,
 		"hem_front": 0.40, "hem_back": 0.17, "hem_side": 0.235,
 		# The established player palette from scripts/actors/people.gd.
-		"coat": "#16191c", "hat": "#18140f", "skin": "#8a8076", "hand": "#4b4140",
+		"coat": "#16191c", "hat": "#18140f", "skin": PersonRig.DETECTIVE_SKIN, "hand": "#4b4140",
 		"hair": "#16120e", "sweater": "#35242a", "shirt": "#7d7a74", "tie": "#4d1b1d",
 		"trousers": "#1a1512", "shoes": "#120d0a",
 		"fog": fog_weight, "rx_coat": 0.0, "rx_hat": 0.0, "rx_skin": 0.0, "rx_legs": 0.0,

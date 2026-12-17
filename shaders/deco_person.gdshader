@@ -17,6 +17,10 @@ uniform float key_edge = 0.05;                   // where the terminator sits (N
 uniform vec3 shadow_mul = vec3(0.60, 0.58, 0.60);
 uniform vec3 lit_mul = vec3(1.06, 1.05, 1.03);
 uniform vec3 lit_add = vec3(0.004, 0.004, 0.003);
+// Only the trouser legs set this. Sine, cosine and distance from knee to ankle.
+instance uniform vec3 hem_roll = vec3(0.0);
+// Pelvis-local skirt displacement at the front, back and sides.
+instance uniform vec3 skirt_swing = vec3(0.0);
 
 varying vec3 v_world;
 varying vec2 v_aux;
@@ -24,9 +28,22 @@ varying vec3 v_paint_n;
 varying float v_paint_w;
 
 void vertex() {
+	vec3 pn = dot(CUSTOM0.xyz, CUSTOM0.xyz) > 0.01 ? CUSTOM0.xyz : NORMAL;
+	if (hem_roll.z > 0.0) {
+		vec2 cuff = VERTEX.yz + vec2(hem_roll.z, 0.0);
+		float weight = 1.0 - smoothstep(0.015, 0.165, cuff.x);
+		mat2 roll = mat2(hem_roll.yx, vec2(-hem_roll.x, hem_roll.y));
+		VERTEX.yz += (roll * cuff - cuff) * weight;
+		pn.yz = mix(pn.yz, roll * pn.yz, weight);
+	}
+	if (any(notEqual(skirt_swing, vec3(0.0)))) {
+		float drape = smoothstep(0.0, 0.35, -VERTEX.y);
+		float edge = clamp(VERTEX.z / 0.115, -1.0, 1.0);
+		VERTEX.z += edge * (edge > 0.0 ? skirt_swing.x : skirt_swing.y) * drape;
+		VERTEX.x += skirt_swing.z * drape;
+	}
 	v_world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	v_aux = UV2;
-	vec3 pn = dot(CUSTOM0.xyz, CUSTOM0.xyz) > 0.01 ? CUSTOM0.xyz : NORMAL;
 	v_paint_n = normalize((MODEL_MATRIX * vec4(pn, 0.0)).xyz);
 	v_paint_w = CUSTOM0.w;
 }

@@ -17,6 +17,7 @@ extends Node3D
 ##  cfg "mocap": true drives pose_walk from motion capture (scripts/actors/gait_clips.gd: a
 ##  CMU walk + run cycle, blended by amount 1 -> 1.3) instead of the procedural cycle.
 
+const DetectiveFace = preload("res://scripts/actors/detective_face.gd")
 const Builder = preload("res://scripts/builder.gd")
 const Gait = preload("res://scripts/actors/gait_clips.gd")
 
@@ -55,6 +56,7 @@ const TORSO_RINGS := [
 
 ## The detective's look (the player, in every scene): the detailed figure and his wider hat
 ## brim. A scene passes its player cfg through detective_look(); keys it already set win.
+const DETECTIVE_SKIN := "#9f8875"
 const DETECTIVE := {"detail": 3, "brim_scale": 1.18}
 
 var world
@@ -109,7 +111,8 @@ var _hip_z: Array = [0.0, 0.0]
 ##   rx_coat, rx_hat, rx_skin, rx_legs      : lamp receptivity per material group
 ##   fog                                    : fog weight (default 1)
 ##   stride (1.0 m per cycle), arm_swing (deg), arm_bias (deg), lean (deg),
-##   hem_front, hem_back, hem_side (rest hem extents), coat_flare
+##   stand_lift (extra metres of leg extension at rest, fades out over the first stride)
+##   hem_y (hem height from the hip), hem_front, hem_back, hem_side (rest extents), coat_flare
 func setup(p_world, p_cfg: Dictionary) -> void:
 	world = p_world
 	cfg = p_cfg
@@ -388,15 +391,15 @@ func _out_tri(b, p0: Vector3, p1: Vector3, p2: Vector3, col, inner: Vector3, fli
 ## A flat shape "painted" onto a curved front surface: the outline (x, y) is triangulated,
 ## split into pieces no longer than DECAL_EDGE, and every point placed by
 ## pt = Callable(x, y, off).
-func _decal(b, outline: PackedVector2Array, pt: Callable, off: float, col) -> void:
+func _decal(b, outline: PackedVector2Array, pt: Callable, off: float, col, edge_limit := DECAL_EDGE) -> void:
 	var idx: PackedInt32Array = Geometry2D.triangulate_polygon(outline)
 	for i in range(0, idx.size(), 3):
-		_decal_tri(b, outline[idx[i]], outline[idx[i + 1]], outline[idx[i + 2]], pt, off, col, 5)
+		_decal_tri(b, outline[idx[i]], outline[idx[i + 1]], outline[idx[i + 2]], pt, off, col, 5, edge_limit)
 
 
-func _decal_tri(b, p0: Vector2, p1: Vector2, p2: Vector2, pt: Callable, off: float, col, sub: int) -> void:
+func _decal_tri(b, p0: Vector2, p1: Vector2, p2: Vector2, pt: Callable, off: float, col, sub: int, edge_limit: float) -> void:
 	var longest: float = maxf(p0.distance_to(p1), maxf(p1.distance_to(p2), p2.distance_to(p0)))
-	if sub <= 0 or longest < DECAL_EDGE:
+	if sub <= 0 or longest < edge_limit:
 		var a: Vector3 = pt.call(p0.x, p0.y, off)
 		var c: Vector3 = pt.call(p1.x, p1.y, off)
 		var d: Vector3 = pt.call(p2.x, p2.y, off)
@@ -411,10 +414,10 @@ func _decal_tri(b, p0: Vector2, p1: Vector2, p2: Vector2, pt: Callable, off: flo
 	var m01: Vector2 = (p0 + p1) * 0.5
 	var m12: Vector2 = (p1 + p2) * 0.5
 	var m20: Vector2 = (p2 + p0) * 0.5
-	_decal_tri(b, p0, m01, m20, pt, off, col, sub - 1)
-	_decal_tri(b, m01, p1, m12, pt, off, col, sub - 1)
-	_decal_tri(b, m20, m12, p2, pt, off, col, sub - 1)
-	_decal_tri(b, m01, m12, m20, pt, off, col, sub - 1)
+	_decal_tri(b, p0, m01, m20, pt, off, col, sub - 1, edge_limit)
+	_decal_tri(b, m01, p1, m12, pt, off, col, sub - 1, edge_limit)
+	_decal_tri(b, m20, m12, p2, pt, off, col, sub - 1, edge_limit)
+	_decal_tri(b, m01, m12, m20, pt, off, col, sub - 1, edge_limit)
 
 
 static func _mirror(pts: PackedVector2Array) -> PackedVector2Array:
@@ -469,8 +472,17 @@ func _build_tailoring(b, coat: Color) -> void:
 	var a0: float = deg_to_rad(42.0)
 	var a1: float = deg_to_rad(318.0)
 	_band(b, cl, [[0.0, a0, a1, 0.0], [0.55, a0, a1, 0.0], [1.0, a0, a1, 0.0]], lapel_col, 14)
-	_band(b, cl, [[1.0, a0, a1, 0.0], [1.0, a0, a1, -0.012]], lapel_col, 14)
-	_band(b, cl, [[0.15, a0, a1, -0.012], [1.0, a0, a1, -0.012]], _tone(coat, 0.7), 14, true)
+	# The lip faces up, the two open ends forward. Radial normals would cull
+	# parts of the lip when seen at eye level.
+	for i in 14:
+		var a := lerpf(a0, a1, i / 14.0)
+		var next := lerpf(a0, a1, (i + 1) / 14.0)
+		b.quad(_collar_pt(1, a, 0), _collar_pt(1, next, 0), _collar_pt(1, next, -0.012),
+			_collar_pt(1, a, -0.012), lapel_col, Vector3.UP)
+	for a in [a0, a1]:
+		b.quad(_collar_pt(0, a, 0), _collar_pt(1, a, 0), _collar_pt(1, a, -0.012),
+			_collar_pt(0, a, -0.012), lapel_col)
+	_band(b, cl, [[0.0, a0, a1, -0.012], [1.0, a0, a1, -0.012]], _tone(coat, 0.7), 14, true)
 	# --- storm flap across the back, its shadow below --------------------------------------
 	var yk := Callable(self, "_yoke_pt")
 	var b0: float = deg_to_rad(112.0)
@@ -519,20 +531,24 @@ func _yoke_pt(v: float, a: float, off: float) -> Vector3:
 
 ## head cross-sections, neck local: [y, cz, rx, zf, zb, e]; e < 1 squares the section off
 ## (a jaw with corners), 1 = an ellipse
-const HEAD_RINGS := [
-	[-0.020, 0.030, 0.047, 0.050, 0.046, 1.0],     # neck
-	[0.020, 0.034, 0.047, 0.052, 0.048, 1.0],
-	[0.030, 0.050, 0.046, 0.074, 0.054, 0.9],      # under the chin
-	[0.046, 0.053, 0.064, 0.079, 0.068, 0.78],     # chin and jaw corner
-	[0.078, 0.055, 0.074, 0.0805, 0.080, 0.78],    # mouth level
+const UPPER_HEAD := [
 	[0.105, 0.055, 0.078, 0.079, 0.086, 0.82],     # cheekbones
 	[0.142, 0.055, 0.079, 0.081, 0.086, 0.86],     # brow
 	[0.200, 0.054, 0.077, 0.077, 0.077, 0.9],      # forehead
 	[0.232, 0.050, 0.064, 0.060, 0.070, 1.0],
 	[0.248, 0.048, 0.034, 0.030, 0.040, 1.0],      # crown
 ]
+const HEAD_RINGS := [
+	[-0.020, 0.030, 0.047, 0.050, 0.046, 1.0],     # neck
+	[0.020, 0.034, 0.047, 0.052, 0.048, 1.0],
+	[0.030, 0.050, 0.046, 0.074, 0.054, 0.9],      # under the chin
+	[0.046, 0.053, 0.064, 0.079, 0.068, 0.78],     # chin and jaw corner
+	[0.078, 0.055, 0.074, 0.0805, 0.080, 0.78],    # mouth level
+] + UPPER_HEAD
+const PORTRAIT_RINGS := DetectiveFace.JAW + UPPER_HEAD
 const HAIR_N := 36
 const DECAL_EDGE := 0.016      ## m: painted shapes are split into pieces no longer than this
+var _head_sections := HEAD_RINGS
 
 
 static func head_ring(y: float, cz: float, rx: float, zf: float, zb: float, e: float, n: int = 16) -> PackedVector3Array:
@@ -550,18 +566,18 @@ static func _head_xz(a: float, cz: float, rx: float, zf: float, zb: float, e: fl
 
 
 ## head section [cz, rx, zf, zb, e] at neck-local height y
-static func _head_at(y: float) -> Array:
-	var last: int = HEAD_RINGS.size() - 1
-	var r0: Array = HEAD_RINGS[0]
-	var r1: Array = HEAD_RINGS[0]
-	if y >= float(HEAD_RINGS[last][0]):
-		r0 = HEAD_RINGS[last]
+func _head_at(y: float) -> Array:
+	var last: int = _head_sections.size() - 1
+	var r0: Array = _head_sections[0]
+	var r1: Array = _head_sections[0]
+	if y >= float(_head_sections[last][0]):
+		r0 = _head_sections[last]
 		r1 = r0
 	else:
 		for k in range(last):
-			if y >= float(HEAD_RINGS[k][0]) and y <= float(HEAD_RINGS[k + 1][0]):
-				r0 = HEAD_RINGS[k]
-				r1 = HEAD_RINGS[k + 1]
+			if y >= float(_head_sections[k][0]) and y <= float(_head_sections[k + 1][0]):
+				r0 = _head_sections[k]
+				r1 = _head_sections[k + 1]
 	var t: float = clampf((y - float(r0[0])) / maxf(float(r1[0]) - float(r0[0]), 1e-4), 0.0, 1.0)
 	var out: Array = []
 	for k in range(1, 6):
@@ -575,15 +591,24 @@ func _hp(y: float, a: float, off: float = 0.0) -> Vector3:
 	return _head_xz(a, float(r[0]), float(r[1]) + off, float(r[2]) + off, float(r[3]) + off, float(r[4]), y)
 
 
-## The head has no face: a clean form (jaw, chin, the jaw's shadow on the neck). The user
-## rejected drawn features (brows, eyes, mouth) on this figure; do not add them back unasked.
+## Keep the smooth, unmarked head for the cast. Only the player opts into ink.
 func _build_head(b, skin: Color) -> void:
-	var under := _tone(skin, 0.66)
-	var skin_shade := func(p: Vector3, _n: Vector3) -> Color:
+	var portrait := bool(cfg.get("portrait", false))
+	# Project the ink onto the same profile that defines the mesh.
+	_head_sections = PORTRAIT_RINGS if portrait else HEAD_RINGS
+	var under := _tone(skin, 0.46 if portrait else 0.66)
+	var skin_shade := func(p: Vector3, n: Vector3) -> Color:
+		if portrait:
+			return under if n.y < -0.88 else skin
 		return under if p.y < 0.026 else skin
 	var rings: Array = []
-	for r in HEAD_RINGS:
-		rings.append(head_ring(float(r[0]), float(r[1]), float(r[2]), float(r[3]), float(r[4]), float(r[5])))
+	var segments := 40 if portrait else 16
+	if portrait:
+		# The sloping underside of the jaw meets a separate, shaded neck.
+		stack(b, [ring(-0.020, 0.030, 0.047, 0.050, 0.046, 20),
+			ring(0.070, 0.034, 0.048, 0.052, 0.049, 20)], under)
+	for r in _head_sections:
+		rings.append(head_ring(float(r[0]), float(r[1]), float(r[2]), float(r[3]), float(r[4]), float(r[5]), segments))
 	stack(b, rings, skin_shade)
 
 
@@ -617,6 +642,7 @@ func _build_hair(hair: Color, rx_hat: float) -> void:
 			var q: Vector3 = _hp(y, a, 0.0035)
 			pts.append(q)
 		rings.append(pts)
+	_hair_edge_fill(b, rings[0], side_col)
 	for i in range(rings.size() - 1):
 		b.loft(rings[i], rings[i + 1], side_col, false)
 	# the top: one mass swept from the forehead back over the crown, a step wider than the
@@ -665,9 +691,17 @@ func _build_hair(hair: Color, rx_hat: float) -> void:
 		lo.append(_hp(y0, a3, 0.004))
 		mid.append(_hp(lerpf(y0, 0.172, 0.5), a3, 0.0055))
 		hi.append(_hp(0.172, a3, 0.005))
+	_hair_edge_fill(b, lo, hair)
 	b.loft(lo, mid, hair, false)
 	b.loft(mid, hi, hair, false)
 	_finish(b, 50.0)
+
+
+func _hair_edge_fill(b, edge: PackedVector3Array, hair: Color) -> void:
+	for i in HAIR_N:
+		var j := (i + 1) % HAIR_N
+		b.quad(edge[i], edge[j], _hp(edge[j].y, TAU * j / HAIR_N, -0.003),
+			_hp(edge[i].y, TAU * i / HAIR_N, -0.003), hair, Vector3.DOWN)
 
 
 ## Hat on or off (the haircut underneath changes with it).
@@ -695,6 +729,23 @@ static func trouser_ring(y: float, rx: float, zf: float, zb: float, k: float = 1
 	pts.append(Vector3(-rx, y - brk * 0.5, -zb * 0.55))
 	pts.append(Vector3(-rx, y + brk * 0.5, zf * 0.35))
 	return pts
+
+
+func _build_thigh(b, lw: float, trousers: Color) -> void:
+	# thighs stay inside the coat: kept slim so a trailing leg never pokes through it
+	stack(b, [
+		trouser_ring(-THIGH, lerpf(0.06, 0.072, lw), lerpf(0.064, 0.076, lw), lerpf(0.062, 0.072, lw), lw),
+		trouser_ring(0.04, lerpf(0.062, 0.068, lw), lerpf(0.064, 0.07, lw), lerpf(0.060, 0.066, lw), lw),
+	], trousers)
+
+
+## Shin-local. Fitted outfits can shape the break to each shoe.
+func _build_shin(b, lw: float, trousers: Color) -> void:
+	var hem_lo: float = lerpf(-SHIN + 0.02, -SHIN + 0.005, lw)
+	stack(b, [
+		trouser_ring(hem_lo, lerpf(0.052, 0.080, lw), lerpf(0.056, 0.084, lw), lerpf(0.054, 0.080, lw), lw, lerpf(0.0, 0.012, lw)),
+		trouser_ring(0.0, lerpf(0.06, 0.072, lw), lerpf(0.064, 0.076, lw), lerpf(0.062, 0.072, lw), lw),
+	], trousers)
 
 
 ## Polished oxford: a full rounded upper (not flat), a rounded toe, a separate heel block and a
@@ -795,6 +846,9 @@ func _build_meshes() -> void:
 			ring(0.225, 0.056, 0.055, 0.060, 0.065, 10),
 		], face_shade)
 	_finish(b, 58.0)
+	var portrait := detail >= 3 and bool(cfg.get("portrait", false))
+	if portrait:
+		DetectiveFace.new().build(self, skin, rx_skin)
 	# the hat is its own node, so it can come off (set_hat)
 	hat_node = Node3D.new()
 	hat_node.name = "hat"
@@ -814,10 +868,16 @@ func _build_meshes() -> void:
 		hi.y -= droop
 		brim_lo[i] = lo
 		brim_hi[i] = hi
-	b.loft(brim_lo, brim_hi, hat, true)
+	b.loft(brim_lo, brim_hi, hat, false)
+	# The brim dips at the front. Fan both surfaces out from the crown so
+	# they stay closed where a planar cap would cut across the fold.
+	for i in brim_lo.size():
+		var j := (i + 1) % brim_lo.size()
+		b.tri(Vector3(0, 0.168, 0.055), brim_lo[i], brim_lo[j], hat, Vector3.DOWN)
+		b.tri(Vector3(0, 0.184, 0.055), brim_hi[i], brim_hi[j], hat, Vector3.UP)
 	# crown up to world 1.845 with the fedora pinch on top
 	stack(b, [
-		ring(0.176, 0.062, 0.084, 0.096, 0.092, 12),
+		ring(0.166, 0.062, 0.084, 0.096, 0.092, 12),
 		ring(0.255, 0.062, 0.078, 0.088, 0.086, 12),
 		ring(0.282, 0.062, 0.066, 0.072, 0.070, 12),
 		ring(0.290, 0.065, 0.040, 0.050, 0.048, 12),
@@ -831,9 +891,11 @@ func _build_meshes() -> void:
 	if detail >= 3:
 		# the brim's shadow across the eyes (painted; it goes away with the hat)
 		b.light = rx_skin
-		var hpc := Callable(self, "_hp")
-		_band(b, hpc, [[0.112, deg_to_rad(-112.0), deg_to_rad(112.0), 0.0036], [0.150, deg_to_rad(-112.0), deg_to_rad(112.0), 0.0036],
-			[0.180, deg_to_rad(-112.0), deg_to_rad(112.0), 0.0036]], _tone(skin, 0.52), 16)
+		if portrait:
+			DetectiveFace.brim_shadow(self, b, skin)
+		else:
+			_band(b, _hp, [[0.112, deg_to_rad(-112.0), deg_to_rad(112.0), 0.0036], [0.150, deg_to_rad(-112.0), deg_to_rad(112.0), 0.0036],
+				[0.180, deg_to_rad(-112.0), deg_to_rad(112.0), 0.0036]], _tone(skin, 0.52), 16)
 	_finish(b)
 	if detail >= 3:
 		_build_hair(hair, rx_hat)
@@ -910,11 +972,7 @@ func _build_meshes() -> void:
 	for i in 2:
 		b = _builder(hips[i])
 		b.light = rx_legs
-		# thighs stay inside the coat: kept slim so a trailing leg never pokes through it
-		stack(b, [
-			trouser_ring(-THIGH, lerpf(0.06, 0.072, lw), lerpf(0.064, 0.076, lw), lerpf(0.062, 0.072, lw), lw),
-			trouser_ring(0.04, lerpf(0.062, 0.068, lw), lerpf(0.064, 0.07, lw), lerpf(0.060, 0.066, lw), lw),
-		], trousers)
+		_build_thigh(b, lw, trousers)
 		_finish(b)
 		b = _builder(knees[i])
 		b.light = rx_legs
@@ -932,11 +990,7 @@ func _build_meshes() -> void:
 		bc.light = rx_legs
 		stack(bc, [trouser_ring(-1.0, kn_rx, kn_zf, kn_zb, lw), trouser_ring(1.0, kn_rx, kn_zf, kn_zb, lw)], trousers)
 		_finish(bc)
-		var hem_lo: float = lerpf(-SHIN + 0.02, -SHIN + 0.005, lw)
-		stack(b, [
-			trouser_ring(hem_lo, lerpf(0.052, 0.080, lw), lerpf(0.056, 0.084, lw), lerpf(0.054, 0.080, lw), lw, lerpf(0.0, 0.012, lw)),
-			trouser_ring(0.0, lerpf(0.06, 0.072, lw), lerpf(0.064, 0.076, lw), lerpf(0.062, 0.072, lw), lw),
-		], trousers)
+		_build_shin(b, lw, trousers)
 		_finish(b)
 		b = _builder(ankles[i])
 		b.light = rx_legs
@@ -1096,6 +1150,11 @@ func _leg_z_rel(i: int, y: float) -> float:
 	return lerpf(k.y, a.y, t2)
 
 
+## Default shoe pivots at the ball. Other sole profiles can follow the toe.
+func _ankle_rise(pitch: float) -> float:
+	return BALL * sin(pitch)
+
+
 ## Walk cycle. phase: 0..1 per stride (right leg planted in front at 0), amount: 0 = stand
 ## still .. 1 = full stride, speed01: 0..1 drives extra coat flare.
 ## extra (optional, the player's physics): lean (deg, + = forward, into acceleration),
@@ -1108,11 +1167,12 @@ func pose_walk(phase: float, amount: float, speed01: float = 1.0, extra: Diction
 		return
 	var stride: float = float(cfg.get("stride", 1.0)) * amount
 	var lift: float = 0.075 * amount
-	var reach: float = (THIGH + SHIN) * 0.992
+	var stand_lift := float(cfg.get("stand_lift", 0.0)) * (1.0 - smoothstep(0.0, 0.65, amount))
+	var reach: float = (THIGH + SHIN) * 0.992 + stand_lift
 	var zf := [0.0, 0.0]
 	var yl := [0.0, 0.0]
 	var pitch := [0.0, 0.0]
-	var h: float = HIP_Y
+	var h: float = HIP_Y + stand_lift
 	# hip spread (see below): fraction of the foot offset taken by the hip joint, front / back
 	var spread_f: float = float(cfg.get("hip_spread_f", 0.15))
 	var spread_b: float = float(cfg.get("hip_spread_b", 0.40))
@@ -1142,7 +1202,7 @@ func pose_walk(phase: float, amount: float, speed01: float = 1.0, extra: Diction
 	for i in 2:
 		# heel off: the foot pivots on the ball of the foot, lifting the ankle up and back
 		var pt: float = maxf(float(pitch[i]), 0.0)
-		var ay: float = ANKLE_H + float(yl[i]) + BALL * sin(pt)
+		var ay: float = ANKLE_H + float(yl[i]) + _ankle_rise(pt)
 		var az: float = float(zf[i]) - BALL * (1.0 - cos(pt))
 		# stylised like the painting: the hip joint slides with its leg (hidden in the coat),
 		# so the visible shins stay nearly parallel instead of meeting under the pelvis
@@ -1237,7 +1297,8 @@ func _pose_mocap(phase: float, amount: float, speed01: float, extra: Dictionary)
 	var row := _gait_row(phase, maxf(amount, 1.0))
 	var k_stride: float = float(cfg.get("mocap_stride", 1.0))
 	# pelvis height: the clip's bob around the standing height (scaled in with amount)
-	var h: float = lerpf(HIP_Y, ANKLE_H + row[10] * LEG, g)
+	var rest_height := HIP_Y + float(cfg.get("stand_lift", 0.0))
+	var h: float = lerpf(rest_height, ANKLE_H + row[10] * LEG, g)
 	var breath: float = float(extra.get("breath", 0.0))
 	var bank: float = deg_to_rad(float(extra.get("bank", 0.0)))
 	var sway: float = 0.008 * g * cos(TAU * phase)
@@ -1252,7 +1313,7 @@ func _pose_mocap(phase: float, amount: float, speed01: float, extra: Dictionary)
 		var o: int = 0 if i == 0 else 3
 		# ankle relative to the hip joint; at amount 0 both feet stand under the hips
 		var az: float = row[o] * LEG * k_stride * g
-		var stand_y: float = -(HIP_Y - ANKLE_H)
+		var stand_y: float = ANKLE_H - rest_height
 		var ay: float = lerpf(stand_y, row[o + 1] * LEG, g)
 		# keep the planted foot on the ground: the ankle never sinks below ANKLE_H
 		ay = maxf(ay, ANKLE_H - h)
@@ -1290,7 +1351,7 @@ func _pose_mocap(phase: float, amount: float, speed01: float, extra: Dictionary)
 
 
 func _skirt_walk(amount: float, speed01: float, swing: Vector2 = Vector2.ZERO) -> void:
-	var y_hem: float = HEM_Y
+	var y_hem: float = float(cfg.get("hem_y", HEM_Y))
 	var zl: float = _leg_z_at(0, y_hem)
 	var zr: float = _leg_z_at(1, y_hem)
 	# concept walker: hem front +0.27 / back -0.30 with the legs at +0.20 / -0.20 there
