@@ -57,7 +57,7 @@ def main():
     ap.add_argument("--brim", default="")
     ap.add_argument("--heads-only", action="store_true")
     a = ap.parse_args()
-    extra = [f"--sheet-detail={a.detail}", f"--sheet-hat={a.hat}"]
+    extra = ["--sheet-turnaround", f"--sheet-detail={a.detail}", f"--sheet-hat={a.hat}"]
     if a.brim:
         extra.append(f"--sheet-brim={a.brim}")
     if a.coat:

@@ -168,7 +168,7 @@ func waypoint() -> Dictionary:
 
 func status_text() -> String:
 	if _notice_time <= 0.0 and is_walking():
-		return "TESTSTEG 01"
+		return "TESTSTEG 01   ·   %d WAGEN" % (Session.IDS.size() if deck.fleet else 3)
 	if _notice_time <= 0.0 and state == State.Docked:
 		return "GEPARKT · " + model_name.to_upper()
 	return super.status_text()
@@ -176,7 +176,7 @@ func status_text() -> String:
 
 func prompt_text() -> String:
 	if _on_pier():
-		var layout := "Drei Wagen" if deck.fleet else "Alle %d Wagen" % Session.IDS.size()
+		var layout := "Auf 3 wechseln" if deck.fleet else "Alle %d Wagen" % Session.IDS.size()
 		return super.prompt_text() + "    P · " + layout
 	if state == State.Docked and not _exit_pending and not _depart_pending:
 		var features := "    C · Verdeck    T · Türen" if driving_atlas else ""
