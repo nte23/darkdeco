@@ -177,6 +177,11 @@ func check_diagonals() -> void:
 		var motion := Vector3(side * 140, 0, 88)
 		var start := Transform3D(Basis.looking_at(motion), Vector3(0, 9, BRIDGE.z))
 		check(not vehicle.test_move(start, motion), vehicle.model_name + " past MERIDIAN " + str(side))
+	# Both cars must fit through the club's arch. The wall beyond it is solid.
+	var approach := Transform3D(Basis(Vector3.UP, PI), Vector3(33, 5, 72))
+	var into_court := Vector3.BACK * 56
+	check(not vehicle.test_move(approach, into_court), vehicle.model_name + " through the Quorum gate")
+	check(vehicle.test_move(approach.translated(into_court), Vector3.BACK * 12), "Quorum rear wall")
 
 
 func walk_to(goal: Vector3) -> bool:

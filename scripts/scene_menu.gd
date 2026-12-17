@@ -251,9 +251,9 @@ func _fit_list() -> void:
 
 ## The top rows: the scenes of SCENE_KEYS that SCENES registers, in SCENE_KEYS order.
 func _top() -> Array:
-	var scenes: Dictionary = _main.SCENES
+	var scenes: Dictionary = _main.scenes
 	var out: Array = []
-	for n in _main.SCENE_KEYS:
+	for n in _main.scene_keys:
 		if scenes.has(n) and not out.has(n):
 			out.append(n)
 	return out
@@ -263,7 +263,7 @@ func _top() -> Array:
 ## SCENE_INFO order, then every scene of SCENES that SCENE_INFO does not list, under "Other";
 ## the top rows (skip) left out.
 func _groups(skip: Array) -> Array:
-	var scenes: Dictionary = _main.SCENES
+	var scenes: Dictionary = _main.scenes
 	var info: Dictionary = _main.SCENE_INFO
 	var out: Array = []
 	for g in _main.SCENE_GROUPS:
@@ -341,7 +341,8 @@ func _build() -> void:
 	var kicker := _label("DARK  DECO", 12, C_SUB, true)
 	kicker.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(kicker)
-	var title := _label("SCENES", 34, C_AMBER, true)
+	var desktop := _opts.has("desktop")
+	var title := _label("SZENEN" if desktop else "SCENES", 34, C_AMBER, true)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(title)
 	col.add_child(_gap(10))
@@ -361,9 +362,9 @@ func _build() -> void:
 	_scroll.add_child(list)
 	_list = list
 
-	var scenes: Dictionary = _main.SCENES
-	var info: Dictionary = _main.SCENE_INFO
-	var keys: Array = _main.SCENE_KEYS
+	var scenes: Dictionary = _main.scenes
+	var info: Dictionary = _main.DESKTOP if _opts.has("desktop") else _main.SCENE_INFO
+	var keys: Array = _main.scene_keys
 	var desc_of := func(n: String) -> String:
 		return String(info[n][1]) if info.has(n) and (info[n] as Array).size() > 1 else ""
 	# the top rows, each with its digit
@@ -371,14 +372,18 @@ func _build() -> void:
 	for n in top:
 		var ki := keys.find(n)
 		var row_title: String = TOP_TITLES.get(n, _title_of(String(scenes[n]), String(n)).to_upper())
+		if _opts.has("desktop"):
+			row_title = info[n][0]
 		_add_row(list, String(n), row_title, desc_of.call(n), str(ki + 1) if ki < 9 else "")
 		if ki < 9:
 			_quick[KEY_1 + ki] = _rows.size() - 1
 	# MORE, then everything else (folded)
-	list.add_child(_gap(6))
-	_add_row(list, "", "MORE", "", "+", false, true)
+	var groups := _groups(top)
+	if not groups.is_empty():
+		list.add_child(_gap(6))
+		_add_row(list, "", "MORE", "", "+", false, true)
 	var letter := 0
-	for grp in _groups(top):
+	for grp in groups:
 		var hd := _heading(String(grp[0]))
 		list.add_child(hd)
 		_more_nodes.append(hd)
@@ -399,10 +404,12 @@ func _build() -> void:
 	col.add_child(_gap(8))
 	col.add_child(_rule(C_FRAME_IN))
 	col.add_child(_gap(10))
-	var help := _label("W S  CHOOSE      ENTER  OPEN      M  ESC  CLOSE", 12, C_SUB, true)
+	var help := _label("W S  AUSWAHL      ENTER  ÖFFNEN      M  ESC  SCHLIESSEN" if desktop else
+		"W S  CHOOSE      ENTER  OPEN      M  ESC  CLOSE", 12, C_SUB, true)
 	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(help)
-	var help2 := _label("the digit keys of the top rows also switch scene without the menu", 12, C_FAINT)
+	var help2 := _label("Mit den Tasten 1 bis 4 wechselst du auch direkt im Spiel." if desktop else
+		"the digit keys of the top rows also switch scene without the menu", 12, C_FAINT)
 	help2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(help2)
 
@@ -445,7 +452,8 @@ func _add_row(list: Control, scene_name: String, title: String, desc: String, ca
 	dl.visible = desc != ""
 	v.add_child(dl)
 
-	var now := _label("NOW" if scene_name == Sim.scene and not toggle else "", 11, C_AMBER_SUB, true)
+	var marker := "HIER" if _opts.has("desktop") else "NOW"
+	var now := _label(marker if scene_name == Sim.scene and not toggle else "", 11, C_AMBER_SUB, true)
 	now.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	now.custom_minimum_size = Vector2(44, 0)
 	now.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -625,8 +633,8 @@ func _run_selftest() -> void:
 	var pl := get_tree().get_first_node_in_group("player")
 	if pl != null and "_active" in pl:
 		pl.set("_active", true)
-	var keys: Array = _main.SCENE_KEYS
-	var scenes: Dictionary = _main.SCENES
+	var keys: Array = _main.scene_keys
+	var scenes: Dictionary = _main.scenes
 	print("[menu-test] scene %s, walker %s, camera rig %s" % [Sim.scene, "yes" if pl != null else "no",
 		_main.rig.get_script().resource_path if _main.rig != null else "none"])
 
@@ -640,6 +648,19 @@ func _run_selftest() -> void:
 	_tap(OPEN_KEY)
 	await _frames(1)
 	_check(is_open, "M opens it again")
+
+	if _opts.has("desktop"):
+		_check(_top() == ["lantern", "pier", "charsheet", "lineup"] and _rows.size() == 4, "four desktop scenes only")
+		for i in keys.size():
+			_tap(KEY_1 + i)
+			_check(not is_open and reqs == ([] if keys[i] == Sim.scene else [keys[i]]), "desktop key %d" % (i + 1))
+			reqs.clear()
+			_tap(OPEN_KEY)
+		close()
+		_main.set("switch_log", null)
+		Input.mouse_mode = saved_mouse_mode
+		Sim.shot_mode = was_shot
+		return
 
 	# layout: the registered top scenes in SCENE_KEYS order, then MORE, then every other scene
 	var top := _top()
